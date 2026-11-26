@@ -140,6 +140,14 @@ export interface FundoDoPalco {
   botoes: string[];
   /** F-259: de que pasta é o fundo (padrão: mercado) */
   segmento?: SegmentoDoStudio;
+  /** F-360 (dono, 24/11/2026): fundo SEM segmento aparece em TODOS os segmentos */
+  todosSegmentos?: boolean;
+  /** F-360 (dono, 24/11/2026): estilo do fundo (Natal, Ofertas vermelho…), para separar como as logos */
+  estilo?: string;
+  /** F-360 (dono, 25/11/2026): fundo "nítido" (foto) → vinheta sutil ao redor do produto para destacar produto e nome */
+  nitido?: boolean;
+  /** F-360: a ARTE deste fundo NÃO tem logo pintada (fundos do dono) → a camada "Logo do palco" fica VISÍVEL (não some com opacidade 0) */
+  semLogoNaArte?: boolean;
   /** F-259: aviso obrigatório no rodapé (remédios: Lei 9.294/1996, art. 7º) */
   aviso?: { texto: string; caixa: Record<FormatoDoc, Caixa> };
   /** F-296: cores do balão de preço DESTE palco (sem elas, o amarelo do Alerta de Oferta) */
@@ -221,7 +229,7 @@ export const FUNDOS_DO_PALCO: FundoDoPalco[] = [
   // F-357 (pedido do dono, 23/11/2026): FUNDOS DE BLACK FRIDAY enviados por ele (scripts/studio/fundo-do-dono-palco.mjs), na pasta
   // do mercado. Sem logo gravada (a logo é camada); caixas do Alerta de Oferta (produto, nome, balão e botão nos mesmos lugares).
   ...([['black-friday-fita', 'Black Friday (fita amarela)'], ['black-friday-fita-selos', 'Black Friday (fita e selos %)']] as const).map(([id, nome]): FundoDoPalco => ({
-    id, nome, segmento: 'mercado',
+    id, nome, segmento: 'mercado', semLogoNaArte: true, // F-360: a arte do dono não tem logo pintada; a camada da logo fica visível
     titulo: { '9:16': { x: 0.05, y: 0.04, w: 0.9, h: 0.3 }, '16:9': { x: 0.235, y: 0.012, w: 0.53, h: 0.49 } },
     logoPadrao: LOGOS_DE_PROMOCAO.find((l) => l.id === 'promocao-semana-black-friday-amarela') ?? LOGO_ALERTA_DE_OFERTA,
     produto: { '9:16': { x: 0.22, y: 0.445, w: 0.56, h: 0.3 }, '16:9': { x: 0.415, y: 0.475, w: 0.17, h: 0.27 } },
@@ -231,9 +239,56 @@ export const FUNDOS_DO_PALCO: FundoDoPalco[] = [
     corBotao: '#111111', bordaBotao: '#ffd21f', corTema: '#f5b400',
     botoes: ['OFERTAS', 'IMPERDÍVEL', 'BLACK FRIDAY'],
   })),
+  // F-360 (pedido do dono, 24/11/2026): FUNDOS do dono SEM segmento → aparecem em TODOS os segmentos, separados por ESTILO.
+  // Arte inteira (scripts/studio/fundo-do-dono-palco.mjs), a logo é camada; caixas padrão do Alerta de Oferta.
+  {
+    id: 'natal-luzes-azul', nome: 'Natal (luzes e rena)', estilo: 'Natal', todosSegmentos: true, nitido: true, semLogoNaArte: true,
+    titulo: { '9:16': { x: 0.04, y: 0.025, w: 0.92, h: 0.37 }, '16:9': { x: 0.235, y: 0.012, w: 0.53, h: 0.49 } },
+    logoPadrao: LOGOS_DE_PROMOCAO.find((l) => l.id === 'promocao-ofertas-de-natal-azul') ?? LOGO_ALERTA_DE_OFERTA,
+    produto: { '9:16': { x: 0.26, y: 0.51, w: 0.48, h: 0.27 }, '16:9': { x: 0.415, y: 0.475, w: 0.17, h: 0.27 } },
+    nome_: { '9:16': { x: 0.06, y: 0.405, w: 0.88, h: 0.09, alinhamento: 'center' }, '16:9': { x: 0.19, y: 0.5, w: 0.215, h: 0.2, alinhamento: 'right' } },
+    preco: { '9:16': { cx: 0.8, cy: 0.585, d: 0.24 }, '16:9': { cx: 0.66, cy: 0.6, d: 0.2 } },
+    botao: { '9:16': { x: 0.272, y: 0.8, w: 0.456, h: 0.068 }, '16:9': { x: 0.366, y: 0.8, w: 0.268, h: 0.09 } },
+    corBotao: '#c81d2e', bordaBotao: '#ffd21f', corTema: '#0e2a56',
+    botoes: ['OFERTAS', 'NATAL', 'FELIZ NATAL'],
+  },
+  {
+    id: 'ofertas-fogo-vermelho', nome: 'Ofertas (fogo vermelho)', estilo: 'Ofertas vermelho', todosSegmentos: true, nitido: true, semLogoNaArte: true,
+    titulo: { '9:16': { x: 0.04, y: 0.025, w: 0.92, h: 0.37 }, '16:9': { x: 0.235, y: 0.012, w: 0.53, h: 0.49 } },
+    logoPadrao: LOGOS_DE_PROMOCAO.find((l) => l.id === 'promocao-mega-oferta-vermelha') ?? LOGO_ALERTA_DE_OFERTA,
+    produto: { '9:16': { x: 0.26, y: 0.51, w: 0.48, h: 0.27 }, '16:9': { x: 0.415, y: 0.475, w: 0.17, h: 0.27 } },
+    nome_: { '9:16': { x: 0.06, y: 0.405, w: 0.88, h: 0.09, alinhamento: 'center' }, '16:9': { x: 0.19, y: 0.5, w: 0.215, h: 0.2, alinhamento: 'right' } },
+    preco: { '9:16': { cx: 0.8, cy: 0.585, d: 0.24 }, '16:9': { cx: 0.66, cy: 0.6, d: 0.2 } },
+    botao: { '9:16': { x: 0.272, y: 0.8, w: 0.456, h: 0.068 }, '16:9': { x: 0.366, y: 0.8, w: 0.268, h: 0.09 } },
+    corBotao: '#111111', bordaBotao: '#ffd21f', corTema: '#c40f24',
+    botoes: ['OFERTAS', 'IMPERDÍVEL', 'DESCONTO'],
+  },
+  // F-360: fundos COM PEDESTAL (o produto senta no palco, a logo fica no topo aberto). Mesmo estilo agrupa (Natal, Ofertas vermelho).
+  {
+    id: 'palco-neon-vermelho', nome: 'Palco Neon (vermelho)', estilo: 'Ofertas vermelho', todosSegmentos: true, nitido: true, semLogoNaArte: true,
+    titulo: { '9:16': { x: 0.04, y: 0.02, w: 0.92, h: 0.37 }, '16:9': { x: 0.235, y: 0.012, w: 0.53, h: 0.49 } },
+    logoPadrao: LOGOS_DE_PROMOCAO.find((l) => l.id === 'promocao-mega-oferta-vermelha') ?? LOGO_ALERTA_DE_OFERTA,
+    produto: { '9:16': { x: 0.29, y: 0.505, w: 0.42, h: 0.275 }, '16:9': { x: 0.415, y: 0.475, w: 0.17, h: 0.27 } },
+    nome_: { '9:16': { x: 0.06, y: 0.405, w: 0.88, h: 0.09, alinhamento: 'center' }, '16:9': { x: 0.19, y: 0.5, w: 0.215, h: 0.2, alinhamento: 'right' } },
+    preco: { '9:16': { cx: 0.8, cy: 0.64, d: 0.22 }, '16:9': { cx: 0.66, cy: 0.6, d: 0.2 } },
+    botao: { '9:16': { x: 0.28, y: 0.91, w: 0.44, h: 0.06 }, '16:9': { x: 0.366, y: 0.8, w: 0.268, h: 0.09 } },
+    corBotao: '#111111', bordaBotao: '#ff2a2a', corTema: '#c40f24',
+    botoes: ['OFERTAS', 'IMPERDÍVEL', 'DESCONTO'],
+  },
+  {
+    id: 'natal-verde-dourado', nome: 'Natal (verde e dourado)', estilo: 'Natal', todosSegmentos: true, nitido: true, semLogoNaArte: true,
+    titulo: { '9:16': { x: 0.04, y: 0.02, w: 0.92, h: 0.37 }, '16:9': { x: 0.235, y: 0.012, w: 0.53, h: 0.49 } },
+    logoPadrao: LOGOS_DE_PROMOCAO.find((l) => l.id === 'promocao-mega-natal-de-ofertas-verde') ?? LOGO_ALERTA_DE_OFERTA,
+    produto: { '9:16': { x: 0.29, y: 0.505, w: 0.42, h: 0.275 }, '16:9': { x: 0.415, y: 0.475, w: 0.17, h: 0.27 } },
+    nome_: { '9:16': { x: 0.06, y: 0.405, w: 0.88, h: 0.09, alinhamento: 'center' }, '16:9': { x: 0.19, y: 0.5, w: 0.215, h: 0.2, alinhamento: 'right' } },
+    preco: { '9:16': { cx: 0.8, cy: 0.64, d: 0.22 }, '16:9': { cx: 0.66, cy: 0.6, d: 0.2 } },
+    botao: { '9:16': { x: 0.28, y: 0.91, w: 0.44, h: 0.06 }, '16:9': { x: 0.366, y: 0.8, w: 0.268, h: 0.09 } },
+    corBotao: '#0a7a33', bordaBotao: '#ffd21f', corTema: '#0d5a2a',
+    botoes: ['OFERTAS', 'NATAL', 'FELIZ NATAL'],
+  },
 ];
-/** F-259: os fundos de uma pasta (mercado ou farmácia) */
-export const fundosDoSegmento = (s: SegmentoDoStudio) => FUNDOS_DO_PALCO.filter((f) => (f.segmento ?? 'mercado') === s);
+/** F-259/F-360: os fundos de uma pasta — o fundo "todos os segmentos" aparece em qualquer uma (dono, 24/11/2026) */
+export const fundosDoSegmento = (s: SegmentoDoStudio) => FUNDOS_DO_PALCO.filter((f) => f.todosSegmentos || (f.segmento ?? 'mercado') === s);
 
 /** F-259: o aviso obrigatório numa linha (ou duas), no maior tamanho que cabe na caixa, em branco com sombra. */
 export function avisoLegal(t: string, b: Caixa): Camada {
@@ -321,7 +376,8 @@ function palcoOficial(p: ProdutoNoPalco, formato: FormatoDoc, f: FundoDoPalco, o
   const logoEmCamadas = !o.logoDoPalco && ehSegmentoComLogoEditavel(f.segmento);
   // F-308: trocou o FUNDO (outra imagem ou só cor): a logo gravada no fundo antigo sai junto, então a logo vira camada visível
   const fundoTrocado = !!(o.ajustes?.[formato]?.['Fundo oficial'] as { src?: string; visivel?: boolean } | undefined)?.src || o.ajustes?.[formato]?.['Fundo oficial']?.visivel === false;
-  const logoDaArte = !logoEmCamadas && !o.logoDoPalco && !o.ajustes?.[formato]?.['Logo do palco'] && !fundoTrocado;
+  // F-360 (dono, 25/11/2026): nos fundos do dono (sem logo pintada na arte) a camada da logo NÃO pode sumir
+  const logoDaArte = !logoEmCamadas && !o.logoDoPalco && !o.ajustes?.[formato]?.['Logo do palco'] && !fundoTrocado && f.semLogoNaArte !== true;
   c.push({ ...imagem('Fundo oficial', logoDaArte ? srcDoFundo(f, formato) : srcSemLogo(f, formato), 0, 0, W, H), bloqueada: true });
   (f.faixas?.linhas[formato] ?? []).forEach((l, i) => {
     const comp = Math.hypot(l.ate[0] - l.de[0], l.ate[1] - l.de[1]);
@@ -349,7 +405,7 @@ function palcoOficial(p: ProdutoNoPalco, formato: FormatoDoc, f: FundoDoPalco, o
   c.push({ ...texto('Botão', (o.textoBotao ?? f.botoes[0]).toUpperCase(), bb.x, bb.y, bb.w, { fonte: 'anton', tamanho: tamanhoBotao, maiusculas: true, alinhamento: 'center', cor: '#ffffff', entrelinha: 1, fundo: { cor: f.corBotao, raio: Math.round(bb.h * 0.32), margem: (bb.h - tamanhoBotao) / 1.1, cheio: true, borda: { cor: f.bordaBotao, largura: Math.max(6, Math.round(bb.h * 0.08)) } } }), animacao: ani('pulsar', 0, 1) });
   if (f.aviso) c.push({ ...avisoLegal(f.aviso.texto, px(f.aviso.caixa[formato])), animacao: ani('surgir', 0.2, 0.5) });
   // F-296: o fundo do documento é a cor DESTE palco (antes, o vermelho do Alerta de Oferta em todos)
-  return { versao: 2, formato, fundo: f.corTema, corTema: f.corTema, camadas: c, video: { duracao: o.segundos ?? SEGUNDOS_POR_PRODUTO } };
+  return { versao: 2, formato, fundo: f.corTema, corTema: f.corTema, camadas: c, video: { duracao: o.segundos ?? SEGUNDOS_POR_PRODUTO }, vinhetaProduto: !!f.nitido };
 }
 /** F-242: regra do dono — cada produto fica 8 s no palco */
 export const SEGUNDOS_POR_PRODUTO = 8;

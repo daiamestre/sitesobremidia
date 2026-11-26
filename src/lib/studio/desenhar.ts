@@ -352,7 +352,9 @@ function desenharTexto(ctx: CanvasRenderingContext2D, c: CamadaTexto) {
   // deixava o texto mais alto ou mais baixo conforme a fonte) — nome e valor centralizados em botões, pílulas e cartões
   const altoDaLetra = ctx.measureText('H').actualBoundingBoxAscent;
   if (altoDaLetra > 0) ctx.textBaseline = 'alphabetic';
-  const ajuste = altoDaLetra > 0 ? altoDaLetra / 2 : 0;
+  // F-360 (dono, 25/11): o texto MAIÚSCULO não tem descida, então centralizado pela altura da letra fica visualmente ALTO
+  // num botão/pílula cheia; desce um pouco (12% da altura da letra) para ficar DE FATO centralizado no miolo do botão.
+  const ajuste = altoDaLetra > 0 ? altoDaLetra / 2 + (c.fundo?.cheio ? altoDaLetra * 0.12 : 0) : 0;
   linhas.forEach((l, i) => {
     const y = y0 + i * lh + ajuste;
     if (c.contorno?.largura) {
@@ -657,6 +659,25 @@ export function desenharCamada(ctx: CanvasRenderingContext2D, c: Camada, imgs: I
 }
 
 /** Pinta o documento inteiro; `escala` = pixels do canvas por pixel do documento. Com `tempo` (segundos), aplica as animações (F-225). */
+/** F-360 (dono, 25/11/2026): vinheta BEM SUTIL ao redor do produto — escurece SÓ o fundo em volta (o produto, o nome, a logo
+ * e o botão ficam por cima, intactos), para DESTACAR o produto e o nome nos fundos nítidos. Um degradê só (leve no tablet). */
+function vinhetaDoProduto(ctx: CanvasRenderingContext2D, d: Documento, w: number, h: number) {
+  const prods = d.camadas.filter((c) => c.tipo === 'imagem' && ehCamadaDeProduto(c.nome));
+  if (prods.length !== 1) return;
+  const pr = prods[0];
+  const nome = d.camadas.find((c) => c.nome === 'Nome do produto');
+  const topo = nome ? nome.y : pr.y;
+  const cx = pr.x + pr.w / 2;
+  const cy = (topo + pr.y + pr.h) / 2;
+  const limpo = Math.max(pr.w, pr.y + pr.h - topo) * 0.62; // raio "limpo" em volta do produto + nome
+  const fora = Math.hypot(w, h) * 0.6;
+  if (!(fora > limpo)) return;
+  const g = ctx.createRadialGradient(cx, cy, limpo, cx, cy, fora);
+  g.addColorStop(0, 'rgba(0,0,0,0)');
+  g.addColorStop(1, 'rgba(0,0,0,0.28)'); // sutil, quase imperceptível
+  ctx.save(); ctx.fillStyle = g; ctx.fillRect(0, 0, w, h); ctx.restore();
+}
+
 export function desenharDocumento(ctx: CanvasRenderingContext2D, d: Documento, imgs: Imagens, escala = 1, ocultar?: string | null, tempo?: number, rapido = false) {
   const total = duracaoDoVideo(d);
   const { w, h } = TAMANHO_DOC[d.formato];
@@ -694,6 +715,7 @@ export function desenharDocumento(ctx: CanvasRenderingContext2D, d: Documento, i
       desenharExplosaoFrente(ctx, c, tempo!, total);
     } else desenharCamada(ctx, c, imgs, escala, tempo, total, rapido);
     if (fx && i === iFundo) particulas();
+    if (d.vinhetaProduto && c.nome === 'Fundo oficial') vinhetaDoProduto(ctx, d, w, h);
   });
   ctx.restore();
 }

@@ -5,7 +5,7 @@
   "largura": 360,
   "altura": 640,
   "segundos": 7.2,
-  "kb": 246,
+  "kb": 230,
   "nome": "Ofertas de Farmácia – verde e azul",
   "segmento": "farmacia",
   "tipo": "encarte"
@@ -16,7 +16,7 @@
   "largura": 360,
   "altura": 640,
   "segundos": 10.8,
-  "kb": 381,
+  "kb": 367,
   "nome": "Ofertas de Farmácia (verde)",
   "segmento": "farmacia",
   "tipo": "palco"
@@ -27,7 +27,7 @@
   "largura": 360,
   "altura": 640,
   "segundos": 7.2,
-  "kb": 266,
+  "kb": 250,
   "nome": "Mega Oferta – vermelho e azul",
   "segmento": "mercado",
   "tipo": "encarte"
@@ -38,7 +38,7 @@
   "largura": 360,
   "altura": 640,
   "segundos": 7.2,
-  "kb": 259,
+  "kb": 251,
   "nome": "Semana do Frango – azul e amarelo",
   "segmento": "mercado",
   "tipo": "encarte"
@@ -49,7 +49,7 @@
   "largura": 360,
   "altura": 640,
   "segundos": 10.8,
-  "kb": 517,
+  "kb": 508,
   "nome": "Alerta de Oferta (sirene)",
   "segmento": "mercado",
   "tipo": "palco"
@@ -60,7 +60,7 @@
   "largura": 360,
   "altura": 640,
   "segundos": 7.2,
-  "kb": 190,
+  "kb": 165,
   "nome": "Ofertas de Farmácia – vitrine clínica",
   "segmento": "farmacia",
   "tipo": "encarte"
@@ -71,7 +71,7 @@
   "largura": 360,
   "altura": 640,
   "segundos": 10.8,
-  "kb": 304,
+  "kb": 286,
   "nome": "Ofertas de Farmácia (vitrine)",
   "segmento": "farmacia",
   "tipo": "palco"
@@ -82,7 +82,7 @@
   "largura": 360,
   "altura": 640,
   "segundos": 7.2,
-  "kb": 213,
+  "kb": 210,
   "nome": "Ofertas – Padaria",
   "segmento": "padaria",
   "tipo": "encarte"
@@ -93,7 +93,7 @@
   "largura": 360,
   "altura": 640,
   "segundos": 7.2,
-  "kb": 179,
+  "kb": 176,
   "nome": "Ofertas – Padaria (modelo 2)",
   "segmento": "padaria",
   "tipo": "encarte"
@@ -137,7 +137,7 @@
   "largura": 360,
   "altura": 640,
   "segundos": 7.2,
-  "kb": 187,
+  "kb": 183,
   "nome": "Ofertas – Adega (modelo 2)",
   "segmento": "adega",
   "tipo": "encarte"
@@ -148,7 +148,7 @@
   "largura": 360,
   "altura": 640,
   "segundos": 10.8,
-  "kb": 371,
+  "kb": 375,
   "nome": "Ofertas – Adega",
   "segmento": "adega",
   "tipo": "palco"
@@ -159,7 +159,7 @@
   "largura": 360,
   "altura": 640,
   "segundos": 10.8,
-  "kb": 319,
+  "kb": 318,
   "nome": "Ofertas – Adega (modelo 2)",
   "segmento": "adega",
   "tipo": "palco"
@@ -170,7 +170,7 @@
   "largura": 360,
   "altura": 640,
   "segundos": 7.2,
-  "kb": 207,
+  "kb": 194,
   "nome": "Ofertas – Açougue",
   "segmento": "acougue",
   "tipo": "encarte"
@@ -181,7 +181,7 @@
   "largura": 360,
   "altura": 640,
   "segundos": 7.2,
-  "kb": 179,
+  "kb": 165,
   "nome": "Ofertas – Açougue (modelo 2)",
   "segmento": "acougue",
   "tipo": "encarte"
@@ -192,7 +192,7 @@
   "largura": 360,
   "altura": 640,
   "segundos": 10.8,
-  "kb": 355,
+  "kb": 341,
   "nome": "Ofertas – Açougue",
   "segmento": "acougue",
   "tipo": "palco"
@@ -203,7 +203,7 @@
   "largura": 360,
   "altura": 640,
   "segundos": 10.8,
-  "kb": 286,
+  "kb": 274,
   "nome": "Ofertas – Açougue (modelo 2)",
   "segmento": "acougue",
   "tipo": "palco"
@@ -214,7 +214,7 @@
   "largura": 360,
   "altura": 640,
   "segundos": 7.2,
-  "kb": 220,
+  "kb": 215,
   "nome": "Ofertas – Suplementos",
   "segmento": "suplementos",
   "tipo": "encarte"
@@ -225,7 +225,7 @@
   "largura": 360,
   "altura": 640,
   "segundos": 7.2,
-  "kb": 179,
+  "kb": 182,
   "nome": "Ofertas – Suplementos (modelo 2)",
   "segmento": "suplementos",
   "tipo": "encarte"
@@ -236,7 +236,7 @@
   "largura": 360,
   "altura": 640,
   "segundos": 10.8,
-  "kb": 378,
+  "kb": 370,
   "nome": "Ofertas – Suplementos",
   "segmento": "suplementos",
   "tipo": "palco"
@@ -247,7 +247,7 @@
   "largura": 360,
   "altura": 640,
   "segundos": 10.8,
-  "kb": 329,
+  "kb": 307,
   "nome": "Ofertas – Suplementos (modelo 2)",
   "segmento": "suplementos",
   "tipo": "palco"
@@ -258,7 +258,7 @@
   "largura": 360,
   "altura": 640,
   "segundos": 7.2,
-  "kb": 207,
+  "kb": 187,
   "nome": "Ofertas – Quitanda e Hortifrúti",
   "segmento": "hortifruti",
   "tipo": "encarte"
@@ -269,7 +269,7 @@
   "largura": 360,
   "altura": 640,
   "segundos": 7.2,
-  "kb": 196,
+  "kb": 181,
   "nome": "Ofertas – Quitanda e Hortifrúti (modelo 2)",
   "segmento": "hortifruti",
   "tipo": "encarte"
@@ -280,7 +280,7 @@
   "largura": 360,
   "altura": 640,
   "segundos": 10.8,
-  "kb": 329,
+  "kb": 317,
   "nome": "Ofertas – Quitanda e Hortifrúti",
   "segmento": "hortifruti",
   "tipo": "palco"
@@ -291,7 +291,7 @@
   "largura": 360,
   "altura": 640,
   "segundos": 10.8,
-  "kb": 273,
+  "kb": 266,
   "nome": "Ofertas – Quitanda e Hortifrúti (modelo 2)",
   "segmento": "hortifruti",
   "tipo": "palco"
@@ -302,7 +302,7 @@
   "largura": 360,
   "altura": 640,
   "segundos": 7.2,
-  "kb": 219,
+  "kb": 217,
   "nome": "Ofertas – Pet Shop",
   "segmento": "pet",
   "tipo": "encarte"
@@ -313,7 +313,7 @@
   "largura": 360,
   "altura": 640,
   "segundos": 7.2,
-  "kb": 194,
+  "kb": 198,
   "nome": "Ofertas – Pet Shop (modelo 2)",
   "segmento": "pet",
   "tipo": "encarte"
@@ -324,7 +324,7 @@
   "largura": 360,
   "altura": 640,
   "segundos": 10.8,
-  "kb": 356,
+  "kb": 361,
   "nome": "Ofertas – Pet Shop",
   "segmento": "pet",
   "tipo": "palco"
@@ -335,7 +335,7 @@
   "largura": 360,
   "altura": 640,
   "segundos": 10.8,
-  "kb": 302,
+  "kb": 303,
   "nome": "Ofertas – Pet Shop (modelo 2)",
   "segmento": "pet",
   "tipo": "palco"
@@ -346,7 +346,7 @@
   "largura": 360,
   "altura": 640,
   "segundos": 7.2,
-  "kb": 195,
+  "kb": 200,
   "nome": "Ofertas – Beleza e Perfumaria",
   "segmento": "beleza",
   "tipo": "encarte"
@@ -357,7 +357,7 @@
   "largura": 360,
   "altura": 640,
   "segundos": 7.2,
-  "kb": 156,
+  "kb": 157,
   "nome": "Ofertas – Beleza e Perfumaria (modelo 2)",
   "segmento": "beleza",
   "tipo": "encarte"
@@ -368,7 +368,7 @@
   "largura": 360,
   "altura": 640,
   "segundos": 10.8,
-  "kb": 336,
+  "kb": 335,
   "nome": "Ofertas – Beleza e Perfumaria",
   "segmento": "beleza",
   "tipo": "palco"
@@ -379,7 +379,7 @@
   "largura": 360,
   "altura": 640,
   "segundos": 10.8,
-  "kb": 267,
+  "kb": 275,
   "nome": "Ofertas – Beleza e Perfumaria (modelo 2)",
   "segmento": "beleza",
   "tipo": "palco"
@@ -390,7 +390,7 @@
   "largura": 360,
   "altura": 640,
   "segundos": 7.2,
-  "kb": 227,
+  "kb": 212,
   "nome": "Ofertas – Eletrônicos e Tecnologia",
   "segmento": "eletronicos",
   "tipo": "encarte"
@@ -401,7 +401,7 @@
   "largura": 360,
   "altura": 640,
   "segundos": 7.2,
-  "kb": 206,
+  "kb": 189,
   "nome": "Ofertas – Eletrônicos e Tecnologia (modelo 2)",
   "segmento": "eletronicos",
   "tipo": "encarte"
@@ -412,7 +412,7 @@
   "largura": 360,
   "altura": 640,
   "segundos": 10.8,
-  "kb": 379,
+  "kb": 365,
   "nome": "Ofertas – Eletrônicos e Tecnologia",
   "segmento": "eletronicos",
   "tipo": "palco"
@@ -423,7 +423,7 @@
   "largura": 360,
   "altura": 640,
   "segundos": 10.8,
-  "kb": 311,
+  "kb": 303,
   "nome": "Ofertas – Eletrônicos e Tecnologia (modelo 2)",
   "segmento": "eletronicos",
   "tipo": "palco"
@@ -434,7 +434,7 @@
   "largura": 360,
   "altura": 640,
   "segundos": 7.2,
-  "kb": 199,
+  "kb": 195,
   "nome": "Ofertas – Moda",
   "segmento": "moda",
   "tipo": "encarte"
@@ -445,7 +445,7 @@
   "largura": 360,
   "altura": 640,
   "segundos": 7.2,
-  "kb": 158,
+  "kb": 153,
   "nome": "Ofertas – Moda (modelo 2)",
   "segmento": "moda",
   "tipo": "encarte"
@@ -456,7 +456,7 @@
   "largura": 360,
   "altura": 640,
   "segundos": 10.8,
-  "kb": 352,
+  "kb": 343,
   "nome": "Ofertas – Moda",
   "segmento": "moda",
   "tipo": "palco"
@@ -467,7 +467,7 @@
   "largura": 360,
   "altura": 640,
   "segundos": 10.8,
-  "kb": 263,
+  "kb": 261,
   "nome": "Ofertas – Moda (modelo 2)",
   "segmento": "moda",
   "tipo": "palco"
@@ -478,7 +478,7 @@
   "largura": 360,
   "altura": 640,
   "segundos": 10.8,
-  "kb": 432,
+  "kb": 468,
   "nome": "Black Friday (fita amarela)",
   "segmento": "mercado",
   "tipo": "palco"
@@ -489,9 +489,53 @@
   "largura": 360,
   "altura": 640,
   "segundos": 10.8,
-  "kb": 611,
+  "kb": 623,
   "nome": "Black Friday (fita e selos %)",
   "segmento": "mercado",
+  "tipo": "palco"
+ },
+ "palco-natal-luzes-azul": {
+  "video": "/studio/capas/palco-natal-luzes-azul.mp4",
+  "poster": "/studio/capas/palco-natal-luzes-azul.jpg",
+  "largura": 360,
+  "altura": 640,
+  "segundos": 10.8,
+  "kb": 618,
+  "nome": "Natal (luzes e rena)",
+  "segmento": "moda",
+  "tipo": "palco"
+ },
+ "palco-ofertas-fogo-vermelho": {
+  "video": "/studio/capas/palco-ofertas-fogo-vermelho.mp4",
+  "poster": "/studio/capas/palco-ofertas-fogo-vermelho.jpg",
+  "largura": 360,
+  "altura": 640,
+  "segundos": 10.8,
+  "kb": 411,
+  "nome": "Ofertas (fogo vermelho)",
+  "segmento": "moda",
+  "tipo": "palco"
+ },
+ "palco-palco-neon-vermelho": {
+  "video": "/studio/capas/palco-palco-neon-vermelho.mp4",
+  "poster": "/studio/capas/palco-palco-neon-vermelho.jpg",
+  "largura": 360,
+  "altura": 640,
+  "segundos": 10.8,
+  "kb": 431,
+  "nome": "Palco Neon (vermelho)",
+  "segmento": "moda",
+  "tipo": "palco"
+ },
+ "palco-natal-verde-dourado": {
+  "video": "/studio/capas/palco-natal-verde-dourado.mp4",
+  "poster": "/studio/capas/palco-natal-verde-dourado.jpg",
+  "largura": 360,
+  "altura": 640,
+  "segundos": 10.8,
+  "kb": 520,
+  "nome": "Natal (verde e dourado)",
+  "segmento": "moda",
   "tipo": "palco"
  }
 }
