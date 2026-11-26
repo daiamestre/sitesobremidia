@@ -3,7 +3,8 @@
 - Responder sempre em português do Brasil, curto.
 - **MEMÓRIA SÓ QUANDO O DONO PEDIR** ("lembre", "continue de onde parei"): aí ler `docs/PONTO_DE_RETOMADA.md`. Nunca ler memória, histórico ou documentos por conta própria ao iniciar.
 - **Economia:** ler só o trecho necessário; imagem só se preciso; não mandar mensagem a outra sessão nem abrir agentes sem o dono pedir. Regras: `docs/ECONOMIA_DE_CREDITOS.md`.
-- Perguntar antes de mudar o rumo; conferir e corrigir antes de entregar.
+- **Começar do zero e trabalhar sozinho:** toda conversa nova parte só do pedido. Achar o arquivo com grep (ou a linha do MAPA), ler o trecho, corrigir, testar só o assunto e entregar, sem pedir licença para cada passo. Perguntar só o que muda o resultado, e antes de publicar, apagar ou gastar dinheiro. Conferir antes de entregar.
+- **Poucos passos:** juntar comandos num só; nada de ler documento inteiro, explorar o projeto ou abrir agentes.
 - Segredos só em `~/.sobremidia-secrets/tokens.env` (nunca mostrar nem commitar). Nunca gastar ElevenLabs sem ordem. Player 5.7.10 é o comercial: APK novo só como teste.
 - Publicar só por `node scripts/ops/publicar-main.mjs`; nunca criar função em `api/`.
 - **Ler só se o pedido for do assunto:** onde mexer → `docs/MAPA_DO_PROJETO.md` (só a linha); arte/vídeo/áudio do Studio → `docs/studio/MANUAL_DE_CRIACAO_DO_STUDIO.md` (só a seção); logos/fundos → `docs/studio/LOGOS_E_FUNDOS_DO_DONO.md`; fotos de produto → `docs/studio/PROCURA_DE_PRODUTOS.md`; demais regras → `docs/REGRAS_COMPLETAS.md`, `docs/DECISOES_DO_DONO.md`, `docs/ESTADO_DO_SISTEMA.md`, `AGENTS.md`.
