@@ -1,11 +1,4 @@
 {
-  "hooks": {
-    "SessionStart": [
-      {
-        "hooks": [
-          { "type": "command", "command": "node scripts/ops/onde-paramos.mjs --curto" }
-        ]
-      }
-    ]
-  }
+  "autoCompactWindow": 150000,
+  "autoMemoryEnabled": false
 }
