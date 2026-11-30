@@ -81,6 +81,8 @@ export interface ImpactoDoPalco {
   reais?: boolean;
   /** F-353 (padrão do dono): o vídeo começa com a logo da PROMOÇÃO (padrão), com a logo da LOJA do cliente ou com a logo 3D da campanha */
   inicio?: 'promocao' | 'loja' | 'campanha';
+  /** F-368 (pedido do dono): no FIM o vídeo fecha com a logo de OFERTAS (padrão) ou com a logo da LOJA; a outra logo vai para o canto superior direito */
+  fim?: 'ofertas' | 'loja';
   /** F-353: som de DINHEIRO (caixa registradora) a cada troca de produto — opcional, padrão ligado */
   dinheiro?: boolean;
   /** F-353: frases do início e do fim em letra 3D (padrão ligado) */
@@ -91,7 +93,7 @@ export interface ImpactoResolvido {
   sons: boolean; sirene: boolean; trilha: Trilha | null; volumeTrilha: number; vinhetas: boolean;
   textoAbertura: string; textoFechamento: string;
   campanha: CampanhaDeImpacto | null; complemento: string; queda: boolean; fogoNaLogo: boolean; reais: boolean;
-  inicio: 'promocao' | 'loja' | 'campanha'; dinheiro: boolean;
+  inicio: 'promocao' | 'loja' | 'campanha'; fim: 'ofertas' | 'loja'; dinheiro: boolean;
 }
 export function impactoResolvido(i: ImpactoDoPalco | undefined, segmento: SegmentoDoStudio | undefined, loja = ''): ImpactoResolvido {
   const ligado = !i?.desligado;
@@ -111,6 +113,7 @@ export function impactoResolvido(i: ImpactoDoPalco | undefined, segmento: Segmen
     // F-353: TODA logo do início cai e bate no fundo (mesma batida e mesmo som); o fogo na logo fica desligado por padrão
     queda: ligado && i?.queda !== false, fogoNaLogo: ligado && i?.fogoNaLogo === true,
     inicio: i?.inicio ?? (i?.campanha ? 'campanha' : 'promocao'),
+    fim: i?.fim ?? 'ofertas',
     dinheiro: ligado && i?.sons !== false && i?.dinheiro !== false,
     reais: ligado && i?.reais !== false,
   };

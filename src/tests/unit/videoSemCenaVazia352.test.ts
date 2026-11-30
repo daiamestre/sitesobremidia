@@ -34,7 +34,7 @@ describe('F-352: vídeo sem cena vazia e passo 1 com escolhas', () => {
 
   it('passo 1: as escolhas vêm antes da prévia; o Palco desenhado mostra os fundos e o título', () => {
     const visual = palco.slice(palco.indexOf("id: 'visual'"), palco.indexOf("id: 'loja'"));
-    expect(visual).toContain('{previaDoPasso(false)}');
+    expect(visual).toContain("{caixaDaPrevia('visual', false)}");
     expect(visual).toContain('{escolhaDosFundos}');
     expect(visual).toContain('data-testid="assistente-titulo"');
     expect(palco).toMatch(/const escolhaDosFundos = !fundo && \(/);

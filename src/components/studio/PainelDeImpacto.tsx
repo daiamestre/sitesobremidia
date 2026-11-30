@@ -206,6 +206,23 @@ export function ComecoDoVideo({ impacto, segmento, loja, aoMudar }: { impacto: I
   );
 }
 
+/** F-368 (pedido do dono): no FIM o vídeo fecha com a logo de OFERTAS (padrão) ou com a MINHA logo (loja); a outra fica no canto */
+export function FimDoVideo({ impacto, segmento, loja, aoMudar }: { impacto: ImpactoDoPalco | undefined; segmento: SegmentoDoStudio; loja: string; aoMudar: (mudou: Partial<ImpactoDoPalco>) => void }) {
+  const i = impactoResolvido(impacto, segmento, loja);
+  const opcoes = [['ofertas', 'Logo de ofertas'], ['loja', 'Minha logo']] as const;
+  return (
+    <div className="space-y-1.5" data-testid="impacto-fim">
+      <p className="text-[11px] text-slate-300">O vídeo termina com (grande no centro) — a outra logo fica no canto</p>
+      <div className="grid grid-cols-2 gap-1.5" role="radiogroup" aria-label="O vídeo termina com">
+        {opcoes.map(([k, nome]) => (
+          <button key={k} type="button" role="radio" aria-checked={i.fim === k} onClick={() => aoMudar({ fim: k })} data-testid={`impacto-fim-${k}`}
+            className={cn('min-h-10 rounded-lg border px-1.5 py-1 text-[11px] font-semibold leading-tight', i.fim === k ? 'border-[#FFD400] bg-[#FFD400]/15 text-[#FFD400]' : 'border-white/10 text-slate-300')}>{nome}</button>
+        ))}
+      </div>
+    </div>
+  );
+}
+
 /** F-353: as FRASES do início e do fim (letra 3D profissional por padrão) — no 1º passo do passo a passo */
 export function FrasesDoVideo({ impacto, segmento, loja, aoMudar }: { impacto: ImpactoDoPalco | undefined; segmento: SegmentoDoStudio; loja: string; aoMudar: (mudou: Partial<ImpactoDoPalco>) => void }) {
   const i = impactoResolvido(impacto, segmento, loja);

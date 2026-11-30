@@ -34,7 +34,7 @@ import { FUNDOS_DO_PALCO, SEGUNDOS_POR_PRODUTO, chaveDaCena, impactoDoPalco, vin
 import { comAlfa, corDoDocumento, coresDosEfeitos } from '@/lib/studio/corDaArte';
 import { EscolhaDeModelo } from './GaleriaDeModelos';
 import { PainelDeLocucao } from './PainelDeLocucao';
-import { ComecoDoVideo, EscolhaDaCampanha, FrasesDoVideo, MusicaDoVideo, PainelDeImpacto } from './PainelDeImpacto';
+import { ComecoDoVideo, EscolhaDaCampanha, FimDoVideo, FrasesDoVideo, MusicaDoVideo, PainelDeImpacto } from './PainelDeImpacto';
 import { EscolhaDoBalao } from './EscolhaDoBalao';
 import type { ImpactoDoPalco } from '@/lib/studio/impacto';
 import { AssistenteDeCriacao, type EtapaDoAssistente } from './AssistenteDeCriacao';
@@ -199,6 +199,30 @@ function EditarBotao({ c, botoes, mudar, doc }: { c: CamadaTexto; botoes: string
   );
 }
 
+/** F-370 (pedido do dono): os EFEITOS de abertura da logo. Hoje só o "martelo" (a logo surge gigante e QUEBRA o vidro
+ * batendo no fundo); fica pronto para outros efeitos depois. O martelo já é o que o motor usa (animacao.tipo === 'martelo'). */
+const EFEITOS_DE_ABERTURA = [
+  { id: 'martelo', nome: 'Quebrando o vidro', desc: 'A logo surge gigante e bate no fundo', pronto: true },
+  { id: 'em-breve', nome: 'Mais efeitos', desc: 'Em breve', pronto: false },
+] as const;
+
+/** F-370 (pedido do dono): a PRÉVIA no passo a passo é o VÍDEO de verdade — abertura → produtos → fechamento — nítida e em
+ * LOOP, e vai crescendo passo a passo (cada etapa mostra do começo até onde a pessoa está). Toca UMA cena de cada vez
+ * (cada PreviaDocumento anima um documento inteiro) e avança no tempo real daquela cena, voltando ao começo no fim. */
+function PreviaDoVideo({ cenas, className }: { cenas: { doc: Documento; dur: number }[]; className?: string }) {
+  const [i, setI] = useState(0);
+  const n = cenas.length;
+  const atual = n ? i % n : 0;
+  useEffect(() => {
+    if (n < 2) { if (i !== 0) setI(0); return; }
+    const t = setTimeout(() => setI((v) => (v + 1) % n), Math.max(0.6, cenas[atual].dur) * 1000);
+    return () => clearTimeout(t);
+  }, [i, n, cenas, atual]);
+  const cena = cenas[atual] ?? cenas[0];
+  if (!cena) return null;
+  return <PreviaDocumento doc={cena.doc} animar sempre ciclo={cena.dur} className={className} />;
+}
+
 /** F-259: o mesmo palco para mercado e farmácia: cada pasta com os seus fundos, produtos e opções guardadas */
 export function PalcoDeOfertas({ segmento = 'mercado' }: { segmento?: SegmentoDoStudio }) {
   const navegar = useNavigate();
@@ -298,6 +322,8 @@ export function PalcoDeOfertas({ segmento = 'mercado' }: { segmento?: SegmentoDo
   const [aba, setAba] = useState<Aba>('texto');
   const [tocando, setTocando] = useState(true);
   const [demo, setDemo] = useState<{ nome: string; ciclo: number } | null>(null);
+  // F-370: "Pré-visualizar modelo de edição" — abre o vídeo inteiro do modelo (Impacto Animado) maior
+  const [verModelo, setVerModelo] = useState(false);
   const fimDoDemo = useRef<ReturnType<typeof setTimeout>>();
   useEffect(() => () => clearTimeout(fimDoDemo.current), []);
   const edicao = useRef<HTMLDivElement>(null);
@@ -539,14 +565,32 @@ export function PalcoDeOfertas({ segmento = 'mercado' }: { segmento?: SegmentoDo
     // A prévia NÃO pode ser filha direta da grade: a regra geral do celular (.grid > * { max-width: 100% }) anulava o tamanho
     // dela e a arte ocupava a tela inteira (F-349)
     // F-352 (pedido do dono): no passo 1 o celular mostra PRIMEIRO as escolhas (logo e fundos) e a prévia embaixo
-    const previaDoPasso = (primeiro: boolean) => comPreco.length > 0 && (
-      <div className={primeiro ? 'order-first sm:order-none' : undefined}>
-        <div className="mx-auto w-full max-w-[170px] sm:max-w-[240px]" data-testid="assistente-previa">
-          <CarrosselNoPalco produtos={comPreco} formato={formato} titulo={titulo} fundo={fundo} textoBotao={textoBotao} movimento={movimento} logoDoPalco={logoDoPalco} ajustes={ajustes} logoUrl={logoDaLoja?.url ?? null} />
+    // F-370 (pedido do dono): a prévia é o VÍDEO DE VERDADE (abertura → produtos → fechamento), nítido e em LOOP, mostrando
+    // exatamente o que foi escolhido/editado; e CRESCE a cada passo (mostra do começo até onde a pessoa está). Sem produtos
+    // ainda, usa os de exemplo do segmento, para o passo 1 já ter a abertura tocando.
+    const amostraDoVideo = comPreco.length ? comPreco.slice(0, 6) : exemplos;
+    const oVideo = { titulo, logoTitulo: logoSalvaDoStudio(), fundo, textoBotao, movimento, logoDoPalco, ajustes, loja: nomeDaLoja, logoDaLoja, logoUrl: logoDaLoja?.url ?? null };
+    const cenasAte = (passo: string): { doc: Documento; dur: number }[] => {
+      if (!amostraDoVideo.length) return [];
+      const cenas: { doc: Documento; dur: number }[] = [
+        { doc: vinhetaDoPalco('abertura', amostraDoVideo[0], formato, oVideo, 2.8), dur: 2.8 },
+      ];
+      if (passo === 'produtos' || passo === 'locucao' || passo === 'modelo') {
+        for (const p of amostraDoVideo) cenas.push({ doc: palcoDoProduto(p, formato, oVideo), dur: SEGUNDOS_POR_PRODUTO });
+      }
+      if (passo !== 'visual') cenas.push({ doc: vinhetaDoPalco('fechamento', amostraDoVideo[0], formato, oVideo, 3.4), dur: 3.4 });
+      return cenas;
+    };
+    const caixaDaPrevia = (passo: string, primeiro: boolean) => {
+      const cenas = cenasAte(passo);
+      return cenas.length > 0 && (
+        <div className={primeiro ? 'order-first sm:order-none' : undefined}>
+          <div className="mx-auto w-full max-w-[260px] sm:max-w-[300px]" data-testid="assistente-previa">
+            <PreviaDoVideo cenas={cenas} />
+          </div>
         </div>
-      </div>
-    );
-    const previaAoVivo = previaDoPasso(true);
+      );
+    };
     // F-352: o "Palco desenhado" (sem imagem de fundo) também mostra os FUNDOS para escolher e o título da promoção
     const escolhaDosFundos = !fundo && (
       <div className="rounded-xl border border-white/10 bg-black/20 p-2.5" data-testid="assistente-fundo">
@@ -599,27 +643,63 @@ export function PalcoDeOfertas({ segmento = 'mercado' }: { segmento?: SegmentoDo
                 <p className="pb-2 text-sm font-semibold text-white">Balão de preço</p>
                 <EscolhaDoBalao atual={movimento.balao ?? null} aoEscolher={(b) => setMovimento((m) => ({ ...m, balao: b ?? undefined }))} />
               </div>
-              {/* F-353: como o vídeo começa e as frases do início e do fim (letra 3D) */}
+              {/* F-370 (pedido do dono): os MODELOS de vídeo. O nosso, "Impacto Animado", já vem SELECIONADO, com a prévia
+                  pronta e o botão de pré-visualizar o modelo de edição. Fica pronto para mais modelos depois. */}
+              <div className="space-y-2 rounded-xl border border-white/10 bg-black/20 p-2.5" data-testid="assistente-modelos">
+                <p className="text-sm font-semibold text-white">Modelos de vídeos</p>
+                <div className="flex items-center gap-3 rounded-xl border-2 border-[#8A2EFF] bg-[#8A2EFF]/10 p-2">
+                  <div className="w-16 shrink-0 overflow-hidden rounded-lg bg-black/40">
+                    <div className="mx-auto w-full">{caixaDaPrevia('modelo', false) || <div className="aspect-[9/16]" />}</div>
+                  </div>
+                  <div className="min-w-0 flex-1">
+                    <p className="flex items-center gap-1.5 text-sm font-bold text-white"><Clapperboard className="h-4 w-4 text-[#B04DFF]" />Impacto Animado</p>
+                    <span className="mt-0.5 inline-block rounded-full bg-[#5D1BFF] px-2 py-0.5 text-[10px] font-semibold text-white">Selecionado</span>
+                  </div>
+                  <button type="button" onClick={() => setVerModelo(true)} data-testid="previsualizar-modelo"
+                    className="h-9 shrink-0 rounded-xl bg-white/10 px-3 text-xs font-semibold text-white hover:bg-white/20">Pré-visualizar modelo de edição</button>
+                </div>
+              </div>
+              {/* F-370: o EFEITO de início da logo (hoje só "Quebrando o vidro"; pronto para mais depois) */}
+              <div className="space-y-2 rounded-xl border border-white/10 bg-black/20 p-2.5" data-testid="assistente-efeito">
+                <p className="text-sm font-semibold text-white">Efeito de início da logo</p>
+                <div className="grid grid-cols-2 gap-1.5">
+                  {EFEITOS_DE_ABERTURA.map((ef) => (
+                    <button key={ef.id} type="button" disabled={!ef.pronto} aria-pressed={ef.id === 'martelo'} title={ef.desc} data-testid="efeito-opcao"
+                      className={cn('rounded-lg border-2 px-2 py-2 text-left', ef.id === 'martelo' ? 'border-[#8A2EFF] bg-[#8A2EFF]/10' : 'border-white/10 opacity-50')}>
+                      <span className="block text-sm font-semibold text-white">{ef.nome}</span>
+                      <span className="block text-[11px] text-slate-400">{ef.pronto ? ef.desc : 'Em breve'}</span>
+                    </button>
+                  ))}
+                </div>
+              </div>
+              {/* F-353: as frases do início e do fim (letra 3D) */}
               <div className="space-y-3 rounded-xl border border-white/10 bg-black/20 p-2.5" data-testid="assistente-campanha">
-                <ComecoDoVideo impacto={movimento.impacto} segmento={segmento} loja={nomeDaLoja} aoMudar={mudarImpacto} />
-                {impactoDoPalco({ movimento, fundo, loja: nomeDaLoja }).inicio === 'campanha' && campanha}
+                <FimDoVideo impacto={movimento.impacto} segmento={segmento} loja={nomeDaLoja} aoMudar={mudarImpacto} />
                 <FrasesDoVideo impacto={movimento.impacto} segmento={segmento} loja={nomeDaLoja} aoMudar={mudarImpacto} />
               </div>
             </div>
-            {previaDoPasso(false)}
+            {caixaDaPrevia('visual', false)}
           </div>
         ),
       },
       {
         id: 'loja', titulo: 'Sua empresa', pronta: true,
-        instrucao: 'Escreva o nome da sua empresa e escolha a logo DA SUA EMPRESA (a sua marca, não a da promoção). O vídeo termina com a sua logo e o locutor fala o nome da empresa.',
+        instrucao: 'Escreva o nome da sua empresa e escolha a logo DA SUA EMPRESA (a sua marca, não a da promoção). Escolha também com qual logo o vídeo começa. O vídeo termina com a sua logo e o locutor fala o nome da empresa.',
         conteudo: (
-          <div className="space-y-3">
-            <label className="block text-sm text-slate-200">Nome da empresa
-              <input value={nomeDaLoja} onChange={(e) => mudarNomeDaLoja(e.target.value.slice(0, 60))} placeholder="Ex.: Mercadinho Economia" data-testid="assistente-loja"
-                className="mt-1 h-12 w-full rounded-xl border border-white/10 bg-black/30 px-3 text-base text-white focus:border-[#B04DFF] focus:outline-none" />
-            </label>
-            {cartaoDaLogo('A logo da sua empresa (fecha o vídeo)', logoDaLoja, 'Toque em Escolher para pôr a sua', () => setTrocandoLogoDaLoja(true), 'assistente-logo-da-loja', () => escolherLogoDaLoja(null))}
+          <div className="grid gap-3 sm:grid-cols-[minmax(0,1fr)_240px]" data-testid="assistente-loja-grade">
+            <div className="min-w-0 space-y-3">
+              <label className="block text-sm text-slate-200">Nome da empresa
+                <input value={nomeDaLoja} onChange={(e) => mudarNomeDaLoja(e.target.value.slice(0, 60))} placeholder="Ex.: Mercadinho Economia" data-testid="assistente-loja"
+                  className="mt-1 h-12 w-full rounded-xl border border-white/10 bg-black/30 px-3 text-base text-white focus:border-[#B04DFF] focus:outline-none" />
+              </label>
+              {cartaoDaLogo('A logo da sua empresa (fecha o vídeo)', logoDaLoja, 'Toque em Escolher para pôr a sua', () => setTrocandoLogoDaLoja(true), 'assistente-logo-da-loja', () => escolherLogoDaLoja(null))}
+              {/* F-370 (pedido do dono): a escolha de com qual logo o vídeo COMEÇA mudou da etapa "Logo e fundo" para cá */}
+              <div className="space-y-3 rounded-xl border border-white/10 bg-black/20 p-2.5" data-testid="assistente-comeco">
+                <ComecoDoVideo impacto={movimento.impacto} segmento={segmento} loja={nomeDaLoja} aoMudar={mudarImpacto} />
+                {impactoDoPalco({ movimento, fundo, loja: nomeDaLoja }).inicio === 'campanha' && campanha}
+              </div>
+            </div>
+            {caixaDaPrevia('loja', false)}
           </div>
         ),
       },
@@ -628,9 +708,12 @@ export function PalcoDeOfertas({ segmento = 'mercado' }: { segmento?: SegmentoDo
         instrucao: 'Coloque os produtos e os preços que vão aparecer no vídeo. Pode colar a lista inteira (um produto por linha), digitar um por um, bipar o código de barras ou pegar da galeria — a foto entra sozinha.',
         aviso: incompletos ? `${incompletos} produto(s) sem foto ou com algum dado faltando. Dá para completar agora ou depois, na edição.` : null,
         conteudo: (
-          <div className="space-y-2">
-            <PainelDeProdutos s={s} destaques={0} botao="Colocar no vídeo" emGrade={false} fixar={false} aberto />
-            <p className="text-xs text-slate-400">{comPreco.length} produto(s) com preço vão passar no vídeo, um de cada vez.</p>
+          <div className="grid gap-3 sm:grid-cols-[minmax(0,1fr)_240px]" data-testid="assistente-produtos-grade">
+            <div className="min-w-0 space-y-2">
+              <PainelDeProdutos s={s} destaques={0} botao="Colocar no vídeo" emGrade={false} fixar={false} aberto />
+              <p className="text-xs text-slate-400">{comPreco.length} produto(s) com preço vão passar no vídeo, um de cada vez.</p>
+            </div>
+            {caixaDaPrevia('produtos', false)}
           </div>
         ),
       },
@@ -656,7 +739,7 @@ export function PalcoDeOfertas({ segmento = 'mercado' }: { segmento?: SegmentoDo
               ))}
             </ul>
             </div>
-            {previaAoVivo}
+            {caixaDaPrevia('locucao', true)}
           </div>
         ),
       },
@@ -675,6 +758,16 @@ export function PalcoDeOfertas({ segmento = 'mercado' }: { segmento?: SegmentoDo
         <GaleriaDeProdutos aberto={galeriaAberta} aoFechar={() => setGaleriaAberta(false)} aoAdicionar={s.adicionarPronto} segmentoInicial={segmento === 'mercado' ? 'mercearia' : segmento} />
         {trocandoLogo && <EscolherLogo titulo="Logo da promoção" aoEscolher={escolherLogo} aoRestaurar={() => escolherLogo(null)} aoFechar={() => setTrocandoLogo(false)} />}
         {trocandoLogoDaLoja && <EscolherLogo titulo="A logo da sua empresa" aoEscolher={escolherLogoDaLoja} aoFechar={() => setTrocandoLogoDaLoja(false)} />}
+        {/* F-370 (pedido do dono): "Pré-visualizar modelo de edição" — o vídeo inteiro do modelo Impacto Animado, maior e em loop */}
+        {verModelo && (
+          <div className="fixed inset-0 z-50 grid place-items-center bg-black/80 p-4" data-testid="modelo-previa" onClick={() => setVerModelo(false)}>
+            <div className="w-full max-w-[360px]" onClick={(e) => e.stopPropagation()}>
+              <p className="flex items-center justify-center gap-1.5 pb-2 text-center text-base font-bold text-white"><Clapperboard className="h-5 w-5 text-[#B04DFF]" />Impacto Animado</p>
+              {caixaDaPrevia('modelo', false) || <p className="text-center text-sm text-slate-400">Escolha um fundo para ver o modelo.</p>}
+              <button type="button" onClick={() => setVerModelo(false)} className="mx-auto mt-3 block h-10 rounded-xl bg-[#5D1BFF] px-5 text-sm font-semibold text-white">Fechar</button>
+            </div>
+          </div>
+        )}
       </>
     );
   }

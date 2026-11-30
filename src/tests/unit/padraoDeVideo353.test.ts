@@ -45,6 +45,24 @@ describe('F-353: padrão de vídeo do dono', () => {
     }
   });
 
+  it('F-368: o fim fecha com a logo escolhida GRANDE no centro e a OUTRA fixa no canto (2 logos, nunca 3)', () => {
+    const logos = (fe: { camadas: Array<{ nome: string; src?: string }> }) =>
+      fe.camadas.filter((c) => ['Logo do início', 'Logo da loja', 'Logo do estabelecimento', 'Logo do palco', 'Logo da campanha'].includes(c.nome));
+    const oo = { ...o, logoDoPalco: { url: '/ofertas.png' }, logoDaLoja: { url: '/loja.png' } };
+    // padrão: ofertas no centro, loja no canto
+    const fe = vinhetaDoPalco('fechamento', produtos[0], '9:16', oo, 3.4);
+    const g = logos(fe);
+    expect(g.map((c) => c.nome).sort()).toEqual(['Logo do estabelecimento', 'Logo do início']);
+    expect(g.find((c) => c.nome === 'Logo do início')?.src).toBe('/ofertas.png');
+    expect(g.find((c) => c.nome === 'Logo do estabelecimento')?.src).toBe('/loja.png');
+    // invertido: loja no centro, ofertas no canto
+    const fl = vinhetaDoPalco('fechamento', produtos[0], '9:16', { ...oo, movimento: { impacto: { fim: 'loja' } } }, 3.4);
+    const gl = logos(fl);
+    expect(gl.map((c) => c.nome).sort()).toEqual(['Logo da loja', 'Logo do estabelecimento']);
+    expect(gl.find((c) => c.nome === 'Logo da loja')?.src).toBe('/loja.png');
+    expect(gl.find((c) => c.nome === 'Logo do estabelecimento')?.src).toBe('/ofertas.png');
+  });
+
   it('som de dinheiro a cada produto (opcional)', () => {
     const p = projetoDoCarrossel(produtos, '9:16', o);
     const ini = inicios(p.clipes);

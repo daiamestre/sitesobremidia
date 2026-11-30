@@ -454,8 +454,7 @@ const ani = (tipo: Ani['tipo'], atraso: number, duracao = 0.6, depois: Ani['depo
  * de cima. Entra só quando o user adiciona a própria logo (o.logoDaLoja). A logo da promoção (Logo do palco) continua no centro,
  * então o vídeo mostra as duas: a de ofertas no meio e a do estabelecimento no canto. 'conter' = respeita a proporção da logo.
  */
-function logoDoEstabelecimento(o: OpcoesDoPalco, W: number, H: number, atraso = 0.45): Camada | null {
-  const url = o.logoDaLoja?.url;
+function logoDoEstabelecimento(o: OpcoesDoPalco, W: number, H: number, atraso = 0.45, url: string | undefined = o.logoDaLoja?.url): Camada | null {
   if (!url) return null;
   const lw = W * 0.2, lh = H * 0.1;
   const x = W * 0.975 - lw, y = H * 0.02;
@@ -650,8 +649,13 @@ export function vinhetaDoPalco(tipo: 'abertura' | 'fechamento', base: ProdutoNoP
     ? (() => { const a = f.produto[formato], n = f.nome_[formato]; const x = Math.min(a.x, n.x), y = Math.min(a.y, n.y); return { x: x * W, y: y * H, w: (Math.max(a.x + a.w, n.x + n.w) - x) * W, h: (Math.max(a.y + a.h, n.y + n.h) - y) * H }; })()
     : { x: W * 0.06, y: H * 0.3, w: W * 0.88, h: H * 0.42 };
   // F-317: com a logo de CAMPANHA, ela fica com a parte de cima da área (cai do céu e bate ali) e a frase vai para baixo
-  // F-349 (pedido do dono): no FECHAMENTO entra a logo da EMPRESA do cliente (como no concorrente: o vídeo termina na loja)
-  const logoDaLoja = tipo === 'fechamento' && o.logoDaLoja?.url ? o.logoDaLoja.url : null;
+  // F-349/F-368 (pedido do dono): no FECHAMENTO o cliente escolhe qual logo termina GRANDE no centro — a de OFERTAS (padrão) ou a
+  // da LOJA — e a OUTRA fica no canto superior direito, no mesmo lugar em que a logo do estabelecimento fica durante o vídeo.
+  const fechar = tipo === 'fechamento';
+  const urlOfertas = (o.logoDoPalco ?? f?.logoPadrao)?.url ?? null;
+  const urlLoja = o.logoDaLoja?.url ?? null;
+  const logoDaLoja = fechar && urlLoja && i.fim === 'loja' ? urlLoja : null; // loja GRANDE no centro (quando o cliente inverte)
+  const logoDoCanto = fechar && urlLoja && urlOfertas ? (i.fim === 'loja' ? urlOfertas : urlLoja) : null; // a outra logo fica no canto
   // F-353 (padrão do dono): o vídeo COMEÇA com a logo da PROMOÇÃO (ou a da loja, se o cliente quiser) caindo e batendo no fundo —
   // a mesma batida e o mesmo som para toda logo; a logo 3D da campanha só quando o cliente escolhe começar com ela
   const imagemDaLogo = i.inicio === 'campanha' ? null : (tipo === 'abertura' && i.inicio === 'loja' && o.logoDaLoja?.url ? o.logoDaLoja.url : (o.logoDoPalco ?? f?.logoPadrao)?.url ?? null);
@@ -674,7 +678,7 @@ export function vinhetaDoPalco(tipo: 'abertura' | 'fechamento', base: ProdutoNoP
   const frase: Camada = o.movimento?.impacto?.frases3d === false
     ? fraseDeImpacto(nomeDaFrase, textoDaFrase, caixaFrase, cor)
     : imagem(nomeDaFrase, enderecoDoLogo3D(fraseEm3D(textoDaFrase)), caixaFrase.x, caixaFrase.y, caixaFrase.w, caixaFrase.h, { ajuste: 'conter' });
-  const fora = new Set<string>(['Produto', 'Nome do produto', 'Preço', EF.preco, 'Logo do estabelecimento', ...(logoDoInicio ? ['Logo do palco'] : [])]);
+  const fora = new Set<string>(['Produto', 'Nome do produto', 'Preço', EF.preco, 'Logo do estabelecimento', ...(logoDoInicio || fechar ? ['Logo do palco'] : [])]);
   const camadas: Camada[] = d.camadas.filter((c) => !fora.has(c.nome)).map((c) => {
     // a logo gravada no fundo vira camada (para chegar gigante): o fundo passa a ser o sem logo
     if (f && c.nome === 'Fundo oficial' && c.tipo === 'imagem' && c.src === srcDoFundo(f, formato)) return { ...c, src: srcSemLogo(f, formato) };
@@ -729,6 +733,10 @@ export function vinhetaDoPalco(tipo: 'abertura' | 'fechamento', base: ProdutoNoP
   // início já é a logo da loja caindo (aí ela já é a estrela) e no fechamento (lá ela é a logo grande).
   if (tipo === 'abertura' && i.inicio !== 'loja') {
     const le = logoDoEstabelecimento(o, W, H, BATIDA_DA_LOGO + 0.2);
+    if (le) camadas.push({ ...le, id: le.nome });
+  } else if (logoDoCanto) {
+    // F-368: no fechamento, a OUTRA logo (a que não terminou grande) fica fixa no canto superior direito, no mesmo lugar
+    const le = logoDoEstabelecimento(o, W, H, 0.3, logoDoCanto);
     if (le) camadas.push({ ...le, id: le.nome });
   }
   camadas.push({ ...frase, id: frase.nome, animacao: ani('estourar', tipo === 'abertura' ? (srcDaLogo ? BATIDA_DA_LOGO + ATRASO_DA_FRASE : 0.55) : (srcDaLogo || logoDaLoja ? 0.7 : 0.35), ENTRADA_DA_FRASE, 'pulsar') });

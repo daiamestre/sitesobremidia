@@ -22,15 +22,20 @@ describe('F-349 — passo a passo do vídeo', () => {
     expect(ids).toEqual(['visual', 'loja', 'produtos', 'locucao']);
   });
 
-  it('1ª etapa: logo da promoção, logo que abre o vídeo e fundo; 2ª: a logo da EMPRESA', () => {
+  it('1ª etapa: logo da promoção, fundo, balão, modelos e efeito de abertura; 2ª: a logo da EMPRESA e o começo do vídeo', () => {
     const visual = palco.slice(palco.indexOf("id: 'visual'"), palco.indexOf("id: 'loja'"));
     expect(visual).toContain("'assistente-logo'");
-    expect(visual).toContain('<ComecoDoVideo');
     expect(visual).toContain('<FrasesDoVideo');
     expect(visual).toContain('<EscolhaDoBalao');
     expect(visual).toContain('data-testid="assistente-fundo"');
+    // F-369: modelos de vídeo e efeito de abertura da logo entram na 1ª etapa
+    expect(visual).toContain('data-testid="assistente-modelos"');
+    expect(visual).toContain('data-testid="assistente-efeito"');
+    expect(visual).not.toContain('<ComecoDoVideo');
     const loja = palco.slice(palco.indexOf("id: 'loja'"), palco.indexOf("id: 'produtos'"));
     expect(loja).toContain("'assistente-logo-da-loja'");
+    // F-369: a escolha de com qual logo o vídeo começa passou para "Sua empresa"
+    expect(loja).toContain('<ComecoDoVideo');
     expect(loja).not.toContain('setTrocandoLogo(true)');
   });
 
@@ -43,7 +48,7 @@ describe('F-349 — passo a passo do vídeo', () => {
   });
 
   it('a prévia não é filha direta da grade (a regra do celular anulava o tamanho dela)', () => {
-    expect(palco).toMatch(/<div className=\{primeiro \? 'order-first sm:order-none' : undefined\}>\s*<div className="mx-auto w-full max-w-\[170px\]/);
+    expect(palco).toMatch(/<div className=\{primeiro \? 'order-first sm:order-none' : undefined\}>\s*<div className="mx-auto w-full max-w-\[260px\]/);
   });
 
   it('o iPhone não dá zoom ao tocar num campo de texto', () => {
@@ -57,13 +62,14 @@ describe('F-349 — passo a passo do vídeo', () => {
 
   it('o fechamento termina com a logo da empresa do cliente (no lugar da logo da campanha)', () => {
     const fundo = FUNDOS_DO_PALCO.find((f) => f.id === 'saude-em-oferta')!;
+    // F-368: a logo da EMPRESA fecha o vídeo — por padrão a de ofertas grande no centro e a da empresa no canto (Logo do estabelecimento)
     const com = vinhetaDoPalco('fechamento', produto, '9:16', { fundo, logoDaLoja: { url: '/minha-logo.png' } }, 3.4);
-    const logo = com.camadas.find((c) => c.nome === 'Logo da loja');
-    expect(logo && logo.tipo === 'imagem' && logo.src).toBe('/minha-logo.png');
+    const emp = com.camadas.find((c) => c.nome === 'Logo do estabelecimento');
+    expect(emp && emp.tipo === 'imagem' && emp.src).toBe('/minha-logo.png');
     expect(com.camadas.some((c) => c.nome === 'Logo da campanha')).toBe(false);
     const sem = vinhetaDoPalco('fechamento', produto, '9:16', { fundo }, 3.4);
-    expect(sem.camadas.some((c) => c.nome === 'Logo da loja')).toBe(false);
-    // a abertura continua com a logo da campanha
+    expect(sem.camadas.some((c) => c.nome === 'Logo do estabelecimento')).toBe(false);
+    // a abertura não termina grande com a logo da empresa
     const ab = vinhetaDoPalco('abertura', produto, '9:16', { fundo, logoDaLoja: { url: '/minha-logo.png' } }, 3.6);
     expect(ab.camadas.some((c) => c.nome === 'Logo da loja')).toBe(false);
   });

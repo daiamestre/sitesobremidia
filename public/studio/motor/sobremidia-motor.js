@@ -3810,6 +3810,7 @@ ${l}` : "APROVEITE!\nVENHA CONFERIR"),
       queda: ligado && i?.queda !== false,
       fogoNaLogo: ligado && i?.fogoNaLogo === true,
       inicio: i?.inicio ?? (i?.campanha ? "campanha" : "promocao"),
+      fim: i?.fim ?? "ofertas",
       dinheiro: ligado && i?.sons !== false && i?.dinheiro !== false,
       reais: ligado && i?.reais !== false
     };
@@ -4200,8 +4201,7 @@ ${l}` : "APROVEITE!\nVENHA CONFERIR"),
   var SEGUNDOS_POR_PRODUTO = 8;
   var PASTAS_PALCO_DOS_SEGMENTOS = Object.fromEntries(SEGMENTOS_DE_OFERTA.map((s) => [pastaDoPalcoDe(s.id), s.id]));
   var ani = (tipo, atraso, duracao = 0.6, depois = null) => ({ tipo, atraso, duracao, depois });
-  function logoDoEstabelecimento(o, W2, H2, atraso = 0.45) {
-    const url = o.logoDaLoja?.url;
+  function logoDoEstabelecimento(o, W2, H2, atraso = 0.45, url = o.logoDaLoja?.url) {
     if (!url) return null;
     const lw = W2 * 0.2, lh = H2 * 0.1;
     const x = W2 * 0.975 - lw, y = H2 * 0.02;
@@ -4355,7 +4355,11 @@ ${l}` : "APROVEITE!\nVENHA CONFERIR"),
       const x = Math.min(a2.x, n2.x), y = Math.min(a2.y, n2.y);
       return { x: x * W2, y: y * H2, w: (Math.max(a2.x + a2.w, n2.x + n2.w) - x) * W2, h: (Math.max(a2.y + a2.h, n2.y + n2.h) - y) * H2 };
     })() : { x: W2 * 0.06, y: H2 * 0.3, w: W2 * 0.88, h: H2 * 0.42 };
-    const logoDaLoja = tipo === "fechamento" && o.logoDaLoja?.url ? o.logoDaLoja.url : null;
+    const fechar = tipo === "fechamento";
+    const urlOfertas = (o.logoDoPalco ?? f?.logoPadrao)?.url ?? null;
+    const urlLoja = o.logoDaLoja?.url ?? null;
+    const logoDaLoja = fechar && urlLoja && i.fim === "loja" ? urlLoja : null;
+    const logoDoCanto = fechar && urlLoja && urlOfertas ? i.fim === "loja" ? urlOfertas : urlLoja : null;
     const imagemDaLogo = i.inicio === "campanha" ? null : tipo === "abertura" && i.inicio === "loja" && o.logoDaLoja?.url ? o.logoDaLoja.url : (o.logoDoPalco ?? f?.logoPadrao)?.url ?? null;
     const logoDoInicio = logoDaLoja ? null : imagemDaLogo;
     const camp = logoDaLoja || i.inicio !== "campanha" ? null : i.campanha;
@@ -4369,7 +4373,7 @@ ${l}` : "APROVEITE!\nVENHA CONFERIR"),
     const nomeDaFrase = tipo === "abertura" ? "Frase da abertura" : "Frase do fechamento";
     const textoDaFrase = tipo === "abertura" ? i.textoAbertura : i.textoFechamento;
     const frase = o.movimento?.impacto?.frases3d === false ? fraseDeImpacto(nomeDaFrase, textoDaFrase, caixaFrase, cor) : imagem(nomeDaFrase, enderecoDoLogo3D(fraseEm3D(textoDaFrase)), caixaFrase.x, caixaFrase.y, caixaFrase.w, caixaFrase.h, { ajuste: "conter" });
-    const fora = /* @__PURE__ */ new Set(["Produto", "Nome do produto", "Pre\xE7o", EF.preco, "Logo do estabelecimento", ...logoDoInicio ? ["Logo do palco"] : []]);
+    const fora = /* @__PURE__ */ new Set(["Produto", "Nome do produto", "Pre\xE7o", EF.preco, "Logo do estabelecimento", ...logoDoInicio || fechar ? ["Logo do palco"] : []]);
     const camadas = d.camadas.filter((c) => !fora.has(c.nome)).map((c) => {
       if (f && c.nome === "Fundo oficial" && c.tipo === "imagem" && c.src === srcDoFundo(f, formato)) return { ...c, src: srcSemLogo(f, formato) };
       if (c.nome === "Logo do palco") return { ...c, opacidade: 1, animacao: ani("chegar-gigante", 0.05, 0.8, "respirar") };
@@ -4407,6 +4411,9 @@ ${l}` : "APROVEITE!\nVENHA CONFERIR"),
     }
     if (tipo === "abertura" && i.inicio !== "loja") {
       const le = logoDoEstabelecimento(o, W2, H2, BATIDA_DA_LOGO + 0.2);
+      if (le) camadas.push({ ...le, id: le.nome });
+    } else if (logoDoCanto) {
+      const le = logoDoEstabelecimento(o, W2, H2, 0.3, logoDoCanto);
       if (le) camadas.push({ ...le, id: le.nome });
     }
     camadas.push({ ...frase, id: frase.nome, animacao: ani("estourar", tipo === "abertura" ? srcDaLogo ? BATIDA_DA_LOGO + ATRASO_DA_FRASE : 0.55 : srcDaLogo || logoDaLoja ? 0.7 : 0.35, ENTRADA_DA_FRASE, "pulsar") });

@@ -51,6 +51,7 @@ const MENSAGENS: Array<[RegExp, string]> = [
   [/midia_fora_do_escopo/, 'Só é possível adicionar mídias enviadas por você.'],
   [/pasta_nao_encontrada|midia_nao_encontrada|pasta_destino_nao_encontrada/, 'Item não encontrado (pode ter sido removido).'],
   [/sem vínculo comercial/i, 'Seu usuário não está vinculado a um cliente.'],
+  [/capa_url_invalida/, 'URL da capa inválida. Deve iniciar com http:// ou https://.'],
   [/titulo_vazio/, 'Informe o título da mídia.'],
 ];
 export function mensagemAmigavel(msg: string): string {
@@ -71,6 +72,7 @@ export function buscarMidias(opts: { busca?: string; tipo?: TipoMidia | ''; past
 // ------------------------------------------------------------ administração (Owner/ADM — o banco confere)
 export const criarPasta = (nome: string, descricao?: string) => rpc<string>('biblioteca_criar_pasta', { p_nome: nome, p_descricao: descricao ?? null });
 export const renomearPasta = (pastaId: string, nome: string) => rpc<void>('biblioteca_renomear_pasta', { p_pasta_id: pastaId, p_nome: nome });
+export const definirCapa = (pastaId: string, capaUrl: string | null) => rpc<void>('biblioteca_definir_capa', { p_pasta_id: pastaId, p_capa_url: capaUrl ?? null });
 export const duplicarPasta = (pastaId: string, nome?: string) => rpc<string>('biblioteca_duplicar_pasta', { p_pasta_id: pastaId, p_nome: nome ?? null });
 export const excluirPasta = (pastaId: string) => rpc<void>('biblioteca_excluir_pasta', { p_pasta_id: pastaId });
 export const restaurarPasta = (pastaId: string) => rpc<string>('biblioteca_restaurar_pasta', { p_pasta_id: pastaId });
