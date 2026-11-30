@@ -1,10 +1,13 @@
 {
   "porta": 3001,
-  "_ordem": "De cima para baixo. Se um der 429/limite/erro, o roteador cai no próximo sozinho.",
+  "_ordem": "De cima para baixo (melhor primeiro). Se um der 429/limite/404/erro, o roteador cai no próximo sozinho. Todos usam chaves já no cofre do dono.",
   "provedores": [
-    { "nome": "groq",       "tipo": "openai", "base": "https://api.groq.com/openai/v1",                                 "chave": "GROQ_API_KEY",       "modelo": "openai/gpt-oss-120b" },
-    { "nome": "gemini",     "tipo": "openai", "base": "https://generativelanguage.googleapis.com/v1beta/openai",       "chave": "GEMINI_API_KEY",     "modelo": "gemini-flash-latest" },
-    { "nome": "openrouter", "tipo": "openai", "base": "https://openrouter.ai/api/v1",                                  "chave": "OPENROUTER_API_KEY", "modelo": "google/gemma-4-31b-it:free" },
-    { "nome": "cloudflare", "tipo": "openai", "base": "https://api.cloudflare.com/client/v4/accounts/${CLOUDFLARE_ACCOUNT_ID}/ai/v1", "chave": "CLOUDFLARE_API_TOKEN", "modelo": "@cf/meta/llama-3.3-70b-instruct-fp8-fast" }
+    { "nome": "groq-120b",    "tipo": "openai", "base": "https://api.groq.com/openai/v1",                                            "chave": "GROQ_API_KEY",       "modelo": "openai/gpt-oss-120b" },
+    { "nome": "groq-qwen",    "tipo": "openai", "base": "https://api.groq.com/openai/v1",                                            "chave": "GROQ_API_KEY",       "modelo": "qwen/qwen3.8-27b" },
+    { "nome": "groq-20b",     "tipo": "openai", "base": "https://api.groq.com/openai/v1",                                            "chave": "GROQ_API_KEY",       "modelo": "openai/gpt-oss-20b" },
+    { "nome": "cloudflare",   "tipo": "openai", "base": "https://api.cloudflare.com/client/v4/accounts/${CLOUDFLARE_ACCOUNT_ID}/ai/v1", "chave": "CLOUDFLARE_API_TOKEN", "modelo": "@cf/meta/llama-3.3-70b-instruct-fp8-fast" },
+    { "nome": "gemini",       "tipo": "openai", "base": "https://generativelanguage.googleapis.com/v1beta/openai",                  "chave": "GEMINI_API_KEY",     "modelo": "gemini-flash-latest" },
+    { "nome": "openrouter-nemotron", "tipo": "openai", "base": "https://openrouter.ai/api/v1",                                      "chave": "OPENROUTER_API_KEY", "modelo": "nvidia/nemotron-3-ultra-550b-a55b:free" },
+    { "nome": "openrouter-gemma",    "tipo": "openai", "base": "https://openrouter.ai/api/v1",                                      "chave": "OPENROUTER_API_KEY", "modelo": "google/gemma-4-31b-it:free" }
   ]
 }

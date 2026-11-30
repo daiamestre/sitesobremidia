@@ -13,7 +13,10 @@ description: Nunca ficar travado no limite do Claude. Quando o plano/créditos d
 - O roteador repassa o pedido pro **1º provedor grátis**; se der **429/limite/erro**, cai no **próximo** sozinho (ordem em `provedores.json`).
 - Traduz os dois lados (Messages ⇄ Chat Completions), inclusive **ferramentas (tool use)** e **streaming**.
 
-## Ligar (Windows PowerShell)
+## Ligar com 1 toque (o botão)
+Ícone **`LLM GRATIS`** na Área de Trabalho (`Desktop\LLM GRATIS.cmd`, cópia de `claude-free.cmd`): duplo-clique → sobe o roteador, aponta o Claude e já abre o Claude grátis. Dentro, diga **"continue de onde parei"**. Fechar a janela = voltar ao normal.
+
+## Ligar na mão (Windows PowerShell)
 ```powershell
 . .\.claude\skills\llm-fallback\ligar.ps1   # sobe o roteador + aponta o Claude pra ele (nesta janela)
 claude                                        # agora roda nos provedores grátis
@@ -30,10 +33,15 @@ Invoke-RestMethod http://localhost:3001/health   # lista os provedores ligados
 
 ## Provedores (já com chave no cofre do dono)
 Ordem em `.claude/skills/llm-fallback/provedores.json` (edite modelo/ordem à vontade):
-1. **groq** — `openai/gpt-oss-120b` (forte e rápido, grátis) ✅ testado
-2. **gemini** — `gemini-flash-latest` (Google; às vezes 503 ocupado → cai pro próximo)
-3. **openrouter** — `google/gemma-4-31b-it:free` (pool grátis compartilhado; costuma dar 429 → último recurso)
+1. **groq-120b** — `openai/gpt-oss-120b` (forte e rápido) ✅ testado
+2. **groq-qwen** — `qwen/qwen3.8-27b` (mesma chave; outro modelo forte se o 1º cair)
+3. **groq-20b** — `openai/gpt-oss-20b` (mesma chave; leve e rápido)
 4. **cloudflare** — `@cf/meta/llama-3.3-70b-instruct-fp8-fast` ✅ testado
+5. **gemini** — `gemini-flash-latest` (Google; às vezes 503 ocupado → cai pro próximo)
+6. **openrouter-nemotron** — `nvidia/nemotron-3-ultra-550b-a55b:free` (gigante, grátis; pool compartilhado)
+7. **openrouter-gemma** — `google/gemma-4-31b-it:free` (último recurso; costuma dar 429)
+
+> **Mais tokens grátis (rumo aos ~9 milhões do vídeo):** o bolo cresce com mais CONTAS, não com mais modelos da mesma chave. Crie conta grátis em Mistral, Cerebras, SambaNova ou GitHub Models, cole a chave no cofre (`~/.sobremidia-secrets/tokens.env`) e me avise — eu ligo o provedor na hora.
 
 > Nomes de modelo grátis mudam toda hora (o antigo `llama-3.3-70b` do groq e o `gemini-2.0-flash` saíram). Se um der 404, rodar `node scripts/ops/roteador-llm.mjs` e ver no log qual caiu; conferir o id vivo em `/openai/v1/models` do provedor e trocar aqui.
 
