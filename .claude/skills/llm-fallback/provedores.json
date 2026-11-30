@@ -1,0 +1,10 @@
+{
+  "porta": 3001,
+  "_ordem": "De cima para baixo. Se um der 429/limite/erro, o roteador cai no próximo sozinho.",
+  "provedores": [
+    { "nome": "groq",       "tipo": "openai", "base": "https://api.groq.com/openai/v1",                                 "chave": "GROQ_API_KEY",       "modelo": "openai/gpt-oss-120b" },
+    { "nome": "gemini",     "tipo": "openai", "base": "https://generativelanguage.googleapis.com/v1beta/openai",       "chave": "GEMINI_API_KEY",     "modelo": "gemini-flash-latest" },
+    { "nome": "openrouter", "tipo": "openai", "base": "https://openrouter.ai/api/v1",                                  "chave": "OPENROUTER_API_KEY", "modelo": "google/gemma-4-31b-it:free" },
+    { "nome": "cloudflare", "tipo": "openai", "base": "https://api.cloudflare.com/client/v4/accounts/${CLOUDFLARE_ACCOUNT_ID}/ai/v1", "chave": "CLOUDFLARE_API_TOKEN", "modelo": "@cf/meta/llama-3.3-70b-instruct-fp8-fast" }
+  ]
+}
