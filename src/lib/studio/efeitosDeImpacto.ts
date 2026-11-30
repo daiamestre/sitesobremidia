@@ -216,7 +216,7 @@ export function indiceDoFundo(d: Documento): number {
 /** o instante em que a logo bate (fim da queda); null = a camada não cai */
 export function instanteDoImpacto(c: Camada): number | null {
   const a = c.animacao;
-  return a && a.tipo === 'cair-do-ceu' ? a.atraso + a.duracao : null;
+  return a && (a.tipo === 'cair-do-ceu' || a.tipo === 'martelo') ? a.atraso + a.duracao : null;
 }
 /** o tremor da câmera logo depois do impacto (forte e some em ~0,5 s) */
 export function tremorDoImpacto(t: number, ti: number, W: number, H: number): { dx: number; dy: number } | null {

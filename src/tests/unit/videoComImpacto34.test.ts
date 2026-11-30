@@ -62,7 +62,7 @@ describe('P-34: vídeo com impacto', () => {
     expect(nomes).not.toContain('Produto');
     expect(nomes).not.toContain('Preço');
     // F-353 (padrão do dono): o vídeo COMEÇA com a logo da PROMOÇÃO caindo e batendo no fundo (a mesma batida para toda logo)
-    expect(ab.camadas.find((c) => c.nome === 'Logo do início')).toMatchObject({ src: o.fundo.logoPadrao.url, animacao: { tipo: 'cair-do-ceu' } });
+    expect(ab.camadas.find((c) => c.nome === 'Logo do início')).toMatchObject({ src: o.fundo.logoPadrao.url, animacao: { tipo: 'martelo' } });
     expect(nomes).not.toContain('Logo do palco');
     // as frases em LETRA 3D (o mesmo motor das logos)
     expect((ab.camadas.find((c) => c.nome === 'Frase da abertura') as { src: string }).src.startsWith('logo3d:')).toBe(true);
@@ -150,7 +150,7 @@ describe('P-34: vídeo com impacto', () => {
     expect(logo.src.startsWith('logo3d:')).toBe(true);
     expect(decodeURIComponent(logo.src)).toContain('QUEIMA');
     expect(decodeURIComponent(logo.src)).toContain('SÓ SÁBADO');
-    expect(logo.animacao.tipo).toBe('cair-do-ceu');
+    expect(logo.animacao.tipo).toBe('martelo');
     expect(ab.efeitos).toMatchObject({ quebra: true, quebraReal: true, fogo: false });
     // F-320: cacos de verdade na frente (no lugar das listras desenhadas)
     expect(ab.camadas.map((c) => c.nome).indexOf('Cacos da batida (efeito)')).toBeGreaterThan(ab.camadas.map((c) => c.nome).indexOf('Logo da campanha'));
@@ -166,7 +166,7 @@ describe('P-34: vídeo com impacto', () => {
     // F-353: o padrão começa com a logo da PROMOÇÃO caindo (mesma batida); a logo 3D da campanha só quando o cliente escolhe
     const padrao = vinhetaDoPalco('abertura', produtos[0], '9:16', o, 2.8);
     expect(padrao.camadas.some((c) => c.nome === 'Logo da campanha')).toBe(false);
-    expect(padrao.camadas.find((c) => c.nome === 'Logo do início')?.animacao?.tipo).toBe('cair-do-ceu');
+    expect(padrao.camadas.find((c) => c.nome === 'Logo do início')?.animacao?.tipo).toBe('martelo');
     // começar com a logo da LOJA do cliente
     const daLoja = vinhetaDoPalco('abertura', produtos[0], '9:16', { ...o, logoDaLoja: { url: '/minha.png' }, movimento: { impacto: { inicio: 'loja' } } }, 2.8);
     expect((daLoja.camadas.find((c) => c.nome === 'Logo do início') as { src: string }).src).toBe('/minha.png');

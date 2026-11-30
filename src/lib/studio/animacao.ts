@@ -9,6 +9,8 @@ export type TipoDeAnimacao =
   /* F-290: entradas novas */ | 'quicar' | 'zoom-de-longe' | 'virar' | 'surgir-lento'
   /* P-34: entradas de impacto (padrão do concorrente de vídeo com IA) */ | 'estourar' | 'mola-esquerda' | 'mola-direita' | 'chegar-gigante'
   /* F-317: a logo de campanha CAI DO CÉU e bate no centro (com a parede quebrando e o fogo, em efeitosDeImpacto) */ | 'cair-do-ceu'
+  /* pedido do dono: a logo SURGE GIGANTE cobrindo a tela e ENCOLHE RETO até o centro, batendo como um martelo (o vidro quebra ATRÁS) */ | 'martelo'
+  /* F-364: os CACOS do vidro EXPLODEM para fora (passam de todas as bordas) e SOMEM */ | 'espalhar'
   | 'pulsar' | 'balancar' | 'piscar' | 'panoramica' | 'flutuar'
   /* F-290: movimentos contínuos novos */ | 'oscilar' | 'tremer' | 'respirar' | 'girar-sempre' | 'quicar-sempre' | 'brilhar'
   /* F-308: movimentos do FUNDO da arte (sempre cobrindo a tela inteira, sem aparecer borda) */ | 'fundo-respirar' | 'fundo-deslizar' | 'fundo-subir' | 'fundo-luz';
@@ -182,6 +184,25 @@ function estadoDe(c: Camada, a: Animacao, t: number, total: number): EstadoAnima
       const amassa = Math.exp(-s * 8) * Math.cos(s * 26);
       const k = 1 - 0.09 * amassa;
       return { ...PARADO, escala: k, ex: (1 + 0.09 * amassa) / k };
+    }
+    // PEDIDO DO DONO: a logo SURGE GIGANTE cobrindo a tela inteira e ENCOLHE RETO (sem inclinar) até o centro,
+    // na proporção que já tem, batendo como um MARTELO de cima pra baixo (o vidro quebra ATRÁS). Assenta com mola.
+    case 'martelo': {
+      if (local < 0) return { ...PARADO, alfa: 0 };
+      if (p < 1) { const q = p * p; return { ...PARADO, alfa: Math.min(1, p * 5), escala: 3.3 - 2.3 * q }; }
+      const s = local - a.duracao;
+      const amassa = Math.exp(-s * 9) * Math.cos(s * 28);
+      const k = 1 - 0.1 * amassa;
+      return { ...PARADO, escala: k, ex: (1 + 0.1 * amassa) / k };
+    }
+    // F-364: os CACOS do vidro EXPLODEM para fora a partir da batida (arranque rápido, desacelera),
+    // passam de TODAS as bordas (cima, baixo, lados) e SOMEM. Serve às filmagens de estilhaços.
+    case 'espalhar': {
+      if (local < 0) return { ...PARADO, alfa: 0, escala: 1 };
+      const q = 1 - Math.pow(1 - p, 2.2);                        // arranque rápido, desacelera
+      const escala = 1 + 2.4 * q;                                // 1 → 3.4: ultrapassa a tela por todos os lados
+      const alfa = p < 0.4 ? 1 : Math.max(0, 1 - (p - 0.4) / 0.6); // segura e some
+      return { ...PARADO, alfa, escala };
     }
     case 'surgir-lento': { const q = Math.min(1, Math.max(0, local / Math.max(0.1, a.duracao * 2))); return { ...PARADO, alfa: q * q * (3 - 2 * q) }; }
     case 'digitar': {

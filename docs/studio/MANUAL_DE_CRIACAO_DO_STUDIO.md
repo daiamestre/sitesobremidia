@@ -135,6 +135,22 @@
 O vídeo sai pronto, e depois o cliente muda qualquer coisa (efeitos, sons, produtos, fundo, posição das logos e balões).
 
 - **Abertura:** a logo da promoção (ou a do cliente) CAI e BATE no fundo, sempre com o MESMO som de impacto.
+- **Regra do dono (29/11, vídeo de referência).** O sistema é POR ETAPA: quem escolhe logo, fundo e produtos é o USUÁRIO; o sistema entrega o vídeo pronto. Para teste a IA pode usar qualquer logo/fundo/produto, mas a estrutura é fixa:
+  1. abre com a LOGO ESCOLHIDA grande no centro, no fundo temático (fita de perigo + partículas), com pulso;
+  2. produtos UM POR VEZ: logo da promoção no centro, LOGO DO ESTABELECIMENTO no canto DIREITO (F-367, só quando o user adiciona), nome do produto, foto recortada no centro e balão estrela "OFERTA!!! R$ X,XX";
+  3. fecha com frase de impacto.
+  Sempre a logo de início que o user escolher + os produtos que o user escolher.
+
+### Modelo nº 1 — Vídeo de Ofertas (palco/carrossel) · PRONTO E REUTILIZÁVEL
+Este é o **modelo nº 1** de criação de vídeo (aprovado pelo dono, em evolução). Motor: `src/lib/studio/palco.ts` (bundle: `node scripts/studio/bundle-motor.mjs`). Render: `node scripts/studio/criar-carrossel.mjs <config.json> --saida <pasta> --formato 9:16`.
+
+O user monta pela config (campos que o painel preenche):
+- **`inicio`** — a logo com que o vídeo COMEÇA, à escolha do user: `promocao` (logo de ofertas cai e quebra o vidro), `loja` (começa com a logo do próprio estabelecimento caindo), `campanha` (logo 3D do catálogo).
+- **`logo`** (= logo de ofertas/promoção) — fica no CENTRO em cima, nas cenas de produto.
+- **`logoDaLoja`** (= logo do ESTABELECIMENTO do cliente, F-367) — OPCIONAL. Quando o user adiciona, aparece no CANTO DIREITO ao lado da logo de ofertas (abertura e cenas de produto) e é a logo grande do fechamento. Sem ela, nada muda.
+- **`fundo`**, **`produtos`**, **`loja`** (nome), **`vinhetas`** — como já funcionam.
+
+Resumo do pedido do dono (F-367): o vídeo inicia com QUALQUER logo que o user quiser; depois fica a logo da promoção e, ao lado no canto direito, a logo do estabelecimento — caso o user adicione.
 - **Proibido:** fogo no fundo e nos preços (`FOGO_PROIBIDO` em `desenhar.ts`). O fogo na logo fica desligado por padrão.
 - **Opcionais:** som de dinheiro a cada troca de produto (ligado por padrão) e frases do início e do fim em letra 3D.
 - **Efeitos:** efeito novo é OPÇÃO do padrão (liga/desliga no `PainelDeImpacto`), desenhado em `desenharDocumento`, nunca uma etapa nova.

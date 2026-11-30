@@ -4236,7 +4236,7 @@ ${l}` : "APROVEITE!\nVENHA CONFERIR"),
     };
   }
   var EFEITOS_DO_PALCO = { brasas: "Brasas (efeito)", parede: "Fogo no ch\xE3o (efeito)", preco: "Explos\xE3o do pre\xE7o (efeito)", logo: "Explos\xE3o da logo (efeito)", fumaca: "Fuma\xE7a da batida (efeito)", fogoLogo: "Fogo na logo (efeito)", chamasLogo: "Chamas na frente da logo (efeito)", cacos: "Cacos da batida (efeito)", cacosVoando: "Cacos voando (efeito)" };
-  var QUEDA_DA_LOGO = { atraso: 0.08, duracao: 0.6 };
+  var QUEDA_DA_LOGO = { atraso: 0.08, duracao: 1.52 };
   var BATIDA_DA_LOGO = QUEDA_DA_LOGO.atraso + QUEDA_DA_LOGO.duracao;
   var ATRASO_DA_FRASE = 0.5;
   var ENTRADA_DA_FRASE = 0.5;
@@ -4382,10 +4382,6 @@ ${l}` : "APROVEITE!\nVENHA CONFERIR"),
       const vw = Math.min(caixaLogo.w, caixaLogo.h * 1.4), vh = vw / 1.4;
       const L2 = { x: caixaLogo.x + (caixaLogo.w - vw) / 2, y: caixaLogo.y + (caixaLogo.h - vh) / 2, w: vw, h: vh }, cx = L2.x + L2.w / 2;
       if (i.reais && bate) {
-        const gw = Math.max(W2, L2.w * 2.2), gh = gw * 9 / 16;
-        camadas.push({ ...efeitoReal(EF.cacos, "vidro-estilhacos", cx - gw / 2, L2.y + L2.h / 2 - gh / 2, gw, gh, { inicio: ti - 0.02, opacidade: 1, velocidade: 2, animacao: ani("espalhar", ti, 0.85) }), id: EF.cacos });
-        const cw = gw * 1.6, ch = cw * 9 / 16;
-        camadas.push({ ...efeitoReal(EF.cacosVoando, "estilhacos", cx - cw / 2, L2.y + L2.h / 2 - ch / 2, cw, ch, { inicio: ti - 0.02, opacidade: 1, velocidade: 2.2, animacao: ani("espalhar", ti, 1.05) }), id: EF.cacosVoando });
         const lw = Math.max(L2.w, L2.h * 16 / 9) * 1.6, lh = lw * 9 / 16;
         camadas.push({ ...efeitoReal(EF.fumaca, "fumaca-subindo", cx - lw / 2, L2.y + L2.h * 1.05 - lh * 0.8, lw, lh, { inicio: ti, opacidade: 0.5, velocidade: 1.4 }), id: EF.fumaca });
       }
@@ -4394,6 +4390,12 @@ ${l}` : "APROVEITE!\nVENHA CONFERIR"),
         camadas.push({ ...efeitoReal(EF.fogoLogo, "fogo-subindo", cx - fw / 2, L2.y + L2.h * 0.92 - fh, fw, fh, { inicio: ti + 0.1, repetir: true, ancora: "baixo" }), id: EF.fogoLogo });
       }
       camadas.push({ ...logo, id: logo.nome, animacao: tipo === "abertura" ? ani("martelo", QUEDA_DA_LOGO.atraso, QUEDA_DA_LOGO.duracao, "respirar") : ani("zoom", 0.1, 0.5, "respirar") });
+      if (i.reais && bate) {
+        const gw = Math.max(W2, L2.w * 2.2), gh = gw * 9 / 16;
+        camadas.push({ ...efeitoReal(EF.cacos, "vidro-estilhacos", cx - gw / 2, L2.y + L2.h / 2 - gh / 2, gw, gh, { inicio: ti - 0.02, opacidade: 1, velocidade: 2, animacao: ani("espalhar", ti, 0.85) }), id: EF.cacos });
+        const cw = gw * 1.6, ch = cw * 9 / 16;
+        camadas.push({ ...efeitoReal(EF.cacosVoando, "estilhacos", cx - cw / 2, L2.y + L2.h / 2 - ch / 2, cw, ch, { inicio: ti - 0.02, opacidade: 1, velocidade: 2.2, animacao: ani("espalhar", ti, 1.05) }), id: EF.cacosVoando });
+      }
       if (i.reais && i.fogoNaLogo) {
         const fw = L2.w * 1.02, fh = L2.h * 0.5;
         camadas.push({ ...efeitoReal(EF.chamasLogo, "parede-de-fogo", cx - fw / 2, L2.y + L2.h * 1.04 - fh, fw, fh, { inicio: ti + 0.2, repetir: true, opacidade: 0.85, ancora: "baixo" }), id: EF.chamasLogo });
@@ -4438,7 +4440,7 @@ ${l}` : "APROVEITE!\nVENHA CONFERIR"),
       if (k > 0 && c.transicao) sons.push({ som: "whoosh", em: Math.max(0, t0 - 0.12) });
       if (i.dinheiro && c.nome !== "Abertura" && c.nome !== "Fechamento") sons.push({ som: "caixa", em: t0 + 0.25, volume: SONS.caixa.volume * 0.85 });
       const camadas = c.documento?.camadas ?? [];
-      const cai = camadas.find((x) => x.animacao?.tipo === "cair-do-ceu" && x.visivel);
+      const cai = camadas.find((x) => (x.animacao?.tipo === "cair-do-ceu" || x.animacao?.tipo === "martelo") && x.visivel);
       if (cai?.animacao) {
         const bate = t0 + cai.animacao.atraso + cai.animacao.duracao;
         sons.push({ som: "subida", em: Math.max(t0, bate - DURACAO_DA_SUBIDA) });

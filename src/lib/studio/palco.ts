@@ -509,9 +509,9 @@ export const EFEITOS_DO_PALCO = { brasas: 'Brasas (efeito)', parede: 'Fogo no ch
  * F-320: o tempo da ABERTURA igual ao do concorrente (medido no áudio dele): a sirene toca de 0 a 3,5 s, a subida cresce e a
  * logo despenca do céu e BATE em 1,6 s (estrondo + explosão + cacos), a frase estoura logo depois.
  */
-// F-364 (pedido do dono): o vídeo JÁ COMEÇA com a logo quebrando o vidro (não mostra só o fundo). A logo despenca quase de cara
-// (atraso minúsculo) e BATE em ~0,68 s — a tela abre praticamente com o estrondo e o vidro estilhaçando.
-export const QUEDA_DA_LOGO = { atraso: 0.08, duracao: 0.6 } as const;
+// F-364 + F-320 (pedido do dono): o vídeo JÁ COMEÇA com a logo (surge GIGANTE quase de cara, atraso minúsculo, não mostra só o
+// fundo) e, como martelo, encolhe RETO e BATE em 1,6 s — o tempo do concorrente (a subida termina e o estrondo estoura na batida).
+export const QUEDA_DA_LOGO = { atraso: 0.08, duracao: 1.52 } as const;
 export const BATIDA_DA_LOGO = QUEDA_DA_LOGO.atraso + QUEDA_DA_LOGO.duracao;
 // F-364 (pedido do dono): quando a logo quebra o vidro e aparece o NOME do estabelecimento, o nome fica 3 s PARADO antes da próxima cena.
 const ATRASO_DA_FRASE = 0.5;   // depois da batida, a frase do nome começa a estourar
@@ -693,17 +693,7 @@ export function vinhetaDoPalco(tipo: 'abertura' | 'fechamento', base: ProdutoNoP
     // PEDIDO DO DONO: a logo BATE COMO UM MARTELO e QUEBRA O VIDRO. Tudo da quebra vem ATRÁS da logo (nunca em cima das letras)
     // e é VIDRO DE VERDADE estilhaçando (não a bola de fogo). O fogo na logo continua opcional (desligado por padrão).
     if (i.reais && bate) {
-      // F-364 (pedido do dono: vidro ULTRA realista, se espalhando DE VERDADE e sumindo): duas filmagens reais somadas ATRÁS da logo —
-      // (1) o vidro ESTILHAÇANDO do tamanho da tela no instante da batida; (2) os CACOS VOANDO para fora, bem maiores que a tela,
-      // espalhando de verdade. Nenhuma das duas repete, então somem sozinhas depois do estouro ("sumindo").
-      // (1) o VIDRO ESTILHAÇA no instante da batida, do tamanho da tela — filmagem acelerada (nada de câmera lenta)
-      // e com a animação 'espalhar': abre para fora da batida e some, sem travar segurando o último quadro.
-      const gw = Math.max(W, L.w * 2.2), gh = gw * 9 / 16;
-      camadas.push({ ...efeitoReal(EF.cacos, 'vidro-estilhacos', cx - gw / 2, (L.y + L.h / 2) - gh / 2, gw, gh, { inicio: ti - 0.02, opacidade: 1, velocidade: 2, animacao: ani('espalhar', ti, 0.85) }), id: EF.cacos });
-      // (2) os CACOS VOAM para fora passando de TODAS as bordas (cima, baixo, lados) e SOMEM — filmagem acelerada + 'espalhar' forte
-      const cw = gw * 1.6, ch = cw * 9 / 16;
-      camadas.push({ ...efeitoReal(EF.cacosVoando, 'estilhacos', cx - cw / 2, (L.y + L.h / 2) - ch / 2, cw, ch, { inicio: ti - 0.02, opacidade: 1, velocidade: 2.2, animacao: ani('espalhar', ti, 1.05) }), id: EF.cacosVoando });
-      // o pó do vidro sobe POR TRÁS, discreto, e some
+      // F-320/F-364: o pó do vidro sobe POR TRÁS da logo, discreto, e some (na frente desbotava as letras)
       const lw = Math.max(L.w, L.h * 16 / 9) * 1.6, lh = lw * 9 / 16;
       camadas.push({ ...efeitoReal(EF.fumaca, 'fumaca-subindo', cx - lw / 2, L.y + L.h * 1.05 - lh * 0.8, lw, lh, { inicio: ti, opacidade: 0.5, velocidade: 1.4 }), id: EF.fumaca });
     }
@@ -712,8 +702,19 @@ export function vinhetaDoPalco(tipo: 'abertura' | 'fechamento', base: ProdutoNoP
       const fw = L.w * 1.1, fh = L.h * 1.5;
       camadas.push({ ...efeitoReal(EF.fogoLogo, 'fogo-subindo', cx - fw / 2, L.y + L.h * 0.92 - fh, fw, fh, { inicio: ti + 0.1, repetir: true, ancora: 'baixo' }), id: EF.fogoLogo });
     }
-    // a LOGO entra POR CIMA de tudo da quebra: surge GIGANTE cobrindo a tela e encolhe RETO até o centro (martelo, de cima pra baixo)
+    // a LOGO entra POR CIMA do pó/fogo de trás: surge GIGANTE cobrindo a tela e encolhe RETO até o centro (martelo, de cima pra baixo)
     camadas.push({ ...logo, id: logo.nome, animacao: tipo === 'abertura' ? ani('martelo', QUEDA_DA_LOGO.atraso, QUEDA_DA_LOGO.duracao, 'respirar') : ani('zoom', 0.1, 0.5, 'respirar') });
+    if (i.reais && bate) {
+      // F-320/F-364 (vidro ULTRA realista, se espalhando DE VERDADE e sumindo): os CACOS vêm NA FRENTE da logo (no lugar das
+      // listras desenhadas) — duas filmagens reais que não repetem, então somem sozinhas depois do estouro ("sumindo").
+      // (1) o VIDRO ESTILHAÇA no instante da batida, do tamanho da tela — filmagem acelerada (nada de câmera lenta)
+      // e com a animação 'espalhar': abre para fora da batida e some, sem travar segurando o último quadro.
+      const gw = Math.max(W, L.w * 2.2), gh = gw * 9 / 16;
+      camadas.push({ ...efeitoReal(EF.cacos, 'vidro-estilhacos', cx - gw / 2, (L.y + L.h / 2) - gh / 2, gw, gh, { inicio: ti - 0.02, opacidade: 1, velocidade: 2, animacao: ani('espalhar', ti, 0.85) }), id: EF.cacos });
+      // (2) os CACOS VOAM para fora passando de TODAS as bordas (cima, baixo, lados) e SOMEM — filmagem acelerada + 'espalhar' forte
+      const cw = gw * 1.6, ch = cw * 9 / 16;
+      camadas.push({ ...efeitoReal(EF.cacosVoando, 'estilhacos', cx - cw / 2, (L.y + L.h / 2) - ch / 2, cw, ch, { inicio: ti - 0.02, opacidade: 1, velocidade: 2.2, animacao: ani('espalhar', ti, 1.05) }), id: EF.cacosVoando });
+    }
     if (i.reais && i.fogoNaLogo) {
       // e chamas NA FRENTE, na parte de baixo da logo (ela está pegando fogo)
       const fw = L.w * 1.02, fh = L.h * 0.5;
@@ -766,7 +767,7 @@ function sonsDoVideo(p: ProjetoDeVideo, i: ImpactoResolvido): SomNoVideo[] {
     if (i.dinheiro && c.nome !== 'Abertura' && c.nome !== 'Fechamento') sons.push({ som: 'caixa', em: t0 + 0.25, volume: SONS.caixa.volume * 0.85 });
     const camadas = c.documento?.camadas ?? [];
     // F-317/F-320: a logo de campanha cai com a SUBIDA crescendo (termina seca na batida) e bate com o ESTRONDO
-    const cai = camadas.find((x) => x.animacao?.tipo === 'cair-do-ceu' && x.visivel);
+    const cai = camadas.find((x) => (x.animacao?.tipo === 'cair-do-ceu' || x.animacao?.tipo === 'martelo') && x.visivel);
     if (cai?.animacao) {
       const bate = t0 + cai.animacao.atraso + cai.animacao.duracao;
       sons.push({ som: 'subida', em: Math.max(t0, bate - DURACAO_DA_SUBIDA) });

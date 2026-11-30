@@ -39,7 +39,7 @@ describe('F-353: padrão de vídeo do dono', () => {
       const p = projetoDoCarrossel(produtos, '9:16', { ...o, logoDaLoja: { url: '/minha.png' }, movimento: { impacto: { inicio } } });
       const ab = p.clipes[0].documento!;
       const logo = ab.camadas.find((c) => c.nome === 'Logo do início') as { src: string; animacao: { tipo: string } };
-      expect(logo.animacao.tipo).toBe('cair-do-ceu');
+      expect(logo.animacao.tipo).toBe('martelo');
       expect(logo.src).toBe(inicio === 'loja' ? '/minha.png' : o.fundo.logoPadrao.url);
       expect((p.sons ?? []).filter((s) => s.som === 'impacto')).toHaveLength(1);
     }

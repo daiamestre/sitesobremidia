@@ -659,19 +659,39 @@ export function desenharCamada(ctx: CanvasRenderingContext2D, c: Camada, imgs: I
 }
 
 /** Pinta o documento inteiro; `escala` = pixels do canvas por pixel do documento. Com `tempo` (segundos), aplica as animações (F-225). */
-/** F-360 (dono, 25/11/2026): vinheta BEM SUTIL ao redor do produto — escurece SÓ o fundo em volta (o produto, o nome, a logo
- * e o botão ficam por cima, intactos), para DESTACAR o produto e o nome nos fundos nítidos. Um degradê só (leve no tablet). */
-function vinhetaDoProduto(ctx: CanvasRenderingContext2D, d: Documento, w: number, h: number) {
-  const prods = d.camadas.filter((c) => c.tipo === 'imagem' && ehCamadaDeProduto(c.nome));
-  if (prods.length !== 1) return;
-  const pr = prods[0];
-  const nome = d.camadas.find((c) => c.nome === 'Nome do produto');
-  const topo = nome ? nome.y : pr.y;
-  const cx = pr.x + pr.w / 2;
-  const cy = (topo + pr.y + pr.h) / 2;
-  const limpo = Math.max(pr.w, pr.y + pr.h - topo) * 0.62; // raio "limpo" em volta do produto + nome
-  const fora = Math.hypot(w, h) * 0.6;
+/** F-365 (dono, 30/11/2026): os DESTAQUES do vídeo — produto e nome (cena do produto) ou logo e frase (abertura/fechamento). */
+const CAMADAS_DE_DESTAQUE = new Set(['Nome do produto', 'Preço', 'Logo do início', 'Logo da campanha', 'Logo da loja', 'Logo do palco', 'Frase da abertura', 'Frase do fechamento']);
+const ehDestaque = (nome: string) => ehCamadaDeProduto(nome) || CAMADAS_DE_DESTAQUE.has(nome);
+
+/** F-360/F-365 (dono): REALCE ao redor dos destaques — um LEVE desfoque (quase imperceptível) + um escurecimento SÓ no fundo
+ * em volta, para separar os produtos, a logo e os textos do fundo nítido. O centro fica 100% nítido e os destaques entram
+ * POR CIMA depois (nada deles é desfocado). Pintado logo após o "Fundo oficial", então só pega o fundo. */
+function realceDoFundo(ctx: CanvasRenderingContext2D, d: Documento, w: number, h: number, escala: number) {
+  const alvo = d.camadas.filter((c) => c.visivel !== false && c.w > 0 && c.h > 0 && ehDestaque(c.nome));
+  if (!alvo.length) return;
+  const x0 = Math.min(...alvo.map((c) => c.x)), y0 = Math.min(...alvo.map((c) => c.y));
+  const x1 = Math.max(...alvo.map((c) => c.x + c.w)), y1 = Math.max(...alvo.map((c) => c.y + c.h));
+  const cx = (x0 + x1) / 2, cy = (y0 + y1) / 2;
+  const limpo = (Math.hypot(x1 - x0, y1 - y0) / 2) * 1.08; // raio nítido em volta dos destaques (com uma folga)
+  const fora = Math.hypot(w, h) * 0.62;
   if (!(fora > limpo)) return;
+  // (1) LEVE DESFOQUE só na borda: copia o fundo já pintado, desfoca e devolve com um buraco nítido no centro.
+  const raio = Math.max(2, Math.round(Math.hypot(w, h) * escala * 0.006)); // ~0,6% da diagonal: sutil, quase imperceptível
+  const cw = ctx.canvas.width, chh = ctx.canvas.height;
+  const borrado = document.createElement('canvas'); borrado.width = cw; borrado.height = chh;
+  const bx = borrado.getContext('2d');
+  if (bx) {
+    bx.filter = `blur(${raio}px)`;
+    bx.drawImage(ctx.canvas, 0, 0);
+    bx.filter = 'none';
+    // abre um buraco nítido no centro (destination-out), no mesmo degradê do escurecimento
+    const m = bx.createRadialGradient(cx * escala, cy * escala, limpo * escala, cx * escala, cy * escala, fora * escala);
+    m.addColorStop(0, 'rgba(0,0,0,1)'); m.addColorStop(1, 'rgba(0,0,0,0)');
+    bx.globalCompositeOperation = 'destination-out';
+    bx.fillStyle = m; bx.fillRect(0, 0, cw, chh);
+    ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.drawImage(borrado, 0, 0); ctx.restore();
+  }
+  // (2) escurece SÓ o fundo em volta (F-360), bem sutil
   const g = ctx.createRadialGradient(cx, cy, limpo, cx, cy, fora);
   g.addColorStop(0, 'rgba(0,0,0,0)');
   g.addColorStop(1, 'rgba(0,0,0,0.28)'); // sutil, quase imperceptível
@@ -715,7 +735,7 @@ export function desenharDocumento(ctx: CanvasRenderingContext2D, d: Documento, i
       desenharExplosaoFrente(ctx, c, tempo!, total);
     } else desenharCamada(ctx, c, imgs, escala, tempo, total, rapido);
     if (fx && i === iFundo) particulas();
-    if (d.vinhetaProduto && c.nome === 'Fundo oficial') vinhetaDoProduto(ctx, d, w, h);
+    if (d.vinhetaProduto && c.nome === 'Fundo oficial') realceDoFundo(ctx, d, w, h, escala);
   });
   ctx.restore();
 }
