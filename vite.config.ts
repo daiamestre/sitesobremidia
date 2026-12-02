@@ -1,11 +1,20 @@
-import { defineConfig } from "vite";
+import { defineConfig, loadEnv } from "vite";
 import react from "@vitejs/plugin-react-swc";
 import path from "path";
 import { componentTagger } from "lovable-tagger";
 import { VitePWA } from "vite-plugin-pwa";
 
+// Trava: nenhuma chave secreta pode ir para o site (tudo que começa com VITE_ fica público no navegador)
+const PROIBIDAS_NO_SITE = /^VITE_.*(SECRET|PASSWORD|SENHA|SERVICE_ROLE|PRIVATE|ACCESS_KEY|API_TOKEN|_TOKEN$)/i;
+function travarChavesNoSite(mode: string) {
+  const env = { ...process.env, ...loadEnv(mode, process.cwd(), "VITE_") };
+  for (const nome of Object.keys(env)) {
+    if (PROIBIDAS_NO_SITE.test(nome) && env[nome]) throw new Error(`[segurança] ${nome} parece chave secreta e iria para o site. Guarde em ~/.sobremidia-secrets/tokens.env sem o prefixo VITE_.`);
+  }
+}
+
 // https://vitejs.dev/config/
-export default defineConfig(({ mode }) => ({
+export default defineConfig(({ mode }) => (travarChavesNoSite(mode), {
   server: {
     host: "::",
     port: 8080,

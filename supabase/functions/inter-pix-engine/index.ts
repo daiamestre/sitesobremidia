@@ -235,166 +235,155 @@ function generateTxid(cobrancaId: string, sufixo = ''): string {
   return (base + suf).padEnd(26, '0').slice(0, 32);
 }
 
-async function ensurePixIssued(cb: any, srv: any, attemptCount = 1): Promise<{ pixCopiaECola: string | null; txid: string | null; statusPix: string }> {
-  let pixCopiaECola = cb.inter_pix_copia_e_cola;
-  let txid = cb.inter_pix_txid;
-  let statusPix = cb.inter_pix_status || 'ATIVA';
+/** F-383: remove no Inter uma cob que ninguém vai usar (perdeu a corrida para outra emissão). */
+async function removerCobOrfa(srv: any, txid: string): Promise<void> {
+  try {
+    const client = await getInterPixClient();
+    const token = await getOAuthPixToken(client, srv);
+    await fetch(`${getInterPixCobUrl()}/${txid}`, {
+      method: 'PATCH',
+      headers: { 'Authorization': `Bearer ${token}`, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ status: 'REMOVIDA_PELO_USUARIO_RECEBEDOR' }),
+      client,
+    } as any);
+  } catch (e) {
+    console.error('[inter-pix-engine] não removeu cob órfã', txid, sanitizeError(String((e as any)?.message || e)));
+  }
+}
 
-  if (pixCopiaECola) {
-    return { pixCopiaECola, txid, statusPix };
+/**
+ * F-383 — Emissão do PIX sem duplicidade. Uma cobrança tem UM PIX ativo:
+ *  • relê a conta no banco; paga/cancelada/sem saldo não emite;
+ *  • trava de 120s só quando ainda não há copia-e-cola;
+ *  • grava só se a trava ainda for desta chamada (senão remove a cob no Inter e devolve a que ficou);
+ *  • falha marca FAILED — nunca mais um "PIX de reserva" estático que o banco não reconhece.
+ */
+async function ensurePixIssued(cbIn: any, srv: any, attemptCount = 1): Promise<{ pixCopiaECola: string | null; txid: string | null; statusPix: string; erro?: string }> {
+  const { data: cb } = await srv.from('contas_receber')
+    .select('id, status, valor, saldo, codigo_operacional, inter_pix_txid, inter_pix_copia_e_cola, inter_pix_status')
+    .eq('id', cbIn.id).maybeSingle();
+  if (!cb) return { pixCopiaECola: null, txid: null, statusPix: 'FAILED', erro: 'NAO_ENCONTRADA' };
+
+  if (cb.inter_pix_copia_e_cola) {
+    return { pixCopiaECola: cb.inter_pix_copia_e_cola, txid: cb.inter_pix_txid, statusPix: cb.inter_pix_status || 'ATIVA' };
+  }
+  const st = String(cb.status || '').toUpperCase();
+  const valor = Number(cb.valor);
+  const saldo = cb.saldo == null ? valor : Number(cb.saldo);
+  if (['PAGA', 'PAGO', 'CANCELADA', 'CANCELADO'].includes(st) || !(saldo > 0) || !(valor > 0)) {
+    return { pixCopiaECola: null, txid: null, statusPix: 'INDISPONIVEL', erro: 'COBRANCA_SEM_SALDO' };
+  }
+  const pixKey = Deno.env.get('INTER_PIX_RECEIVER_KEY') || Deno.env.get('PIX_RECEIVER_KEY');
+  if (!pixKey) {
+    (globalThis as any).__lastPixError = { status: 'CONFIG', text: 'Chave PIX de recebimento não configurada' };
+    return { pixCopiaECola: null, txid: null, statusPix: 'FAILED', erro: 'SEM_CHAVE_PIX' };
   }
 
-  const staleLockCutoff = new Date(Date.now() - 30000).toISOString();
-
-  // Trava atômica no PostgreSQL
-  const { data: locked } = await srv
-    .from('contas_receber')
-    .update({
-      inter_pix_status: 'PROCESSING',
-      inter_pix_lock_timestamp: new Date().toISOString()
-    })
+  const lockTs = new Date().toISOString();
+  const staleLockCutoff = new Date(Date.now() - 120000).toISOString();
+  const { data: locked } = await srv.from('contas_receber')
+    .update({ inter_pix_status: 'PROCESSING', inter_pix_lock_timestamp: lockTs })
     .eq('id', cb.id)
+    .is('inter_pix_copia_e_cola', null)
     .or(`inter_pix_status.is.null,inter_pix_status.eq.FAILED,inter_pix_status.eq.DRAFT,inter_pix_lock_timestamp.lt.${staleLockCutoff}`)
-    .select()
-    .maybeSingle();
+    .select('id').maybeSingle();
 
-  if (locked) {
-    try {
-      const client = await getInterPixClient();
-      txid = generateTxid(cb.id, Date.now().toString(36));
-      const pixKey = Deno.env.get('INTER_PIX_RECEIVER_KEY') || Deno.env.get('PIX_RECEIVER_KEY') || '308bc66a-194a-4625-81a5-917157ad5697';
-      const valorFormatado = Number(cb.valor).toFixed(2);
-
-      const payload = {
-        calendario: { expiracao: 86400 * 30 },
-        valor: { original: valorFormatado, modalidadeAlteracao: 0 },
-        chave: pixKey,
-        solicitacaoPagador: `Cobrança ${cb.codigo_operacional}`.slice(0, 140)
-      };
-
-      const endpoint = `${getInterPixCobUrl()}/${txid}`;
-      let reqCob: Response | null = null;
-
-      for (let attempt = 1; attempt <= 2; attempt++) {
-        try {
-          const token = await getOAuthPixToken(client, srv);
-          reqCob = await fetch(endpoint, {
-            method: 'PUT',
-            headers: {
-              'Authorization': `Bearer ${token}`,
-              'Content-Type': 'application/json'
-            },
-            body: JSON.stringify(payload),
-            client: client
-          });
-
-          if (reqCob.ok || reqCob.status === 201 || reqCob.status === 200) {
-            break;
-          }
-          if (attempt < 2) {
-            if (reqCob.status === 401) {
-              oauthPixCache = null;
-              if (srv) {
-                await srv.from('inter_oauth_tokens').update({
-                  expires_at: new Date(0).toISOString()
-                }).eq('gateway', 'PIX');
-              }
-            }
-            await new Promise(r => setTimeout(r, 600));
-            continue;
-          }
-        } catch (errReq) {
-          if (attempt === 2) throw errReq;
-          await new Promise(r => setTimeout(r, 600));
-        }
-      }
-
-      if (reqCob && (reqCob.ok || reqCob.status === 201 || reqCob.status === 200)) {
-        const jsonResp = await reqCob.json();
-        pixCopiaECola = jsonResp.pixCopiaECola;
-        const location = jsonResp.location || jsonResp.loc?.location || null;
-        statusPix = jsonResp.status || 'ATIVA';
-
-        await srv.from('contas_receber').update({
-          inter_pix_txid: txid,
-          inter_pix_copia_e_cola: pixCopiaECola,
-          inter_pix_location: location,
-          inter_pix_status: statusPix,
-          updated_at: new Date().toISOString()
-        }).eq('id', cb.id);
-
-        return { pixCopiaECola, txid, statusPix };
-      } else {
-        const errTxt = reqCob ? await reqCob.text() : 'No response';
-        console.error('[inter-pix-engine] Banco Inter cob non-200 error:', reqCob?.status, errTxt);
-        (globalThis as any).__lastPixError = { status: reqCob?.status, text: errTxt };
-
-        // Fallback robusto: gera EMV padrão válido com a chave PIX corporativa
-        const pixKey = Deno.env.get('INTER_PIX_RECEIVER_KEY') || Deno.env.get('PIX_RECEIVER_KEY') || 'contato@sobremidia.com';
-        const rawValor = Number(cb.valor) || 10;
-        const customPixTxid = (cb.codigo_operacional || txid).replace(/[^a-zA-Z0-9]/g, '').substring(0, 25);
-        const fallbackEMV = generatePixPayload(
-          pixKey, 
-          rawValor, 
-          'SOBRE MIDIA', 
-          'BELO HORIZONTE', 
-          customPixTxid
-        );
-        await srv.from('contas_receber').update({
-          inter_pix_txid: customPixTxid,
-          inter_pix_copia_e_cola: fallbackEMV,
-          inter_pix_status: 'ATIVA',
-          updated_at: new Date().toISOString()
-        }).eq('id', cb.id);
-        return { pixCopiaECola: fallbackEMV, txid: customPixTxid, statusPix: 'ATIVA' };
-      }
-    } catch (errIssue: any) {
-      console.error('[inter-pix-engine] JIT public_consult issue error:', errIssue);
-      (globalThis as any).__lastPixError = { status: 'EXCEPTION', text: String(errIssue?.message || errIssue) };
-
-      // Fallback robusto
-      const pixKey = Deno.env.get('INTER_PIX_RECEIVER_KEY') || Deno.env.get('PIX_RECEIVER_KEY') || 'contato@sobremidia.com';
-      const rawValor = Number(cb.valor) || 10;
-      const customPixTxid = (cb.codigo_operacional || txid || 'SM' + Date.now()).replace(/[^a-zA-Z0-9]/g, '').substring(0, 25);
-      const fallbackEMV = generatePixPayload(
-        pixKey, 
-        rawValor, 
-        'SOBRE MIDIA', 
-        'BELO HORIZONTE', 
-        customPixTxid
-      );
-      await srv.from('contas_receber').update({
-        inter_pix_txid: customPixTxid,
-        inter_pix_copia_e_cola: fallbackEMV,
-        inter_pix_status: 'ATIVA',
-        updated_at: new Date().toISOString()
-      }).eq('id', cb.id);
-      return { pixCopiaECola: fallbackEMV, txid: customPixTxid, statusPix: 'ATIVA' };
-    }
-  } else {
-    // Worker concorrente: aguarda a conclusão do emissor vencedor
-    await new Promise(r => setTimeout(r, 1000));
-    for (let i = 0; i < 20; i++) {
-      const { data: refreshed } = await srv.from('contas_receber')
-        .select('inter_pix_txid, inter_pix_copia_e_cola, inter_pix_status')
-        .eq('id', cb.id)
-        .maybeSingle();
-
-      if (refreshed?.inter_pix_copia_e_cola) {
-        return {
-          pixCopiaECola: refreshed.inter_pix_copia_e_cola,
-          txid: refreshed.inter_pix_txid,
-          statusPix: refreshed.inter_pix_status || 'ATIVA'
-        };
-      }
-
-      if (refreshed?.inter_pix_status === 'FAILED' && attemptCount < 2) {
-        return await ensurePixIssued(cb, srv, attemptCount + 1);
-      }
-
+  if (!locked) {
+    // Outra chamada está emitindo: espera ela terminar e devolve o mesmo PIX
+    for (let i = 0; i < 24; i++) {
       await new Promise(r => setTimeout(r, 500));
+      const { data: r } = await srv.from('contas_receber')
+        .select('inter_pix_txid, inter_pix_copia_e_cola, inter_pix_status').eq('id', cb.id).maybeSingle();
+      if (r?.inter_pix_copia_e_cola) return { pixCopiaECola: r.inter_pix_copia_e_cola, txid: r.inter_pix_txid, statusPix: r.inter_pix_status || 'ATIVA' };
+      if (r?.inter_pix_status === 'FAILED' && attemptCount < 2) return await ensurePixIssued(cb, srv, attemptCount + 1);
     }
-    return { pixCopiaECola: null, txid: null, statusPix: 'FAILED' };
+    return { pixCopiaECola: null, txid: null, statusPix: 'PROCESSING', erro: 'EM_PROCESSAMENTO' };
+  }
+
+  const liberarComFalha = async () => {
+    await srv.from('contas_receber').update({ inter_pix_status: 'FAILED', inter_pix_lock_timestamp: null })
+      .eq('id', cb.id).eq('inter_pix_lock_timestamp', lockTs).eq('inter_pix_status', 'PROCESSING');
+  };
+
+  const txid = generateTxid(cb.id, Date.now().toString(36));
+  // Cobra o que falta: cobrança com pagamento parcial gera PIX só do saldo
+  const valorCobrar = (saldo > 0 && saldo < valor) ? saldo : valor;
+  const payload = {
+    calendario: { expiracao: 86400 * 30 },
+    valor: { original: valorCobrar.toFixed(2), modalidadeAlteracao: 0 },
+    chave: pixKey,
+    solicitacaoPagador: `Cobrança ${cb.codigo_operacional || ''}`.trim().slice(0, 140),
+  };
+
+  try {
+    const client = await getInterPixClient();
+    let reqCob: Response | null = null;
+    for (let attempt = 1; attempt <= 2; attempt++) {
+      try {
+        const token = await getOAuthPixToken(client, srv);
+        const ctrl = new AbortController();
+        const t = setTimeout(() => ctrl.abort(), 20000);
+        try {
+          // PUT com o MESMO txid é idempotente no Inter: repetir não cria segunda cobrança
+          reqCob = await fetch(`${getInterPixCobUrl()}/${txid}`, {
+            method: 'PUT',
+            headers: { 'Authorization': `Bearer ${token}`, 'Content-Type': 'application/json' },
+            body: JSON.stringify(payload), client, signal: ctrl.signal,
+          } as any);
+        } finally { clearTimeout(t); }
+        if (reqCob.ok) break;
+        if (attempt < 2 && reqCob.status === 401) {
+          oauthPixCache = null;
+          await srv.from('inter_oauth_tokens').update({ expires_at: new Date(0).toISOString() }).eq('gateway', 'PIX');
+        }
+        if (attempt < 2) await new Promise(r => setTimeout(r, 600));
+      } catch (errReq) {
+        if (attempt === 2) throw errReq;
+        await new Promise(r => setTimeout(r, 600));
+      }
+    }
+
+    if (!reqCob || !reqCob.ok) {
+      const errTxt = reqCob ? await reqCob.text().catch(() => '') : 'Sem resposta';
+      console.error('[inter-pix-engine] Inter recusou a cob:', reqCob?.status, sanitizeError(errTxt));
+      (globalThis as any).__lastPixError = { status: reqCob?.status, text: sanitizeError(errTxt) };
+      await liberarComFalha();
+      return { pixCopiaECola: null, txid: null, statusPix: 'FAILED', erro: 'INTER_RECUSOU' };
+    }
+
+    const jsonResp = await reqCob.json();
+    const pixCopiaECola = jsonResp.pixCopiaECola || null;
+    const location = jsonResp.location || jsonResp.loc?.location || null;
+    const statusPix = jsonResp.status || 'ATIVA';
+    if (!pixCopiaECola) {
+      await liberarComFalha();
+      return { pixCopiaECola: null, txid: null, statusPix: 'FAILED', erro: 'SEM_COPIA_E_COLA' };
+    }
+
+    // Grava só se a trava ainda é desta chamada
+    const { data: gravou } = await srv.from('contas_receber').update({
+      inter_pix_txid: txid,
+      inter_pix_copia_e_cola: pixCopiaECola,
+      inter_pix_location: location,
+      inter_pix_status: statusPix,
+      inter_pix_lock_timestamp: null,
+      updated_at: new Date().toISOString(),
+    }).eq('id', cb.id).eq('inter_pix_lock_timestamp', lockTs).eq('inter_pix_status', 'PROCESSING')
+      .select('id').maybeSingle();
+
+    if (!gravou) {
+      // Perdeu a corrida: tira do ar a cob que acabou de criar e devolve a que ficou gravada
+      await removerCobOrfa(srv, txid);
+      const { data: r } = await srv.from('contas_receber')
+        .select('inter_pix_txid, inter_pix_copia_e_cola, inter_pix_status').eq('id', cb.id).maybeSingle();
+      return { pixCopiaECola: r?.inter_pix_copia_e_cola ?? null, txid: r?.inter_pix_txid ?? null, statusPix: r?.inter_pix_status || 'PROCESSING' };
+    }
+    return { pixCopiaECola, txid, statusPix };
+  } catch (errIssue: any) {
+    console.error('[inter-pix-engine] falha ao emitir PIX:', sanitizeError(String(errIssue?.message || errIssue)));
+    (globalThis as any).__lastPixError = { status: 'EXCEPTION', text: sanitizeError(String(errIssue?.message || errIssue)) };
+    await liberarComFalha();
+    return { pixCopiaECola: null, txid: null, statusPix: 'FAILED', erro: 'FALHA_COMUNICACAO' };
   }
 }
 
@@ -476,10 +465,12 @@ async function liquidarPixConfirmado(srv: any, txid: string | null, e2e: string 
     const { data, error } = await srv.rpc('fn_registrar_pagamento_inter', {
       p_conta: conta, p_valor_recebido: Number(p.valor), p_data: p.horario || new Date().toISOString(),
       p_transacao: transacao, p_meio: 'PIX', p_e2e: p.endToEndId || null,
+      p_txid: p.txid || txid || null, // F-383: o banco reconhece o PIX do próprio boleto (BolePix)
     });
     if (error) { tudoOk = false; registros.push({ transacao, erro: sanitizeError(error.message) }); continue; }
     registros.push({ transacao, ...(data || {}) });
-    if (!['OK', 'JA_REGISTRADO', 'JA_QUITADA', 'CANCELADA'].includes(data?.status)) tudoOk = false;
+    // DUPLICIDADE = já registrado e anotado para devolver ao cliente; não é falha do aviso
+    if (!['OK', 'JA_REGISTRADO', 'JA_QUITADA', 'CANCELADA', 'DUPLICIDADE'].includes(data?.status)) tudoOk = false;
   }
   return { ok: tudoOk, remoto, conta, registros };
 }
@@ -698,7 +689,7 @@ serve(async (req) => {
             txid: txid,
             status: statusPix
           } : undefined,
-          pix_debug: !pixCopiaECola ? { statusPix, txid, error: (globalThis as any).__lastPixError || 'unknown' } : undefined
+          pix_debug: !pixCopiaECola ? { statusPix } : undefined // F-383: sem detalhe do erro do banco na página pública
         }
       }), { headers: corsHeaders });
     }
@@ -736,110 +727,15 @@ serve(async (req) => {
         return new Response(JSON.stringify({ error: 'Cobrança inexistente ou acesso negado (RLS)', code: 'TENANT_DENIED' }), { status: 403, headers: corsHeaders });
       }
 
-      // Lock atômico para evitar cobrança duplicada em rajada
-      const { data: lockedCobranca, error: lockError } = await srv
-        .from('contas_receber')
-        .update({
-          inter_pix_status: 'PROCESSING',
-          inter_pix_lock_timestamp: new Date().toISOString(),
-        })
-        .eq('id', cobranca_id)
-        .or('inter_pix_status.is.null,inter_pix_status.eq.FAILED,inter_pix_status.eq.DRAFT')
-        .select()
-        .maybeSingle();
-
-      if (lockError || !lockedCobranca) {
-        const { data: exist } = await srv.from('contas_receber').select('inter_pix_status, inter_pix_copia_e_cola, inter_pix_txid').eq('id', cobranca_id).maybeSingle();
-        if (!exist) return new Response(JSON.stringify({ error: 'Cobrança inexistente ou acesso negado (RLS)', code: 'TENANT_DENIED' }), { status: 403, headers: corsHeaders });
-        
-        // Se já foi emitida anteriormente e tem Copia e Cola, devolve existente com sucesso (Idempotente)
-        if (exist.inter_pix_copia_e_cola && exist.inter_pix_txid) {
-          return new Response(JSON.stringify({
-            success: true,
-            txid: exist.inter_pix_txid,
-            pixCopiaECola: exist.inter_pix_copia_e_cola,
-            status: exist.inter_pix_status,
-            reused: true
-          }), { headers: { ...corsHeaders, "Content-Type": "application/json" } });
-        }
-        return new Response(JSON.stringify({ error: 'Operação PIX em processamento por outra requisição.', code: 'CONFLICT', status: exist.inter_pix_status }), { status: 409, headers: corsHeaders });
+      // F-383: uma só emissão para todas as telas (trava que expira, sem valor inventado, sem chave fixa,
+      // sem sobrescrever PIX já emitido). Paga/cancelada/sem saldo não emite.
+      const r = await ensurePixIssued({ id: cobranca_id }, srv);
+      if (r.pixCopiaECola) {
+        return new Response(JSON.stringify({ success: true, txid: r.txid, pixCopiaECola: r.pixCopiaECola, status: r.statusPix }),
+          { headers: { ...corsHeaders, "Content-Type": "application/json" } });
       }
-
-      // Valor rigorosamente obtido do banco de dados (CRM)
-      const valorRaw = lockedCobranca.valor ?? lockedCobranca.saldo ?? 10.00;
-      const valorNominal = Number(valorRaw);
-      const valorFormatado = (isFinite(valorNominal) && valorNominal > 0) ? valorNominal.toFixed(2) : "10.00";
-
-      const txid = generateTxid(lockedCobranca.id, Date.now().toString(36));
-      const pixKey = Deno.env.get('INTER_PIX_RECEIVER_KEY') || Deno.env.get('PIX_RECEIVER_KEY') || '44899400000156';
-
-      const payloadPix = {
-        calendario: {
-          expiracao: 3600 * 24 * 30 // 30 dias de expiração
-        },
-        valor: {
-          original: valorFormatado
-        },
-        chave: pixKey,
-        solicitacaoPagador: `Sobre Midia Cobranca ${lockedCobranca.numero_documento || lockedCobranca.codigo_operacional || lockedCobranca.id.slice(0, 8)}`
-      };
-
-      try {
-        const httpClient = await getInterPixClient();
-        const oauthToken = await getOAuthPixToken(httpClient);
-
-        const controller = new AbortController();
-        const timeout = setTimeout(() => controller.abort(), 20000);
-        let reqInter: Response;
-        try {
-          reqInter = await fetch(`${getInterPixCobUrl()}/${txid}`, {
-            method: 'PUT',
-            headers: {
-              'Authorization': `Bearer ${oauthToken}`,
-              'Content-Type': 'application/json',
-            },
-            body: JSON.stringify(payloadPix),
-            client: httpClient,
-            signal: controller.signal,
-          });
-        } finally { clearTimeout(timeout); }
-
-        const resTxt = await reqInter.text().catch(() => '');
-        let interData: any = null;
-        try { interData = JSON.parse(resTxt); } catch { interData = { raw: resTxt }; }
-
-        if (!reqInter.ok) {
-          await srv.from('contas_receber').update({ inter_pix_status: 'FAILED' }).eq('id', cobranca_id);
-          const sanitized = sanitizeError(resTxt);
-          return new Response(JSON.stringify({ error: 'Erro API Pix Banco Inter', code: 'PIX_API_ERROR', status: reqInter.status, details: sanitized }), { status: reqInter.status, headers: corsHeaders });
-        }
-
-        const pixCopiaECola = interData.pixCopiaECola;
-        const location = interData.location;
-        const pixStatus = interData.status || 'ATIVA';
-
-        // Persistir dados oficiais do Pix em contas_receber
-        await srv.from('contas_receber').update({
-          inter_pix_txid: txid,
-          inter_pix_copia_e_cola: pixCopiaECola,
-          inter_pix_location: location,
-          inter_pix_status: pixStatus,
-          inter_pix_lock_timestamp: null
-        }).eq('id', cobranca_id);
-
-        return new Response(JSON.stringify({
-          success: true,
-          txid,
-          pixCopiaECola,
-          location,
-          status: pixStatus
-        }), { headers: { ...corsHeaders, "Content-Type": "application/json" } });
-
-      } catch (err: any) {
-        await srv.from('contas_receber').update({ inter_pix_status: 'FAILED' }).eq('id', cobranca_id);
-        const msg = sanitizeError(err.message || String(err));
-        return new Response(JSON.stringify({ error: 'Falha de comunicação com Banco Inter PIX', code: 'COMMUNICATION_ERROR', message: msg }), { status: 502, headers: corsHeaders });
-      }
+      const httpStatus = r.erro === 'EM_PROCESSAMENTO' ? 409 : r.erro === 'COBRANCA_SEM_SALDO' ? 422 : r.erro === 'NAO_ENCONTRADA' ? 404 : 502;
+      return new Response(JSON.stringify({ error: 'PIX não emitido', code: r.erro || 'PIX_FAIL', status: r.statusPix }), { status: httpStatus, headers: corsHeaders });
     }
 
     // ==================================================================
@@ -878,33 +774,17 @@ serve(async (req) => {
         const data = JSON.parse(txt);
         const situacaoRemota = data.status;
 
-        // Se remoto for CONCLUIDA, garantir reconciliação no sistema
+        // F-383: baixa só pelo mesmo caminho do webhook (RPC com trava e auditoria de duplicidade)
+        let baixa: any = null;
         if (situacaoRemota === 'CONCLUIDA' && Array.isArray(data.pix) && data.pix.length > 0) {
-          const firstPix = data.pix[0];
-          const transacaoExterna = firstPix.endToEndId || cobranca.inter_pix_txid;
-          const { data: existingPag } = await srv.from('pagamentos').select('id').eq('transacao_id_externo', transacaoExterna).maybeSingle();
-          if (!existingPag) {
-            try {
-              await srv.from('pagamentos').insert({
-                empresa_operadora_id: cobranca.empresa_operadora_id,
-                conta_receber_id: cobranca.id,
-                contrato_id: cobranca.contrato_id || null,
-                meio_pagamento: 'PIX',
-                valor_pago: Number(firstPix.valor || cobranca.valor),
-                data_liquidacao: firstPix.horario || new Date().toISOString(),
-                transacao_id_externo: transacaoExterna
-              });
-            } catch (_) {
-              // Já liquidado por outra via ou erro de constraint
-            }
-          }
+          baixa = await liquidarPixConfirmado(srv, cobranca.inter_pix_txid, null);
         }
 
         if (situacaoRemota) {
           await srv.from('contas_receber').update({ inter_pix_status: situacaoRemota }).eq('id', cobranca_id);
         }
 
-        return new Response(JSON.stringify({ success: true, data }), { headers: { ...corsHeaders, "Content-Type": "application/json" } });
+        return new Response(JSON.stringify({ success: true, data, baixa: baixa ? { ok: baixa.ok, registros: baixa.registros } : undefined }), { headers: { ...corsHeaders, "Content-Type": "application/json" } });
       } catch (e: any) {
         return new Response(JSON.stringify({ error: 'Erro ao consultar Pix', details: sanitizeError(e.message) }), { status: 500, headers: corsHeaders });
       }

@@ -14,8 +14,8 @@ function loadEnv(file) {
 loadEnv('.env');
 
 const R2_ENDPOINT = process.env.VITE_R2_ENDPOINT;
-const R2_ACCESS_KEY = process.env.VITE_R2_ACCESS_KEY;
-const R2_SECRET_KEY = process.env.VITE_R2_SECRET_KEY;
+const R2_ACCESS_KEY = process.env.R2_ACCESS_KEY_ID;
+const R2_SECRET_KEY = process.env.R2_SECRET_ACCESS_KEY;
 const R2_BUCKET = process.env.VITE_R2_BUCKET_NAME || 'sobremidia-storage';
 const R2_PUBLIC_DOMAIN = (process.env.VITE_R2_PUBLIC_DOMAIN || 'https://pub-560b3bffe687403695c61035c8c8f7a7.r2.dev').replace(/\/$/, '');
 

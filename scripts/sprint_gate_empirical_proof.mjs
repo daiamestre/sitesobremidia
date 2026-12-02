@@ -28,11 +28,11 @@ const R2_BUCKET = process.env.VITE_R2_BUCKET_NAME;
 // [SECURITY FASE F â€” P0] Credenciais R2 SOMENTE via variÃ¡veis de ambiente.
 // NUNCA hardcodar access/secret key em scripts versionados (histÃ³rico jÃ¡
 // sofreu exposiÃ§Ã£o de credencial real â€” ver relatÃ³rio FASE F).
-const R2_ACCESS_KEY = process.env.VITE_R2_ACCESS_KEY;
-const R2_SECRET_KEY = process.env.VITE_R2_SECRET_KEY;
+const R2_ACCESS_KEY = process.env.R2_ACCESS_KEY_ID;
+const R2_SECRET_KEY = process.env.R2_SECRET_ACCESS_KEY;
 
 if (!SUPABASE_ANON_KEY || !R2_ENDPOINT || !R2_BUCKET || !R2_ACCESS_KEY || !R2_SECRET_KEY) {
-  console.error('[SECURITY] Credenciais ausentes. Carregue .env (VITE_SUPABASE_PUBLISHABLE_KEY, VITE_R2_ENDPOINT, VITE_R2_BUCKET_NAME, VITE_R2_ACCESS_KEY, VITE_R2_SECRET_KEY) e reexecute.');
+  console.error('[SECURITY] Credenciais ausentes. Carregue .env (VITE_SUPABASE_PUBLISHABLE_KEY, VITE_R2_ENDPOINT, VITE_R2_BUCKET_NAME, R2_ACCESS_KEY_ID e R2_SECRET_ACCESS_KEY do cofre ~/.sobremidia-secrets/tokens.env) e reexecute.');
   process.exit(1);
 }
 

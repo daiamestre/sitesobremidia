@@ -4,8 +4,8 @@ require('dotenv').config();
 const config = {
     bucketName: process.env.VITE_R2_BUCKET_NAME,
     endpoint: process.env.VITE_R2_ENDPOINT,
-    accessKeyId: process.env.VITE_R2_ACCESS_KEY,
-    secretAccessKey: process.env.VITE_R2_SECRET_KEY,
+    accessKeyId: process.env.R2_ACCESS_KEY_ID,
+    secretAccessKey: process.env.R2_SECRET_ACCESS_KEY,
 };
 
 const s3Client = new S3Client({
