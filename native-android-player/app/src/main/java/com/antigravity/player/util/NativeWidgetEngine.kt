@@ -28,6 +28,8 @@ import com.antigravity.player.widget.WeatherText
 import com.antigravity.player.widget.WidgetKind
 import com.antigravity.player.widget.WidgetSpec
 import com.antigravity.player.widget.WidgetSpecParser
+import com.antigravity.player.widget.ContratoDoWidget
+import com.antigravity.player.di.ServiceLocator
 import com.antigravity.player.widget.BrasiliaTime
 import com.antigravity.player.widget.QrCode
 import com.antigravity.player.widget.CoresWidget
@@ -53,6 +55,10 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.launch
+import kotlin.coroutines.cancellation.CancellationException
 import okhttp3.OkHttpClient
 import okhttp3.Request
 import java.util.Locale
@@ -137,7 +143,13 @@ object NativeWidgetEngine {
     suspend fun warm(context: Context, container: FrameLayout, remoteUrl: String) {
         val spec = WidgetSpecParser.parse(remoteUrl)
         val (w, h) = sizeOf(context, container)
-        prefetch(context.applicationContext, spec, w, h)
+        try {
+            prefetch(context.applicationContext, spec, w, h)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            Logger.w("WIDGET", "Aquecimento ${spec.kind} falhou: ${e.message}")
+        }
     }
 
     suspend fun renderWidget(context: Context, container: FrameLayout, remoteUrl: String) {
@@ -148,11 +160,33 @@ object NativeWidgetEngine {
         Logger.i("WIDGET", "render ${spec.kind} ${w}x$h (container ${container.width}x${container.height})")
 
         // A tela só troca quando tudo está pronto (normalmente já aquecido pelo palco: leitura de cache).
-        val (background, payload) = prefetch(appContext, spec, w, h)
+        val falta = ContratoDoWidget.faltando(spec)
+        if (falta.isNotEmpty()) Logger.w("WIDGET", "Contrato ${spec.kind}: faltando ${falta.joinToString()} (tela própria de 'sem dados')")
+        val (background, payload) = try {
+            prefetch(appContext, spec, w, h)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            // [2.9] Sem dados/fundo o widget ainda monta a própria tela de "sem dados"; o erro não fica escondido.
+            registrarFalha(appContext, spec, "DADOS", e)
+            null to null
+        }
 
         withContext(Dispatchers.Main) {
             container.removeAllViews()
-            val view: View = when (spec.kind) {
+            val view: View = try { montar(context, spec, background, payload, w, h, base) } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                // [2.9] Nada de tela vazia: mostra a reserva do contrato e registra o erro.
+                registrarFalha(appContext, spec, "MONTAGEM", e)
+                reserva(context, background, w, h, base, spec)
+            }
+            container.addView(view, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
+        }
+    }
+
+    private fun montar(context: Context, spec: WidgetSpec, background: Bitmap?, payload: Any?, w: Int, h: Int, base: Float): View =
+            when (spec.kind) {
                 // Relógio e Clima: modelo único (Futurista) — widgets antigos "clássicos" também
                 WidgetKind.CLOCK -> buildClockFuturista(context, spec, background, base)
                 WidgetKind.WEATHER -> buildWeatherFuturista(context, spec, background, base, payload as? WeatherPayload)
@@ -168,7 +202,38 @@ object NativeWidgetEngine {
                 WidgetKind.SPORTS_NEWS -> buildSportsNews(context, spec, w, h, base, payload as? EsportesNewsPayload)
                 WidgetKind.UNKNOWN -> buildMessage(context, background, w, h, base, "Widget não suportado (${spec.rawType})")
             }
-            container.addView(view, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
+
+    /** Reserva do contrato; se até ela falhar (fundo corrompido etc.), texto simples sobre fundo escuro. */
+    private fun reserva(context: Context, bg: Bitmap?, w: Int, h: Int, base: Float, spec: WidgetSpec): View {
+        val msg = ContratoDoWidget.reserva(spec.kind)
+        return try {
+            buildMessage(context, bg, w, h, base, msg)
+        } catch (e: Exception) {
+            Logger.e("WIDGET", "Reserva com fundo falhou (${spec.kind}): ${e.message}")
+            TextView(context).apply {
+                text = msg; setTextColor(Color.WHITE); gravity = Gravity.CENTER; setBackgroundColor(Color.parseColor("#1a1a2e"))
+            }
+        }
+    }
+
+    private val limitador = ContratoDoWidget.Limitador()
+    private val telemetria = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+
+    /** [2.9] Erro de widget: sempre no log; na telemetria (device_logs) no máximo 1x por hora por widget+etapa. */
+    private fun registrarFalha(appContext: Context, spec: WidgetSpec, etapa: String, e: Exception) {
+        val tipo = "WIDGET_FALHA_${spec.kind}"
+        val msg = "$etapa ${spec.kind} (${spec.rawType}/${spec.widgetId}): ${e.javaClass.simpleName}: ${e.message}"
+        Logger.e("WIDGET", msg, e)
+        if (!limitador.deixa("$tipo:${spec.widgetId}:$etapa", System.currentTimeMillis())) return
+        telemetria.launch {
+            try {
+                val tela = appContext.getSharedPreferences("player_prefs", Context.MODE_PRIVATE).getString("saved_screen_id", null)
+                if (!tela.isNullOrBlank()) {
+                    ServiceLocator.getRemoteDataSource().insertErrorLog(tela, tipo, msg, e.stackTraceToString().take(4000))
+                }
+            } catch (t: Exception) {
+                Logger.w("WIDGET", "Telemetria do widget não enviada: ${t.message}")
+            }
         }
     }
 
