@@ -582,6 +582,54 @@ class RemoteDataSource {
         return resposta.contains("SUCCESS")
     }
 
+    /** [2.4] Resultado do envio pela v2 da prova de exibição. */
+    sealed class EnvioV2 {
+        data class Ok(val aceitos: Int, val duplicados: Int) : EnvioV2()
+        /** A RPC v2 ainda não existe no banco: usar a v1. */
+        object FuncaoInexistente : EnvioV2()
+        data class Erro(val motivo: String) : EnvioV2()
+    }
+
+    /**
+     * [2.4] fn_player_registrar_exibicoes_v2(p_eventos jsonb) → {aceitos, duplicados}. Idempotente por event_id:
+     * reenviar o mesmo lote não muda o total. Não lança: devolve Ok / FuncaoInexistente / Erro.
+     */
+    suspend fun registrarExibicoesV2(eventos: kotlinx.serialization.json.JsonArray): EnvioV2 {
+        if (eventos.isEmpty()) return EnvioV2.Ok(0, 0)
+        suspend fun chamar(): String = client.postgrest.rpc(
+            ProvaDeExibicao.RPC_V2,
+            buildJsonObject { put("p_eventos", eventos) }
+        ).data
+        fun classificar(e: Exception): EnvioV2 {
+            val rest = e as? io.github.jan.supabase.exceptions.RestException
+            val corpo = listOfNotNull(rest?.error, rest?.description, e.message).joinToString(" ")
+            return if (ProvaDeExibicao.funcaoInexistente(rest?.statusCode, corpo)) EnvioV2.FuncaoInexistente
+            else EnvioV2.Erro(corpo.take(300))
+        }
+        fun ler(corpo: String): EnvioV2 =
+            ProvaDeExibicao.lerResposta(corpo)?.let { EnvioV2.Ok(it.aceitos, it.duplicados) }
+                ?: EnvioV2.Erro("resposta sem {aceitos, duplicados}")
+        return try {
+            ler(chamar())
+        } catch (e: kotlinx.coroutines.CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            val r = classificar(e)
+            val motivo = (r as? EnvioV2.Erro)?.motivo.orEmpty()
+            if (r is EnvioV2.Erro && (motivo.contains("JWT expired", true) || motivo.contains("401"))) {
+                val ctx = appContext ?: return r
+                try {
+                    com.antigravity.sync.repository.AuthRepository().forceRefreshSession(ctx)
+                    ler(chamar())
+                } catch (e2: kotlinx.coroutines.CancellationException) {
+                    throw e2
+                } catch (e2: Exception) {
+                    classificar(e2)
+                }
+            } else r
+        }
+    }
+
     suspend fun getPlaylistForScreen(identifier: String, deviceId: String): Pair<com.antigravity.sync.dto.DeviceRemoteDTO, Playlist>? {
         val normalizedId = identifier.trim()
         Logger.i("SYNC", "Starting Full Sync for Device: $normalizedId with Binding ID: $deviceId")
@@ -987,12 +1035,8 @@ class RemoteDataSource {
     suspend fun insertPlayLogs(logs: List<com.antigravity.sync.dto.PlayLogDto>) {
         if (logs.isEmpty()) return
         try {
-            // [AUTOPSY] BRUTAL SNIFFER: Exact JSON Payload
-            val jsonEncoder = kotlinx.serialization.json.Json { prettyPrint = true }
-            val rawJson = jsonEncoder.encodeToString(kotlinx.serialization.builtins.ListSerializer(com.antigravity.sync.dto.PlayLogDto.serializer()), logs)
-            
+            // [2.4] Sem despejar o lote inteiro no log (era o "BRUTAL SNIFFER"): só a contagem.
             com.antigravity.core.util.Logger.i("SYNC_AUTOPSY", ">>> UPLOADING BATCH: ${logs.size} items")
-            com.antigravity.core.util.Logger.i("SYNC_AUTOPSY", ">>> RAW JSON PAYLOAD:\n$rawJson")
             
             client.from("playback_logs").insert(logs)
             

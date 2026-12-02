@@ -143,6 +143,7 @@ class MainActivity : AppCompatActivity() {
         }
 
         override fun mediaVisible() {
+            com.antigravity.player.util.DisplayAnalyticsManager.marcarVisivel(exibicaoAberta) // 2.4: conta da hora em que aparece
             viewModel.confirmarMidiaPronta()
             statusTextView.visibility = View.GONE
             standbyImage.visibility = View.GONE
@@ -1811,7 +1812,21 @@ withContext(Dispatchers.Main) {
                     // O palco cuida do tempo exato, da pré-carga do próximo item e do cruzamento entre mídias.
                     zoneController?.onMainItemStarted(item.id) // F-149: nenhuma outra zona continua com a mesma mídia
                     itemEmExibicao = item
-                    val skipOnFail = playbackStage.play(item, nextItem, playlist.audioEnabled)
+                    // [2.4 PROVA DE EXIBIÇÃO] event_id + started_at ANTES do play; fim, duração real e resultado no finally
+                    val exibicao = com.antigravity.player.util.DisplayAnalyticsManager.iniciarExibicao(this@MainActivity, item.id, playlist.id)
+                    exibicaoAberta = exibicao
+                    var resultadoProva = com.antigravity.sync.service.ProvaDeExibicao.INTERROMPIDA
+                    val skipOnFail = try {
+                        playbackStage.play(item, nextItem, playlist.audioEnabled).also {
+                            resultadoProva = com.antigravity.sync.service.ProvaDeExibicao.resultadoDoPlay(it)
+                        }
+                    } catch (e: Throwable) {
+                        resultadoProva = com.antigravity.sync.service.ProvaDeExibicao.resultadoDaExcecao(e)
+                        throw e
+                    } finally {
+                        exibicaoAberta = null
+                        com.antigravity.player.util.DisplayAnalyticsManager.encerrarExibicao(this@MainActivity, exibicao, resultadoProva)
+                    }
 
                     if (skipOnFail) {
                         logBlackBox("RECOVERY", "Skipping failed item: ${item.name}")
@@ -1832,13 +1847,7 @@ withContext(Dispatchers.Main) {
                         queueManager.markAsProcessed(item)
                         cursorPastas.avancar(agendados, item) // [F-93] próxima volta: o conteúdo seguinte da pasta
 
-                        // [AUDIT LOG - OFFLINE FIRST] Registra o sucesso da exibição no cofre local
-                        com.antigravity.player.util.DisplayAnalyticsManager.registerPlayback(
-                            context = this@MainActivity,
-                            mediaId = item.id,
-                            mediaName = item.name,
-                            duration = item.durationSeconds.toInt()
-                        )
+                        // [2.4] A prova de exibição (OK) já foi fechada no finally do play, com a duração real.
                     }
                 } catch (e: Exception) {
                     // F-198: laço cancelado de propósito (reinício do motor, troca de playlist) não é falha
@@ -2549,6 +2558,8 @@ withContext(Dispatchers.Main) {
 
     // ------------------------------------------------------------------ F-188: fluidez de cada vídeo exibido
     @Volatile private var itemEmExibicao: com.antigravity.core.domain.model.MediaItem? = null
+    /** 2.4: prova de exibição do item da zona principal em andamento (fechada no finally do play). */
+    @Volatile private var exibicaoAberta: com.antigravity.player.util.DisplayAnalyticsManager.Exibicao? = null
     private class MedicaoDeVideo(val item: com.antigravity.core.domain.model.MediaItem, val motor: ExoPlayerRenderer, val inicio: IntArray?, val inicioMs: Long)
     private var medicaoDeVideo: MedicaoDeVideo? = null
 

@@ -15,11 +15,13 @@ import com.antigravity.cache.entity.ConfiguracaoEntity
 import com.antigravity.cache.dao.ConfiguracaoDao
 import com.antigravity.cache.entity.LogAuditoriaEntity
 import com.antigravity.cache.dao.LogAuditoriaDao
+import com.antigravity.cache.entity.ExibicaoEvento
+import com.antigravity.cache.dao.ExibicaoEventoDao
 
 import androidx.room.migration.Migration
 import androidx.sqlite.db.SupportSQLiteDatabase
 
-@Database(entities = [CachedPlaylist::class, CachedMediaItem::class, CachedPlayLog::class, OfflinePlaybackLog::class, ConfiguracaoEntity::class, LogAuditoriaEntity::class], version = 12, exportSchema = false)
+@Database(entities = [CachedPlaylist::class, CachedMediaItem::class, CachedPlayLog::class, OfflinePlaybackLog::class, ConfiguracaoEntity::class, LogAuditoriaEntity::class, ExibicaoEvento::class], version = 13, exportSchema = false)
 abstract class PlayerDatabase : RoomDatabase() {
 
     abstract fun playerDao(): PlayerDao
@@ -27,6 +29,7 @@ abstract class PlayerDatabase : RoomDatabase() {
     abstract fun offlineLogDao(): OfflineLogDao
     abstract fun configuracaoDao(): ConfiguracaoDao
     abstract fun logAuditoriaDao(): LogAuditoriaDao
+    abstract fun exibicaoEventoDao(): ExibicaoEventoDao
 
     companion object {
         @Volatile
@@ -78,6 +81,23 @@ abstract class PlayerDatabase : RoomDatabase() {
             }
         }
 
+        // [2.4] Prova de exibição v2: fila offline por evento. Só CRIA a tabela nova; o cache existente fica intacto.
+        // O SQL é idêntico ao que o Room gera para ExibicaoEvento (conferido por ProvaDeExibicaoTest).
+        const val SQL_CRIAR_EXIBICAO_EVENTO =
+            "CREATE TABLE IF NOT EXISTS `exibicao_evento` (`event_id` TEXT NOT NULL, `screen_id` TEXT NOT NULL, " +
+                "`media_id` TEXT NOT NULL, `playlist_id` TEXT, `zona_id` TEXT, `campanha_id` TEXT, " +
+                "`started_at` TEXT NOT NULL, `ended_at` TEXT, `duracao_real_ms` INTEGER NOT NULL, `resultado` TEXT, " +
+                "`hash` TEXT, `criado_em` INTEGER NOT NULL, PRIMARY KEY(`event_id`))"
+        const val SQL_INDICE_EXIBICAO_EVENTO =
+            "CREATE INDEX IF NOT EXISTS `index_exibicao_evento_resultado` ON `exibicao_evento` (`resultado`)"
+
+        val MIGRATION_12_13 = object : Migration(12, 13) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL(SQL_CRIAR_EXIBICAO_EVENTO)
+                db.execSQL(SQL_INDICE_EXIBICAO_EVENTO)
+            }
+        }
+
         fun getDatabase(context: Context): PlayerDatabase {
             return INSTANCE ?: synchronized(this) {
                 val instance = Room.databaseBuilder(
@@ -85,7 +105,7 @@ abstract class PlayerDatabase : RoomDatabase() {
                     PlayerDatabase::class.java,
                     "player_database"
                 )
-                .addMigrations(MIGRATION_7_8, MIGRATION_8_9, MIGRATION_9_10, MIGRATION_10_11, MIGRATION_11_12)
+                .addMigrations(MIGRATION_7_8, MIGRATION_8_9, MIGRATION_9_10, MIGRATION_10_11, MIGRATION_11_12, MIGRATION_12_13)
                 .fallbackToDestructiveMigration()
                 .build()
                 INSTANCE = instance

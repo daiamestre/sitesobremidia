@@ -105,6 +105,13 @@ object ServiceLocator {
         return repositoryInstance!!
     }
 
+    /** [2.4] Fila offline da prova de exibição v2. */
+    fun getExibicaoEventoDao(context: Context): com.antigravity.cache.dao.ExibicaoEventoDao {
+        init(context)
+        val db = requireNotNull(databaseInstance) { "Database not initialized." }
+        return db.exibicaoEventoDao()
+    }
+
     fun getOfflineLogDao(context: Context): OfflineLogDao {
         init(context)
         val db = requireNotNull(databaseInstance) { "Database not initialized." }
