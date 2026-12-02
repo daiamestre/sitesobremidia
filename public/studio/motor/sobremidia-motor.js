@@ -16357,6 +16357,267 @@ var SM = (() => {
     };
   }
 
+  // src/lib/studio/letras/oferta-amarela.json
+  var oferta_amarela_default = { cap: 200, espaco: 78, letras: { "0": { x: 1294, y: 1130, w: 237, h: 164, e: 1.2422, b: 0, esq: [null, null, null, null, 117, 46, 27, 16, 9, 5, 4, 4, 4, 7, 11, 19, 29, 43, 62, 97, null, null, null, null], dir: [null, null, null, null, 173, 219, 243, 261, 275, 282, 288, 291, 291, 291, 287, 282, 272, 257, 240, 210, null, null, null, null] }, "1": { x: 1534, y: 1130, w: 155, h: 161, e: 1.2422, b: 0, esq: [null, null, null, null, 42, 26, 24, 24, 27, 32, 36, 19, 7, 4, 4, 4, 5, 10, 47, 97, null, null, null, null], dir: [null, null, null, null, 117, 157, 159, 161, 165, 168, 171, 174, 176, 179, 183, 185, 188, 189, 180, 165, null, null, null, null] }, "2": { x: 1692, y: 1130, w: 232, h: 161, e: 1.2422, b: 0, esq: [null, null, null, null, 32, 9, 4, 4, 6, 10, 16, 32, 30, 29, 29, 35, 43, 60, 82, 132, null, null, null, null], dir: [null, null, null, null, 94, 260, 268, 272, 275, 276, 273, 273, 281, 284, 284, 283, 277, 263, 247, 211, null, null, null, null] }, "3": { x: 1062, y: 1130, w: 229, h: 166, e: 1.2422, b: 0, esq: [null, null, null, null, 91, 41, 22, 11, 5, 2, 2, 6, 43, 34, 32, 34, 39, 48, 63, 99, null, null, null, null], dir: [null, null, null, null, 171, 227, 250, 266, 273, 277, 277, 276, 267, 276, 280, 280, 278, 271, 258, 237, null, null, null, null] }, "4": { x: 819, y: 1130, w: 240, h: 167, e: 1.2422, b: 0, esq: [null, null, null, null, 143, 127, 24, 7, 4, 4, 6, 9, 16, 32, 48, 65, 82, 101, 116, 134, null, null, null, null], dir: [null, null, null, null, 216, 243, 245, 281, 288, 291, 292, 293, 293, 281, 263, 266, 268, 270, 268, 257, null, null, null, null] }, "5": { x: 446, y: 1130, w: 219, h: 168, e: 1.2422, b: 0, esq: [null, null, null, null, 77, 35, 17, 7, 2, 2, 4, 15, 19, 22, 26, 30, 34, 39, 41, 55, null, null, null, null], dir: [null, null, null, null, 157, 210, 235, 251, 261, 266, 268, 268, 266, 257, 262, 265, 266, 267, 267, 255, null, null, null, null] }, "6": { x: 188, y: 1305, w: 187, h: 159, e: 1.3072, b: 0, esq: [null, null, null, null, 75, 39, 22, 13, 8, 4, 4, 4, 5, 9, 14, 24, 34, 47, 65, 90, null, null, null, null], dir: [null, null, null, null, 142, 186, 210, 225, 234, 239, 241, 241, 237, 229, 233, 235, 235, 230, 221, 204, null, null, null, null] }, "7": { x: 690, y: 1305, w: 177, h: 156, e: 1.3072, b: 0, esq: [null, null, null, null, 34, 10, 5, 5, 9, 18, 30, 42, 13, 5, 4, 4, 7, 8, 10, 50, null, null, null, null], dir: [null, null, null, null, 106, 137, 145, 154, 163, 173, 182, 191, 200, 210, 221, 226, 227, 227, 221, 210, null, null, null, null] }, "8": { x: 493, y: 1305, w: 194, h: 158, e: 1.3072, b: 0, esq: [null, null, null, null, 65, 30, 14, 8, 4, 4, 4, 9, 18, 33, 31, 31, 35, 43, 59, 86, null, null, null, null], dir: [null, null, null, null, 154, 200, 225, 239, 247, 250, 250, 247, 239, 246, 247, 247, 244, 237, 224, 205, null, null, null, null] }, "9": { x: 2, y: 1305, w: 183, h: 160, e: 1.3072, b: 0, esq: [null, null, null, null, 50, 20, 8, 5, 5, 9, 14, 8, 4, 3, 3, 5, 10, 20, 33, 56, null, null, null, null], dir: [null, null, null, null, 122, 161, 184, 201, 213, 222, 229, 233, 235, 235, 235, 231, 226, 216, 200, 180, null, null, null, null] }, \u00DA: { x: 2, y: 2, w: 247, h: 275, e: 1, b: 0, esq: [null, null, null, null, 66, 37, 20, 10, 5, 3, 3, 4, 5, 7, 10, 13, 17, 20, 23, 45, 92, 91, 94, 109], dir: [null, null, null, null, 130, 173, 197, 212, 222, 229, 233, 236, 237, 239, 240, 241, 243, 244, 244, 238, 226, 174, 175, 173] }, \u00D3: { x: 252, y: 2, w: 281, h: 273, e: 1, b: 0, esq: [null, null, null, null, 79, 43, 25, 15, 8, 5, 4, 4, 5, 9, 15, 22, 34, 49, 70, 101, 112, 111, 116, 131], dir: [null, null, null, null, 151, 200, 230, 247, 259, 268, 274, 277, 278, 278, 276, 273, 267, 256, 245, 224, 183, 194, 195, 192] }, \u00D4: { x: 536, y: 2, w: 281, h: 272, e: 1, b: 0, esq: [null, null, null, null, 79, 43, 25, 15, 8, 5, 4, 4, 5, 9, 15, 22, 34, 49, 70, 100, 95, 94, 99, 116], dir: [null, null, null, null, 151, 200, 230, 247, 259, 268, 274, 277, 278, 278, 276, 273, 267, 256, 245, 224, 212, 207, 200, 187] }, \u00C9: { x: 820, y: 2, w: 186, h: 269, e: 1, b: 0, esq: [null, null, null, null, 20, 9, 3, 3, 5, 7, 9, 11, 14, 16, 19, 21, 23, 25, 28, 67, 63, 64, 72, 88], dir: [null, null, null, null, 68, 164, 180, 181, 183, 184, 183, 174, 165, 175, 181, 182, 183, 183, 182, 173, 140, 147, 147, 143] }, \u00D5: { x: 1009, y: 2, w: 281, h: 269, e: 1, b: 0, esq: [null, null, null, null, 79, 43, 25, 15, 8, 5, 4, 4, 5, 9, 15, 22, 34, 49, 70, 88, 83, 82, 86, 95], dir: [null, null, null, null, 151, 200, 230, 247, 259, 268, 274, 277, 278, 278, 276, 273, 267, 256, 245, 224, 218, 224, 224, 220] }, \u00CA: { x: 1293, y: 2, w: 186, h: 268, e: 1, b: 0, esq: [null, null, null, null, 20, 9, 3, 3, 5, 7, 9, 11, 14, 16, 19, 21, 23, 25, 28, 50, 46, 47, 56, 73], dir: [null, null, null, null, 68, 164, 180, 181, 183, 184, 183, 174, 165, 175, 181, 182, 183, 183, 182, 173, 163, 157, 148, 135] }, \u00C1: { x: 1482, y: 2, w: 244, h: 261, e: 1, b: 0, esq: [null, null, null, null, 23, 10, 4, 3, 7, 15, 24, 33, 41, 51, 59, 68, 77, 86, 96, 100, 99, 102, 118, 133], dir: [null, null, null, null, 85, 219, 240, 241, 238, 234, 229, 225, 220, 215, 211, 207, 202, 197, 189, 176, 182, 183, 181, 175] }, \u00C0: { x: 1729, y: 2, w: 244, h: 261, e: 1, b: 0, esq: [null, null, null, null, 23, 10, 4, 3, 7, 15, 24, 33, 41, 51, 59, 68, 77, 86, 96, 121, 109, 102, 100, 101], dir: [null, null, null, null, 85, 219, 240, 241, 238, 234, 229, 225, 220, 215, 211, 207, 202, 197, 189, 182, 178, 172, 157, 142] }, \u00CD: { x: 2, y: 280, w: 145, h: 261, e: 1, b: 0, esq: [null, null, null, null, 19, 7, 4, 4, 6, 9, 12, 14, 17, 19, 22, 24, 27, 30, 34, 44, 43, 46, 62, 77], dir: [null, null, null, null, 68, 112, 115, 118, 121, 124, 126, 129, 132, 134, 137, 140, 142, 142, 135, 120, 126, 127, 125, 119] }, \u00C2: { x: 150, y: 280, w: 244, h: 260, e: 1, b: 0, esq: [null, null, null, null, 23, 10, 4, 3, 7, 15, 24, 33, 41, 51, 59, 68, 77, 86, 88, 83, 82, 86, 103, 120], dir: [null, null, null, null, 85, 219, 240, 241, 238, 234, 229, 225, 220, 215, 211, 207, 202, 197, 200, 200, 195, 189, 176, 163] }, \u00DC: { x: 397, y: 280, w: 247, h: 258, e: 1, b: 0, esq: [null, null, null, null, 66, 37, 20, 10, 5, 3, 3, 4, 5, 7, 10, 13, 17, 20, 23, 45, 80, 75, 75, 81], dir: [null, null, null, null, 130, 173, 197, 212, 222, 229, 233, 236, 237, 239, 240, 241, 243, 244, 244, 238, 226, 190, 186, 180] }, \u00C3: { x: 647, y: 280, w: 244, h: 257, e: 1, b: 0, esq: [null, null, null, null, 23, 10, 4, 3, 7, 15, 24, 33, 41, 51, 59, 68, 77, 86, 77, 71, 70, 73, 82, 99], dir: [null, null, null, null, 85, 219, 240, 241, 238, 234, 229, 225, 220, 215, 211, 207, 202, 197, 196, 206, 211, 212, 208, 203] }, \u00C7: { x: 894, y: 280, w: 214, h: 257, e: 1, b: -57, esq: [42, 39, 38, 40, 47, 36, 20, 11, 6, 3, 3, 3, 6, 11, 17, 26, 39, 54, 76, 113, null, null, null, null], dir: [116, 128, 133, 133, 131, 167, 195, 207, 207, 206, 202, 197, 186, 205, 211, 211, 209, 202, 192, 170, null, null, null, null] }, "/": { x: 1111, y: 280, w: 153, h: 248, e: 1, b: 0, esq: [null, null, null, null, 19, 9, 2, 0, 1, 6, 14, 20, 27, 34, 41, 48, 55, 62, 69, 76, 83, 90, 97, 113], dir: [null, null, null, null, 47, 57, 64, 71, 78, 85, 92, 99, 106, 113, 120, 127, 134, 141, 148, 152, 152, 148, 142, 126] }, "?": { x: 1267, y: 280, w: 161, h: 242, e: 1, b: 0, esq: [null, null, null, null, 54, 43, 37, 34, 35, 40, 51, 45, 44, 46, 50, 14, 7, 1, 0, 2, 8, 19, 41, null], dir: [null, null, null, null, 84, 93, 95, 94, 88, 98, 104, 116, 135, 148, 155, 159, 160, 160, 158, 152, 147, 137, 118, null] }, "@": { x: 1431, y: 280, w: 254, h: 228, e: 1, b: -22, esq: [null, null, 102, 50, 31, 20, 12, 7, 3, 0, 0, 0, 2, 6, 11, 18, 29, 41, 58, 84, null, null, null, null], dir: [null, null, 126, 188, 214, 233, 236, 234, 231, 241, 247, 251, 253, 253, 252, 249, 244, 238, 227, 208, null, null, null, null] }, E: { x: 1688, y: 280, w: 185, h: 205, e: 1.005, b: 0, esq: [null, null, null, null, 20, 8, 3, 3, 5, 6, 8, 11, 13, 16, 18, 20, 23, 25, 28, 75, null, null, null, null], dir: [null, null, null, null, 63, 162, 179, 181, 182, 183, 182, 174, 164, 174, 180, 181, 182, 183, 181, 172, null, null, null, null] }, F: { x: 2, y: 544, w: 188, h: 204, e: 1.005, b: 0, esq: [null, null, null, null, 19, 9, 3, 3, 5, 7, 9, 11, 14, 17, 19, 22, 24, 26, 29, 79, null, null, null, null], dir: [null, null, null, null, 58, 94, 97, 99, 104, 160, 162, 164, 165, 176, 183, 184, 185, 186, 185, 179, null, null, null, null] }, "#": { x: 193, y: 544, w: 221, h: 204, e: 1, b: 1, esq: [null, null, null, null, 9, 4, 2, 5, 2, 0, 2, 4, 7, 12, 12, 14, 17, 65, 71, 77, null, null, null, null], dir: [null, null, null, null, 139, 146, 152, 201, 204, 207, 208, 207, 215, 217, 220, 220, 216, 218, 218, 214, null, null, null, null] }, "&": { x: 417, y: 544, w: 253, h: 204, e: 1, b: 1, esq: [null, null, null, null, 49, 22, 10, 5, 1, 0, 1, 6, 16, 34, 50, 48, 48, 52, 61, 80, null, null, null, null], dir: [null, null, null, null, 213, 230, 249, 252, 249, 244, 245, 245, 240, 208, 212, 214, 214, 210, 205, 191, null, null, null, null] }, B: { x: 673, y: 544, w: 219, h: 200, e: 1.005, b: 0, esq: [null, null, null, null, 21, 9, 3, 3, 5, 9, 12, 16, 20, 23, 28, 32, 36, 40, 45, 91, null, null, null, null], dir: [null, null, null, null, 69, 176, 199, 210, 215, 217, 217, 215, 208, 211, 214, 215, 214, 209, 199, 181, null, null, null, null] }, C: { x: 895, y: 544, w: 213, h: 199, e: 1.005, b: 0, esq: [null, null, null, null, 68, 36, 20, 10, 5, 3, 2, 3, 5, 10, 17, 25, 37, 52, 76, 112, null, null, null, null], dir: [null, null, null, null, 120, 165, 195, 206, 206, 205, 202, 197, 186, 205, 211, 211, 209, 202, 191, 171, null, null, null, null] }, A: { x: 1111, y: 544, w: 243, h: 197, e: 1.005, b: 0, esq: [null, null, null, null, 23, 10, 3, 3, 6, 14, 23, 32, 40, 49, 59, 67, 76, 85, 95, 148, null, null, null, null], dir: [null, null, null, null, 78, 216, 240, 240, 237, 233, 229, 224, 220, 215, 211, 206, 202, 197, 188, 177, null, null, null, null] }, D: { x: 1357, y: 544, w: 220, h: 195, e: 1.0452, b: 0, esq: [null, null, null, null, 21, 8, 2, 2, 4, 7, 10, 13, 16, 19, 22, 25, 28, 31, 36, 56, null, null, null, null], dir: [null, null, null, null, 88, 159, 184, 201, 212, 219, 224, 226, 226, 226, 224, 218, 211, 200, 186, 166, null, null, null, null] }, G: { x: 1580, y: 544, w: 204, h: 195, e: 1.0553, b: 0, esq: [null, null, null, null, 64, 38, 22, 12, 6, 3, 2, 2, 3, 7, 13, 19, 30, 42, 60, 88, null, null, null, null], dir: [null, null, null, null, 127, 163, 184, 197, 205, 209, 211, 211, 211, 209, 203, 208, 208, 205, 197, 182, null, null, null, null] }, H: { x: 1787, y: 544, w: 241, h: 190, e: 1.0811, b: 0, esq: [null, null, null, null, 19, 6, 3, 3, 6, 10, 13, 16, 21, 24, 27, 31, 36, 40, 44, 96, null, null, null, null], dir: [null, null, null, null, 55, 226, 235, 237, 239, 241, 243, 245, 248, 250, 252, 253, 255, 256, 254, 245, null, null, null, null] }, J: { x: 2, y: 751, w: 216, h: 190, e: 1.0811, b: 0, esq: [null, null, null, null, 58, 32, 18, 9, 4, 2, 2, 3, 9, 39, 105, 107, 108, 111, 114, 122, null, null, null, null], dir: [null, null, null, null, 124, 162, 183, 196, 204, 209, 213, 215, 217, 221, 223, 226, 228, 229, 227, 218, null, null, null, null] }, K: { x: 221, y: 751, w: 244, h: 189, e: 1.0811, b: 0, esq: [null, null, null, null, 143, 6, 2, 2, 5, 9, 11, 14, 17, 19, 24, 27, 29, 34, 42, 163, null, null, null, null], dir: [null, null, null, null, 169, 222, 240, 241, 238, 227, 216, 202, 205, 222, 236, 250, 259, 261, 257, 248, null, null, null, null] }, N: { x: 468, y: 751, w: 235, h: 189, e: 1.0811, b: 0, esq: [null, null, null, null, 18, 6, 2, 2, 5, 8, 11, 13, 16, 19, 23, 26, 28, 31, 54, 169, null, null, null, null], dir: [null, null, null, null, 69, 219, 224, 227, 229, 231, 235, 237, 239, 241, 243, 245, 249, 250, 249, 237, null, null, null, null] }, U: { x: 706, y: 751, w: 220, h: 189, e: 1.1236, b: 0, esq: [null, null, null, null, 67, 38, 20, 10, 4, 2, 2, 3, 4, 7, 10, 12, 16, 19, 22, 43, 181, null, null, null], dir: [null, null, null, null, 124, 172, 196, 210, 221, 228, 233, 235, 237, 238, 239, 240, 242, 244, 244, 238, 227, null, null, null] }, O: { x: 929, y: 751, w: 250, h: 187, e: 1.1236, b: 0, esq: [null, null, null, null, 84, 44, 26, 15, 8, 4, 3, 3, 4, 8, 13, 21, 34, 48, 70, 100, 170, null, null, null], dir: [null, null, null, null, 143, 199, 228, 246, 258, 267, 273, 276, 278, 278, 276, 273, 266, 256, 244, 224, 170, null, null, null] }, Q: { x: 1182, y: 751, w: 242, h: 187, e: 1.1236, b: 0, esq: [null, null, null, null, 175, 43, 27, 15, 8, 4, 2, 2, 3, 6, 10, 17, 27, 40, 60, 85, 147, null, null, null], dir: [null, null, null, null, 200, 242, 264, 267, 266, 258, 256, 260, 262, 262, 262, 258, 253, 244, 231, 211, 169, null, null, null] }, M: { x: 1427, y: 751, w: 291, h: 186, e: 1.1189, b: 0, esq: [null, null, null, null, 25, 9, 3, 3, 6, 8, 10, 12, 15, 17, 18, 20, 22, 25, 28, 81, null, null, null, null], dir: [null, null, null, null, 157, 288, 297, 299, 302, 304, 307, 309, 311, 313, 316, 319, 321, 322, 322, 311, null, null, null, null] }, T: { x: 1721, y: 751, w: 199, h: 184, e: 1.1236, b: 0, esq: [null, null, null, null, 56, 39, 35, 35, 37, 40, 43, 46, 25, 9, 2, 2, 3, 6, 9, 82, null, null, null, null], dir: [null, null, null, null, 91, 142, 144, 146, 148, 152, 154, 155, 157, 209, 217, 218, 219, 219, 218, 209, null, null, null, null] }, I: { x: 2, y: 944, w: 134, h: 183, e: 1.0811, b: 0, esq: [null, null, null, null, 18, 6, 3, 3, 5, 9, 11, 13, 16, 18, 22, 24, 27, 30, 34, 98, null, null, null, null], dir: [null, null, null, null, 67, 111, 115, 118, 120, 122, 125, 128, 131, 133, 136, 138, 141, 141, 134, 122, null, null, null, null] }, L: { x: 139, y: 944, w: 187, h: 182, e: 1.0811, b: 0, esq: [null, null, null, null, 18, 5, 3, 3, 6, 9, 11, 14, 16, 19, 23, 25, 28, 30, 44, 106, null, null, null, null], dir: [null, null, null, null, 72, 187, 194, 196, 198, 199, 196, 185, 132, 134, 137, 139, 142, 142, 134, 122, null, null, null, null] }, R: { x: 329, y: 944, w: 221, h: 181, e: 1.1236, b: 0, esq: [null, null, null, null, 21, 8, 2, 2, 4, 8, 10, 12, 16, 18, 21, 24, 27, 29, 33, 69, null, null, null, null], dir: [null, null, null, null, 61, 203, 231, 233, 230, 219, 221, 234, 242, 245, 245, 244, 239, 229, 218, 192, null, null, null, null] }, S: { x: 553, y: 944, w: 198, h: 181, e: 1.1236, b: 0, esq: [null, null, null, null, 51, 17, 4, 2, 3, 9, 18, 34, 26, 24, 24, 25, 31, 43, 61, 93, null, null, null, null], dir: [null, null, null, null, 111, 166, 192, 204, 212, 215, 215, 213, 208, 197, 213, 218, 218, 212, 201, 180, null, null, null, null] }, P: { x: 754, y: 944, w: 223, h: 180, e: 1.1236, b: 0, esq: [null, null, null, null, 25, 9, 3, 3, 6, 8, 10, 13, 16, 18, 20, 24, 26, 29, 31, 54, null, null, null, null], dir: [null, null, null, null, 53, 111, 115, 117, 181, 211, 228, 237, 243, 245, 245, 244, 239, 231, 217, 190, null, null, null, null] }, ":": { x: 980, y: 944, w: 82, h: 180, e: 1, b: 0, esq: [null, null, null, null, 21, 10, 3, 0, 0, 4, 27, null, 35, 26, 19, 16, 17, 21, 43, null, null, null, null, null], dir: [null, null, null, null, 52, 63, 65, 64, 60, 54, 31, null, 70, 79, 81, 80, 75, 69, 47, null, null, null, null, null] }, V: { x: 1065, y: 944, w: 258, h: 176, e: 1.1905, b: 0, esq: [null, null, null, null, 77, 60, 52, 48, 44, 39, 35, 30, 25, 20, 15, 11, 6, 2, 2, 13, null, null, null, null], dir: [null, null, null, null, 140, 196, 205, 215, 224, 233, 242, 252, 262, 271, 281, 290, 299, 302, 302, 294, null, null, null, null] }, W: { x: 1326, y: 944, w: 312, h: 173, e: 1.1905, b: 0, esq: [null, null, null, null, 55, 40, 35, 31, 29, 25, 23, 19, 17, 13, 11, 7, 4, 2, 4, 23, null, null, null, null], dir: [null, null, null, null, 92, 281, 289, 298, 306, 313, 321, 329, 337, 344, 352, 360, 367, 368, 364, 355, null, null, null, null] }, X: { x: 1641, y: 944, w: 245, h: 172, e: 1.1905, b: 0, esq: [null, null, null, null, 24, 7, 2, 2, 10, 23, 35, 48, 61, 64, 54, 44, 35, 32, 33, 71, null, null, null, null], dir: [null, null, null, null, 67, 262, 279, 279, 273, 261, 250, 237, 239, 252, 265, 277, 287, 287, 282, 273, null, null, null, null] }, Y: { x: 2, y: 1130, w: 218, h: 172, e: 1.1905, b: 0, esq: [null, null, null, null, 56, 40, 37, 37, 39, 42, 43, 43, 35, 26, 20, 12, 5, 4, 5, 45, null, null, null, null], dir: [null, null, null, null, 92, 151, 155, 157, 160, 162, 176, 190, 206, 219, 233, 246, 255, 256, 251, 242, null, null, null, null] }, Z: { x: 223, y: 1130, w: 220, h: 170, e: 1.1905, b: 0, esq: [null, null, null, null, 26, 11, 4, 4, 5, 7, 11, 27, 45, 39, 36, 36, 38, 42, 45, 136, null, null, null, null], dir: [null, null, null, null, 86, 242, 251, 254, 256, 258, 257, 248, 237, 252, 255, 256, 257, 257, 250, 238, null, null, null, null] }, $: { x: 668, y: 1130, w: 148, h: 168, e: 1.3072, b: -20, esq: [null, null, null, 56, 50, 29, 13, 5, 4, 4, 16, 20, 17, 17, 18, 24, 35, 54, 76, 89, null, null, null, null], dir: [null, null, null, 123, 128, 156, 174, 183, 188, 190, 188, 184, 176, 188, 188, 188, 179, 165, 141, 125, null, null, null, null] }, "!": { x: 378, y: 1305, w: 112, h: 159, e: 1.3072, b: 0, esq: [null, null, null, null, 35, 14, 5, 3, 3, 7, 17, 17, 20, 21, 24, 26, 29, 31, 33, 37, null, null, null, null], dir: [null, null, null, null, 95, 114, 118, 119, 116, 114, 118, 122, 125, 128, 132, 136, 140, 142, 142, 131, null, null, null, null] }, "%": { x: 870, y: 1305, w: 202, h: 147, e: 1.3072, b: 0, esq: [null, null, null, null, 31, 18, 18, 20, 31, 35, 17, 9, 4, 3, 3, 7, 12, 22, 42, null, null, null, null, null], dir: [null, null, null, null, 208, 234, 248, 256, 260, 260, 259, 252, 239, 230, 243, 247, 247, 242, 227, null, null, null, null, null] }, "+": { x: 1075, y: 1305, w: 163, h: 136, e: 1.3072, b: 8, esq: [null, null, null, null, null, 61, 50, 48, 21, 8, 3, 3, 5, 7, 9, 64, 67, 68, 90, null, null, null, null, null], dir: [null, null, null, null, null, 142, 146, 148, 150, 201, 205, 207, 208, 209, 204, 191, 159, 152, 139, null, null, null, null, null] }, ",": { x: 1241, y: 1305, w: 78, h: 108, e: 1, b: -34, esq: [null, null, 12, 5, 1, 0, 3, 17, 18, 21, 42, null, null, null, null, null, null, null, null, null, null, null, null, null], dir: [null, null, 57, 68, 74, 76, 77, 76, 72, 66, 45, null, null, null, null, null, null, null, null, null, null, null, null, null] }, "-": { x: 1322, y: 1305, w: 150, h: 74, e: 1.3072, b: 52, esq: [null, null, null, null, null, null, null, null, 18, 7, 3, 3, 5, 8, 10, 88, null, null, null, null, null, null, null, null], dir: [null, null, null, null, null, null, null, null, 76, 179, 184, 187, 190, 191, 190, 178, null, null, null, null, null, null, null, null] }, ".": { x: 1475, y: 1305, w: 66, h: 74, e: 1, b: 0, esq: [null, null, null, null, 21, 10, 3, 0, 0, 4, 27, null, null, null, null, null, null, null, null, null, null, null, null, null], dir: [null, null, null, null, 52, 63, 65, 64, 60, 54, 31, null, null, null, null, null, null, null, null, null, null, null, null, null] } } };
+
+  // src/lib/studio/letrasDeImagem.ts
+  var MEDIDAS = { "oferta-amarela": oferta_amarela_default };
+  var FOLGA = 3;
+  function avanco(a, b2, aperto = 0) {
+    const w = a.w * a.e;
+    let m = -Infinity;
+    for (let i = 0; i < a.dir.length; i++) {
+      const d = a.dir[i];
+      if (d == null) continue;
+      for (let j = Math.max(0, i - 1); j <= Math.min(b2.esq.length - 1, i + 1); j++) {
+        const e2 = b2.esq[j];
+        if (e2 != null) m = Math.max(m, d - e2);
+      }
+    }
+    if (m === -Infinity) m = w * 0.8;
+    return Math.max(m + FOLGA - aperto, w * 0.62);
+  }
+  function arranjarLinha(texto2, m, aperto = 0) {
+    const postas = [];
+    let x = 0, fim = 0, ant = null;
+    for (const bruto of texto2.toLocaleUpperCase("pt-BR")) {
+      if (/\s/.test(bruto)) {
+        x = fim + m.espaco * (aperto ? 0.55 : 1);
+        ant = null;
+        continue;
+      }
+      const ch = m.letras[bruto] ? bruto : bruto === "\u2013" || bruto === "\u2014" ? "-" : bruto.normalize("NFD")[0];
+      const g = m.letras[ch];
+      if (!g) continue;
+      if (ant) x += avanco(ant, g, aperto);
+      const w = g.w * g.e, h = g.h * g.e;
+      postas.push({ ch, x, y: -g.b - h, w, h });
+      fim = Math.max(fim, x + w);
+      ant = g;
+    }
+    return { postas, largura: fim };
+  }
+  var ALTO = 1.55;
+  var APERTO = 11;
+  var ENCAIXE = 20;
+  var SUBIDA = Math.tan(6.5 * Math.PI / 180);
+  var INCLINA = Math.tan(2.6 * Math.PI / 180);
+  var CRESCE = 0.13;
+  var COR_DA_LETRA = "#ffe600";
+  var COR_DO_CONTORNO = "#f40000";
+  var COR_DAS_MENORES = "#ffffff";
+  var MENOR = 0.68;
+  var LIGACAO = /* @__PURE__ */ new Set(["DE", "DO", "DA", "DOS", "DAS", "E", "O", "A", "OS", "AS", "EM", "NO", "NA", "NOS", "NAS", "COM", "PARA", "PRA", "POR", "PELO", "PELA", "S\xD3", "AO", "AOS", "\xC0", "\xC0S", "AT\xC9", "OU", "UM", "UMA"]);
+  function papeisDasLinhas(linhas, destaque) {
+    const n2 = linhas.length, igual = linhas.map(() => "n");
+    if (n2 < 2 || destaque === "igual") return igual;
+    if (typeof destaque === "number") return destaque >= 0 && destaque < n2 ? linhas.map((_, i) => i === destaque ? "p" : "s") : igual;
+    const preco = linhas.map((l) => /R\$|\d/.test(l));
+    if (preco.some(Boolean) && !preco.every(Boolean)) return preco.map((p) => p ? "p" : "s");
+    const menor = linhas.map((l) => {
+      const t2 = l.trim().toLocaleUpperCase("pt-BR");
+      return t2.endsWith(":") || LIGACAO.has(t2.split(/\s+/)[0]);
+    });
+    if (menor.some(Boolean) && !menor.every(Boolean)) return menor.map((s) => s ? "s" : "p");
+    return igual;
+  }
+  function montarBloco(linhas, m, op) {
+    const papeis = papeisDasLinhas(linhas, op?.destaque);
+    const arr = linhas.map((l, i) => {
+      const r = arranjarLinha(l, m, APERTO);
+      return { postas: r.postas, largura: r.largura, k: 1, papel: papeis[i] };
+    }).filter((a) => a.postas.length);
+    if (!arr.length) return { letras: [], largura: 1, altura: 1 };
+    const princ = arr.filter((a) => a.papel === "p");
+    if (princ.length && princ.length < arr.length) {
+      arr.forEach((a) => {
+        if (a.papel === "s") a.k = MENOR;
+      });
+      const alvo = Math.max(Math.max(...princ.map((a) => a.largura)) * 0.94, ...arr.filter((a) => a.papel === "s").map((a) => a.largura * MENOR));
+      princ.forEach((a) => {
+        a.k = Math.max(1, Math.min(1.45, alvo / a.largura));
+      });
+    } else {
+      arr.forEach((a) => {
+        a.papel = "n";
+      });
+      const maior = Math.max(...arr.map((a) => a.largura));
+      arr.forEach((a) => {
+        a.k = Math.min(1.18, maior * 0.94 / a.largura);
+        if (a.k < 1) a.k = 1;
+      });
+    }
+    const bloco = Math.max(...arr.map((a) => a.largura * a.k));
+    const CORPO = m.cap * 1.03;
+    const ys = [];
+    arr.forEach((a, i) => {
+      if (!i) {
+        ys.push(0);
+        return;
+      }
+      const ant = arr[i - 1];
+      const fundo = Math.max(0, ...ant.postas.map((p) => p.y + p.h)) * ant.k, topo = Math.max(...a.postas.map((p) => -p.y)) * a.k;
+      const rabo = fundo > CORPO * 0.12, acento = topo > CORPO * a.k * 1.12;
+      const enc = Math.min(1, ant.k, a.k);
+      ys.push(ys[i - 1] + (fundo + topo - (rabo ? 4 : acento ? ENCAIXE + 10 : ENCAIXE) * enc) * ALTO);
+    });
+    const meio = ys[ys.length - 1] / 2;
+    const X = (x) => x + CRESCE / 2 * (x * x / bloco - x);
+    const letras2 = [];
+    arr.forEach((a, i) => {
+      const ox = (bloco - a.largura * a.k) / 2;
+      for (const p of a.postas) {
+        const x0 = X(ox + p.x * a.k), x1 = X(ox + (p.x + p.w) * a.k), f = 1 + CRESCE * ((ox + (p.x + p.w / 2) * a.k) / bloco - 0.5);
+        const base2 = (ys[i] - meio) * f - (x0 + x1) / 2 * SUBIDA;
+        letras2.push({ ch: p.ch, x: x0, y: base2 + p.y * a.k * ALTO * f, w: x1 - x0, h: p.h * a.k * ALTO * f, giro: INCLINA, papel: a.papel });
+      }
+    });
+    let ax = Infinity, ay = Infinity, bx = -Infinity, by = -Infinity;
+    for (const l of letras2) {
+      const d = l.w / 2 * l.giro * 0.4;
+      ax = Math.min(ax, l.x);
+      bx = Math.max(bx, l.x + l.w);
+      ay = Math.min(ay, l.y - d);
+      by = Math.max(by, l.y + l.h + d);
+    }
+    for (const l of letras2) {
+      l.x -= ax;
+      l.y -= ay;
+    }
+    return { letras: letras2, largura: bx - ax, altura: by - ay };
+  }
+  function alturaDoBloco(linhas, m, w, op) {
+    const b2 = montarBloco(linhas, m, op);
+    return w * b2.altura / b2.largura;
+  }
+  function quebrarParaBloco(texto2, m, op) {
+    const t2 = texto2.trim().toLocaleUpperCase("pt-BR");
+    if (t2.includes("\n")) return t2.split("\n");
+    const pal = t2.split(/\s+/).filter(Boolean);
+    if (pal.length < 2 || pal.length > 9) return [t2];
+    let melhor = [t2], nota = Infinity;
+    for (let mask = 0; mask < 1 << pal.length - 1; mask++) {
+      const ls = [pal[0]];
+      for (let i = 1; i < pal.length; i++) {
+        if (mask & 1 << i - 1) ls.push(pal[i]);
+        else ls[ls.length - 1] += ` ${pal[i]}`;
+      }
+      if (ls.length < 2 || ls.length > 4 || ls.some((l) => /R\$$/.test(l))) continue;
+      const pp = papeisDasLinhas(ls, op?.destaque), b2 = montarBloco(ls, m, op);
+      const larg = ls.map((l, i) => arranjarLinha(l, m).largura * (pp[i] === "s" ? MENOR / 0.8 : 1));
+      const n2 = Math.abs(Math.log(b2.largura / b2.altura / 1.45)) + 0.55 * (1 - Math.min(...larg) / Math.max(...larg));
+      if (n2 < nota) {
+        nota = n2;
+        melhor = ls;
+      }
+    }
+    return melhor;
+  }
+  function carregarFolha(src) {
+    return new Promise((ok) => {
+      const i = new Image();
+      i.onload = () => ok(i);
+      i.onerror = () => ok(null);
+      i.src = src;
+    });
+  }
+  var FOLHAS = /* @__PURE__ */ new Map();
+  async function carregar(modelo) {
+    let p = FOLHAS.get(modelo);
+    if (!p) {
+      p = carregarFolha(`/studio/letras/${modelo}/folha.webp`);
+      FOLHAS.set(modelo, p);
+    }
+    const folha = await p;
+    if (!folha) FOLHAS.delete(modelo);
+    return folha && MEDIDAS[modelo] ? { m: MEDIDAS[modelo], folha } : null;
+  }
+  function rgb(c) {
+    const t2 = (c ?? "").trim().replace("#", "");
+    const h = t2.length === 3 ? t2.split("").map((x) => x + x).join("") : t2;
+    return /^[0-9a-f]{6}$/i.test(h) ? [0, 2, 4].map((i) => parseInt(h.slice(i, i + 2), 16)) : null;
+  }
+  function recolorir(d, face, borda) {
+    const tinta = (alvo, luz2, ref, o) => {
+      const t2 = luz2 / ref;
+      if (t2 <= 1) return alvo[o] * t2;
+      return alvo[o] + (255 - alvo[o]) * Math.min(1, (t2 - 1) / (1 / ref - 1));
+    };
+    for (let i = 0; i < d.length; i += 4) {
+      if (!d[i + 3]) continue;
+      const r = d[i], g = d[i + 1], b2 = d[i + 2], mx = Math.max(r, g, b2), c = mx - Math.min(r, g, b2);
+      const sat = c / mx;
+      if (mx < 10 || sat < 0.03) continue;
+      const ws = sat >= 0.3 ? 1 : ((sat - 0.03) / 0.27) ** 2 * (3 - 2 * ((sat - 0.03) / 0.27));
+      let mat = mx === r ? (g - b2) / c % 6 : mx === g ? (b2 - r) / c + 2 : (r - g) / c + 4;
+      mat *= 60;
+      if (mat < 0) mat += 360;
+      if (mat > 80 && mat < 300) continue;
+      const y = mat >= 300 ? 0 : Math.max(0, Math.min(1, (mat - 14) / 12)), py2 = y * y * (3 - 2 * y);
+      const luz2 = (0.299 * r + 0.587 * g + 0.114 * b2) / 255, cinza = luz2 * 255;
+      for (let o = 0; o < 3; o++) {
+        const orig = d[i + o];
+        const a = face ? tinta(face, luz2, 0.78, o) : orig, v = borda ? tinta(borda, luz2, 0.286, o) : orig;
+        const base2 = (face ? cinza : orig) * py2 + (borda ? cinza : orig) * (1 - py2);
+        d[i + o] = Math.round(base2 * (1 - ws) + (a * py2 + v * (1 - py2)) * ws);
+      }
+    }
+  }
+  function letraComoNumero(letras2, i) {
+    const p = letras2[i], q = letras2[i + 1];
+    return !!p && !!q && p.ch === "R" && q.ch === "$" && q.x > p.x && q.x - (p.x + p.w) < p.w;
+  }
+  var PINTADAS = /* @__PURE__ */ new Map();
+  function pintada(modelo, folha, face, borda, padraoFace) {
+    const fc = rgb(face) ?? rgb(padraoFace), bc = rgb(borda);
+    const f = fc.join() === rgb(COR_DA_LETRA).join() ? null : fc, b2 = !bc || bc.join() === rgb(COR_DO_CONTORNO).join() ? null : bc;
+    if (!f && !b2) return Promise.resolve(folha);
+    const chave = `${modelo}|${f}|${b2}`;
+    let p = PINTADAS.get(chave);
+    if (!p) {
+      p = Promise.resolve().then(() => {
+        const cv = document.createElement("canvas");
+        cv.width = folha.naturalWidth;
+        cv.height = folha.naturalHeight;
+        const g = cv.getContext("2d", { willReadFrequently: true });
+        if (!g) return folha;
+        g.drawImage(folha, 0, 0);
+        const img = g.getImageData(0, 0, cv.width, cv.height);
+        recolorir(img.data, f, b2);
+        g.putImageData(img, 0, 0);
+        return cv;
+      });
+      PINTADAS.set(chave, p);
+    }
+    return p;
+  }
+  async function desenharComLetras(linhas, modelo, w, h, ss, op) {
+    const r = await carregar(modelo);
+    if (!r) return null;
+    const { m } = r;
+    const b2 = montarBloco(linhas, m, op);
+    const folhaP = await pintada(modelo, r.folha, op?.cor, op?.contorno, COR_DA_LETRA);
+    const folhaS = b2.letras.some((l) => l.papel === "s") ? await pintada(modelo, r.folha, op?.cor2, op?.contorno, COR_DAS_MENORES) : folhaP;
+    const comoNumero = b2.letras.map((_, i) => letraComoNumero(b2.letras, i));
+    const folhaN = comoNumero.some(Boolean) ? await pintada(modelo, r.folha, "#ffffff", op?.contorno, COR_DA_LETRA) : folhaP;
+    const out = document.createElement("canvas");
+    out.width = Math.round(w * ss);
+    out.height = Math.round(h * ss);
+    const g = out.getContext("2d");
+    if (!g) return null;
+    g.imageSmoothingEnabled = true;
+    g.imageSmoothingQuality = "high";
+    const k = Math.min(out.width / b2.largura, out.height / b2.altura);
+    const ox = (out.width - b2.largura * k) / 2, oy = (out.height - b2.altura * k) / 2;
+    b2.letras.forEach((p, i) => {
+      const l = m.letras[p.ch];
+      g.setTransform(1, -p.giro, 0, 1, ox + (p.x + p.w / 2) * k, oy + p.y * k);
+      g.drawImage(comoNumero[i] ? folhaN : p.papel === "s" ? folhaS : folhaP, l.x, l.y, l.w, l.h, -p.w / 2 * k, 0, p.w * k, p.h * k);
+    });
+    g.setTransform(1, 0, 0, 1, 0, 0);
+    return out;
+  }
+
   // src/lib/studio/documento.ts
   var TAMANHO_DOC = {
     "16:9": { w: 1920, h: 1080 },
@@ -16387,6 +16648,7 @@ var SM = (() => {
     return t2.length * tamanho * (fonteDoStudio(fonte).fator + espacamento);
   }
   function linhasComEscala(c) {
+    if (c.estilo3d && MEDIDAS[c.estilo3d]) return { linhas: quebrarParaBloco(c.texto, MEDIDAS[c.estilo3d], c.opcoesLetras), escalas: null, cores: null };
     const largura = Math.max(10, c.w - 2 * (c.fundo?.margem ?? 0));
     const paragrafos = (c.maiusculas ? c.texto.toLocaleUpperCase("pt-BR") : c.texto).split("\n");
     const esc = c.escalaLinhas && c.escalaLinhas.length === paragrafos.length ? c.escalaLinhas : null;
@@ -16426,6 +16688,7 @@ var SM = (() => {
   function alturaDoTexto(c) {
     if (c.letreiro) return c.h;
     const { linhas, escalas } = linhasComEscala(c);
+    if (c.estilo3d && MEDIDAS[c.estilo3d]) return alturaDoBloco(linhas, MEDIDAS[c.estilo3d], c.w, c.opcoesLetras);
     const soma = escalas ? escalas.reduce((s, v) => s + v, 0) : linhas.length;
     return soma * c.tamanho * c.entrelinha + 2 * (c.fundo?.margem ?? 0) * (c.fundo ? 0.55 : 0);
   }
@@ -47270,6 +47533,22 @@ void main() {
   var LUZ_METAL = { amb: 0.4, key: 2.6, top: 1.2, fill: 1.6, fillCor: 16773328 };
   var ESTILOS_TEXTO_3D = [
     {
+      id: "oferta-amarela",
+      // F-372: letras ORIGINAIS da imagem do dono (amarelo com vermelho; números brancos)
+      nome: "Oferta amarela (letras originais)",
+      letras: "oferta-amarela",
+      cores: ["#ffd000"],
+      geo: GEO_PLASTICO,
+      metal: PLASTICO,
+      luz: LUZ_PLASTICO,
+      ital: 0,
+      rotX: 0,
+      rotY: 0,
+      rotZ: 0,
+      exposure: 1,
+      margem: 1
+    },
+    {
       id: "super-ofertas",
       nome: "Super Ofertas (azul + laranja)",
       cores: ["#1a2cc8", "#f26a0a"],
@@ -47501,26 +47780,26 @@ void main() {
   }
   var CACHE = /* @__PURE__ */ new Map();
   var EM_VOO = /* @__PURE__ */ new Map();
-  function chaveTexto3D(linhas, estiloId, w, h) {
-    return `${estiloId}|${linhas.join("")}|${Math.round(w)}x${Math.round(h)}`;
+  function chaveTexto3D(linhas, estiloId, w, h, op) {
+    return `${estiloId}|${linhas.join("")}|${Math.round(w)}x${Math.round(h)}${op ? `|${JSON.stringify(op)}` : ""}`;
   }
-  async function prepararTexto3D(linhas, estiloId, w, h) {
-    if (!temNavegador() || w <= 0 || h <= 0) return;
+  async function prepararTexto3D(linhas, estiloId, w, h, op) {
     const est = estiloTexto3D(estiloId);
-    if (!est) return;
-    const chave = chaveTexto3D(linhas, estiloId, w, h);
+    if (!est || w <= 0 || h <= 0) return;
+    if (est.letras ? typeof document === "undefined" : !temNavegador()) return;
+    const chave = chaveTexto3D(linhas, estiloId, w, h, est.letras ? op : null);
     if (CACHE.has(chave) || EM_VOO.has(chave)) {
       await EM_VOO.get(chave);
       return;
     }
-    const p = renderizar(linhas, est, w, h).catch(() => null);
+    const p = (est.letras ? desenharComLetras(linhas, est.letras, w, h, SS, op) : renderizar(linhas, est, w, h)).catch(() => null);
     EM_VOO.set(chave, p);
     const canvas = await p;
     EM_VOO.delete(chave);
     if (canvas) CACHE.set(chave, canvas);
   }
-  function texto3DPronto(linhas, estiloId, w, h) {
-    return CACHE.get(chaveTexto3D(linhas, estiloId, w, h)) ?? null;
+  function texto3DPronto(linhas, estiloId, w, h, op) {
+    return CACHE.get(chaveTexto3D(linhas, estiloId, w, h, estiloTexto3D(estiloId)?.letras ? op : null)) ?? null;
   }
 
   // src/lib/studio/animacao.ts
@@ -48947,7 +49226,7 @@ void main() {
     if (buracos > caixa.w * caixa.h * 0.06) return null;
     return caixa;
   }
-  function carregar(url, repetiu = false) {
+  function carregar2(url, repetiu = false) {
     return new Promise((ok, erro) => {
       const img = new Image();
       img.crossOrigin = "anonymous";
@@ -48958,7 +49237,7 @@ void main() {
           erro(new Error("imagem n\xE3o carregou"));
           return;
         }
-        carregar(`${url}${url.includes("?") ? "&" : "?"}arte=1`, true).then(ok, erro);
+        carregar2(`${url}${url.includes("?") ? "&" : "?"}arte=1`, true).then(ok, erro);
       };
       img.src = url;
     });
@@ -49003,7 +49282,7 @@ void main() {
   async function finalizarRecorte(fotoUrl, recorte) {
     const local = URL.createObjectURL(recorte);
     try {
-      const [rec, foto] = await Promise.all([carregar(local), carregar(fotoUrl)]);
+      const [rec, foto] = await Promise.all([carregar2(local), carregar2(fotoUrl)]);
       const w = rec.naturalWidth, h = rec.naturalHeight;
       const pixels = pixelsDe(rec, w, h), original = pixelsDe(foto, w, h).data;
       repararMordidas(original, pixels.data, w, h);
@@ -49034,7 +49313,7 @@ void main() {
   }
   async function semFundoNoNavegador(url, ladoMax = 1400, caixa) {
     try {
-      const img = await carregar(url);
+      const img = await carregar2(url);
       const escala = Math.min(1, ladoMax / Math.max(img.naturalWidth, img.naturalHeight));
       const w = Math.max(1, Math.round(img.naturalWidth * escala));
       const h = Math.max(1, Math.round(img.naturalHeight * escala));
@@ -49654,7 +49933,7 @@ void main() {
       }),
       prepararEfeitos(d),
       // F-371: pré-renderiza os textos com MODELO 3D salvo (Three.js) — a imagem fica no cache e o desenho (síncrono) só a copia
-      ...d.camadas.filter((c) => c.tipo === "texto" && !!c.estilo3d).map((c) => prepararTexto3D(linhasDoTexto(c), c.estilo3d, c.w, c.h))
+      ...d.camadas.filter((c) => c.tipo === "texto" && !!c.estilo3d).map((c) => prepararTexto3D(linhasDoTexto(c), c.estilo3d, c.w, c.h, c.opcoesLetras))
     ]);
     nomeAcimaDoProduto(d, mapa);
     return mapa;
@@ -49841,7 +50120,7 @@ void main() {
   }
   function desenharTexto(ctx, c) {
     if (c.estilo3d && c.w > 0 && c.h > 0) {
-      const pronto = texto3DPronto(linhasDoTexto(c), c.estilo3d, c.w, c.h);
+      const pronto = texto3DPronto(linhasDoTexto(c), c.estilo3d, c.w, c.h, c.opcoesLetras);
       if (pronto) {
         ctx.drawImage(pronto, -c.w / 2, -c.h / 2, c.w, c.h);
         return;
@@ -51039,7 +51318,7 @@ void main() {
 
   // src/lib/studio/corDaArte.ts
   var hex2 = (n2) => Math.max(0, Math.min(255, Math.round(n2))).toString(16).padStart(2, "0");
-  function rgb(cor) {
+  function rgb2(cor) {
     const m = /^#?([0-9a-f]{6})$/i.exec(cor.trim()) ?? /^#?([0-9a-f]{3})$/i.exec(cor.trim());
     if (!m) return null;
     const h = m[1].length === 3 ? m[1].split("").map((c) => c + c).join("") : m[1];
@@ -51047,7 +51326,7 @@ void main() {
   }
   var paraHex = ([r, g, b2]) => `#${hex2(r)}${hex2(g)}${hex2(b2)}`;
   function girarMatiz(cor, graus) {
-    const c = rgb(cor);
+    const c = rgb2(cor);
     if (!c || !graus) return c ? paraHex(c) : cor;
     const a = graus * Math.PI / 180, cos = Math.cos(a), sen = Math.sin(a);
     const m = [
@@ -51065,12 +51344,12 @@ void main() {
     return paraHex([m[0] * r + m[1] * g + m[2] * b2, m[3] * r + m[4] * g + m[5] * b2, m[6] * r + m[7] * g + m[8] * b2]);
   }
   function escurecer(cor, k) {
-    const c = rgb(cor);
+    const c = rgb2(cor);
     return c ? paraHex(c.map((v) => v * (1 - k))) : cor;
   }
   function corDoDocumento(d) {
     if (!d) return "#ffffff";
-    const base2 = d.corTema ?? (rgb(d.fundo) ? d.fundo : "#ffffff");
+    const base2 = d.corTema ?? (rgb2(d.fundo) ? d.fundo : "#ffffff");
     const fundo = d.camadas.find((c) => c.nome === "Fundo oficial" || c.nome === "Fundo");
     return girarMatiz(base2, fundo?.matiz ?? 0);
   }
@@ -51632,7 +51911,7 @@ CONFIRA AS OFERTAS`];
     };
   }
   var EFEITOS_DO_PALCO = { brasas: "Brasas (efeito)", parede: "Fogo no ch\xE3o (efeito)", preco: "Explos\xE3o do pre\xE7o (efeito)", logo: "Explos\xE3o da logo (efeito)", fumaca: "Fuma\xE7a da batida (efeito)", fogoLogo: "Fogo na logo (efeito)", chamasLogo: "Chamas na frente da logo (efeito)", cacos: "Cacos da batida (efeito)", cacosVoando: "Cacos voando (efeito)" };
-  var QUEDA_DA_LOGO = { atraso: 0.08, duracao: 1.52 };
+  var QUEDA_DA_LOGO = { atraso: 0.08, duracao: 0.6 };
   var BATIDA_DA_LOGO = QUEDA_DA_LOGO.atraso + QUEDA_DA_LOGO.duracao;
   var ATRASO_DA_FRASE = 0.5;
   var ENTRADA_DA_FRASE = 0.5;
@@ -51761,6 +52040,32 @@ CONFIRA AS OFERTAS`];
     });
     return { ...t2, y: b2.y + (b2.h - t2.h) / 2, caber: true };
   }
+  var luzDaCor = (c) => {
+    const m = /^#?([0-9a-f]{6})$/i.exec(c.trim());
+    if (!m) return 0.5;
+    const n2 = parseInt(m[1], 16);
+    return (0.299 * (n2 >> 16) + 0.587 * (n2 >> 8 & 255) + 0.114 * (n2 & 255)) / 255;
+  };
+  function coresDaFraseDoSegmento(corTema, corBotao) {
+    const m = /^#?([0-9a-f]{6})$/i.exec(corTema.trim());
+    const n2 = m ? parseInt(m[1], 16) : 12848932, r = n2 >> 16, g = n2 >> 8 & 255, b2 = n2 & 255;
+    const vermelho = r > 140 && g < 70 && b2 < 80;
+    const escuro = (c) => !!c && luzDaCor(c) < 0.42;
+    const contorno = vermelho ? null : escuro(corTema) ? corTema : escuro(corBotao) ? corBotao : "#111111";
+    return { cor: null, contorno, cor2: "#ffffff" };
+  }
+  function fraseDeLetras(nome, frase, b2, corTema, loja = "", corBotao) {
+    const linhas = frase.toUpperCase().split("\n").map((l) => l.trim()).filter(Boolean);
+    const nomeU = loja.trim().toUpperCase();
+    const iNome = nomeU ? linhas.indexOf(nomeU) : -1;
+    const opcoesLetras = { ...coresDaFraseDoSegmento(corTema, corBotao), destaque: linhas.length > 1 && iNome >= 0 ? iNome : "auto" };
+    let t2 = texto(nome, linhas.join("\n"), b2.x, b2.y, b2.w, { estilo3d: "oferta-amarela", opcoesLetras, maiusculas: true, alinhamento: "center", cor: "#ffffff" });
+    if (t2.h > b2.h) {
+      const w = Math.round(b2.w * b2.h / t2.h);
+      t2 = texto(nome, t2.texto, b2.x + (b2.w - w) / 2, b2.y, w, { estilo3d: "oferta-amarela", opcoesLetras, maiusculas: true, alinhamento: "center", cor: "#ffffff" });
+    }
+    return { ...t2, y: b2.y + (b2.h - t2.h) / 2 };
+  }
   function vinhetaDoPalco(tipo, base2, formato, o, segundos) {
     const i = impactoDoPalco(o);
     const d = palcoDoProduto(base2, formato, { ...o, segundos });
@@ -51789,7 +52094,7 @@ CONFIRA AS OFERTAS`];
     const caixaFrase = srcDaLogo || logoDaLoja ? { x: (W2 - fraseLarga) / 2, y: fraseTopo, w: fraseLarga, h: fraseAlta } : area2;
     const nomeDaFrase = tipo === "abertura" ? "Frase da abertura" : "Frase do fechamento";
     const textoDaFrase = tipo === "abertura" ? i.textoAbertura : i.textoFechamento;
-    const frase = o.movimento?.impacto?.frases3d === true ? imagem(nomeDaFrase, enderecoDoLogo3D(fraseEm3D(textoDaFrase)), caixaFrase.x, caixaFrase.y, caixaFrase.w, caixaFrase.h, { ajuste: "conter" }) : fraseDeImpacto(nomeDaFrase, textoDaFrase, caixaFrase, cor, o.loja ?? "");
+    const frase = o.movimento?.impacto?.frases3d === true ? imagem(nomeDaFrase, enderecoDoLogo3D(fraseEm3D(textoDaFrase)), caixaFrase.x, caixaFrase.y, caixaFrase.w, caixaFrase.h, { ajuste: "conter" }) : o.movimento?.impacto?.frasesChapadas === true ? fraseDeImpacto(nomeDaFrase, textoDaFrase, caixaFrase, cor, o.loja ?? "") : fraseDeLetras(nomeDaFrase, textoDaFrase, caixaFrase, cor, o.loja ?? "", f?.corBotao);
     const fora = /* @__PURE__ */ new Set(["Produto", "Nome do produto", "Pre\xE7o", EF.preco, "Logo do estabelecimento", ...logoDoInicio || fechar ? ["Logo do palco"] : []]);
     const camadas = d.camadas.filter((c) => !fora.has(c.nome)).map((c) => {
       if (f && c.nome === "Fundo oficial" && c.tipo === "imagem" && c.src === srcDoFundo(f, formato)) return { ...c, src: srcSemLogo(f, formato) };
@@ -51803,6 +52108,10 @@ CONFIRA AS OFERTAS`];
       const vw = Math.min(caixaLogo.w, caixaLogo.h * 1.4), vh = vw / 1.4;
       const L2 = { x: caixaLogo.x + (caixaLogo.w - vw) / 2, y: caixaLogo.y + (caixaLogo.h - vh) / 2, w: vw, h: vh }, cx = L2.x + L2.w / 2;
       if (i.reais && bate) {
+        const gw = Math.max(W2, L2.w * 2.2), gh = gw * 9 / 16;
+        camadas.push({ ...efeitoReal(EF.cacos, "vidro-estilhacos", cx - gw / 2, L2.y + L2.h / 2 - gh / 2, gw, gh, { inicio: ti - 0.02, opacidade: 1, velocidade: 2, animacao: ani("espalhar", ti, 0.85) }), id: EF.cacos });
+        const cw = gw * 1.6, ch = cw * 9 / 16;
+        camadas.push({ ...efeitoReal(EF.cacosVoando, "estilhacos", cx - cw / 2, L2.y + L2.h / 2 - ch / 2, cw, ch, { inicio: ti - 0.02, opacidade: 1, velocidade: 2.2, animacao: ani("espalhar", ti, 1.05) }), id: EF.cacosVoando });
         const lw = Math.max(L2.w, L2.h * 16 / 9) * 1.6, lh = lw * 9 / 16;
         camadas.push({ ...efeitoReal(EF.fumaca, "fumaca-subindo", cx - lw / 2, L2.y + L2.h * 1.05 - lh * 0.8, lw, lh, { inicio: ti, opacidade: 0.5, velocidade: 1.4 }), id: EF.fumaca });
       }
@@ -51811,12 +52120,6 @@ CONFIRA AS OFERTAS`];
         camadas.push({ ...efeitoReal(EF.fogoLogo, "fogo-subindo", cx - fw / 2, L2.y + L2.h * 0.92 - fh, fw, fh, { inicio: ti + 0.1, repetir: true, ancora: "baixo" }), id: EF.fogoLogo });
       }
       camadas.push({ ...logo, id: logo.nome, animacao: tipo === "abertura" ? ani("martelo", QUEDA_DA_LOGO.atraso, QUEDA_DA_LOGO.duracao, "respirar") : ani("zoom", 0.1, 0.5, "respirar") });
-      if (i.reais && bate) {
-        const gw = Math.max(W2, L2.w * 2.2), gh = gw * 9 / 16;
-        camadas.push({ ...efeitoReal(EF.cacos, "vidro-estilhacos", cx - gw / 2, L2.y + L2.h / 2 - gh / 2, gw, gh, { inicio: ti - 0.02, opacidade: 1, velocidade: 2, animacao: ani("espalhar", ti, 0.85) }), id: EF.cacos });
-        const cw = gw * 1.6, ch = cw * 9 / 16;
-        camadas.push({ ...efeitoReal(EF.cacosVoando, "estilhacos", cx - cw / 2, L2.y + L2.h / 2 - ch / 2, cw, ch, { inicio: ti - 0.02, opacidade: 1, velocidade: 2.2, animacao: ani("espalhar", ti, 1.05) }), id: EF.cacosVoando });
-      }
       if (i.reais && i.fogoNaLogo) {
         const fw = L2.w * 1.02, fh = L2.h * 0.5;
         camadas.push({ ...efeitoReal(EF.chamasLogo, "parede-de-fogo", cx - fw / 2, L2.y + L2.h * 1.04 - fh, fw, fh, { inicio: ti + 0.2, repetir: true, opacidade: 0.85, ancora: "baixo" }), id: EF.chamasLogo });
@@ -51882,14 +52185,14 @@ CONFIRA AS OFERTAS`];
   }
   function comLocucao(produtos, formato, o, seg) {
     const l = o.locucao;
-    const PAUSA = 0.35, FOLGA = 1.2;
+    const PAUSA = 0.35, FOLGA2 = 1.2;
     const vinhetas = impactoDoPalco(o).vinhetas && produtos.length > 0;
     const falas = produtos.map((p) => l?.ofertas[chaveDaFala(p.nome)] ?? null);
     const duracoes = produtos.map((_, i) => {
       if (!l) return seg;
       const antes = !vinhetas && i === 0 && l.abertura ? l.abertura.dur + PAUSA : 0;
       const depois = !vinhetas && i === produtos.length - 1 && l.fechamento ? PAUSA + l.fechamento.dur : 0;
-      return Math.max(seg, antes + (falas[i]?.dur ?? 0) + depois + FOLGA);
+      return Math.max(seg, antes + (falas[i]?.dur ?? 0) + depois + FOLGA2);
     });
     const clipes = produtos.map((p, i) => novoClipe("arte", "", p.nome, {
       documento: palcoDoProduto(p, formato, { ...o, segundos: duracoes[i], indice: i }),

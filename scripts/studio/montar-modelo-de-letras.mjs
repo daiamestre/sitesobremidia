@@ -33,7 +33,10 @@ await novo('?', 220, 280, 'M52 66 C66 24 160 24 152 78 C146 112 102 112 96 146 M
 // acentos: ficam ATRÁS da letra, no topo dela
 const imgAc = {};
 for (const [n, c, e] of [['agudo', 'M62 66 L100 34', 24], ['grave', 'M52 34 L88 66', 24], ['circ', 'M34 68 L76 36 L108 68', 22], ['til', 'M30 62 C46 30 70 38 84 52 C98 66 118 58 128 34', 22], ['trema', 'M44 50 L45 50 M108 46 L109 46', 28]]) imgAc[n] = await desenho(170, 130, c, e, AM);
-const cede = await desenho(130, 130, 'M62 24 C92 34 92 72 46 66', 20, AM);
+// @ # & e a cedilha: desenhados por scripts/studio/desenhar-sinais-de-letras.mjs no mesmo estilo (face, contorno vermelho, lateral 3D)
+const SN = JSON.parse(fs.readFileSync(path.join(P, 'sinais.json'), 'utf8'));
+for (const ch of ['@', '#', '&']) G[ch] = { buf: fs.readFileSync(path.join(P, SN[ch].arq)), w: SN[ch].w, h: SN[ch].h, e: 1, y: SN[ch].y };
+const cede = { b: fs.readFileSync(path.join(P, SN['¸'].arq)), w: SN['¸'].w, h: SN['¸'].h };
 const topo = async (g) => {
   const { data: d, info: i } = await sharp(g.buf).ensureAlpha().raw().toBuffer({ resolveWithObject: true }); let a = i.width, b = 0;
   for (let y = 4; y < i.height * 0.22; y++) for (let x = 0; x < i.width; x++) if (d[(y * i.width + x) * 4 + 3] > 128) { a = Math.min(a, x); b = Math.max(b, x); }
@@ -46,9 +49,9 @@ for (const [ch, base, n] of [['Á', 'A', 'agudo'], ['À', 'A', 'grave'], ['Â', 
   G[ch] = { buf: await sharp({ create: { width: W, height: H, channels: 4, background: NADA } }).composite([{ input: a.b, left, top: 0 }, { input: letra, left: 0, top: sobe }]).png().toBuffer(), w: W, h: H, e: 1, y: 0 };
 }
 {
-  const g = G.C, w0 = Math.round(g.w * g.e), h0 = Math.round(g.h * g.e), d = Math.round(cede.h * 0.6);
+  const g = G.C, w0 = Math.round(g.w * g.e), h0 = Math.round(g.h * g.e), d = cede.h - 24; // a cedilha entra 24 px por baixo do C (presa, sem ficar solta)
   const letra = await sharp(g.buf).resize(w0, h0, { kernel: 'lanczos3', fit: 'fill' }).png().toBuffer();
-  G['Ç'] = { buf: await sharp({ create: { width: w0, height: h0 + d, channels: 4, background: NADA } }).composite([{ input: cede.b, left: Math.round(w0 * 0.36), top: h0 + d - cede.h }, { input: letra, left: 0, top: 0 }]).png().toBuffer(), w: w0, h: h0 + d, e: 1, y: -d };
+  G['Ç'] = { buf: await sharp({ create: { width: w0, height: h0 + d, channels: 4, background: NADA } }).composite([{ input: cede.b, left: Math.round(w0 * 0.40 - cede.w / 2), top: h0 + d - cede.h }, { input: letra, left: 0, top: 0 }]).png().toBuffer(), w: w0, h: h0 + d, e: 1, y: -d };
 }
 // perfil de cada letra (espaçamento pela forma) + folha única
 const FX = 24, LG = 2048, comp = [], json = {}; let x = 2, y = 2, alt = 0;

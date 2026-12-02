@@ -12,7 +12,7 @@
 import * as THREE from 'three';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import * as opentypeNS from 'opentype.js';
-import { desenharComLetras } from './letrasDeImagem';
+import { desenharComLetras, type OpcoesDeLetras } from './letrasDeImagem';
 
 const opentype = ((opentypeNS as unknown as { default?: unknown }).default ?? opentypeNS) as {
   parse(buf: ArrayBuffer): FonteOT;
@@ -353,21 +353,21 @@ async function renderizar(linhas: string[], est: EstiloTexto3D, w: number, h: nu
 const CACHE = new Map<string, HTMLCanvasElement>();
 const EM_VOO = new Map<string, Promise<HTMLCanvasElement | null>>();
 
-export function chaveTexto3D(linhas: string[], estiloId: string, w: number, h: number): string {
-  return `${estiloId}|${linhas.join('\u0001')}|${Math.round(w)}x${Math.round(h)}`;
+export function chaveTexto3D(linhas: string[], estiloId: string, w: number, h: number, op?: OpcoesDeLetras | null): string {
+  return `${estiloId}|${linhas.join('\u0001')}|${Math.round(w)}x${Math.round(h)}${op ? `|${JSON.stringify(op)}` : ''}`;
 }
 
 /** Pré-renderiza e guarda no cache (chamar no prepararDocumento, que é async). */
-export async function prepararTexto3D(linhas: string[], estiloId: string, w: number, h: number): Promise<void> {
+export async function prepararTexto3D(linhas: string[], estiloId: string, w: number, h: number, op?: OpcoesDeLetras | null): Promise<void> {
   const est = estiloTexto3D(estiloId);
   if (!est || w <= 0 || h <= 0) return;
   if (est.letras ? typeof document === 'undefined' : !temNavegador()) return;
-  const chave = chaveTexto3D(linhas, estiloId, w, h);
+  const chave = chaveTexto3D(linhas, estiloId, w, h, est.letras ? op : null);
   if (CACHE.has(chave) || EM_VOO.has(chave)) {
     await EM_VOO.get(chave);
     return;
   }
-  const p = (est.letras ? desenharComLetras(linhas, est.letras, w, h, SS) : renderizar(linhas, est, w, h)).catch(() => null);
+  const p = (est.letras ? desenharComLetras(linhas, est.letras, w, h, SS, op) : renderizar(linhas, est, w, h)).catch(() => null);
   EM_VOO.set(chave, p);
   const canvas = await p;
   EM_VOO.delete(chave);
@@ -375,6 +375,6 @@ export async function prepararTexto3D(linhas: string[], estiloId: string, w: num
 }
 
 /** Pega do cache (síncrono, pra usar no desenhar). Retorna null se ainda não pronto. */
-export function texto3DPronto(linhas: string[], estiloId: string, w: number, h: number): HTMLCanvasElement | null {
-  return CACHE.get(chaveTexto3D(linhas, estiloId, w, h)) ?? null;
+export function texto3DPronto(linhas: string[], estiloId: string, w: number, h: number, op?: OpcoesDeLetras | null): HTMLCanvasElement | null {
+  return CACHE.get(chaveTexto3D(linhas, estiloId, w, h, estiloTexto3D(estiloId)?.letras ? op : null)) ?? null;
 }

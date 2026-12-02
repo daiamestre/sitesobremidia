@@ -87,6 +87,8 @@ export interface ImpactoDoPalco {
   dinheiro?: boolean;
   /** F-353: frases do início e do fim em letra 3D (padrão ligado) */
   frases3d?: boolean;
+  /** F-374: frases do início e do fim no texto chapado antigo (Anton) em vez das letras "Oferta amarela" (padrão desligado) */
+  frasesChapadas?: boolean;
 }
 export interface ImpactoResolvido {
   ligado: boolean; chamas: boolean; estrelas: boolean; camera: boolean; explosao: boolean;

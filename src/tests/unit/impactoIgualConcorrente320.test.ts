@@ -40,16 +40,16 @@ describe('F-320: impacto igual ao do concorrente', () => {
     expect(f.faixas!.linhas['9:16']).toHaveLength(3);
   });
 
-  it('a abertura no tempo do concorrente: sirene, subida, a logo BATE em 1,6 s com cacos reais e sem listras desenhadas', () => {
+  it('a abertura no tempo do concorrente: sirene, subida, a logo BATE em ~0,68 s com cacos reais (F-374: sem a queda lenta) e sem listras desenhadas', () => {
     const ab = vinhetaDoPalco('abertura', produtos[0], '9:16', o, 3.6);
-    expect(BATIDA_DA_LOGO).toBeCloseTo(1.6);
+    expect(BATIDA_DA_LOGO).toBeCloseTo(0.68);
     expect(ab.efeitos).toMatchObject({ quebra: true, quebraReal: true });
     expect(ab.camadas.some((c) => c.nome === 'Cacos da batida (efeito)')).toBe(true);
     const p = projetoDoCarrossel(produtos, '9:16', o);
     expect(p.clipes[0].duracao).toBeGreaterThanOrEqual(3.6);
     const sons = p.sons ?? [];
     const subida = sons.find((s) => s.som === 'subida')!, logo = sons.find((s) => s.som === 'impacto')!;
-    expect(subida.em + DURACAO_DA_SUBIDA).toBeCloseTo(BATIDA_DA_LOGO, 1); // a subida termina NA batida
+    expect(subida.em).toBe(0); expect(DURACAO_DA_SUBIDA).toBeGreaterThan(BATIDA_DA_LOGO); // F-374: a subida começa com o vídeo e a logo bate logo cedo
     expect(logo.em).toBeCloseTo(BATIDA_DA_LOGO, 1);
     // texto importante e preço = parede de concreto; a logo tem o som dela
     const ini = inicios(p.clipes);

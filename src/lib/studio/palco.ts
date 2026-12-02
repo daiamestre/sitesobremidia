@@ -508,9 +508,9 @@ export const EFEITOS_DO_PALCO = { brasas: 'Brasas (efeito)', parede: 'Fogo no ch
  * F-320: o tempo da ABERTURA igual ao do concorrente (medido no áudio dele): a sirene toca de 0 a 3,5 s, a subida cresce e a
  * logo despenca do céu e BATE em 1,6 s (estrondo + explosão + cacos), a frase estoura logo depois.
  */
-// F-364 + F-320 (pedido do dono): o vídeo JÁ COMEÇA com a logo (surge GIGANTE quase de cara, atraso minúsculo, não mostra só o
-// fundo) e, como martelo, encolhe RETO e BATE em 1,6 s — o tempo do concorrente (a subida termina e o estrondo estoura na batida).
-export const QUEDA_DA_LOGO = { atraso: 0.08, duracao: 1.52 } as const;
+// F-364 + F-320 (pedido do dono): o vídeo JÁ COMEÇA com a logo (surge GIGANTE quase de cara) e, como martelo, encolhe RETO e
+// BATE em ~0,68 s. F-374 (regressão corrigida): a queda de 1,52 s deixava a logo descendo devagar — voltou ao tempo aprovado.
+export const QUEDA_DA_LOGO = { atraso: 0.08, duracao: 0.6 } as const;
 export const BATIDA_DA_LOGO = QUEDA_DA_LOGO.atraso + QUEDA_DA_LOGO.duracao;
 // F-364 (pedido do dono): quando a logo quebra o vidro e aparece o NOME do estabelecimento, o nome fica 3 s PARADO antes da próxima cena.
 const ATRASO_DA_FRASE = 0.5;   // depois da batida, a frase do nome começa a estourar
@@ -656,6 +656,32 @@ function fraseDeImpacto(nome: string, frase: string, b: Caixa, cor: string, loja
   return { ...t, y: b.y + (b.h - t.h) / 2, caber: true } as Camada;
 }
 
+/** F-374: cor (0–1 de luz) de um hex #rrggbb */
+const luzDaCor = (c: string) => { const m = /^#?([0-9a-f]{6})$/i.exec(c.trim()); if (!m) return 0.5; const n = parseInt(m[1], 16); return (0.299 * (n >> 16) + 0.587 * ((n >> 8) & 255) + 0.114 * (n & 255)) / 255; };
+/** F-374: o contorno/lateral das letras na cor do SEGMENTO. Vermelho = as letras originais da folha (sem repintar, qualidade
+ *  máxima); cor clara (amarelo, dourado) vira o botão escuro do palco ou preto, para a letra amarela nunca sumir no contorno. */
+export function coresDaFraseDoSegmento(corTema: string, corBotao?: string | null): { cor: null; contorno: string | null; cor2: string } {
+  const m = /^#?([0-9a-f]{6})$/i.exec(corTema.trim());
+  const n = m ? parseInt(m[1], 16) : 0xc40f24, r = n >> 16, g = (n >> 8) & 255, b = n & 255;
+  const vermelho = r > 140 && g < 70 && b < 80;
+  const escuro = (c?: string | null) => !!c && luzDaCor(c) < 0.42;
+  const contorno = vermelho ? null : escuro(corTema) ? corTema : escuro(corBotao) ? corBotao! : '#111111';
+  return { cor: null, contorno, cor2: '#ffffff' };
+}
+
+/** F-374 (pedido do dono): a frase do início/fim com as letras "Oferta amarela" (estilo SUPER OFERTA), nas cores do segmento.
+ *  O nome do estabelecimento é a linha PRINCIPAL (maior); a chamada ("OFERTAS IMPERDÍVEIS") fica menor, em branco. */
+function fraseDeLetras(nome: string, frase: string, b: Caixa, corTema: string, loja = '', corBotao?: string | null): Camada {
+  const linhas = frase.toUpperCase().split('\n').map((l) => l.trim()).filter(Boolean);
+  const nomeU = loja.trim().toUpperCase();
+  const iNome = nomeU ? linhas.indexOf(nomeU) : -1;
+  const opcoesLetras = { ...coresDaFraseDoSegmento(corTema, corBotao), destaque: (linhas.length > 1 && iNome >= 0 ? iNome : 'auto') as 'auto' | number };
+  let t = texto(nome, linhas.join('\n'), b.x, b.y, b.w, { estilo3d: 'oferta-amarela', opcoesLetras, maiusculas: true, alinhamento: 'center', cor: '#ffffff' });
+  // cabe na caixa: se ficou alta demais, estreita (o bloco mantém a proporção) e centraliza
+  if (t.h > b.h) { const w = Math.round(b.w * b.h / t.h); t = texto(nome, t.texto, b.x + (b.w - w) / 2, b.y, w, { estilo3d: 'oferta-amarela', opcoesLetras, maiusculas: true, alinhamento: 'center', cor: '#ffffff' }); }
+  return { ...t, y: b.y + (b.h - t.h) / 2 } as Camada;
+}
+
 /**
  * P-34: ABERTURA e FECHAMENTO do vídeo (como no concorrente de vídeo com IA): o mesmo palco, sem produto, com a logo chegando
  * gigante e a frase estourando no meio ("{LOJA} OFERTAS IMPERDÍVEIS" / "APROVEITE!"). Tudo editável no painel de impacto.
@@ -693,13 +719,15 @@ export function vinhetaDoPalco(tipo: 'abertura' | 'fechamento', base: ProdutoNoP
   const fraseTopo = area.y + area.h * 0.6;
   const fraseAlta = Math.max(area.h * 0.34, Math.min(area.h * 0.52, H - fraseTopo - H * 0.045));
   const caixaFrase: Caixa = srcDaLogo || logoDaLoja ? { x: (W - fraseLarga) / 2, y: fraseTopo, w: fraseLarga, h: fraseAlta } : area;
-  // PADRÃO DO DONO: a frase do início/fim é o texto chapado GRANDE (Anton), que ele prefere; a letra 3D vira OPÇÃO, só quando
-  // o cliente liga o 3D (frases3d: true). Antes o 3D era padrão e o dono achou feio.
+  // F-374 (PADRÃO DO DONO): a frase do início/fim usa as letras "Oferta amarela" nas cores do segmento. A letra 3D (frases3d)
+  // e o chapado antigo em Anton (frasesChapadas) ficam como opção.
   const nomeDaFrase = tipo === 'abertura' ? 'Frase da abertura' : 'Frase do fechamento';
   const textoDaFrase = tipo === 'abertura' ? i.textoAbertura : i.textoFechamento;
   const frase: Camada = o.movimento?.impacto?.frases3d === true
     ? imagem(nomeDaFrase, enderecoDoLogo3D(fraseEm3D(textoDaFrase)), caixaFrase.x, caixaFrase.y, caixaFrase.w, caixaFrase.h, { ajuste: 'conter' })
-    : fraseDeImpacto(nomeDaFrase, textoDaFrase, caixaFrase, cor, o.loja ?? '');
+    : o.movimento?.impacto?.frasesChapadas === true
+      ? fraseDeImpacto(nomeDaFrase, textoDaFrase, caixaFrase, cor, o.loja ?? '')
+      : fraseDeLetras(nomeDaFrase, textoDaFrase, caixaFrase, cor, o.loja ?? '', f?.corBotao);
   const fora = new Set<string>(['Produto', 'Nome do produto', 'Preço', EF.preco, 'Logo do estabelecimento', ...(logoDoInicio || fechar ? ['Logo do palco'] : [])]);
   const camadas: Camada[] = d.camadas.filter((c) => !fora.has(c.nome)).map((c) => {
     // a logo gravada no fundo vira camada (para chegar gigante): o fundo passa a ser o sem logo
@@ -719,6 +747,13 @@ export function vinhetaDoPalco(tipo: 'abertura' | 'fechamento', base: ProdutoNoP
     // PEDIDO DO DONO: a logo BATE COMO UM MARTELO e QUEBRA O VIDRO. Tudo da quebra vem ATRÁS da logo (nunca em cima das letras)
     // e é VIDRO DE VERDADE estilhaçando (não a bola de fogo). O fogo na logo continua opcional (desligado por padrão).
     if (i.reais && bate) {
+      // F-374 (regressão corrigida): os CACOS reais ficam ATRÁS da logo, como estava aprovado. Na frente, a filmagem (misturada
+      // em modo 'tela') cobria a logo com o clarão branco do estilhaço no instante da batida.
+      const gw = Math.max(W, L.w * 2.2), gh = gw * 9 / 16;
+      camadas.push({ ...efeitoReal(EF.cacos, 'vidro-estilhacos', cx - gw / 2, (L.y + L.h / 2) - gh / 2, gw, gh, { inicio: ti - 0.02, opacidade: 1, velocidade: 2, animacao: ani('espalhar', ti, 0.85) }), id: EF.cacos });
+      // (2) os CACOS VOAM para fora passando de TODAS as bordas (cima, baixo, lados) e SOMEM — filmagem acelerada + 'espalhar' forte
+      const cw = gw * 1.6, ch = cw * 9 / 16;
+      camadas.push({ ...efeitoReal(EF.cacosVoando, 'estilhacos', cx - cw / 2, (L.y + L.h / 2) - ch / 2, cw, ch, { inicio: ti - 0.02, opacidade: 1, velocidade: 2.2, animacao: ani('espalhar', ti, 1.05) }), id: EF.cacosVoando });
       // F-320/F-364: o pó do vidro sobe POR TRÁS da logo, discreto, e some (na frente desbotava as letras)
       const lw = Math.max(L.w, L.h * 16 / 9) * 1.6, lh = lw * 9 / 16;
       camadas.push({ ...efeitoReal(EF.fumaca, 'fumaca-subindo', cx - lw / 2, L.y + L.h * 1.05 - lh * 0.8, lw, lh, { inicio: ti, opacidade: 0.5, velocidade: 1.4 }), id: EF.fumaca });
@@ -730,17 +765,6 @@ export function vinhetaDoPalco(tipo: 'abertura' | 'fechamento', base: ProdutoNoP
     }
     // a LOGO entra POR CIMA do pó/fogo de trás: surge GIGANTE cobrindo a tela e encolhe RETO até o centro (martelo, de cima pra baixo)
     camadas.push({ ...logo, id: logo.nome, animacao: tipo === 'abertura' ? ani('martelo', QUEDA_DA_LOGO.atraso, QUEDA_DA_LOGO.duracao, 'respirar') : ani('zoom', 0.1, 0.5, 'respirar') });
-    if (i.reais && bate) {
-      // F-320/F-364 (vidro ULTRA realista, se espalhando DE VERDADE e sumindo): os CACOS vêm NA FRENTE da logo (no lugar das
-      // listras desenhadas) — duas filmagens reais que não repetem, então somem sozinhas depois do estouro ("sumindo").
-      // (1) o VIDRO ESTILHAÇA no instante da batida, do tamanho da tela — filmagem acelerada (nada de câmera lenta)
-      // e com a animação 'espalhar': abre para fora da batida e some, sem travar segurando o último quadro.
-      const gw = Math.max(W, L.w * 2.2), gh = gw * 9 / 16;
-      camadas.push({ ...efeitoReal(EF.cacos, 'vidro-estilhacos', cx - gw / 2, (L.y + L.h / 2) - gh / 2, gw, gh, { inicio: ti - 0.02, opacidade: 1, velocidade: 2, animacao: ani('espalhar', ti, 0.85) }), id: EF.cacos });
-      // (2) os CACOS VOAM para fora passando de TODAS as bordas (cima, baixo, lados) e SOMEM — filmagem acelerada + 'espalhar' forte
-      const cw = gw * 1.6, ch = cw * 9 / 16;
-      camadas.push({ ...efeitoReal(EF.cacosVoando, 'estilhacos', cx - cw / 2, (L.y + L.h / 2) - ch / 2, cw, ch, { inicio: ti - 0.02, opacidade: 1, velocidade: 2.2, animacao: ani('espalhar', ti, 1.05) }), id: EF.cacosVoando });
-    }
     if (i.reais && i.fogoNaLogo) {
       // e chamas NA FRENTE, na parte de baixo da logo (ela está pegando fogo)
       const fw = L.w * 1.02, fh = L.h * 0.5;

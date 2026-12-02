@@ -13,7 +13,7 @@ import { FONTES_STUDIO, fonteDoStudio } from '@/lib/studio/fontes';
 import { PALETA, corHex, coresDoDocumento, coresRecentes, lembrarCor } from '@/lib/studio/cores';
 import { ANIMACOES, CONTINUAS, SAIDAS, duracaoDoVideo, type Animacao, type TipoDeAnimacao } from '@/lib/studio/animacao';
 import { EFEITOS_REAIS, NOMES_DOS_GRUPOS, efeitoPorId, posterDoEfeito, type GrupoDoEfeito } from '@/lib/studio/efeitosReais';
-import { REDES_SOCIAIS, type CamadaEfeito, type Camada, type CamadaForma, type CamadaImagem, type CamadaItens, type CamadaRedes, type CamadaSelo, type CamadaTexto, type Degrade, type Documento, type Sombra } from '@/lib/studio/documento';
+import { REDES_SOCIAIS, linhasDoTexto, type CamadaEfeito, type Camada, type CamadaForma, type CamadaImagem, type CamadaItens, type CamadaRedes, type CamadaSelo, type CamadaTexto, type Degrade, type Documento, type Sombra } from '@/lib/studio/documento';
 import { ESTILOS_TEXTO_3D } from '@/lib/studio/texto3d';
 import { cn } from '@/lib/utils';
 
@@ -465,6 +465,31 @@ function PropsTexto({ c, m, textoRef }: { c: CamadaTexto; m: (p: Partial<CamadaT
           {ESTILOS_TEXTO_3D.map((e) => <option key={e.id} value={e.id} className="bg-[#140632]">{e.nome}</option>)}
         </select>
       </Rot>
+      {ESTILOS_TEXTO_3D.find((e) => e.id === c.estilo3d)?.letras && (() => {
+        const op = c.opcoesLetras ?? {};
+        const mudar = (p: Partial<NonNullable<CamadaTexto['opcoesLetras']>>) => m({ opcoesLetras: { ...op, ...p } });
+        const ls = linhasDoTexto(c);
+        return (
+          <>
+            <Cor t="Cor da letra" valor={op.cor ?? '#ffe600'} onChange={(v) => mudar({ cor: v })} />
+            <Cor t="Cor do contorno" valor={op.contorno ?? '#f40000'} onChange={(v) => mudar({ contorno: v })} />
+            <Rot t="Frase principal (maior)">
+              <select
+                value={typeof op.destaque === 'number' ? String(op.destaque) : (op.destaque ?? 'auto')}
+                onChange={(e) => { const v = e.target.value; mudar({ destaque: v === 'auto' || v === 'igual' ? v : Number(v) }); }}
+                className={campo} aria-label="Frase principal"
+              >
+                <option value="auto" className="bg-[#140632]">Automática (preço ou frase forte)</option>
+                <option value="igual" className="bg-[#140632]">Todas do mesmo tamanho</option>
+                {ls.length > 1 && ls.map((l, i) => <option key={i} value={String(i)} className="bg-[#140632]">{`Linha ${i + 1}: ${l.slice(0, 24)}`}</option>)}
+              </select>
+            </Rot>
+            {ls.length > 1 && op.destaque !== 'igual' && (
+              <Cor t="Cor das frases menores" valor={op.cor2 ?? '#ffffff'} onChange={(v) => mudar({ cor2: v })} />
+            )}
+          </>
+        );
+      })()}
       <Fonte valor={c.fonte} onChange={(v) => m({ fonte: v, peso: undefined })} />
       <div className="flex flex-wrap items-end gap-3">
         <Tamanho valor={c.tamanho} onChange={(v) => m({ tamanho: v })} />

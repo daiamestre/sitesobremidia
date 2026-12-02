@@ -139,7 +139,7 @@ export async function prepararDocumento(d: Documento): Promise<Imagens> {
   const deProduto = new Set(d.camadas.filter((c) => c.tipo === 'imagem' && ehCamadaDeProduto(c.nome)).map((c) => (c as { src: string }).src));
   await Promise.all([...imagensDo(d).map(async (s) => { const i = await (deProduto.has(s) ? carregarImagemDoProduto(s) : carregarImagem(s)); if (i) mapa.set(s, i); }), prepararEfeitos(d),
     // F-371: pré-renderiza os textos com MODELO 3D salvo (Three.js) — a imagem fica no cache e o desenho (síncrono) só a copia
-    ...d.camadas.filter((c): c is CamadaTexto => c.tipo === 'texto' && !!(c as CamadaTexto).estilo3d).map((c) => prepararTexto3D(linhasDoTexto(c), c.estilo3d!, c.w, c.h))]);
+    ...d.camadas.filter((c): c is CamadaTexto => c.tipo === 'texto' && !!(c as CamadaTexto).estilo3d).map((c) => prepararTexto3D(linhasDoTexto(c), c.estilo3d!, c.w, c.h, c.opcoesLetras))]);
   nomeAcimaDoProduto(d, mapa);
   return mapa;
 }
@@ -324,7 +324,7 @@ function desenharTexto(ctx: CanvasRenderingContext2D, c: CamadaTexto) {
   // F-371: MODELO 3D salvo (Three.js). Já pré-renderizado em prepararDocumento: só copia a imagem na caixa.
   // Se ainda não estiver pronto (ou em Node, sem WebGL), segue o texto normal — nunca fica em branco.
   if (c.estilo3d && c.w > 0 && c.h > 0) {
-    const pronto = texto3DPronto(linhasDoTexto(c), c.estilo3d, c.w, c.h);
+    const pronto = texto3DPronto(linhasDoTexto(c), c.estilo3d, c.w, c.h, c.opcoesLetras);
     if (pronto) { ctx.drawImage(pronto, -c.w / 2, -c.h / 2, c.w, c.h); return; }
   }
   // F-288: texto que encolhe para caber na largura da caixa

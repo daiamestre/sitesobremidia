@@ -152,8 +152,9 @@ describe('P-34: vídeo com impacto', () => {
     expect(decodeURIComponent(logo.src)).toContain('SÓ SÁBADO');
     expect(logo.animacao.tipo).toBe('martelo');
     expect(ab.efeitos).toMatchObject({ quebra: true, quebraReal: true, fogo: false });
-    // F-320: cacos de verdade na frente (no lugar das listras desenhadas)
-    expect(ab.camadas.map((c) => c.nome).indexOf('Cacos da batida (efeito)')).toBeGreaterThan(ab.camadas.map((c) => c.nome).indexOf('Logo da campanha'));
+    // F-374: cacos de verdade ATRÁS da logo (na frente, o 'screen' do vídeo dava o clarão branco)
+    expect(ab.camadas.map((c) => c.nome).indexOf('Cacos da batida (efeito)')).toBeGreaterThanOrEqual(0);
+    expect(ab.camadas.map((c) => c.nome).indexOf('Cacos da batida (efeito)')).toBeLessThan(ab.camadas.map((c) => c.nome).indexOf('Logo da campanha'));
     // F-319: explosão, fogo e fumaça REAIS na batida
     const nomes = ab.camadas.map((c) => c.nome);
     expect(nomes.indexOf('Explosão da logo (efeito)')).toBeLessThan(nomes.indexOf('Logo da campanha'));
