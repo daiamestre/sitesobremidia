@@ -3,7 +3,7 @@ import { useParams } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { supabaseConfig } from "@/supabaseConfig";
 import { usePlayerHeartbeat } from "@/hooks/usePlayerHeartbeat";
-import { offlineLogger } from "@/utils/offlineLogger";
+import { offlineLogger, type ExibicaoAberta } from "@/utils/offlineLogger";
 import { monitoring } from "@/utils/monitoring";
 import { mapRpcPayload, resolveDeviceId, type MediaItem } from "./playerPlaylist";
 import { RemoteCommandListener } from "./RemoteCommandListener";
@@ -64,6 +64,9 @@ export const PlayerEngine = () => {
     const videoRefs = useRef<Map<number, HTMLVideoElement>>(new Map());
     const playlistRef = useRef<MediaItem[]>([]);
     const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+    // 2.4 prova de exibição: exibição em andamento e falha da mídia atual (imagem que não carregou)
+    const exibicaoRef = useRef<ExibicaoAberta | null>(null);
+    const falhaRef = useRef(false);
 
     useEffect(() => { playlistRef.current = playlist; }, [playlist]);
 
@@ -260,27 +263,44 @@ export const PlayerEngine = () => {
         return () => { vivo = false; clearInterval(t); };
     }, [activeScreenId, telaSoRadio]);
 
-    const logPlayback = useCallback((item: MediaItem) => {
+    // 2.4: abre a exibição (event_id + started_at) quando o item entra; se sair sem o fim natural
+    // (troca de playlist, tela desmontada, página fechada), fecha como INTERROMPIDA com a duração real.
+    useEffect(() => {
+        const item = playlist[currentIndex];
+        if (!item?.mediaId || !activeScreenId) return;
+        falhaRef.current = false;
+        const a = offlineLogger.abrirExibicao({
+            screen_id: activeScreenId, media_id: item.mediaId, playlist_id: null, duration: item.duration,
+        });
+        exibicaoRef.current = a;
+        const interromper = () => {
+            if (exibicaoRef.current !== a) return;
+            exibicaoRef.current = null;
+            offlineLogger.fecharExibicao(a, 'INTERROMPIDA');
+        };
+        window.addEventListener('pagehide', interromper);
+        return () => { window.removeEventListener('pagehide', interromper); interromper(); };
+    }, [currentIndex, playlist, activeScreenId]);
+
+    const logPlayback = useCallback((item: MediaItem, idx: number) => {
         if (!item.mediaId) return; // Guard against missing ID
 
-        const payload = {
-            screen_id: activeScreenId || '', // Should not happen if active
-            media_id: item.mediaId, // USE REAL MEDIA ID
-            playlist_id: null,
-            duration: item.duration,
-            status: 'completed',
-            started_at: new Date().toISOString()
-        };
-        console.log("PlayerEngine: 📤 Triggering log. Payload:", payload);
-        offlineLogger.log(payload);
-    }, [activeScreenId]);
+        // Fim da exibição aberta: OK, ou FALHA se a imagem/vídeo deu erro. Sem exibição aberta = já fechada
+        // (ex.: "ended" e o temporizador chegando juntos): não registra de novo.
+        const aberta = exibicaoRef.current;
+        if (!aberta || aberta.media_id !== item.mediaId) return;
+        exibicaoRef.current = null;
+        const falhou = falhaRef.current || !!videoRefs.current.get(idx)?.error;
+        console.log("PlayerEngine: 📤 Fim da exibição", aberta.event_id, falhou ? 'FALHA' : 'OK');
+        offlineLogger.fecharExibicao(aberta, falhou ? 'FALHA' : 'OK');
+    }, []);
 
     // PLAYBACK LOGIC
     const triggerNext = useCallback(() => {
         // Log previous item completion
         const currentItem = playlistRef.current[currentIndex];
         if (currentItem && activeScreenId) {
-            logPlayback(currentItem);
+            logPlayback(currentItem, currentIndex);
         }
 
         if (timerRef.current) { clearTimeout(timerRef.current); timerRef.current = null; }
@@ -584,7 +604,7 @@ export const PlayerEngine = () => {
                     className={cls}
                     alt=""
                     draggable={false}
-                    onError={() => { if (isActive) triggerNext(); }}
+                    onError={() => { if (isActive) { falhaRef.current = true; triggerNext(); } }}
                 />
             );
         }
