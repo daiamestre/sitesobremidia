@@ -19,6 +19,8 @@ export default defineConfig(({ mode }) => ({
       srcDir: 'src',
       filename: 'sw.js',
       registerType: 'autoUpdate',
+      // F-377: o motor do Studio (>2 MB) não entra na pré-carga offline; derrubava o build da Vercel
+      injectManifest: { globIgnores: ['**/node_modules/**/*', 'studio/motor/**'] },
       workbox: {
         cleanupOutdatedCaches: true,
       },
