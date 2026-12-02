@@ -6,7 +6,7 @@ import {
   TAMANHO_DOC, fontesDo, imagensDo, linhasComEscala, linhasDoTexto,
   type Camada, type CamadaForma, type CamadaImagem, type CamadaItens, type CamadaRedes, type CamadaSelo, type CamadaTexto, type CamadaVaga, type Degrade, type Documento, type RedeSocial, type Relevo3D,
 } from './documento';
-import { prepararTexto3D, texto3DPronto } from './texto3d';
+import { ESTILOS_TEXTO_3D, prepararTexto3D, texto3DPronto } from './texto3d';
 import { duracaoDoVideo, estadoNoTempo } from './animacao';
 import { logoParaImagem } from './logo3d';
 import { desenharEfeito, prepararEfeitos } from './efeitosReais';
@@ -326,6 +326,12 @@ function desenharTexto(ctx: CanvasRenderingContext2D, c: CamadaTexto) {
   if (c.estilo3d && c.w > 0 && c.h > 0) {
     const pronto = texto3DPronto(linhasDoTexto(c), c.estilo3d, c.w, c.h, c.opcoesLetras);
     if (pronto) { ctx.drawImage(pronto, -c.w / 2, -c.h / 2, c.w, c.h); return; }
+    // F-382: modelo de letras do dono (ex.: "Oferta amarela") no navegador — nunca mostra o texto branco comum no lugar;
+    // prepara as letras e desenha assim que ficarem prontas (o próximo quadro já pega do cache).
+    if (typeof document !== 'undefined' && ESTILOS_TEXTO_3D.some((e) => e.id === c.estilo3d && e.letras)) {
+      void prepararTexto3D(linhasDoTexto(c), c.estilo3d, c.w, c.h, c.opcoesLetras).catch(() => undefined);
+      return;
+    }
   }
   // F-288: texto que encolhe para caber na largura da caixa
   if (c.caber && c.w > 0) {

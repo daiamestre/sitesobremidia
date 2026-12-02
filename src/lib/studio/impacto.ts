@@ -80,7 +80,7 @@ export interface ImpactoDoPalco {
   /** F-319: efeitos REAIS (filmagens de fogo, explosão, fumaça e brasas) no lugar dos desenhados — padrão ligado */
   reais?: boolean;
   /** F-353 (padrão do dono): o vídeo começa com a logo da PROMOÇÃO (padrão), com a logo da LOJA do cliente ou com a logo 3D da campanha */
-  inicio?: 'promocao' | 'loja' | 'campanha';
+  inicio?: 'promocao' | 'loja' | 'campanha'; // F-382: 'campanha' (antigo) vira 'promocao'
   /** F-368 (pedido do dono): no FIM o vídeo fecha com a logo de OFERTAS (padrão) ou com a logo da LOJA; a outra logo vai para o canto superior direito */
   fim?: 'ofertas' | 'loja';
   /** F-353: som de DINHEIRO (caixa registradora) a cada troca de produto — opcional, padrão ligado */
@@ -91,6 +91,11 @@ export interface ImpactoDoPalco {
   frasesChapadas?: boolean;
   /** F-380 (pedido do dono): o MODELO DE TEXTO das frases do início e do fim. Sem modelo escolhido = o vídeo NÃO tem frase. */
   modeloDeTexto?: string | null;
+  /** F-382 (pedido do dono): mostrar a CÁPSULA "OFERTAS" nas cenas dos produtos (padrão ligado) e o texto próprio dela */
+  capsula?: boolean;
+  textoCapsula?: string;
+  /** F-382: cores do texto 1 (nome da loja) e do texto 2 (chamada) — vazio = cores do segmento */
+  corTexto1?: string; bordaTexto1?: string; corTexto2?: string; bordaTexto2?: string;
 }
 /** F-380: os modelos de texto que o cliente escolhe no passo a passo (por enquanto só o padrão: letras 3D nas cores do segmento) */
 export const MODELOS_DE_TEXTO = [
@@ -101,9 +106,11 @@ export interface ImpactoResolvido {
   sons: boolean; sirene: boolean; trilha: Trilha | null; volumeTrilha: number; vinhetas: boolean;
   textoAbertura: string; textoFechamento: string;
   campanha: CampanhaDeImpacto | null; complemento: string; queda: boolean; fogoNaLogo: boolean; reais: boolean;
-  inicio: 'promocao' | 'loja' | 'campanha'; fim: 'ofertas' | 'loja'; dinheiro: boolean;
+  inicio: 'promocao' | 'loja'; fim: 'ofertas' | 'loja'; dinheiro: boolean;
   /** F-380: o modelo de texto escolhido, ou null (sem frase no início e no fim) */
   modeloDeTexto: string | null;
+  capsula: boolean; textoCapsula: string;
+  corTexto1: string | null; bordaTexto1: string | null; corTexto2: string | null; bordaTexto2: string | null;
 }
 /**
  * F-369 (pedido do dono, 30/11/2026): CADA SEGMENTO (modelo) tem a SUA chamada no início e no fim, no clima do ramo, com o nome
@@ -129,6 +136,7 @@ function chamadasDoSegmento(segmento: SegmentoDoStudio | undefined, l: string): 
   return [ab, `${fe}\nCONFIRA AS OFERTAS`];
 }
 
+const cor = (c: string | undefined) => (c && /^#[0-9a-f]{6}$/i.test(c) ? c : null);
 export function impactoResolvido(i: ImpactoDoPalco | undefined, segmento: SegmentoDoStudio | undefined, loja = ''): ImpactoResolvido {
   const ligado = !i?.desligado;
   const l = loja.trim().toUpperCase();
@@ -143,14 +151,16 @@ export function impactoResolvido(i: ImpactoDoPalco | undefined, segmento: Segmen
     vinhetas: ligado && i?.vinhetas !== false,
     textoAbertura: (i?.textoAbertura ?? '').trim() || chamadaAbertura,
     textoFechamento: (i?.textoFechamento ?? '').trim() || chamadaFechamento,
-    campanha: ligado && i?.vinhetas !== false && i?.campanha !== null ? campanhaPorId(i?.campanha ?? 'fecha-mes') : null,
+    campanha: ligado && i?.vinhetas !== false && i?.campanha ? campanhaPorId(i.campanha) : null,
     complemento: (i?.complemento ?? '').trim().toUpperCase(),
     // F-353: TODA logo do início cai e bate no fundo (mesma batida e mesmo som); o fogo na logo fica desligado por padrão
     queda: ligado && i?.queda !== false, fogoNaLogo: ligado && i?.fogoNaLogo === true,
-    inicio: i?.inicio ?? (i?.campanha ? 'campanha' : 'promocao'),
+    inicio: i?.inicio === 'loja' ? 'loja' : 'promocao', // F-382: a logo 3D da campanha saiu deste vídeo
     fim: i?.fim ?? 'ofertas',
     dinheiro: ligado && i?.sons !== false && i?.dinheiro !== false,
     reais: ligado && i?.reais !== false,
     modeloDeTexto: MODELOS_DE_TEXTO.some((m) => m.id === i?.modeloDeTexto) ? i!.modeloDeTexto! : null,
+    capsula: i?.capsula !== false, textoCapsula: (i?.textoCapsula ?? '').trim().toUpperCase(),
+    corTexto1: cor(i?.corTexto1), bordaTexto1: cor(i?.bordaTexto1), corTexto2: cor(i?.corTexto2), bordaTexto2: cor(i?.bordaTexto2),
   };
 }

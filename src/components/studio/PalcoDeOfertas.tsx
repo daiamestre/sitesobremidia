@@ -34,7 +34,7 @@ import { FUNDOS_DO_PALCO, SEGUNDOS_POR_PRODUTO, chaveDaCena, impactoDoPalco, vin
 import { comAlfa, corDoDocumento, coresDosEfeitos } from '@/lib/studio/corDaArte';
 import { EscolhaDeModelo } from './GaleriaDeModelos';
 import { PainelDeLocucao } from './PainelDeLocucao';
-import { ComecoDoVideo, EscolhaDaCampanha, FimDoVideo, FrasesDoVideo, MusicaDoVideo, PainelDeImpacto } from './PainelDeImpacto';
+import { ComecoDoVideo, FimDoVideo, FrasesDoVideo, MusicaDoVideo, PainelDeImpacto } from './PainelDeImpacto';
 import { EscolhaDoBalao } from './EscolhaDoBalao';
 import type { ImpactoDoPalco } from '@/lib/studio/impacto';
 import { AssistenteDeCriacao, type EtapaDoAssistente } from './AssistenteDeCriacao';
@@ -510,7 +510,6 @@ export function PalcoDeOfertas({ segmento = 'mercado' }: { segmento?: SegmentoDo
   // P-34: o pacote de impacto (trilha, sons, efeitos, abertura e fechamento) fica guardado junto do movimento, por modelo
   const mudarImpacto = (mudou: Partial<ImpactoDoPalco>) => setMovimento((m) => ({ ...m, impacto: { ...(m.impacto ?? {}), ...mudou } }));
   const painelDeImpacto = <PainelDeImpacto impacto={movimento.impacto} segmento={segmento} loja={nomeDaLoja} aoMudar={mudarImpacto} />;
-  const campanha = <EscolhaDaCampanha impacto={movimento.impacto} segmento={segmento} loja={nomeDaLoja} aoMudar={mudarImpacto} />;
   // F-292: o EDITOR DE VÍDEO fica embaixo da arte, já com um clipe por produto, acompanhando o palco (meio segundo depois de cada mudança)
   const projetoDoPalco = useMemo(() => (comPreco.length ? projetoDoCarrossel(comPreco, formato, { titulo, logoTitulo: logoSalvaDoStudio(), fundo, textoBotao, movimento, logoDoPalco, ajustes, locucao, loja: nomeDaLoja, logoDaLoja, logoUrl: logoDaLoja?.url ?? null }) : null), [comPreco, formato, titulo, fundo, textoBotao, movimento, logoDoPalco, ajustes, locucao, nomeDaLoja, logoDaLoja]);
   const [projetoNoEditor, setProjetoNoEditor] = useState(projetoDoPalco);
@@ -708,7 +707,6 @@ export function PalcoDeOfertas({ segmento = 'mercado' }: { segmento?: SegmentoDo
               {/* F-370 (pedido do dono): a escolha de com qual logo o vídeo COMEÇA mudou da etapa "Logo e fundo" para cá */}
               <div className="space-y-3 rounded-xl border border-white/10 bg-black/20 p-2.5" data-testid="assistente-comeco">
                 <ComecoDoVideo impacto={movimento.impacto} segmento={segmento} loja={nomeDaLoja} aoMudar={mudarImpacto} />
-                {impactoDoPalco({ movimento, fundo, loja: nomeDaLoja }).inicio === 'campanha' && campanha}
               </div>
             </div>
             {caixaDaPrevia('loja', false)}

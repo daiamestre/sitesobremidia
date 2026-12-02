@@ -12,6 +12,7 @@ export type TipoDeAnimacao =
   /* pedido do dono: a logo SURGE GIGANTE cobrindo a tela e ENCOLHE RETO até o centro, batendo como um martelo (o vidro quebra ATRÁS) */ | 'martelo'
   /* F-364: os CACOS do vidro EXPLODEM para fora (passam de todas as bordas) e SOMEM */ | 'espalhar'
   | 'pulsar' | 'balancar' | 'piscar' | 'panoramica' | 'flutuar'
+  /* F-382: as logos do palco flutuam DEVAGAR e JUNTAS (pelo tempo do vídeo, não da camada) */ | 'flutuar-lento'
   /* F-290: movimentos contínuos novos */ | 'oscilar' | 'tremer' | 'respirar' | 'girar-sempre' | 'quicar-sempre' | 'brilhar'
   /* F-308: movimentos do FUNDO da arte (sempre cobrindo a tela inteira, sem aparecer borda) */ | 'fundo-respirar' | 'fundo-deslizar' | 'fundo-subir' | 'fundo-luz';
 /** F-290: como o elemento SAI no fim do tempo dele (antes da troca de produto/cena) */
@@ -50,6 +51,7 @@ export const ANIMACOES: { id: TipoDeAnimacao; nome: string; continua?: boolean; 
   { id: 'piscar', nome: 'Piscar', continua: true },
   { id: 'panoramica', nome: 'Panorâmica lenta', continua: true, so: ['imagem'] },
   { id: 'flutuar', nome: 'Flutuar', continua: true },
+  { id: 'flutuar-lento', nome: 'Flutuar devagar', continua: true },
   { id: 'oscilar', nome: 'Ir e voltar (lados)', continua: true },
   { id: 'tremer', nome: 'Tremer', continua: true },
   { id: 'respirar', nome: 'Respirar', continua: true },
@@ -66,7 +68,7 @@ export const SAIDAS: { id: TipoDeSaida; nome: string }[] = [
 ];
 
 /** Efeitos que repetem durante o vídeo (servem como "depois" de uma entrada). */
-export const CONTINUAS: TipoDeAnimacao[] = ['pulsar', 'balancar', 'piscar', 'panoramica', 'flutuar', 'oscilar', 'tremer', 'respirar', 'girar-sempre', 'quicar-sempre', 'brilhar', 'fundo-respirar', 'fundo-deslizar', 'fundo-subir', 'fundo-luz'];
+export const CONTINUAS: TipoDeAnimacao[] = ['pulsar', 'balancar', 'piscar', 'panoramica', 'flutuar', 'flutuar-lento', 'oscilar', 'tremer', 'respirar', 'girar-sempre', 'quicar-sempre', 'brilhar', 'fundo-respirar', 'fundo-deslizar', 'fundo-subir', 'fundo-luz'];
 
 /**
  * F-308 (pedido do dono): o FUNDO da arte também se mexe. Movimentos próprios do fundo: a imagem fica um pouco maior que a
@@ -213,6 +215,8 @@ function estadoDe(c: Camada, a: Animacao, t: number, total: number): EstadoAnima
     case 'balancar': return local < 0 ? PARADO : { ...PARADO, rot: 4 * Math.sin((local * 2 * Math.PI) / 1.6) };
     case 'piscar': return local < 0 ? PARADO : { ...PARADO, alfa: 0.55 + 0.45 * Math.cos((local * 2 * Math.PI) / 1.1) };
     case 'flutuar': return local < 0 ? PARADO : { ...PARADO, dy: -10 * Math.sin((local * 2 * Math.PI) / 2.4) };
+    // F-382: sobe e desce devagar (4 s) pelo relógio do VÍDEO — as duas logos andam juntas; entra suave (sem salto)
+    case 'flutuar-lento': { if (local < 0) return PARADO; const k = Math.min(1, local / 0.8), s = Math.sin((t * 2 * Math.PI) / 4); return { ...PARADO, dy: -k * Math.max(5, c.h * 0.05) * s, escala: 1 + k * 0.012 * s }; }
     // F-290: movimentos contínuos novos (todos por seno: lisos, sem salto)
     case 'oscilar': return local < 0 ? PARADO : { ...PARADO, dx: Math.max(10, c.w * 0.04) * Math.sin((local * 2 * Math.PI) / 2) };
     case 'tremer': return local < 0 ? PARADO : { ...PARADO, rot: 2.2 * Math.sin(local * 2 * Math.PI * 4) * (0.5 + 0.5 * Math.sin(local * 2 * Math.PI * 0.5)) };

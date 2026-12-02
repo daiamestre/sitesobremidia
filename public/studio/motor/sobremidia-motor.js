@@ -16424,19 +16424,25 @@ var SM = (() => {
   function montarBloco(linhas, m, op) {
     const papeis = papeisDasLinhas(linhas, op?.destaque);
     const arr = linhas.map((l, i) => {
-      const r = arranjarLinha(l, m, APERTO);
+      const r = arranjarLinha(l, m, op?.compacto ? APERTO + 7 : APERTO);
       return { postas: r.postas, largura: r.largura, k: 1, papel: papeis[i] };
     }).filter((a) => a.postas.length);
     if (!arr.length) return { letras: [], largura: 1, altura: 1 };
     const princ = arr.filter((a) => a.papel === "p");
     if (princ.length && princ.length < arr.length) {
+      const kMenor = op?.menor && op.menor > 0.3 && op.menor <= 1 ? op.menor : null;
       arr.forEach((a) => {
-        if (a.papel === "s") a.k = MENOR;
+        if (a.papel === "s") a.k = kMenor ?? MENOR;
       });
-      const alvo = Math.max(Math.max(...princ.map((a) => a.largura)) * 0.94, ...arr.filter((a) => a.papel === "s").map((a) => a.largura * MENOR));
-      princ.forEach((a) => {
-        a.k = Math.max(1, Math.min(1.45, alvo / a.largura));
+      if (kMenor) princ.forEach((a) => {
+        a.k = 1;
       });
+      else {
+        const alvo = Math.max(Math.max(...princ.map((a) => a.largura)) * 0.94, ...arr.filter((a) => a.papel === "s").map((a) => a.largura * MENOR));
+        princ.forEach((a) => {
+          a.k = Math.max(1, Math.min(1.45, alvo / a.largura));
+        });
+      }
     } else {
       arr.forEach((a) => {
         a.papel = "n";
@@ -16448,6 +16454,7 @@ var SM = (() => {
       });
     }
     const bloco = Math.max(...arr.map((a) => a.largura * a.k));
+    const alto = op?.compacto ? ALTO * 1.1 : ALTO;
     const CORPO = m.cap * 1.03;
     const ys = [];
     arr.forEach((a, i) => {
@@ -16459,7 +16466,7 @@ var SM = (() => {
       const fundo = Math.max(0, ...ant.postas.map((p) => p.y + p.h)) * ant.k, topo = Math.max(...a.postas.map((p) => -p.y)) * a.k;
       const rabo = fundo > CORPO * 0.12, acento = topo > CORPO * a.k * 1.12;
       const enc = Math.min(1, ant.k, a.k);
-      ys.push(ys[i - 1] + (fundo + topo - (rabo ? 4 : acento ? ENCAIXE + 10 : ENCAIXE) * enc) * ALTO);
+      ys.push(ys[i - 1] + (fundo + topo - (rabo ? 4 : acento ? ENCAIXE + 10 : ENCAIXE) * enc) * alto);
     });
     const meio = ys[ys.length - 1] / 2;
     const X = (x) => x + CRESCE / 2 * (x * x / bloco - x);
@@ -16469,7 +16476,7 @@ var SM = (() => {
       for (const p of a.postas) {
         const x0 = X(ox + p.x * a.k), x1 = X(ox + (p.x + p.w) * a.k), f = 1 + CRESCE * ((ox + (p.x + p.w / 2) * a.k) / bloco - 0.5);
         const base2 = (ys[i] - meio) * f - (x0 + x1) / 2 * SUBIDA;
-        letras2.push({ ch: p.ch, x: x0, y: base2 + p.y * a.k * ALTO * f, w: x1 - x0, h: p.h * a.k * ALTO * f, giro: INCLINA, papel: a.papel });
+        letras2.push({ ch: p.ch, x: x0, y: base2 + p.y * a.k * alto * f, w: x1 - x0, h: p.h * a.k * alto * f, giro: INCLINA, papel: a.papel });
       }
     });
     let ax = Infinity, ay = Infinity, bx = -Infinity, by = -Infinity;
@@ -16597,7 +16604,7 @@ var SM = (() => {
     const { m } = r;
     const b = montarBloco(linhas, m, op);
     const folhaP = await pintada(modelo, r.folha, op?.cor, op?.contorno, COR_DA_LETRA);
-    const folhaS = b.letras.some((l) => l.papel === "s") ? await pintada(modelo, r.folha, op?.cor2, op?.contorno, COR_DAS_MENORES) : folhaP;
+    const folhaS = b.letras.some((l) => l.papel === "s") ? await pintada(modelo, r.folha, op?.cor2, op?.contorno2 ?? op?.contorno, COR_DAS_MENORES) : folhaP;
     const comoNumero = b.letras.map((_, i) => letraComoNumero(b.letras, i));
     const folhaN = comoNumero.some(Boolean) ? await pintada(modelo, r.folha, "#ffffff", op?.contorno, COR_DA_LETRA) : folhaP;
     const out = document.createElement("canvas");
@@ -16652,13 +16659,13 @@ var SM = (() => {
     const largura = Math.max(10, c.w - 2 * (c.fundo?.margem ?? 0));
     const paragrafos = (c.maiusculas ? c.texto.toLocaleUpperCase("pt-BR") : c.texto).split("\n");
     const esc = c.escalaLinhas && c.escalaLinhas.length === paragrafos.length ? c.escalaLinhas : null;
-    const cor = c.coresLinhas && c.coresLinhas.length === paragrafos.length ? c.coresLinhas : null;
+    const cor2 = c.coresLinhas && c.coresLinhas.length === paragrafos.length ? c.coresLinhas : null;
     const linhas = [];
     const escalas = [];
     const cores = [];
     paragrafos.forEach((paragrafo, pi) => {
       const s = esc ? esc[pi] : 1;
-      const k = cor ? cor[pi] : null;
+      const k = cor2 ? cor2[pi] : null;
       const palavras = paragrafo.split(/\s+/).filter(Boolean);
       if (!palavras.length) {
         linhas.push("");
@@ -16680,7 +16687,7 @@ var SM = (() => {
       escalas.push(s);
       cores.push(k);
     });
-    return { linhas, escalas: esc ? escalas : null, cores: cor ? cores : null };
+    return { linhas, escalas: esc ? escalas : null, cores: cor2 ? cores : null };
   }
   function linhasDoTexto(c) {
     return linhasComEscala(c).linhas;
@@ -47648,9 +47655,9 @@ void main() {
     }
     return { shapes: sp.toShapes(false), adv: g.advanceWidth / font.unitsPerEm };
   }
-  function matMetal(cor, m) {
+  function matMetal(cor2, m) {
     const mat = new MeshPhysicalMaterial({
-      color: new Color(cor),
+      color: new Color(cor2),
       metalness: m.metalness,
       roughness: m.roughness,
       clearcoat: m.clearcoat,
@@ -47674,7 +47681,7 @@ void main() {
     bg.setAttribute("position", new BufferAttribute(pos, 3));
     return bg;
   }
-  function linha3D(texto2, cor, est) {
+  function linha3D(texto2, cor2, est) {
     const grupo = new Group();
     const geoms = [];
     const o = est.geo;
@@ -47704,7 +47711,7 @@ void main() {
     }
     const merged = mesclar(geoms);
     merged.computeVertexNormals();
-    const mesh = new Mesh(merged, matMetal(cor, est.metal));
+    const mesh = new Mesh(merged, matMetal(cor2, est.metal));
     grupo.add(mesh);
     grupo.userData.largura = x;
     return grupo;
@@ -47744,8 +47751,8 @@ void main() {
     const n = linhas.length;
     const passo = 1.14;
     linhas.forEach((txt, i) => {
-      const cor = est.cores[i % est.cores.length];
-      const g = linha3D(txt.toUpperCase(), cor, est);
+      const cor2 = est.cores[i % est.cores.length];
+      const g = linha3D(txt.toUpperCase(), cor2, est);
       g.position.x = -g.userData.largura / 2;
       g.position.y = (n - 1 - i) * passo - (n - 1) * passo / 2;
       bloco.add(g);
@@ -47803,7 +47810,7 @@ void main() {
   }
 
   // src/lib/studio/animacao.ts
-  var CONTINUAS = ["pulsar", "balancar", "piscar", "panoramica", "flutuar", "oscilar", "tremer", "respirar", "girar-sempre", "quicar-sempre", "brilhar", "fundo-respirar", "fundo-deslizar", "fundo-subir", "fundo-luz"];
+  var CONTINUAS = ["pulsar", "balancar", "piscar", "panoramica", "flutuar", "flutuar-lento", "oscilar", "tremer", "respirar", "girar-sempre", "quicar-sempre", "brilhar", "fundo-respirar", "fundo-deslizar", "fundo-subir", "fundo-luz"];
   var DURACAO_PADRAO = 8;
   var duracaoDoVideo = (d) => Math.min(30, Math.max(3, d.video?.duracao ?? DURACAO_PADRAO));
   var PARADO = { alfa: 1, dx: 0, dy: 0, escala: 1, rot: 0, letras: null, zoom: 1, ex: 1 };
@@ -47950,6 +47957,12 @@ void main() {
         return local < 0 ? PARADO : { ...PARADO, alfa: 0.55 + 0.45 * Math.cos(local * 2 * Math.PI / 1.1) };
       case "flutuar":
         return local < 0 ? PARADO : { ...PARADO, dy: -10 * Math.sin(local * 2 * Math.PI / 2.4) };
+      // F-382: sobe e desce devagar (4 s) pelo relógio do VÍDEO — as duas logos andam juntas; entra suave (sem salto)
+      case "flutuar-lento": {
+        if (local < 0) return PARADO;
+        const k = Math.min(1, local / 0.8), s = Math.sin(t2 * 2 * Math.PI / 4);
+        return { ...PARADO, dy: -k * Math.max(5, c.h * 0.05) * s, escala: 1 + k * 0.012 * s };
+      }
       // F-290: movimentos contínuos novos (todos por seno: lisos, sem salto)
       case "oscilar":
         return local < 0 ? PARADO : { ...PARADO, dx: Math.max(10, c.w * 0.04) * Math.sin(local * 2 * Math.PI / 2) };
@@ -48139,13 +48152,13 @@ void main() {
     ctx.drawImage(off, 0, 0);
     ctx.restore();
   }
-  function pilula(ctx, cfg, texto2, cor, x, y, px2) {
+  function pilula(ctx, cfg, texto2, cor2, x, y, px2) {
     const r = px2 * 0.31;
     ctx.save();
     ctx.shadowColor = "rgba(0,0,0,.4)";
     ctx.shadowBlur = r * 0.4;
     ctx.shadowOffsetY = r * 0.15;
-    ctx.fillStyle = cor;
+    ctx.fillStyle = cor2;
     ctx.beginPath();
     ctx.arc(x, y - px2 * 0.36, r, 0, Math.PI * 2);
     ctx.fill();
@@ -48158,7 +48171,7 @@ void main() {
     ctx.font = fonteCss(cfg.fonte, r * 0.95);
     ctx.textAlign = "center";
     ctx.textBaseline = "middle";
-    ctx.fillStyle = cor.toLowerCase() === "#ffffff" ? "#d90f1f" : "#ffffff";
+    ctx.fillStyle = cor2.toLowerCase() === "#ffffff" ? "#d90f1f" : "#ffffff";
     ctx.fillText(texto2, x, y - px2 * 0.36 + r * 0.06);
     ctx.textBaseline = "alphabetic";
   }
@@ -48411,11 +48424,8 @@ void main() {
   var VERMELHO_FORTE = { face: ["#ff5a5a", "#e8122a", "#b30d20", "#6e0510"], volume: ["#f2a900", "#7a4600"], contorno: "#ffffff", chanfro: "#ffd0a0" };
   var PRETO_OURO = { face: ["#6b6b6b", "#2e2e2e", "#151515", "#000000"], volume: ["#f2a900", "#7a4600"], contorno: "#ffd21f", chanfro: "#d9d9d9" };
   var FOGO = { face: ["#ffe45c", "#ffb000", "#ff6a00", "#c41f00"], volume: ["#7a0d00", "#2e0400"], contorno: "#ffffff", chanfro: "#fff1a8" };
-  var MESES = ["JANEIRO", "FEVEREIRO", "MAR\xC7O", "ABRIL", "MAIO", "JUNHO", "JULHO", "AGOSTO", "SETEMBRO", "OUTUBRO", "NOVEMBRO", "DEZEMBRO"];
-  var mesAtual = (d = /* @__PURE__ */ new Date()) => MESES[d.getMonth()];
   var C = (estilo, linhas, extra = {}) => ({ estilo, fonte: "archivo", profundidade: 20, direcao: 95, inclinacao: -5, arco: 0.06, fundo: "nenhum", corFundo: ["#d90f1f", "#7a0712"], enfeites: ["moedas", "brilhos"], linhas, ...extra });
   var CAMPANHAS_DE_IMPACTO = [
-    { id: "fecha-mes", nome: "Fecha M\xEAs", logo: (m) => C("fecha-mes", [L("FECHA", 0.82, OURO_FORTE), L("M\xCAS", 1.25, OURO_FORTE), L(m || mesAtual(), 0.42, VERMELHO_FORTE, { cor: "#d90f1f", texto: "DE" })]) },
     { id: "queima-de-estoque", nome: "Queima de Estoque", logo: (m) => C("queima-de-estoque", [L("QUEIMA", 1.1, FOGO), L("ESTOQUE", 0.82, VERMELHO_FORTE, { cor: "#ff7a00", texto: "DE" }), ...m ? [L(m, 0.38, OURO)] : []], { enfeites: ["brilhos"], fonte: "anton", inclinacao: -6 }) },
     { id: "black-friday", nome: "Black Friday", logo: (m) => C("black-friday", [L("BLACK", 1.1, PRETO_OURO), L("FRIDAY", 0.95, OURO_FORTE), ...m ? [L(m, 0.38, OURO)] : []], { enfeites: ["brilhos"] }) },
     { id: "esquenta-black", nome: "Esquenta Black Friday", logo: () => C("esquenta-black", [L("ESQUENTA", 0.5, FOGO), L("BLACK", 1.05, PRETO_OURO), L("FRIDAY", 0.9, OURO_FORTE)], { enfeites: ["brilhos"] }) },
@@ -49143,16 +49153,16 @@ void main() {
     for (let y = 0; y < h; y += passo) {
       idx.push(y * w * 4, (y * w + w - 1) * 4);
     }
-    const cor = [mediana(idx.map((i) => data[i])), mediana(idx.map((i) => data[i + 1])), mediana(idx.map((i) => data[i + 2]))];
-    const iguais = idx.filter((i) => dist(data, i, cor[0], cor[1], cor[2]) < 60).length;
-    return { cor, uniformidade: idx.length ? iguais / idx.length : 0 };
+    const cor2 = [mediana(idx.map((i) => data[i])), mediana(idx.map((i) => data[i + 1])), mediana(idx.map((i) => data[i + 2]))];
+    const iguais = idx.filter((i) => dist(data, i, cor2[0], cor2[1], cor2[2]) < 60).length;
+    return { cor: cor2, uniformidade: idx.length ? iguais / idx.length : 0 };
   }
   function recortarFundo(p, tolerancia = 54) {
     const { data, width: w, height: h } = p;
     if (w < 8 || h < 8) return null;
-    const { cor, uniformidade } = analisarFundo(p);
+    const { cor: cor2, uniformidade } = analisarFundo(p);
     if (uniformidade < 0.82) return null;
-    const [r, g, b] = cor;
+    const [r, g, b] = cor2;
     const visto = new Uint8Array(w * h);
     const fila = new Int32Array(w * h);
     let ini = 0;
@@ -49411,8 +49421,8 @@ void main() {
     return n - Math.floor(n);
   };
   var LUZES = /* @__PURE__ */ new Map();
-  function luz(cor) {
-    const ja = LUZES.get(cor);
+  function luz(cor2) {
+    const ja = LUZES.get(cor2);
     if (ja) return ja;
     if (typeof document === "undefined") return null;
     const c = document.createElement("canvas");
@@ -49421,12 +49431,12 @@ void main() {
     if (!g) return null;
     const r = g.createRadialGradient(32, 32, 0, 32, 32, 32);
     r.addColorStop(0, "#ffffff");
-    r.addColorStop(0.18, cor);
-    r.addColorStop(0.5, `${cor}88`);
-    r.addColorStop(1, `${cor}00`);
+    r.addColorStop(0.18, cor2);
+    r.addColorStop(0.5, `${cor2}88`);
+    r.addColorStop(1, `${cor2}00`);
     g.fillStyle = r;
     g.fillRect(0, 0, 64, 64);
-    LUZES.set(cor, c);
+    LUZES.set(cor2, c);
     return c;
   }
   var CAMERA = { ax: 22, ay: 14, rot: 0.55, zoom: 0.012 };
@@ -49504,15 +49514,15 @@ void main() {
       const r = (16 + sorte(i, 15) * 30) * k * (0.6 + 0.6 * pisca);
       const vida = Math.min(1, c / 0.08, (1 - c) / 0.08);
       if (vida <= 0) continue;
-      const cor = i % 3 === 0 ? "#ffe680" : "#ffffff";
+      const cor2 = i % 3 === 0 ? "#ffe680" : "#ffffff";
       ctx.globalAlpha = Math.max(0, vida * (0.45 + 0.55 * pisca));
-      const img = luz(cor);
+      const img = luz(cor2);
       if (img) ctx.drawImage(img, x - r * 1.3, y - r * 1.3, r * 2.6, r * 2.6);
       ctx.save();
       ctx.translate(x, y);
       ctx.rotate(t2 * (0.6 + sorte(i, 16)) + i);
       estrela4(ctx, r);
-      ctx.fillStyle = cor;
+      ctx.fillStyle = cor2;
       ctx.fill();
       ctx.restore();
     }
@@ -49529,7 +49539,7 @@ void main() {
     const ini = a ? a.atraso : 0, dur = a ? Math.max(0.1, a.duracao) : 0.5;
     return { ini, dur, pronto: ini + dur };
   }
-  function desenharExplosaoAtras(ctx, c, t2, total, cor) {
+  function desenharExplosaoAtras(ctx, c, t2, total, cor2) {
     if (!c.visivel || c.opacidade <= 0) return;
     const e2 = estadoNoTempo(c, t2, total);
     if (e2.alfa <= 0) return;
@@ -49550,7 +49560,7 @@ void main() {
       ctx.lineTo(Math.cos(a) * rr, Math.sin(a) * rr);
     }
     ctx.closePath();
-    ctx.fillStyle = cor;
+    ctx.fillStyle = cor2;
     ctx.fill();
     ctx.lineJoin = "round";
     ctx.lineWidth = R2 * 0.05;
@@ -50038,8 +50048,8 @@ void main() {
     nome.h = base2.h * k;
     nome.y = y;
   }
-  function preenchimento(ctx, cor, degrade, w, h) {
-    if (!degrade) return cor;
+  function preenchimento(ctx, cor2, degrade, w, h) {
+    if (!degrade) return cor2;
     const a = degrade.angulo * Math.PI / 180;
     const r = (Math.abs(w * Math.cos(a)) + Math.abs(h * Math.sin(a))) / 2;
     const g = ctx.createLinearGradient(-Math.cos(a) * r, -Math.sin(a) * r, Math.cos(a) * r, Math.sin(a) * r);
@@ -50119,6 +50129,10 @@ void main() {
       const pronto = texto3DPronto(linhasDoTexto(c), c.estilo3d, c.w, c.h, c.opcoesLetras);
       if (pronto) {
         ctx.drawImage(pronto, -c.w / 2, -c.h / 2, c.w, c.h);
+        return;
+      }
+      if (typeof document !== "undefined" && ESTILOS_TEXTO_3D.some((e2) => e2.id === c.estilo3d && e2.letras)) {
+        void prepararTexto3D(linhasDoTexto(c), c.estilo3d, c.w, c.h, c.opcoesLetras).catch(() => void 0);
         return;
       }
     }
@@ -50304,7 +50318,7 @@ void main() {
     ctx.textAlign = "left";
     const corValor = c.corValor || c.corTexto;
     const contorno = c.contornoValor?.largura ? c.contornoValor : null;
-    const valor = (p, cor) => {
+    const valor = (p, cor2) => {
       if (!p) return;
       ctx.font = fonteCanvas(c.fonte, p.tamanho);
       if (contorno) {
@@ -50317,7 +50331,7 @@ void main() {
         ctx.shadowColor = clarear(c.corTexto, -0.45);
         ctx.shadowOffsetY = r * 0.025;
       }
-      ctx.fillStyle = cor;
+      ctx.fillStyle = cor2;
       ctx.fillText(p.texto, p.x, p.y);
       ctx.shadowColor = "transparent";
       ctx.shadowOffsetY = 0;
@@ -50325,7 +50339,7 @@ void main() {
     valor(arr.moeda, c.corMoeda || corValor);
     valor(arr.valor, corValor);
     valor(arr.sufixo, corValor);
-    const detalhe = (p, cor) => {
+    const detalhe = (p, cor2) => {
       if (!p) return;
       ctx.font = fonteCanvas("poppins", p.tamanho, 800);
       if (c.formato === "estrela") {
@@ -50334,7 +50348,7 @@ void main() {
         ctx.strokeStyle = "#ffffff";
         ctx.strokeText(p.texto, p.x, p.y);
       }
-      ctx.fillStyle = cor;
+      ctx.fillStyle = cor2;
       ctx.fillText(p.texto, p.x, p.y);
     };
     detalhe(arr.topo, c.corTopo || c.corTexto);
@@ -50503,11 +50517,11 @@ void main() {
     ctx.textBaseline = "middle";
     linhas.forEach((l, i) => ctx.fillText(l, 0, (i - (linhas.length - 1) / 2) * t2 * 1.02));
   }
-  function iconeDaRede(ctx, rede, t2, cor, destaque) {
+  function iconeDaRede(ctx, rede, t2, cor2, destaque) {
     const h = t2 / 2;
     ctx.lineWidth = t2 * 0.1;
-    ctx.strokeStyle = cor;
-    ctx.fillStyle = cor;
+    ctx.strokeStyle = cor2;
+    ctx.fillStyle = cor2;
     ctx.lineCap = "round";
     ctx.lineJoin = "round";
     if (rede === "instagram") {
@@ -51093,16 +51107,16 @@ void main() {
 
   // src/lib/studio/corDaArte.ts
   var hex2 = (n) => Math.max(0, Math.min(255, Math.round(n))).toString(16).padStart(2, "0");
-  function rgb2(cor) {
-    const m = /^#?([0-9a-f]{6})$/i.exec(cor.trim()) ?? /^#?([0-9a-f]{3})$/i.exec(cor.trim());
+  function rgb2(cor2) {
+    const m = /^#?([0-9a-f]{6})$/i.exec(cor2.trim()) ?? /^#?([0-9a-f]{3})$/i.exec(cor2.trim());
     if (!m) return null;
     const h = m[1].length === 3 ? m[1].split("").map((c) => c + c).join("") : m[1];
     return [parseInt(h.slice(0, 2), 16), parseInt(h.slice(2, 4), 16), parseInt(h.slice(4, 6), 16)];
   }
   var paraHex = ([r, g, b]) => `#${hex2(r)}${hex2(g)}${hex2(b)}`;
-  function girarMatiz(cor, graus) {
-    const c = rgb2(cor);
-    if (!c || !graus) return c ? paraHex(c) : cor;
+  function girarMatiz(cor2, graus) {
+    const c = rgb2(cor2);
+    if (!c || !graus) return c ? paraHex(c) : cor2;
     const a = graus * Math.PI / 180, cos = Math.cos(a), sen = Math.sin(a);
     const m = [
       0.213 + cos * 0.787 - sen * 0.213,
@@ -51118,9 +51132,9 @@ void main() {
     const [r, g, b] = c;
     return paraHex([m[0] * r + m[1] * g + m[2] * b, m[3] * r + m[4] * g + m[5] * b, m[6] * r + m[7] * g + m[8] * b]);
   }
-  function escurecer(cor, k) {
-    const c = rgb2(cor);
-    return c ? paraHex(c.map((v) => v * (1 - k))) : cor;
+  function escurecer(cor2, k) {
+    const c = rgb2(cor2);
+    return c ? paraHex(c.map((v) => v * (1 - k))) : cor2;
   }
   function corDoDocumento(d) {
     if (!d) return "#ffffff";
@@ -51239,6 +51253,7 @@ ${l}`];
     return [ab, `${fe}
 CONFIRA AS OFERTAS`];
   }
+  var cor = (c) => c && /^#[0-9a-f]{6}$/i.test(c) ? c : null;
   function impactoResolvido(i, segmento, loja = "") {
     const ligado = !i?.desligado;
     const l = loja.trim().toUpperCase();
@@ -51257,16 +51272,23 @@ CONFIRA AS OFERTAS`];
       vinhetas: ligado && i?.vinhetas !== false,
       textoAbertura: (i?.textoAbertura ?? "").trim() || chamadaAbertura,
       textoFechamento: (i?.textoFechamento ?? "").trim() || chamadaFechamento,
-      campanha: ligado && i?.vinhetas !== false && i?.campanha !== null ? campanhaPorId(i?.campanha ?? "fecha-mes") : null,
+      campanha: ligado && i?.vinhetas !== false && i?.campanha ? campanhaPorId(i.campanha) : null,
       complemento: (i?.complemento ?? "").trim().toUpperCase(),
       // F-353: TODA logo do início cai e bate no fundo (mesma batida e mesmo som); o fogo na logo fica desligado por padrão
       queda: ligado && i?.queda !== false,
       fogoNaLogo: ligado && i?.fogoNaLogo === true,
-      inicio: i?.inicio ?? (i?.campanha ? "campanha" : "promocao"),
+      inicio: i?.inicio === "loja" ? "loja" : "promocao",
+      // F-382: a logo 3D da campanha saiu deste vídeo
       fim: i?.fim ?? "ofertas",
       dinheiro: ligado && i?.sons !== false && i?.dinheiro !== false,
       reais: ligado && i?.reais !== false,
-      modeloDeTexto: MODELOS_DE_TEXTO.some((m) => m.id === i?.modeloDeTexto) ? i.modeloDeTexto : null
+      modeloDeTexto: MODELOS_DE_TEXTO.some((m) => m.id === i?.modeloDeTexto) ? i.modeloDeTexto : null,
+      capsula: i?.capsula !== false,
+      textoCapsula: (i?.textoCapsula ?? "").trim().toUpperCase(),
+      corTexto1: cor(i?.corTexto1),
+      bordaTexto1: cor(i?.bordaTexto1),
+      corTexto2: cor(i?.corTexto2),
+      bordaTexto2: cor(i?.bordaTexto2)
     };
   }
 
@@ -51609,8 +51631,8 @@ CONFIRA AS OFERTAS`];
       c.push({ ...texto(`Faixa ${i + 1}`, f.faixas.texto, cx - comp / 2, cy - l.esp / 2, comp, { fonte: "poppins", peso: 800, tamanho: Math.round(l.esp * 0.56), cor: f.faixas.corTexto, alinhamento: "left" }), h: l.esp, rot, letreiro: { velocidade: 110, fundo: f.faixas.cor, sentido: "direita" } });
     });
     const ti = px2(f.titulo[formato]);
-    if (logoEmCamadas) c.push(...camadasDaLogoDoSegmento(f.segmento, ti));
-    else c.push({ ...imagem("Logo do palco", (o.logoDoPalco ?? f.logoPadrao).url, ti.x, ti.y, ti.w, ti.h, { ajuste: "conter", opacidade: logoDaArte ? 0 : 1 }), animacao: ani("surgir", 0, 0.4) });
+    if (logoEmCamadas) c.push(...camadasDaLogoDoSegmento(f.segmento, ti).map((l) => ({ ...l, animacao: l.animacao ? { ...l.animacao, depois2: "flutuar-lento" } : ani("surgir", 0, 0.4, "flutuar-lento") })));
+    else c.push({ ...imagem("Logo do palco", (o.logoDoPalco ?? f.logoPadrao).url, ti.x, ti.y, ti.w, ti.h, { ajuste: "conter", opacidade: logoDaArte ? 0 : 1 }), animacao: ani("surgir", 0, 0.4, logoDaArte ? null : "flutuar-lento") });
     const logoLoja = logoDoEstabelecimento(o, W2, H2);
     if (logoLoja) c.push(logoLoja);
     const pr = px2(f.produto[formato]);
@@ -51621,9 +51643,17 @@ CONFIRA AS OFERTAS`];
     const d = s.d * Math.min(W2, H2);
     const balao = o.movimento?.balao && ESTILOS_DE_BALAO[o.movimento.balao] ? balaoEscolhido(p, s.cx * W2, s.cy * H2, d, o.movimento.balao) : seloDoPreco(p, s.cx * W2 - d / 2, s.cy * H2 - d / 2, d, f.selo);
     if (balao) c.push({ ...balao, animacao: ani(mov.preco ?? "zoom", 0.9, 0.55, "pulsar") });
-    const bb = px2(f.botao[formato]);
+    const im = impactoDoPalco(o);
+    const bb = { ...px2(f.botao[formato]) };
     const tamanhoBotao = Math.round(bb.h * 0.62);
-    c.push({ ...texto("Bot\xE3o", (o.textoBotao ?? f.botoes[0]).toUpperCase(), bb.x, bb.y, bb.w, { fonte: "anton", tamanho: tamanhoBotao, maiusculas: true, alinhamento: "center", cor: "#ffffff", entrelinha: 1, fundo: { cor: f.corBotao, raio: Math.round(bb.h * 0.32), margem: (bb.h - tamanhoBotao) / 1.1, cheio: true, borda: { cor: f.bordaBotao, largura: Math.max(6, Math.round(bb.h * 0.08)) } } }), animacao: ani("pulsar", 0, 1) });
+    const textoDaCapsula = (im.textoCapsula || o.textoBotao || f.botoes[0]).toUpperCase();
+    const precisa = tamanhoBotao * 0.5 * textoDaCapsula.length + bb.h * 0.9;
+    if (precisa > bb.w) {
+      const cxB = bb.x + bb.w / 2, nw = Math.min(W2 * 0.92, precisa);
+      bb.x = Math.max(W2 * 0.04, Math.min(W2 * 0.96 - nw, cxB - nw / 2));
+      bb.w = nw;
+    }
+    if (im.capsula) c.push({ ...texto("Bot\xE3o", textoDaCapsula, bb.x, bb.y, bb.w, { fonte: "anton", tamanho: tamanhoBotao, maiusculas: true, alinhamento: "center", cor: "#ffffff", entrelinha: 1, fundo: { cor: f.corBotao, raio: Math.round(bb.h * 0.32), margem: (bb.h - tamanhoBotao) / 1.1, cheio: true, borda: { cor: f.bordaBotao, largura: Math.max(6, Math.round(bb.h * 0.08)) } } }), animacao: ani("pulsar", 0, 1) });
     if (f.aviso) c.push({ ...avisoLegal(f.aviso.texto, px2(f.aviso.caixa[formato])), animacao: ani("surgir", 0.2, 0.5) });
     return { versao: 2, formato, fundo: f.corTema, corTema: f.corTema, camadas: c, video: { duracao: o.segundos ?? SEGUNDOS_POR_PRODUTO }, vinhetaProduto: !!f.nitido };
   }
@@ -51631,11 +51661,11 @@ CONFIRA AS OFERTAS`];
   var DURACAO_DA_FITA = 0.3;
   var PASTAS_PALCO_DOS_SEGMENTOS = Object.fromEntries(SEGMENTOS_DE_OFERTA.map((s) => [pastaDoPalcoDe(s.id), s.id]));
   var ani = (tipo, atraso, duracao = 0.6, depois = null) => ({ tipo, atraso, duracao, depois });
-  function logoDoEstabelecimento(o, W2, H2, atraso = 0.45, url = o.logoDaLoja?.url) {
+  function logoDoEstabelecimento(o, W2, H2, atraso = 0.45, url = o.logoDaLoja?.url, depois = "flutuar-lento") {
     if (!url) return null;
     const lw = W2 * 0.2, lh = H2 * 0.1;
     const x = W2 * 0.975 - lw, y = H2 * 0.02;
-    return { ...imagem("Logo do estabelecimento", url, x, y, lw, lh, { ajuste: "conter" }), animacao: ani("zoom", atraso, 0.5) };
+    return { ...imagem("Logo do estabelecimento", url, x, y, lw, lh, { ajuste: "conter" }), animacao: ani("zoom", atraso, 0.5, depois) };
   }
   function comAjustes(d, formato, o, nomeDoProduto2) {
     const a = o.ajustes?.[formato] ?? {};
@@ -51767,7 +51797,7 @@ CONFIRA AS OFERTAS`];
     return comEfeitosReais(comAjustes(comImpacto({ versao: 2, formato, fundo: "#3a0209", corTema: "#c40f24", camadas: c, video: { duracao: o.segundos ?? SEGUNDOS_POR_PRODUTO } }, o), formato, o), formato, o);
   }
   var chaveDaCena = (nome, cena) => `${nome}|${cena}`;
-  function fraseDeImpacto(nome, frase, b, cor, loja = "", corNome = "#ffd21f") {
+  function fraseDeImpacto(nome, frase, b, cor2, loja = "", corNome = "#ffd21f") {
     const linhas = frase.toUpperCase().split("\n").filter(Boolean);
     const margem = Math.round(b.h * 0.07);
     const alvo = b.w - 2 * margem;
@@ -51809,11 +51839,20 @@ CONFIRA AS OFERTAS`];
     const contorno = vermelho ? null : escuro(corTema) ? corTema : escuro(corBotao) ? corBotao : "#111111";
     return { cor: null, contorno, cor2: "#ffffff" };
   }
-  function fraseDeLetras(nome, frase, b, corTema, loja = "", corBotao) {
+  function fraseDeLetras(nome, frase, b, corTema, loja = "", corBotao, cores) {
     const linhas = frase.toUpperCase().split("\n").map((l) => l.trim()).filter(Boolean);
     const nomeU = loja.trim().toUpperCase();
     const iNome = nomeU ? linhas.indexOf(nomeU) : -1;
-    const opcoesLetras = { ...coresDaFraseDoSegmento(corTema, corBotao), destaque: linhas.length > 1 && iNome >= 0 ? iNome : "auto" };
+    const seg = coresDaFraseDoSegmento(corTema, corBotao);
+    const opcoesLetras = {
+      cor: cores?.corTexto1 ?? seg.cor,
+      contorno: cores?.bordaTexto1 ?? seg.contorno,
+      cor2: cores?.corTexto2 ?? seg.cor2,
+      contorno2: cores?.bordaTexto2 ?? null,
+      destaque: linhas.length > 1 && iNome >= 0 ? iNome : "auto",
+      menor: 0.8,
+      compacto: true
+    };
     let t2 = texto(nome, linhas.join("\n"), b.x, b.y, b.w, { estilo3d: "oferta-amarela", opcoesLetras, maiusculas: true, alinhamento: "center", cor: "#ffffff" });
     if (t2.h > b.h) {
       const w = Math.round(b.w * b.h / t2.h);
@@ -51825,7 +51864,7 @@ CONFIRA AS OFERTAS`];
     const i = impactoDoPalco(o);
     const d = palcoDoProduto(base2, formato, { ...o, segundos });
     const { w: W2, h: H2 } = TAMANHO_DOC[formato];
-    const cor = d.corTema ?? "#c40f24";
+    const cor2 = d.corTema ?? "#c40f24";
     const f = o.fundo;
     const area2 = f ? (() => {
       const a2 = f.produto[formato], n = f.nome_[formato];
@@ -51837,10 +51876,9 @@ CONFIRA AS OFERTAS`];
     const urlLoja = o.logoDaLoja?.url ?? null;
     const logoDaLoja = fechar && urlLoja && i.fim === "loja" ? urlLoja : null;
     const logoDoCanto = fechar && urlLoja && urlOfertas ? i.fim === "loja" ? urlOfertas : urlLoja : null;
-    const imagemDaLogo = i.inicio === "campanha" ? null : tipo === "abertura" && i.inicio === "loja" && o.logoDaLoja?.url ? o.logoDaLoja.url : (o.logoDoPalco ?? f?.logoPadrao)?.url ?? null;
+    const imagemDaLogo = tipo === "abertura" && i.inicio === "loja" && o.logoDaLoja?.url ? o.logoDaLoja.url : (o.logoDoPalco ?? f?.logoPadrao)?.url ?? null;
     const logoDoInicio = logoDaLoja ? null : imagemDaLogo;
-    const camp = logoDaLoja || i.inicio !== "campanha" ? null : i.campanha;
-    const srcDaLogo = camp ? enderecoDoLogo3D(camp.logo(i.complemento)) : logoDoInicio;
+    const srcDaLogo = logoDoInicio;
     const largo = Math.min(W2 * 0.98, area2.w * 1.22);
     const caixaLogo = { x: area2.x + (area2.w - largo) / 2, y: area2.y - area2.h * 0.06, w: largo, h: area2.h * 0.7 };
     const fraseLarga = W2 * 0.96;
@@ -51849,7 +51887,7 @@ CONFIRA AS OFERTAS`];
     const caixaFrase = srcDaLogo || logoDaLoja ? { x: (W2 - fraseLarga) / 2, y: fraseTopo, w: fraseLarga, h: fraseAlta } : area2;
     const nomeDaFrase = tipo === "abertura" ? "Frase da abertura" : "Frase do fechamento";
     const textoDaFrase = tipo === "abertura" ? i.textoAbertura : i.textoFechamento;
-    const frase = o.movimento?.impacto?.frases3d === true ? imagem(nomeDaFrase, enderecoDoLogo3D(fraseEm3D(textoDaFrase)), caixaFrase.x, caixaFrase.y, caixaFrase.w, caixaFrase.h, { ajuste: "conter" }) : o.movimento?.impacto?.frasesChapadas === true ? fraseDeImpacto(nomeDaFrase, textoDaFrase, caixaFrase, cor, o.loja ?? "") : fraseDeLetras(nomeDaFrase, textoDaFrase, caixaFrase, cor, o.loja ?? "", f?.corBotao);
+    const frase = o.movimento?.impacto?.frases3d === true ? imagem(nomeDaFrase, enderecoDoLogo3D(fraseEm3D(textoDaFrase)), caixaFrase.x, caixaFrase.y, caixaFrase.w, caixaFrase.h, { ajuste: "conter" }) : o.movimento?.impacto?.frasesChapadas === true ? fraseDeImpacto(nomeDaFrase, textoDaFrase, caixaFrase, cor2, o.loja ?? "") : fraseDeLetras(nomeDaFrase, textoDaFrase, caixaFrase, cor2, o.loja ?? "", f?.corBotao, i);
     const fora = /* @__PURE__ */ new Set(["Produto", "Nome do produto", "Pre\xE7o", EF.preco, "Logo do estabelecimento", ...logoDoInicio || fechar ? ["Logo do palco"] : []]);
     const camadas = d.camadas.filter((c) => !fora.has(c.nome)).map((c) => {
       if (f && c.nome === "Fundo oficial" && c.tipo === "imagem" && c.src === srcDoFundo(f, formato)) return { ...c, src: srcSemLogo(f, formato) };
@@ -51857,7 +51895,7 @@ CONFIRA AS OFERTAS`];
       return c;
     });
     if (srcDaLogo) {
-      const logo = imagem(camp ? "Logo da campanha" : "Logo do in\xEDcio", srcDaLogo, caixaLogo.x, caixaLogo.y, caixaLogo.w, caixaLogo.h, { ajuste: "conter" });
+      const logo = imagem("Logo do in\xEDcio", srcDaLogo, caixaLogo.x, caixaLogo.y, caixaLogo.w, caixaLogo.h, { ajuste: "conter" });
       const bate = tipo === "abertura" && i.queda;
       const ti = tipo === "abertura" ? BATIDA_DA_LOGO : 0.35;
       const vw = Math.min(caixaLogo.w, caixaLogo.h * 1.4), vh = vw / 1.4;
@@ -51871,24 +51909,22 @@ CONFIRA AS OFERTAS`];
         camadas.push({ ...efeitoReal(EF.fumaca, "fumaca-subindo", cx - lw / 2, L2.y + L2.h * 1.05 - lh * 0.8, lw, lh, { inicio: ti, opacidade: 0.5, velocidade: 1.4 }), id: EF.fumaca });
       }
       if (i.reais && i.fogoNaLogo) {
-        const fw = L2.w * 1.1, fh = L2.h * 1.5;
-        camadas.push({ ...efeitoReal(EF.fogoLogo, "fogo-subindo", cx - fw / 2, L2.y + L2.h * 0.92 - fh, fw, fh, { inicio: ti + 0.1, repetir: true, ancora: "baixo" }), id: EF.fogoLogo });
+        const ew = Math.max(W2 * 1.1, L2.w * 2.4), eh = ew * 9 / 16;
+        camadas.push({ ...efeitoReal(EF.fogoLogo, "explosao-fogo", cx - ew / 2, L2.y + L2.h * 0.55 - eh / 2, ew, eh, { inicio: ti - 0.03, velocidade: 1.35, animacao: ani("espalhar", ti, 1.1) }), id: EF.fogoLogo });
+        const bw = Math.max(W2 * 0.9, L2.w * 1.9), bh = bw * 9 / 16;
+        camadas.push({ ...efeitoReal(EF.chamasLogo, "bola-de-fogo", cx - bw / 2, L2.y + L2.h / 2 - bh / 2, bw, bh, { inicio: ti, velocidade: 1.2, opacidade: 0.95 }), id: EF.chamasLogo });
       }
       camadas.push({ ...logo, id: logo.nome, animacao: tipo === "abertura" ? ani("martelo", QUEDA_DA_LOGO.atraso, QUEDA_DA_LOGO.duracao, "respirar") : ani("zoom", 0.1, 0.5, "respirar") });
-      if (i.reais && i.fogoNaLogo) {
-        const fw = L2.w * 1.02, fh = L2.h * 0.5;
-        camadas.push({ ...efeitoReal(EF.chamasLogo, "parede-de-fogo", cx - fw / 2, L2.y + L2.h * 1.04 - fh, fw, fh, { inicio: ti + 0.2, repetir: true, opacidade: 0.85, ancora: "baixo" }), id: EF.chamasLogo });
-      }
     }
     if (logoDaLoja) {
       const l = imagem("Logo da loja", logoDaLoja, caixaLogo.x + caixaLogo.w * 0.12, caixaLogo.y, caixaLogo.w * 0.76, caixaLogo.h * 0.92, { ajuste: "conter" });
       camadas.push({ ...l, id: l.nome, animacao: ani("zoom", 0.1, 0.55, "respirar") });
     }
     if (tipo === "abertura" && i.inicio !== "loja") {
-      const le = logoDoEstabelecimento(o, W2, H2, BATIDA_DA_LOGO + 0.2);
+      const le = logoDoEstabelecimento(o, W2, H2, BATIDA_DA_LOGO + 0.2, void 0, null);
       if (le) camadas.push({ ...le, id: le.nome });
     } else if (logoDoCanto) {
-      const le = logoDoEstabelecimento(o, W2, H2, 0.3, logoDoCanto);
+      const le = logoDoEstabelecimento(o, W2, H2, 0.3, logoDoCanto, null);
       if (le) camadas.push({ ...le, id: le.nome });
     }
     if (i.modeloDeTexto) camadas.push({ ...frase, id: frase.nome, animacao: ani("estourar", tipo === "abertura" ? srcDaLogo ? BATIDA_DA_LOGO + ATRASO_DA_FRASE : 0.55 : srcDaLogo || logoDaLoja ? 0.7 : 0.35, ENTRADA_DA_FRASE, "pulsar") });

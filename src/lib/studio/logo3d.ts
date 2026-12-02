@@ -432,7 +432,6 @@ export const mesAtual = (d = new Date()) => MESES[d.getMonth()];
 export interface CampanhaDeImpacto { id: string; nome: string; /** monta o logo (o complemento é o mês, a data ou o texto que o cliente escreveu) */ logo: (complemento: string) => ConfigLogo3D }
 const C = (estilo: string, linhas: LinhaDoLogo[], extra: Partial<ConfigLogo3D> = {}): ConfigLogo3D => ({ estilo, fonte: 'archivo', profundidade: 20, direcao: 95, inclinacao: -5, arco: 0.06, fundo: 'nenhum', corFundo: ['#d90f1f', '#7a0712'], enfeites: ['moedas', 'brilhos'], linhas, ...extra });
 export const CAMPANHAS_DE_IMPACTO: CampanhaDeImpacto[] = [
-  { id: 'fecha-mes', nome: 'Fecha Mês', logo: (m) => C('fecha-mes', [L('FECHA', 0.82, OURO_FORTE), L('MÊS', 1.25, OURO_FORTE), L(m || mesAtual(), 0.42, VERMELHO_FORTE, { cor: '#d90f1f', texto: 'DE' })]) },
   { id: 'queima-de-estoque', nome: 'Queima de Estoque', logo: (m) => C('queima-de-estoque', [L('QUEIMA', 1.1, FOGO), L('ESTOQUE', 0.82, VERMELHO_FORTE, { cor: '#ff7a00', texto: 'DE' }), ...(m ? [L(m, 0.38, OURO)] : [])], { enfeites: ['brilhos'], fonte: 'anton', inclinacao: -6 }) },
   { id: 'black-friday', nome: 'Black Friday', logo: (m) => C('black-friday', [L('BLACK', 1.1, PRETO_OURO), L('FRIDAY', 0.95, OURO_FORTE), ...(m ? [L(m, 0.38, OURO)] : [])], { enfeites: ['brilhos'] }) },
   { id: 'esquenta-black', nome: 'Esquenta Black Friday', logo: () => C('esquenta-black', [L('ESQUENTA', 0.5, FOGO), L('BLACK', 1.05, PRETO_OURO), L('FRIDAY', 0.9, OURO_FORTE)], { enfeites: ['brilhos'] }) },

@@ -72,6 +72,12 @@ export type OpcoesDeLetras = {
   contorno?: string | null;
   /** cor da letra das frases menores; vazio = branco */
   cor2?: string | null;
+  /** F-382: cor do contorno das frases menores; vazio = a mesma da principal */
+  contorno2?: string | null;
+  /** F-382: tamanho das menores em relação à principal (padrão MENOR); com ele a principal NÃO cresce para alcançar a largura */
+  menor?: number | null;
+  /** F-382: letras mais apertadas e esticadas (frases do início/fim do vídeo, como o SUPER OFERTA) */
+  compacto?: boolean | null;
   /** frase principal (maior): 'auto' = regra, 'igual' = todas do mesmo tamanho, número = aquela linha (0 = primeira) */
   destaque?: 'auto' | 'igual' | number | null;
 };
@@ -101,16 +107,18 @@ export type Montagem = { letras: LetraMontada[]; largura: number; altura: number
 export function montarBloco(linhas: string[], m: ModeloDeLetras, op?: OpcoesDeLetras | null): Montagem {
   const papeis = papeisDasLinhas(linhas, op?.destaque);
   const arr = linhas.map((l, i) => {
-    const r = arranjarLinha(l, m, APERTO);
+    const r = arranjarLinha(l, m, op?.compacto ? APERTO + 7 : APERTO);
     return { postas: r.postas, largura: r.largura, k: 1, papel: papeis[i] };
   }).filter((a) => a.postas.length);
   if (!arr.length) return { letras: [], largura: 1, altura: 1 };
   const princ = arr.filter((a) => a.papel === 'p');
   if (princ.length && princ.length < arr.length) {
     // frase principal maior; as outras menores. A principal cresce até ficar da largura das menores (até 45%).
-    arr.forEach((a) => { if (a.papel === 's') a.k = MENOR; });
-    const alvo = Math.max(Math.max(...princ.map((a) => a.largura)) * 0.94, ...arr.filter((a) => a.papel === 's').map((a) => a.largura * MENOR));
-    princ.forEach((a) => { a.k = Math.max(1, Math.min(1.45, alvo / a.largura)); });
+    const kMenor = op?.menor && op.menor > 0.3 && op.menor <= 1 ? op.menor : null;
+    arr.forEach((a) => { if (a.papel === 's') a.k = kMenor ?? MENOR; });
+    if (kMenor) princ.forEach((a) => { a.k = 1; });
+    else { const alvo = Math.max(Math.max(...princ.map((a) => a.largura)) * 0.94, ...arr.filter((a) => a.papel === 's').map((a) => a.largura * MENOR));
+    princ.forEach((a) => { a.k = Math.max(1, Math.min(1.45, alvo / a.largura)); }); }
   } else {
     arr.forEach((a) => { a.papel = 'n'; });
     const maior = Math.max(...arr.map((a) => a.largura));
@@ -118,6 +126,7 @@ export function montarBloco(linhas: string[], m: ModeloDeLetras, op?: OpcoesDeLe
     arr.forEach((a) => { a.k = Math.min(1.18, (maior * 0.94) / a.largura); if (a.k < 1) a.k = 1; });
   }
   const bloco = Math.max(...arr.map((a) => a.largura * a.k));
+  const alto = op?.compacto ? ALTO * 1.1 : ALTO; // F-382: compacto = letra mais esticada
   const CORPO = m.cap * 1.03;
   const ys: number[] = [];
   arr.forEach((a, i) => {
@@ -126,7 +135,7 @@ export function montarBloco(linhas: string[], m: ModeloDeLetras, op?: OpcoesDeLe
     const fundo = Math.max(0, ...ant.postas.map((p) => p.y + p.h)) * ant.k, topo = Math.max(...a.postas.map((p) => -p.y)) * a.k;
     const rabo = fundo > CORPO * 0.12, acento = topo > CORPO * a.k * 1.12; // cedilha/vírgula não é coberta; o acento pousa na lateral vermelha de cima
     const enc = Math.min(1, ant.k, a.k); // linha menor encaixa menos
-    ys.push(ys[i - 1] + (fundo + topo - (rabo ? 4 : acento ? ENCAIXE + 10 : ENCAIXE) * enc) * ALTO);
+    ys.push(ys[i - 1] + (fundo + topo - (rabo ? 4 : acento ? ENCAIXE + 10 : ENCAIXE) * enc) * alto);
   });
   const meio = ys[ys.length - 1] / 2;
   const X = (x: number) => x + (CRESCE / 2) * ((x * x) / bloco - x);
@@ -136,7 +145,7 @@ export function montarBloco(linhas: string[], m: ModeloDeLetras, op?: OpcoesDeLe
     for (const p of a.postas) {
       const x0 = X(ox + p.x * a.k), x1 = X(ox + (p.x + p.w) * a.k), f = 1 + CRESCE * ((ox + (p.x + p.w / 2) * a.k) / bloco - 0.5);
       const base = (ys[i] - meio) * f - ((x0 + x1) / 2) * SUBIDA; // linha de base no meio da letra
-      letras.push({ ch: p.ch, x: x0, y: base + p.y * a.k * ALTO * f, w: x1 - x0, h: p.h * a.k * ALTO * f, giro: INCLINA, papel: a.papel });
+      letras.push({ ch: p.ch, x: x0, y: base + p.y * a.k * alto * f, w: x1 - x0, h: p.h * a.k * alto * f, giro: INCLINA, papel: a.papel });
     }
   });
   let ax = Infinity, ay = Infinity, bx = -Infinity, by = -Infinity;
@@ -256,7 +265,7 @@ export async function desenharComLetras(linhas: string[], modelo: string, w: num
   const { m } = r;
   const b = montarBloco(linhas, m, op);
   const folhaP = await pintada(modelo, r.folha, op?.cor, op?.contorno, COR_DA_LETRA);
-  const folhaS = b.letras.some((l) => l.papel === 's') ? await pintada(modelo, r.folha, op?.cor2, op?.contorno, COR_DAS_MENORES) : folhaP;
+  const folhaS = b.letras.some((l) => l.papel === 's') ? await pintada(modelo, r.folha, op?.cor2, op?.contorno2 ?? op?.contorno, COR_DAS_MENORES) : folhaP;
   // o R do "R$" é número: mesma cor do $ e dos algarismos (face branca da folha + contorno escolhido)
   const comoNumero = b.letras.map((_, i) => letraComoNumero(b.letras, i));
   const folhaN = comoNumero.some(Boolean) ? await pintada(modelo, r.folha, '#ffffff', op?.contorno, COR_DA_LETRA) : folhaP;

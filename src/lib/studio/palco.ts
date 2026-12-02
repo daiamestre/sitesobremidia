@@ -403,8 +403,9 @@ function palcoOficial(p: ProdutoNoPalco, formato: FormatoDoc, f: FundoDoPalco, o
     c.push({ ...texto(`Faixa ${i + 1}`, f.faixas!.texto, cx - comp / 2, cy - l.esp / 2, comp, { fonte: 'poppins', peso: 800, tamanho: Math.round(l.esp * 0.56), cor: f.faixas!.corTexto, alinhamento: 'left' }), h: l.esp, rot, letreiro: { velocidade: 110, fundo: f.faixas!.cor, sentido: 'direita' } });
   });
   const ti = px(f.titulo[formato]);
-  if (logoEmCamadas) c.push(...camadasDaLogoDoSegmento(f.segmento as SegmentoComLogo, ti));
-  else c.push({ ...imagem('Logo do palco', (o.logoDoPalco ?? f.logoPadrao).url, ti.x, ti.y, ti.w, ti.h, { ajuste: 'conter', opacidade: logoDaArte ? 0 : 1 }), animacao: ani('surgir', 0, 0.4) });
+  // F-382 (pedido do dono): nas cenas dos produtos a logo de ofertas e a do estabelecimento FLUTUAM devagar, juntas com o vídeo
+  if (logoEmCamadas) c.push(...camadasDaLogoDoSegmento(f.segmento as SegmentoComLogo, ti).map((l) => ({ ...l, animacao: l.animacao ? { ...l.animacao, depois2: 'flutuar-lento' as const } : ani('surgir', 0, 0.4, 'flutuar-lento') })));
+  else c.push({ ...imagem('Logo do palco', (o.logoDoPalco ?? f.logoPadrao).url, ti.x, ti.y, ti.w, ti.h, { ajuste: 'conter', opacidade: logoDaArte ? 0 : 1 }), animacao: ani('surgir', 0, 0.4, logoDaArte ? null : 'flutuar-lento') });
   // F-367: logo do estabelecimento do cliente ao lado da logo de ofertas, no canto direito (só se o user adicionou).
   const logoLoja = logoDoEstabelecimento(o, W, H);
   if (logoLoja) c.push(logoLoja);
@@ -419,9 +420,14 @@ function palcoOficial(p: ProdutoNoPalco, formato: FormatoDoc, f: FundoDoPalco, o
   const balao = o.movimento?.balao && ESTILOS_DE_BALAO[o.movimento.balao] ? balaoEscolhido(p, s.cx * W, s.cy * H, d, o.movimento.balao) : seloDoPreco(p, s.cx * W - d / 2, s.cy * H - d / 2, d, f.selo);
   if (balao) c.push({ ...balao, animacao: ani(mov.preco ?? 'zoom', 0.9, 0.55, 'pulsar') });
   // F-249: botão de um objeto só no lugar do "YOUR LOGO": cobre desde o 1º quadro (sem entrada), pulsa e o texto é centralizado
-  const bb = px(f.botao[formato]);
+  // F-382 (pedido do dono): a cápsula pode sair e pode ter texto próprio; com texto maior ela ALARGA sozinha (centrada no mesmo lugar)
+  const im = impactoDoPalco(o);
+  const bb = { ...px(f.botao[formato]) };
   const tamanhoBotao = Math.round(bb.h * 0.62);
-  c.push({ ...texto('Botão', (o.textoBotao ?? f.botoes[0]).toUpperCase(), bb.x, bb.y, bb.w, { fonte: 'anton', tamanho: tamanhoBotao, maiusculas: true, alinhamento: 'center', cor: '#ffffff', entrelinha: 1, fundo: { cor: f.corBotao, raio: Math.round(bb.h * 0.32), margem: (bb.h - tamanhoBotao) / 1.1, cheio: true, borda: { cor: f.bordaBotao, largura: Math.max(6, Math.round(bb.h * 0.08)) } } }), animacao: ani('pulsar', 0, 1) });
+  const textoDaCapsula = (im.textoCapsula || o.textoBotao || f.botoes[0]).toUpperCase();
+  const precisa = tamanhoBotao * 0.5 * textoDaCapsula.length + bb.h * 0.9;
+  if (precisa > bb.w) { const cxB = bb.x + bb.w / 2, nw = Math.min(W * 0.92, precisa); bb.x = Math.max(W * 0.04, Math.min(W * 0.96 - nw, cxB - nw / 2)); bb.w = nw; }
+  if (im.capsula) c.push({ ...texto('Botão', textoDaCapsula, bb.x, bb.y, bb.w, { fonte: 'anton', tamanho: tamanhoBotao, maiusculas: true, alinhamento: 'center', cor: '#ffffff', entrelinha: 1, fundo: { cor: f.corBotao, raio: Math.round(bb.h * 0.32), margem: (bb.h - tamanhoBotao) / 1.1, cheio: true, borda: { cor: f.bordaBotao, largura: Math.max(6, Math.round(bb.h * 0.08)) } } }), animacao: ani('pulsar', 0, 1) });
   if (f.aviso) c.push({ ...avisoLegal(f.aviso.texto, px(f.aviso.caixa[formato])), animacao: ani('surgir', 0.2, 0.5) });
   // F-296: o fundo do documento é a cor DESTE palco (antes, o vermelho do Alerta de Oferta em todos)
   return { versao: 2, formato, fundo: f.corTema, corTema: f.corTema, camadas: c, video: { duracao: o.segundos ?? SEGUNDOS_POR_PRODUTO }, vinhetaProduto: !!f.nitido };
@@ -445,11 +451,11 @@ const ani = (tipo: Ani['tipo'], atraso: number, duracao = 0.6, depois: Ani['depo
  * de cima. Entra só quando o user adiciona a própria logo (o.logoDaLoja). A logo da promoção (Logo do palco) continua no centro,
  * então o vídeo mostra as duas: a de ofertas no meio e a do estabelecimento no canto. 'conter' = respeita a proporção da logo.
  */
-function logoDoEstabelecimento(o: OpcoesDoPalco, W: number, H: number, atraso = 0.45, url: string | undefined = o.logoDaLoja?.url): Camada | null {
+function logoDoEstabelecimento(o: OpcoesDoPalco, W: number, H: number, atraso = 0.45, url: string | undefined = o.logoDaLoja?.url, depois: Ani['depois'] = 'flutuar-lento'): Camada | null {
   if (!url) return null;
   const lw = W * 0.2, lh = H * 0.1;
   const x = W * 0.975 - lw, y = H * 0.02;
-  return { ...imagem('Logo do estabelecimento', url, x, y, lw, lh, { ajuste: 'conter' }), animacao: ani('zoom', atraso, 0.5) };
+  return { ...imagem('Logo do estabelecimento', url, x, y, lw, lh, { ajuste: 'conter' }), animacao: ani('zoom', atraso, 0.5, depois) };
 }
 
 /**
@@ -662,11 +668,17 @@ export function coresDaFraseDoSegmento(corTema: string, corBotao?: string | null
 
 /** F-374 (pedido do dono): a frase do início/fim com as letras "Oferta amarela" (estilo SUPER OFERTA), nas cores do segmento.
  *  O nome do estabelecimento é a linha PRINCIPAL (maior); a chamada ("OFERTAS IMPERDÍVEIS") fica menor, em branco. */
-function fraseDeLetras(nome: string, frase: string, b: Caixa, corTema: string, loja = '', corBotao?: string | null): Camada {
+function fraseDeLetras(nome: string, frase: string, b: Caixa, corTema: string, loja = '', corBotao?: string | null, cores?: Pick<ImpactoResolvido, 'corTexto1' | 'bordaTexto1' | 'corTexto2' | 'bordaTexto2'>): Camada {
   const linhas = frase.toUpperCase().split('\n').map((l) => l.trim()).filter(Boolean);
   const nomeU = loja.trim().toUpperCase();
   const iNome = nomeU ? linhas.indexOf(nomeU) : -1;
-  const opcoesLetras = { ...coresDaFraseDoSegmento(corTema, corBotao), destaque: (linhas.length > 1 && iNome >= 0 ? iNome : 'auto') as 'auto' | number };
+  const seg = coresDaFraseDoSegmento(corTema, corBotao);
+  // F-382 (pedido do dono): texto 1 (nome da loja) só UM POUCO maior que o texto 2, letras esticadas e coladas; cores do cliente
+  const opcoesLetras = {
+    cor: cores?.corTexto1 ?? seg.cor, contorno: cores?.bordaTexto1 ?? seg.contorno,
+    cor2: cores?.corTexto2 ?? seg.cor2, contorno2: cores?.bordaTexto2 ?? null,
+    destaque: (linhas.length > 1 && iNome >= 0 ? iNome : 'auto') as 'auto' | number, menor: 0.8, compacto: true,
+  };
   let t = texto(nome, linhas.join('\n'), b.x, b.y, b.w, { estilo3d: 'oferta-amarela', opcoesLetras, maiusculas: true, alinhamento: 'center', cor: '#ffffff' });
   // cabe na caixa: se ficou alta demais, estreita (o bloco mantém a proporção) e centraliza
   if (t.h > b.h) { const w = Math.round(b.w * b.h / t.h); t = texto(nome, t.texto, b.x + (b.w - w) / 2, b.y, w, { estilo3d: 'oferta-amarela', opcoesLetras, maiusculas: true, alinhamento: 'center', cor: '#ffffff' }); }
@@ -697,10 +709,10 @@ export function vinhetaDoPalco(tipo: 'abertura' | 'fechamento', base: ProdutoNoP
   const logoDoCanto = fechar && urlLoja && urlOfertas ? (i.fim === 'loja' ? urlOfertas : urlLoja) : null; // a outra logo fica no canto
   // F-353 (padrão do dono): o vídeo COMEÇA com a logo da PROMOÇÃO (ou a da loja, se o cliente quiser) caindo e batendo no fundo —
   // a mesma batida e o mesmo som para toda logo; a logo 3D da campanha só quando o cliente escolhe começar com ela
-  const imagemDaLogo = i.inicio === 'campanha' ? null : (tipo === 'abertura' && i.inicio === 'loja' && o.logoDaLoja?.url ? o.logoDaLoja.url : (o.logoDoPalco ?? f?.logoPadrao)?.url ?? null);
+  // F-382 (pedido do dono): não há mais 'logo 3D da campanha' neste vídeo — começa com a logo da promoção ou a da loja
+  const imagemDaLogo = tipo === 'abertura' && i.inicio === 'loja' && o.logoDaLoja?.url ? o.logoDaLoja.url : (o.logoDoPalco ?? f?.logoPadrao)?.url ?? null;
   const logoDoInicio = logoDaLoja ? null : imagemDaLogo;
-  const camp = logoDaLoja || i.inicio !== 'campanha' ? null : i.campanha;
-  const srcDaLogo = camp ? enderecoDoLogo3D(camp.logo(i.complemento)) : logoDoInicio;
+  const srcDaLogo = logoDoInicio;
   const largo = Math.min(W * 0.98, area.w * 1.22);
   const caixaLogo: Caixa = { x: area.x + (area.w - largo) / 2, y: area.y - area.h * 0.06, w: largo, h: area.h * 0.7 };
   // F-365 (pedido do dono): o NOME DO ESTABELECIMENTO (frase) maior, centralizado e organizado — mais visível e chamativo.
@@ -718,7 +730,7 @@ export function vinhetaDoPalco(tipo: 'abertura' | 'fechamento', base: ProdutoNoP
     ? imagem(nomeDaFrase, enderecoDoLogo3D(fraseEm3D(textoDaFrase)), caixaFrase.x, caixaFrase.y, caixaFrase.w, caixaFrase.h, { ajuste: 'conter' })
     : o.movimento?.impacto?.frasesChapadas === true
       ? fraseDeImpacto(nomeDaFrase, textoDaFrase, caixaFrase, cor, o.loja ?? '')
-      : fraseDeLetras(nomeDaFrase, textoDaFrase, caixaFrase, cor, o.loja ?? '', f?.corBotao);
+      : fraseDeLetras(nomeDaFrase, textoDaFrase, caixaFrase, cor, o.loja ?? '', f?.corBotao, i);
   const fora = new Set<string>(['Produto', 'Nome do produto', 'Preço', EF.preco, 'Logo do estabelecimento', ...(logoDoInicio || fechar ? ['Logo do palco'] : [])]);
   const camadas: Camada[] = d.camadas.filter((c) => !fora.has(c.nome)).map((c) => {
     // a logo gravada no fundo vira camada (para chegar gigante): o fundo passa a ser o sem logo
@@ -727,7 +739,7 @@ export function vinhetaDoPalco(tipo: 'abertura' | 'fechamento', base: ProdutoNoP
     return c;
   });
   if (srcDaLogo) {
-    const logo = imagem(camp ? 'Logo da campanha' : 'Logo do início', srcDaLogo, caixaLogo.x, caixaLogo.y, caixaLogo.w, caixaLogo.h, { ajuste: 'conter' });
+    const logo = imagem('Logo do início', srcDaLogo, caixaLogo.x, caixaLogo.y, caixaLogo.w, caixaLogo.h, { ajuste: 'conter' });
     // F-319: EFEITOS REAIS na batida da logo — a explosão de fogo e a poeira atrás dela, o fogo de verdade subindo por trás e
     // chamas na frente da parte de baixo (filmagens; o cliente move, troca, muda a hora ou apaga cada um nesta cena)
     const bate = tipo === 'abertura' && i.queda;
@@ -750,17 +762,15 @@ export function vinhetaDoPalco(tipo: 'abertura' | 'fechamento', base: ProdutoNoP
       camadas.push({ ...efeitoReal(EF.fumaca, 'fumaca-subindo', cx - lw / 2, L.y + L.h * 1.05 - lh * 0.8, lw, lh, { inicio: ti, opacidade: 0.5, velocidade: 1.4 }), id: EF.fumaca });
     }
     if (i.reais && i.fogoNaLogo) {
-      // (opcional) as labaredas sobem POR TRÁS e passam do topo da logo
-      const fw = L.w * 1.1, fh = L.h * 1.5;
-      camadas.push({ ...efeitoReal(EF.fogoLogo, 'fogo-subindo', cx - fw / 2, L.y + L.h * 0.92 - fh, fw, fh, { inicio: ti + 0.1, repetir: true, ancora: 'baixo' }), id: EF.fogoLogo });
+      // F-382 (pedido do dono): na BATIDA sai uma EXPLOSÃO DE FOGO de verdade por TRÁS e AO REDOR da logo, só no início — depois a
+      // logo fica normal. Filmagens grandes e centradas na logo (sem fogo repetindo, sem listra e sem base cortada).
+      const ew = Math.max(W * 1.1, L.w * 2.4), eh = ew * 9 / 16;
+      camadas.push({ ...efeitoReal(EF.fogoLogo, 'explosao-fogo', cx - ew / 2, (L.y + L.h * 0.55) - eh / 2, ew, eh, { inicio: ti - 0.03, velocidade: 1.35, animacao: ani('espalhar', ti, 1.1) }), id: EF.fogoLogo });
+      const bw = Math.max(W * 0.9, L.w * 1.9), bh = bw * 9 / 16;
+      camadas.push({ ...efeitoReal(EF.chamasLogo, 'bola-de-fogo', cx - bw / 2, (L.y + L.h / 2) - bh / 2, bw, bh, { inicio: ti, velocidade: 1.2, opacidade: 0.95 }), id: EF.chamasLogo });
     }
     // a LOGO entra POR CIMA do pó/fogo de trás: surge GIGANTE cobrindo a tela e encolhe RETO até o centro (martelo, de cima pra baixo)
     camadas.push({ ...logo, id: logo.nome, animacao: tipo === 'abertura' ? ani('martelo', QUEDA_DA_LOGO.atraso, QUEDA_DA_LOGO.duracao, 'respirar') : ani('zoom', 0.1, 0.5, 'respirar') });
-    if (i.reais && i.fogoNaLogo) {
-      // e chamas NA FRENTE, na parte de baixo da logo (ela está pegando fogo)
-      const fw = L.w * 1.02, fh = L.h * 0.5;
-      camadas.push({ ...efeitoReal(EF.chamasLogo, 'parede-de-fogo', cx - fw / 2, L.y + L.h * 1.04 - fh, fw, fh, { inicio: ti + 0.2, repetir: true, opacidade: 0.85, ancora: 'baixo' }), id: EF.chamasLogo });
-    }
   }
   if (logoDaLoja) {
     const l = imagem('Logo da loja', logoDaLoja, caixaLogo.x + caixaLogo.w * 0.12, caixaLogo.y, caixaLogo.w * 0.76, caixaLogo.h * 0.92, { ajuste: 'conter' });
@@ -769,11 +779,11 @@ export function vinhetaDoPalco(tipo: 'abertura' | 'fechamento', base: ProdutoNoP
   // F-367: na ABERTURA, a logo do estabelecimento aparece no canto direito ao lado da logo de ofertas — menos quando o próprio
   // início já é a logo da loja caindo (aí ela já é a estrela) e no fechamento (lá ela é a logo grande).
   if (tipo === 'abertura' && i.inicio !== 'loja') {
-    const le = logoDoEstabelecimento(o, W, H, BATIDA_DA_LOGO + 0.2);
+    const le = logoDoEstabelecimento(o, W, H, BATIDA_DA_LOGO + 0.2, undefined, null);
     if (le) camadas.push({ ...le, id: le.nome });
   } else if (logoDoCanto) {
     // F-368: no fechamento, a OUTRA logo (a que não terminou grande) fica fixa no canto superior direito, no mesmo lugar
-    const le = logoDoEstabelecimento(o, W, H, 0.3, logoDoCanto);
+    const le = logoDoEstabelecimento(o, W, H, 0.3, logoDoCanto, null);
     if (le) camadas.push({ ...le, id: le.nome });
   }
   // F-380 (pedido do dono): a frase só entra quando o cliente escolhe um MODELO DE TEXTO; sem modelo, o vídeo não tem frase

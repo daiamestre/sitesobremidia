@@ -135,7 +135,6 @@ export function PainelDeImpacto({ impacto, segmento, loja, aoMudar, compacto = f
               <Chave ligado={i.vinhetas} aoMudar={(v) => mudar({ vinhetas: v })} rotulo="Abertura e fechamento" testid="impacto-vinhetas" />
             </div>
             {i.vinhetas && !semCampanha && <ComecoDoVideo impacto={impacto} segmento={segmento} loja={loja} aoMudar={aoMudar} />}
-            {i.vinhetas && !semCampanha && i.inicio === 'campanha' && <EscolhaDaCampanha impacto={impacto} segmento={segmento} loja={loja} aoMudar={aoMudar} />}
             {i.vinhetas && (
               <div className="grid gap-2 sm:grid-cols-2">
                 <label className="block text-[11px] text-slate-300">Frase da abertura
@@ -162,7 +161,7 @@ export function EscolhaDaCampanha({ impacto, segmento, loja, aoMudar }: { impact
   return (
     <div className="space-y-2 rounded-lg border border-[#FFD400]/30 bg-[#FFD400]/5 p-2" data-testid="impacto-campanha">
       <label className="block text-[11px] text-slate-300">Logo 3D da campanha
-        <select value={impacto?.campanha === null ? '' : (impacto?.campanha ?? 'fecha-mes')} onChange={(e) => mudar({ campanha: e.target.value || null })} data-testid="impacto-campanha-escolha"
+        <select value={impacto?.campanha ?? ''} onChange={(e) => mudar({ campanha: e.target.value || null })} data-testid="impacto-campanha-escolha"
           className="mt-1 h-10 w-full rounded-lg border border-white/10 bg-[#0f0428] px-2 text-sm font-semibold text-white focus:border-[#B04DFF] focus:outline-none">
           {CAMPANHAS_DE_IMPACTO.map((c) => <option key={c.id} value={c.id}>{c.nome}</option>)}
           <option value="">Sem logo de campanha</option>
@@ -174,12 +173,6 @@ export function EscolhaDaCampanha({ impacto, segmento, loja, aoMudar }: { impact
             <input value={impacto?.complemento ?? ''} maxLength={22} placeholder={i.campanha.id === 'fecha-mes' ? mesAtual() : 'SÓ NESTE SÁBADO'} onChange={(e) => mudar({ complemento: e.target.value })} data-testid="impacto-complemento"
               className="mt-1 h-10 w-full rounded-lg border border-white/10 bg-black/30 px-2 text-sm font-bold uppercase text-white placeholder:text-slate-500 focus:border-[#B04DFF] focus:outline-none" />
           </label>
-          <div className="flex flex-wrap gap-1.5">
-            {([['queda', 'Logo caindo e quebrando'], ['fogoNaLogo', 'Fogo na logo']] as const).map(([k, nome]) => (
-              <button key={k} type="button" aria-pressed={i[k]} onClick={() => mudar({ [k]: !i[k] })} data-testid={`impacto-${k}`}
-                className={cn('min-h-8 rounded-lg border px-2.5 py-1 text-xs font-semibold', i[k] ? 'border-[#FFD400] bg-[#FFD400]/15 text-[#FFD400]' : 'border-white/10 text-slate-300')}>{nome}</button>
-            ))}
-          </div>
         </>
       )}
     </div>
@@ -192,14 +185,21 @@ export function EscolhaDaCampanha({ impacto, segmento, loja, aoMudar }: { impact
  */
 export function ComecoDoVideo({ impacto, segmento, loja, aoMudar }: { impacto: ImpactoDoPalco | undefined; segmento: SegmentoDoStudio; loja: string; aoMudar: (mudou: Partial<ImpactoDoPalco>) => void }) {
   const i = impactoResolvido(impacto, segmento, loja);
-  const opcoes = [['promocao', 'Logo da promoção'], ['loja', 'Minha logo'], ['campanha', 'Logo 3D da campanha']] as const;
+  // F-382 (dono): só a logo da promoção ou a minha logo; os efeitos da batida valem para as duas
+  const opcoes = [['promocao', 'Logo da promoção'], ['loja', 'Minha logo']] as const;
   return (
     <div className="space-y-1.5" data-testid="impacto-comeco">
       <p className="text-[11px] text-slate-300">O vídeo começa com</p>
-      <div className="grid grid-cols-3 gap-1.5" role="radiogroup" aria-label="O vídeo começa com">
+      <div className="grid grid-cols-2 gap-1.5" role="radiogroup" aria-label="O vídeo começa com">
         {opcoes.map(([k, nome]) => (
           <button key={k} type="button" role="radio" aria-checked={i.inicio === k} onClick={() => aoMudar({ inicio: k })} data-testid={`impacto-comeco-${k}`}
             className={cn('min-h-10 rounded-lg border px-1.5 py-1 text-[11px] font-semibold leading-tight', i.inicio === k ? 'border-[#FFD400] bg-[#FFD400]/15 text-[#FFD400]' : 'border-white/10 text-slate-300')}>{nome}</button>
+        ))}
+      </div>
+      <div className="flex flex-wrap gap-1.5" data-testid="impacto-efeitos-da-logo">
+        {([['queda', 'Logo caindo e quebrando'], ['fogoNaLogo', 'Fogo na logo']] as const).map(([k, nome]) => (
+          <button key={k} type="button" aria-pressed={i[k]} onClick={() => aoMudar({ [k]: !i[k] })} data-testid={`impacto-${k}`}
+            className={cn('min-h-8 rounded-lg border px-2.5 py-1 text-xs font-semibold', i[k] ? 'border-[#FFD400] bg-[#FFD400]/15 text-[#FFD400]' : 'border-white/10 text-slate-300')}>{nome}</button>
         ))}
       </div>
     </div>
@@ -244,7 +244,31 @@ export function FrasesDoVideo({ impacto, segmento, loja, aoMudar }: { impacto: I
           ))}
         </div>
       </div>
+      {/* F-382 (pedido do dono): CÁPSULA "OFERTAS" — liga/desliga e texto próprio (a cápsula alarga sozinha) */}
+      <div className="space-y-1.5 rounded-xl border border-white/10 bg-black/20 p-3" data-testid="cartao-capsula">
+        <label className="flex min-h-11 items-center gap-2 text-sm font-semibold text-white">
+          <input type="checkbox" checked={i.capsula} onChange={(e) => aoMudar({ capsula: e.target.checked })} className="h-4 w-4 accent-[#FFD400]" data-testid="impacto-capsula" />
+          Mostrar a cápsula de ofertas
+        </label>
+        {i.capsula && (
+          <label className="block text-xs text-slate-300">Texto da cápsula
+            <input type="text" maxLength={24} value={impacto?.textoCapsula ?? ''} placeholder="OFERTAS" onChange={(e) => aoMudar({ textoCapsula: e.target.value })} data-testid="impacto-texto-capsula" className={cn(campo, 'h-11')} />
+          </label>
+        )}
+      </div>
       {sel && (<>
+        {/* F-382: cores do texto 1 (nome da loja) e do texto 2 — vêm na cor padrão do segmento */}
+        <div className="space-y-1.5 rounded-xl border border-white/10 bg-black/20 p-3" data-testid="cartao-cores-do-texto">
+          <p className="text-sm font-semibold text-white">Cores do texto</p>
+          {([['Texto 1', 'corTexto1', 'bordaTexto1', '#ffe600'], ['Texto 2', 'corTexto2', 'bordaTexto2', '#ffffff']] as const).map(([nome, kc, kb, padrao]) => (
+            <div key={kc} className="flex flex-wrap items-center gap-2 text-xs text-slate-300">
+              <span className="w-14 font-bold text-white">{nome}</span>
+              <label className="flex items-center gap-1">Cor<input type="color" value={i[kc] ?? padrao} onChange={(e) => aoMudar({ [kc]: e.target.value })} data-testid={`impacto-${kc}`} className="h-9 w-11 cursor-pointer rounded border border-white/20 bg-transparent" /></label>
+              <label className="flex items-center gap-1">Borda<input type="color" value={i[kb] ?? '#c80000'} onChange={(e) => aoMudar({ [kb]: e.target.value })} data-testid={`impacto-${kb}`} className="h-9 w-11 cursor-pointer rounded border border-white/20 bg-transparent" /></label>
+              {(i[kc] || i[kb]) ? <button type="button" onClick={() => aoMudar({ [kc]: undefined, [kb]: undefined })} className="h-9 rounded-md bg-white/10 px-2 text-[11px]">Padrão do segmento</button> : <span className="text-[11px] text-slate-500">cor do segmento</span>}
+            </div>
+          ))}
+        </div>
         <label className="block text-sm text-slate-200">Frase do início (opcional)
           <textarea rows={2} maxLength={60} value={impacto?.textoAbertura ?? ''} placeholder={i.textoAbertura} onChange={(e) => aoMudar({ textoAbertura: e.target.value })} data-testid="assistente-frase-inicio" className={campo} />
         </label>

@@ -159,26 +159,22 @@ describe('P-34: vídeo com impacto', () => {
     expect(palco).toContain('palco-cena-');
     expect(palco).toContain("if (nome === 'Abertura' || nome === 'Fechamento')");
   });
-  it('F-317: a logo 3D da CAMPANHA cai do céu na abertura, quebra a parede e pega fogo (whoosh + impacto)', () => {
-    const ab = vinhetaDoPalco('abertura', produtos[0], '9:16', { ...o, movimento: { impacto: { inicio: 'campanha', campanha: 'queima-de-estoque', complemento: 'só sábado', fogoNaLogo: true } } }, 2.8);
-    const logo = ab.camadas.find((c) => c.nome === 'Logo da campanha') as { src: string; animacao: { tipo: string } };
-    expect(logo.src.startsWith('logo3d:')).toBe(true);
-    expect(decodeURIComponent(logo.src)).toContain('QUEIMA');
-    expect(decodeURIComponent(logo.src)).toContain('SÓ SÁBADO');
-    expect(logo.animacao.tipo).toBe('martelo');
-    expect(ab.efeitos).toMatchObject({ quebra: true, quebraReal: true, fogo: false });
-    // F-374: cacos de verdade ATRÁS da logo (na frente, o 'screen' do vídeo dava o clarão branco)
-    expect(ab.camadas.map((c) => c.nome).indexOf('Cacos da batida (efeito)')).toBeGreaterThanOrEqual(0);
-    expect(ab.camadas.map((c) => c.nome).indexOf('Cacos da batida (efeito)')).toBeLessThan(ab.camadas.map((c) => c.nome).indexOf('Logo da campanha'));
-    // F-319: explosão, fogo e fumaça REAIS na batida
+  it('F-382: sem logo 3D da campanha — "campanha" vira a logo da promoção; o fogo sai POR TRÁS da logo na batida', () => {
+    const ab = vinhetaDoPalco('abertura', produtos[0], '9:16', { ...o, movimento: { impacto: { inicio: 'campanha', campanha: 'queima-de-estoque', fogoNaLogo: true } } }, 2.8);
     const nomes = ab.camadas.map((c) => c.nome);
-    expect(nomes.indexOf('Explosão da logo (efeito)')).toBeLessThan(nomes.indexOf('Logo da campanha'));
-    expect(nomes.indexOf('Fogo na logo (efeito)')).toBeLessThan(nomes.indexOf('Logo da campanha'));
-    // a poeira sobe POR TRÁS (na frente desbotava as letras); as chamas da parte de baixo ficam NA FRENTE
-    expect(nomes.indexOf('Fumaça da batida (efeito)')).toBeLessThan(nomes.indexOf('Logo da campanha'));
-    expect(nomes.indexOf('Chamas na frente da logo (efeito)')).toBeGreaterThan(nomes.indexOf('Logo da campanha'));
+    expect(nomes).not.toContain('Logo da campanha');
+    const logo = ab.camadas.find((c) => c.nome === 'Logo do início') as { src: string; animacao: { tipo: string } };
+    expect(logo.src.startsWith('logo3d:')).toBe(false);
+    expect(logo.animacao.tipo).toBe('martelo');
+    // F-374: cacos de verdade ATRÁS da logo
+    expect(nomes.indexOf('Cacos da batida (efeito)')).toBeGreaterThanOrEqual(0);
+    expect(nomes.indexOf('Cacos da batida (efeito)')).toBeLessThan(nomes.indexOf('Logo do início'));
+    expect(nomes.indexOf('Fumaça da batida (efeito)')).toBeLessThan(nomes.indexOf('Logo do início'));
+    // F-382: explosão de fogo e bola de fogo só POR TRÁS da logo (na frente davam a listra e o fogo cortado)
+    expect(nomes.indexOf('Fogo na logo (efeito)')).toBeGreaterThanOrEqual(0);
+    expect(nomes.indexOf('Fogo na logo (efeito)')).toBeLessThan(nomes.indexOf('Logo do início'));
+    expect(nomes.indexOf('Chamas na frente da logo (efeito)')).toBeLessThan(nomes.indexOf('Logo do início'));
     expect(nomes).not.toContain('Explosão do preço (efeito)');
-    expect(vinhetaDoPalco('abertura', produtos[0], '9:16', { ...o, movimento: { impacto: { reais: false, fogoNaLogo: true } } }, 2.8).efeitos).toMatchObject({ quebra: true, fogo: true });
     // F-353: o padrão começa com a logo da PROMOÇÃO caindo (mesma batida); a logo 3D da campanha só quando o cliente escolhe
     const padrao = vinhetaDoPalco('abertura', produtos[0], '9:16', o, 2.8);
     expect(padrao.camadas.some((c) => c.nome === 'Logo da campanha')).toBe(false);
@@ -196,5 +192,15 @@ describe('P-34: vídeo com impacto', () => {
     const d = palcoDoProduto(produtos[0], '9:16', o);
     expect(d.camadas.find((c) => c.nome === 'Faixa 1')).toMatchObject({ letreiro: { sentido: 'direita' } });
     expect(fs.readFileSync('src/lib/studio/desenhar.ts', 'utf8')).toContain("l.sentido === 'direita'");
+  });
+  it('F-382: cápsula liga/desliga, texto próprio alarga, cores e tamanho das frases', () => {
+    const nomesDe = (imp: object) => palcoDoProduto(produtos[0], '16:9', { ...o, movimento: { impacto: imp } }).camadas;
+    expect(nomesDe({ capsula: false }).some((c) => c.nome === 'Botão')).toBe(false);
+    const curto = nomesDe({}).find((c) => c.nome === 'Botão') as { w: number; texto: string };
+    const longo = nomesDe({ textoCapsula: 'promoção de aniversário' }).find((c) => c.nome === 'Botão') as { w: number; texto: string };
+    expect(longo.texto).toBe('PROMOÇÃO DE ANIVERSÁRIO');
+    expect(longo.w).toBeGreaterThan(curto.w);
+    expect(impactoResolvido({ corTexto1: '#00ff00', bordaTexto2: 'vermelho' }).corTexto1).toBe('#00ff00');
+    expect(impactoResolvido({ bordaTexto2: 'vermelho' }).bordaTexto2).toBeNull();
   });
 });
