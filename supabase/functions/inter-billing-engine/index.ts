@@ -20,6 +20,24 @@ function sanitizeError(msg: string): string {
             .slice(0, 800);
 }
 
+// Compara tokens em tempo constante: compara os SHA-256 (sempre 32 bytes) com XOR acumulado, sem sair cedo.
+/** C7: nunca devolve o token do webhook em resposta (mostra só ***) */
+function esconderTokenWh(txt: string): string {
+  return txt.replace(/([?&]token=)[^&"\\]+/g, '$1***');
+}
+
+async function tokensIguais(a: string, b: string): Promise<boolean> {
+  const enc = new TextEncoder();
+  const [ha, hb] = await Promise.all([
+    crypto.subtle.digest('SHA-256', enc.encode(a)),
+    crypto.subtle.digest('SHA-256', enc.encode(b)),
+  ]);
+  const x = new Uint8Array(ha), y = new Uint8Array(hb);
+  let diff = 0;
+  for (let i = 0; i < x.length; i++) diff |= x[i] ^ y[i];
+  return diff === 0 && a.length > 0;
+}
+
 // === Geração de Payload PIX EMV (BR Code Direto) ===
 function formatPixLength(str: string) {
   return str.length.toString().padStart(2, '0');
@@ -193,7 +211,7 @@ async function liquidarBoletoConfirmado(srv: any, codigo: string): Promise<any> 
     p_conta: conta, p_valor_recebido: valor, p_data: quando, p_transacao: 'BOLETO-' + codigo, p_meio: 'BOLETO', p_e2e: null,
   });
   if (error) return { ok: false, remoto: situacao, erro: sanitizeError(error.message) };
-  return { ok: ['OK', 'JA_REGISTRADO', 'JA_QUITADA', 'CANCELADA'].includes(r?.status), remoto: situacao, conta, registro: r };
+  return { ok: ['OK', 'JA_REGISTRADO', 'JA_QUITADA', 'CANCELADA', 'DUPLICIDADE'].includes(r?.status), remoto: situacao, conta, registro: r };
 }
 
 serve(async (req) => {
@@ -288,12 +306,18 @@ serve(async (req) => {
         if (events.length === 0) {
           return new Response(JSON.stringify({ error: 'Webhook payload inválido: requer codigoSolicitacao, situacao e dataHoraSituacao' }), { status: 400, headers: corsHeaders });
         }
-        const expectedToken = Deno.env.get('INTER_WEBHOOK_TOKEN');
-        if (expectedToken) {
-          const provided = req.headers.get('x-webhook-token') || req.headers.get('x-inter-webhook-token') || '';
-          if (provided !== expectedToken) {
-            return new Response(JSON.stringify({ error: 'Webhook não autorizado' }), { status: 401, headers: corsHeaders });
-          }
+        // C7: token OBRIGATÓRIO. Sem INTER_WEBHOOK_TOKEN configurado o webhook recusa (antes aceitava qualquer um).
+        // Aceita no cabeçalho (x-webhook-token / x-inter-webhook-token) ou na URL (?token=), pois o Inter não manda
+        // cabeçalho próprio: cadastrar o webhook como .../inter-billing-engine?token=<valor>. Comparação em tempo constante.
+        const expectedToken = Deno.env.get('INTER_WEBHOOK_TOKEN') || '';
+        if (!expectedToken) {
+          console.error('[inter-billing-engine] INTER_WEBHOOK_TOKEN não configurado: webhook recusado');
+          return new Response(JSON.stringify({ error: 'Webhook não configurado' }), { status: 503, headers: corsHeaders });
+        }
+        const provided = req.headers.get('x-webhook-token') || req.headers.get('x-inter-webhook-token')
+          || new URL(req.url).searchParams.get('token') || '';
+        if (!(await tokensIguais(provided, expectedToken))) {
+          return new Response(JSON.stringify({ error: 'Webhook não autorizado' }), { status: 401, headers: corsHeaders });
         }
         const supabaseUrlSrv = Deno.env.get('SUPABASE_URL') || '';
         const serviceRoleKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') || '';
@@ -549,6 +573,11 @@ serve(async (req) => {
     if (userError || !user) {
       return new Response(JSON.stringify({ error: 'Unauthorized JWT', code: 'JWT_INVALID', details: sanitizeError(userError?.message || 'no user') }), { status: 401, headers: corsHeaders });
     }
+    // C8: webhook só admin — cadastrar/consultar o webhook no Inter muda para onde o banco avisa os pagamentos
+    if (['webhook_get', 'webhook_status', 'webhook_put', 'webhook_register'].includes(String(action))) {
+      const { data: ehAdmin } = await supabase.rpc('has_role', { _user_id: user.id, _role: 'admin' });
+      if (ehAdmin !== true) return new Response(JSON.stringify({ error: 'Só administrador', code: 'FORBIDDEN' }), { status: 403, headers: corsHeaders });
+    }
     if (action === 'webhook_get' || action === 'webhook_status') {
       try {
         const httpClient = await getInterClient();
@@ -570,7 +599,7 @@ serve(async (req) => {
         if (!reqInter.ok) {
           return new Response(JSON.stringify({ error: 'Falha ao consultar webhook', code: 'WEBHOOK_GET_FAIL', status: reqInter.status, details: sanitizeError(txt) }), { status: reqInter.status, headers: corsHeaders });
         }
-        return new Response(JSON.stringify({ success: true, status: reqInter.status, webhook: data }), { headers: { ...corsHeaders, "Content-Type": "application/json" } });
+        return new Response(esconderTokenWh(JSON.stringify({ success: true, status: reqInter.status, webhook: data })), { headers: { ...corsHeaders, "Content-Type": "application/json" } });
       } catch (e: any) {
         const msg = sanitizeError(e.message || '');
         if (e.name === 'AbortError' || msg.includes('Timeout')) return new Response(JSON.stringify({ error: 'Timeout webhook_get', code: 'TIMEOUT', details: msg }), { status: 504, headers: corsHeaders });
@@ -579,9 +608,12 @@ serve(async (req) => {
     }
 
     if (action === 'webhook_put' || action === 'webhook_register') {
-      const webhookUrl = (body as any).webhookUrl || (body as any).webhook_url || (body as any).url;
+      // C7: sem webhookUrl, o servidor monta a URL oficial com o token do secret (o token nunca passa pelo navegador)
+      const tokenWh = Deno.env.get('INTER_WEBHOOK_TOKEN') || '';
+      const webhookUrl = (body as any).webhookUrl || (body as any).webhook_url || (body as any).url
+        || (tokenWh ? `${supabaseUrl}/functions/v1/inter-billing-engine?token=${encodeURIComponent(tokenWh)}` : '');
       if (!webhookUrl || typeof webhookUrl !== 'string') {
-        return new Response(JSON.stringify({ error: 'webhookUrl obrigatório', code: 'BAD_REQUEST' }), { status: 400, headers: corsHeaders });
+        return new Response(JSON.stringify({ error: 'webhookUrl obrigatório (ou configure INTER_WEBHOOK_TOKEN)', code: 'BAD_REQUEST' }), { status: 400, headers: corsHeaders });
       }
       try {
         const httpClient = await getInterClient();
@@ -607,7 +639,7 @@ serve(async (req) => {
         if (!reqInter.ok && reqInter.status !== 204) {
           return new Response(JSON.stringify({ error: 'Falha ao registrar webhook', code: 'WEBHOOK_PUT_FAIL', status: reqInter.status, details: sanitizeError(txt) }), { status: reqInter.status, headers: corsHeaders });
         }
-        return new Response(JSON.stringify({ success: true, status: reqInter.status, webhookUrl, data }), { headers: { ...corsHeaders, "Content-Type": "application/json" } });
+        return new Response(esconderTokenWh(JSON.stringify({ success: true, status: reqInter.status, webhookUrl, data })), { headers: { ...corsHeaders, "Content-Type": "application/json" } });
       } catch (e: any) {
         const msg = sanitizeError(e.message || '');
         if (e.name === 'AbortError' || msg.includes('Timeout')) return new Response(JSON.stringify({ error: 'Timeout webhook_put', code: 'TIMEOUT', details: msg }), { status: 504, headers: corsHeaders });

@@ -10,6 +10,7 @@ import { Badge } from '@/components/ui/badge';
 import { DollarSign, TrendingUp, Clock, CheckCircle2, Loader2, ArrowLeft, PieChart, Landmark } from 'lucide-react';
 import { ResumoFinanceiro } from '../components/financeiro/ResumoFinanceiro';
 import { areaDoCrm } from '@/lib/areaDoCrm';
+import { WebhookInterBotao } from '../components/financeiro/WebhookInterBotao';
 
 export default function FinanceDashboard() {
   const navigate = useNavigate();
@@ -60,7 +61,8 @@ export default function FinanceDashboard() {
           </p>
         </div>
 
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
+          <WebhookInterBotao />
           <Button onClick={() => navigate(`${base}/financeiro/comissoes`)} variant="outline" className="border-purple-500/30 text-purple-400 hover:bg-purple-500/10 rounded-xl text-xs gap-1.5">
             <PieChart className="h-4 w-4" /> Comissões
           </Button>

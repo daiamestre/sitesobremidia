@@ -711,6 +711,12 @@ serve(async (req) => {
       return new Response(JSON.stringify({ error: 'Unauthorized JWT', code: 'JWT_INVALID', details: sanitizeError(userError?.message || '') }), { status: 401, headers: corsHeaders });
     }
 
+    // C8: webhook só admin — cadastrar/consultar o webhook no Inter muda para onde o banco avisa os pagamentos
+    if (['webhook_get', 'webhook_status', 'webhook_put', 'webhook_register'].includes(String(action))) {
+      const { data: ehAdmin } = await supabase.rpc('has_role', { _user_id: user.id, _role: 'admin' });
+      if (ehAdmin !== true) return new Response(JSON.stringify({ error: 'Só administrador', code: 'FORBIDDEN' }), { status: 403, headers: corsHeaders });
+    }
+
     // ==================================================================
     // 4. ACTION: ISSUE PIX (Criar Cobrança Imediata /pix/v2/cob/{txid})
     // ==================================================================
