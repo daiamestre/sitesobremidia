@@ -1248,7 +1248,13 @@ class RemoteDataSource {
     suspend fun fetchLatestAppRelease(): Result<com.antigravity.sync.dto.AppReleaseDto?> = try {
         // função get_latest_app_release: devolve só os dados públicos da última versão e funciona SEM login
         // (aparelho parado na tela de entrada também se atualiza)
-        val bruto = client.postgrest.rpc("get_latest_app_release").data.trim()
+        // [2.3] v2 traz o canário (rollout_percent/screen_ids); servidor antigo sem v2 → cai na v1
+        val bruto = try {
+            client.postgrest.rpc("get_latest_app_release_v2").data.trim()
+        } catch (e: Exception) {
+            if (e is kotlinx.coroutines.CancellationException) throw e
+            client.postgrest.rpc("get_latest_app_release").data.trim()
+        }
         Result.success(
             if (bruto.isEmpty() || bruto == "null") null
             else kotlinx.serialization.json.Json { ignoreUnknownKeys = true }.decodeFromString<com.antigravity.sync.dto.AppReleaseDto>(bruto)
@@ -1257,6 +1263,16 @@ class RemoteDataSource {
         if (e is kotlinx.coroutines.CancellationException) throw e
         com.antigravity.core.util.Logger.e("OTA_SYNC", "Failed to fetch latest release: ${e.message}")
         Result.failure(e)
+    }
+
+    /** [2.3] Há pedido "instalar agora" do painel ASSINADO (HMAC no servidor) e no prazo para esta tela? */
+    suspend fun otaPedidoAssinado(tela: String): Boolean = try {
+        client.postgrest.rpc("fn_ota_pedido_assinado", buildJsonObject { put("p_tela", tela) })
+            .data.trim().equals("true", ignoreCase = true)
+    } catch (e: Exception) {
+        if (e is kotlinx.coroutines.CancellationException) throw e
+        com.antigravity.core.util.Logger.w("OTA_SYNC", "Pedido assinado não conferido: ${e.message}")
+        false
     }
 
     suspend fun getLatestAppRelease(): com.antigravity.sync.dto.AppReleaseDto? {

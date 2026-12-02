@@ -60,6 +60,9 @@ class UserApplication : Application() {
             SessionManager.setIdentity(hardwareHash)
             Logger.i("IDENTITY", "[IDENTITY_READY] Hardware Identity Hash gerado com sucesso.")
 
+            // [2.3] versão nova começa a vigia de quedas (e uma volta que ficou pela metade continua)
+            com.antigravity.player.util.OtaVolta.aoAbrir(this)
+
             val bufferManager = PlaybackBufferManager(this)
             val networkMonitor = NetworkMonitor(this)
 

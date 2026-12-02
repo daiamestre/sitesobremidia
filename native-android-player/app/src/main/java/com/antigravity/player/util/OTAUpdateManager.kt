@@ -60,8 +60,21 @@ class OTAUpdateManager(
 
             val currentVersionCode = getCurrentVersionCode()
             Logger.d("OTA", "Current Version: $currentVersionCode | Remote: ${latest.versionCode}")
+            descartarApksVelhos(appEmDia = latest.versionCode <= currentVersionCode)
 
-            if (latest.versionCode > currentVersionCode) {
+            if (latest.versionCode > currentVersionCode && OtaVolta.bloqueada(context, latest.versionCode)) {
+                // [2.3] versão que caiu demais neste aparelho e foi desfeita: não reinstala
+                Logger.w("OTA", "Versão ${latest.versionName} (${latest.versionCode}) bloqueada neste aparelho (volta automática).")
+                Resultado.EM_DIA
+            } else if (latest.versionCode > currentVersionCode &&
+                !OtaCanario.elegivel(latest.rolloutPercent, latest.screenIds, SessionManager.deviceIdentityHash,
+                    SessionManager.currentUUID, latest.versionCode) &&
+                !pedidoAssinadoDoPainel()
+            ) {
+                // [2.3] canário: esta tela ainda não está na leva da versão nova
+                Logger.i("OTA", "Versão ${latest.versionName} em canário (${latest.rolloutPercent ?: 0}%): este aparelho fica na atual por ora.")
+                Resultado.EM_DIA
+            } else if (latest.versionCode > currentVersionCode) {
                 Logger.i("OTA", ">>> NEW VERSION DETECTED: ${latest.versionName} (${latest.versionCode})")
                 downloadAndInstall(latest.apkUrl, latest.versionName, latest.sha256)
             } else {
@@ -73,6 +86,29 @@ class OTAUpdateManager(
             Resultado.FALHOU
         } finally {
             emAndamento.set(false)
+        }
+    }
+
+    /** [2.3] "Instalar agora" do painel fura o canário só se o servidor confirmar a assinatura HMAC do pedido. */
+    private suspend fun pedidoAssinadoDoPainel(): Boolean {
+        if (!OtaPolicy.pedidoDoPainelAtivo(System.currentTimeMillis())) return false
+        val tela = SessionManager.currentUUID?.takeIf { it.isNotBlank() } ?: return false
+        val ok = remoteDataSource.otaPedidoAssinado(tela)
+        if (ok) Logger.i("OTA", "Pedido assinado do painel: instalando sem esperar o canário.")
+        return ok
+    }
+
+    /** [2.3] Descarta APK baixado com mais de 7 dias (ou qualquer um, com o app já em dia). */
+    private fun descartarApksVelhos(appEmDia: Boolean) {
+        try {
+            val agora = System.currentTimeMillis()
+            context.getExternalFilesDir(null)?.listFiles()?.forEach { f ->
+                if (f.isFile && OtaCanario.descartarApk(f.name, f.lastModified(), agora, appEmDia) && f.delete()) {
+                    Logger.i("OTA", "APK antigo descartado: ${f.name}")
+                }
+            }
+        } catch (e: Exception) {
+            Logger.w("OTA", "Falha ao descartar APKs antigos: ${e.message}")
         }
     }
 
@@ -199,6 +235,7 @@ class OTAUpdateManager(
             OtaStatus.definir(Estado.Instalando(versionName))
             informarPainel("$versionName: instalando")
             context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putLong(CHAVE_ULTIMO_PEDIDO, System.currentTimeMillis()).apply()
+            OtaVolta.guardarAnterior(context) // [2.3] cópia da versão atual para a volta automática
             installApk(apkFile)?.let { informarPainel("$versionName: $it") }
             return Resultado.ATUALIZANDO
         } catch (e: Exception) {
@@ -324,7 +361,24 @@ class OTAUpdateManager(
         installApk(file)
     }
 
-    private fun installApkBySession(file: File) {
+    /**
+     * [2.3] Volta automática: reinstala a versão anterior por cima (downgrade mantendo os dados).
+     * Root: `pm install -r -d`. App de sistema/Device Owner: sessão com pedido de downgrade (o Android só aceita de app com
+     * INSTALL_PACKAGES). Aparelho comum: o Android não deixa voltar sem apagar os dados — devolve o motivo.
+     */
+    internal fun instalarVersaoAnterior(file: File): String {
+        val dpm = context.getSystemService(Context.DEVICE_POLICY_SERVICE) as android.app.admin.DevicePolicyManager
+        val donoDoAparelho = dpm.isDeviceOwnerApp(context.packageName)
+        val appDeSistema = context.checkSelfPermission(android.Manifest.permission.INSTALL_PACKAGES) == android.content.pm.PackageManager.PERMISSION_GRANTED
+        val root = !appDeSistema && RootInstaller.disponivel(context)
+        return when {
+            root -> RootInstaller.instalar(context, file, voltar = true)
+            appDeSistema || donoDoAparelho -> { installApkBySession(file, voltar = true); "pedido de volta enviado ao instalador" }
+            else -> "aparelho sem root/app de sistema: o Android não volta versão sem apagar os dados; versão bloqueada"
+        }
+    }
+
+    private fun installApkBySession(file: File, voltar: Boolean = false) {
         try {
             val packageInstaller = context.packageManager.packageInstaller
             // pedidos antigos que ninguém confirmou não ficam acumulados
@@ -333,6 +387,12 @@ class OTAUpdateManager(
             }
             val params = android.content.pm.PackageInstaller.SessionParams(android.content.pm.PackageInstaller.SessionParams.MODE_FULL_INSTALL)
             params.setAppPackageName(context.packageName)
+            if (voltar) {
+                // API de sistema (oculta): só funciona em app com INSTALL_PACKAGES; nos outros o Android recusa e o receptor avisa
+                try {
+                    params.javaClass.getMethod("setRequestDowngrade", Boolean::class.javaPrimitiveType).invoke(params, true)
+                } catch (e: Exception) { Logger.w("OTA", "Downgrade indisponível neste aparelho: ${e.message}") }
+            }
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
                 params.setRequireUserAction(android.content.pm.PackageInstaller.SessionParams.USER_ACTION_NOT_REQUIRED)
             }

@@ -74,11 +74,15 @@ object OtaPolicy {
     /** Instalação pendente de toque: o instalador não é reaberto antes disto (não incomoda quem está vendo a tela). */
     const val REPETIR_PEDIDO_DE_INSTALACAO_MS = 30 * 60_000L
 
-    /** Quando perguntar de novo. Sem internet / com falha: tenta logo (20 s, 40 s, 60 s… até 5 min), sem martelar. */
+    /** [2.3] Download/instalação que falhou: pausa de 30 min antes da próxima tentativa (não fica baixando sem parar). */
+    const val PAUSA_APOS_FALHA_MS = 30 * 60_000L
+
+    /** Quando perguntar de novo. Sem internet: tenta logo (20 s, 40 s, 60 s… até 5 min). Falha na atualização: 30 min. */
     fun proximaChecagemMs(resultado: Resultado, falhasSeguidas: Int): Long = when (resultado) {
         Resultado.EM_DIA -> INTERVALO_NORMAL_MS
         Resultado.ATUALIZANDO -> 60_000L
-        Resultado.SEM_RESPOSTA, Resultado.FALHOU -> (20_000L * falhasSeguidas.coerceAtLeast(1)).coerceAtMost(5 * 60_000L)
+        Resultado.SEM_RESPOSTA -> (20_000L * falhasSeguidas.coerceAtLeast(1)).coerceAtMost(5 * 60_000L)
+        Resultado.FALHOU -> PAUSA_APOS_FALHA_MS
     }
 
     // ------------------------------------------------------------------ F-194: instalação sem interromper a reprodução

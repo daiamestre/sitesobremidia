@@ -72,7 +72,10 @@ data class AppReleaseDto(
     @SerialName("release_notes") val release_notes: String? = null,
     @SerialName("is_mandatory") val is_mandatory: Boolean = false,
     // [SECURITY HARDENING FASE J] Hash SHA-256 do APK (integridade OTA)
-    @SerialName("sha256") val sha256: String? = null
+    @SerialName("sha256") val sha256: String? = null,
+    // [2.3] Canário: % de aparelhos (faixa fixa pelo hash do deviceId) e/ou telas escolhidas. Ausentes = 100%.
+    @SerialName("rollout_percent") val rolloutPercent: Int? = null,
+    @SerialName("screen_ids") val screenIds: List<String>? = null
 )
 
 @Serializable

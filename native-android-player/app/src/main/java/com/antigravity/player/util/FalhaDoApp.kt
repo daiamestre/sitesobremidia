@@ -22,6 +22,7 @@ object FalhaDoApp {
             val texto = "${System.currentTimeMillis()}|$onde|${erro.javaClass.name}: ${erro.message}\n$pilha"
             ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putString(K_TEXTO, texto).commit()
         } catch (e: Throwable) { }
+        OtaVolta.registrarQueda(ctx) // [2.3] vigia de quedas depois de uma atualização
     }
 
     /** Envia ao painel a falha guardada (se houver) e apaga. Rodar fora da thread principal. */

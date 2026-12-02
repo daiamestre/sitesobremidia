@@ -50,11 +50,11 @@ object RootInstaller {
      * instala por cima mantendo os dados, apaga a cópia e reabre o Player. O shell sai do grupo de processos do app antes,
      * para o `am start` não morrer junto quando o Android encerra a versão antiga.
      */
-    fun comandoDeInstalacao(apk: String, pacote: String, atividade: String): String {
+    fun comandoDeInstalacao(apk: String, pacote: String, atividade: String, voltar: Boolean = false): String {
         require(!apk.contains('\'')) { "caminho do APK inválido" }
         val t = ARQUIVO_TEMPORARIO
         return "echo \$\$ > /acct/tasks 2>/dev/null; echo \$\$ > /sys/fs/cgroup/cgroup.procs 2>/dev/null; " +
-            "cat '$apk' > $t && chmod 644 $t && pm install -r $t; R=\$?; rm -f $t; " +
+            "cat '$apk' > $t && chmod 644 $t && pm install -r${if (voltar) " -d" else ""} $t; R=\$?; rm -f $t; " +
             "am start -n $pacote/$atividade >/dev/null 2>&1; exit \$R"
     }
 
@@ -65,8 +65,8 @@ object RootInstaller {
      * Instala em silêncio. Se der certo, o Android encerra este processo no meio (é esperado) e a versão nova abre
      * sozinha. Se voltar daqui, falhou: devolve o motivo para o painel.
      */
-    fun instalar(context: Context, apk: File): String {
-        val cmd = comandoDeInstalacao(apk.absolutePath, context.packageName, "com.antigravity.player.ui.SplashActivity")
+    fun instalar(context: Context, apk: File, voltar: Boolean = false): String {
+        val cmd = comandoDeInstalacao(apk.absolutePath, context.packageName, "com.antigravity.player.ui.SplashActivity", voltar)
         Logger.i("OTA_ROOT", "Instalando ${apk.name} em silêncio (root)…")
         val r = executar(cmd, 180_000L)
         return if (instalouComSucesso(r)) "instalada (root)" else "root falhou: ${r.saida.trim().take(160).ifBlank { "sem resposta (código ${r.codigo})" }}"

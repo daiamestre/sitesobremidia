@@ -37,7 +37,12 @@ export function AtualizacaoDoAplicativo({ tela }: {
 
   const instalarAgora = async () => {
     setEnviando(true);
-    const { error } = await supabase.from('remote_commands').insert({ screen_id: tela.id, command: 'install_update', status: 'pending' } as never);
+    // 2.3: pedido assinado no servidor (HMAC) — só ele passa por cima da liberação gradual (canário) no Player novo.
+    let { error } = await supabase.rpc('fn_pedir_instalacao_agora' as never, { p_tela: tela.id } as never);
+    if (error?.code === 'PGRST202') {
+      // servidor sem a função nova: pedido simples (abre o instalador, mas não fura o canário)
+      ({ error } = await supabase.from('remote_commands').insert({ screen_id: tela.id, command: 'install_update', status: 'pending' } as never));
+    }
     setEnviando(false);
     if (error) { toast.error(`Não foi possível enviar: ${error.message}`); return; }
     toast.success('Pedido enviado. Se o aparelho não instalar sozinho, o instalador abre na TV por 10 minutos: toque em "Instalar".');

@@ -106,6 +106,7 @@ describe('F-194 · atualização do aplicativo', () => {
     expect(versaoDoNome('5.7.8-MicroGate')).toBeLessThan(versaoDoNome('5.7.9-MicroGate'));
     expect(versaoDoNome('5.10.0')).toBeGreaterThan(versaoDoNome('5.9.9'));
     expect(ler('src/components/screens/AtualizacaoDoAplicativo.tsx')).toContain("command: 'install_update'");
+    expect(ler('src/components/screens/AtualizacaoDoAplicativo.tsx')).toContain("supabase.rpc('fn_pedir_instalacao_agora'"); // 2.3 assinado
     expect(ler('src/pages/dashboard/ScreenDetails.tsx')).toContain('<AtualizacaoDoAplicativo');
   });
 });

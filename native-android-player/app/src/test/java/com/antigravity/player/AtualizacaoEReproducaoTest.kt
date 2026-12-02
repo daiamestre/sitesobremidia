@@ -71,7 +71,7 @@ class AtualizacaoEReproducaoTest {
         assertEquals(60_000L, OtaPolicy.proximaChecagemMs(Resultado.ATUALIZANDO, 0))
         assertEquals(20_000L, OtaPolicy.proximaChecagemMs(Resultado.SEM_RESPOSTA, 1))
         assertEquals(40_000L, OtaPolicy.proximaChecagemMs(Resultado.SEM_RESPOSTA, 2))
-        assertEquals(20_000L, OtaPolicy.proximaChecagemMs(Resultado.FALHOU, 0))
+        assertEquals(30 * 60_000L, OtaPolicy.proximaChecagemMs(Resultado.FALHOU, 0)) // [2.3] pausa de 30 min
         assertEquals(5 * 60_000L, OtaPolicy.proximaChecagemMs(Resultado.SEM_RESPOSTA, 500)) // nunca martela o servidor
     }
 
