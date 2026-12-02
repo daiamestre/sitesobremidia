@@ -202,9 +202,12 @@ export function validarLayout(l: LayoutDaTela): string[] {
     if (!Number.isInteger(z.numero) || z.numero < 1) erros.push('Toda zona precisa de um número a partir de 1.');
     else if (vistos.has(z.numero)) erros.push(`A zona ${z.numero} está repetida.`);
     vistos.add(z.numero);
-    if (z.x < 0 || z.y < 0 || z.largura < 1 || z.altura < 1) erros.push(`A zona ${z.numero} tem posição ou tamanho inválido.`);
+    const finitos = [z.x, z.y, z.largura, z.altura].every((v) => Number.isFinite(v));
+    if (!finitos || z.x < 0 || z.y < 0 || z.largura < 1 || z.altura < 1) erros.push(`A zona ${z.numero} tem posição ou tamanho inválido.`);
     else if (z.x + z.largura > l.largura || z.y + z.altura > l.altura) erros.push(`A zona ${z.numero} passa do limite da tela.`);
   }
+  if (l.zonas.length > 0 && !l.zonas.some((z) => z.visivel)) erros.push('Deixe pelo menos uma zona visível (zona oculta não aparece na tela).');
+  if (l.zonas.some((z) => (z.nome ?? '').length > 80)) erros.push('O nome da zona pode ter no máximo 80 letras.');
   if (l.zonas.filter((z) => z.principal).length > 1) erros.push('Só uma zona pode ser a principal.');
   if (l.zonas.filter((z) => z.audio).length > 1) erros.push('Só uma zona pode ter som.');
   return erros;
@@ -217,6 +220,18 @@ export function paresSobrepostos(zonas: Zona[]): Array<[number, number]> {
     if (zonas[i].visivel && zonas[j].visivel && sobrepoe(zonas[i], zonas[j])) pares.push([zonas[i].numero, zonas[j].numero]);
   }
   return pares;
+}
+
+/** Avisos que não impedem salvar (em português): zonas sobrepostas e zona principal oculta. */
+export function avisosDoLayout(l: LayoutDaTela): string[] {
+  const avisos: string[] = [];
+  const pares = paresSobrepostos(l.zonas);
+  if (pares.length) {
+    const extra = pares.length > 1 ? ` (e mais ${pares.length - 1} par${pares.length > 2 ? 'es' : ''})` : '';
+    avisos.push(`Atenção: as zonas ${pares[0][0]} e ${pares[0][1]} estão uma sobre a outra${extra}. Na tela, fica por cima a que estiver mais à frente.`);
+  }
+  if (l.zonas.some((z) => z.principal && !z.visivel)) avisos.push('A zona principal está oculta: a playlist da tela não vai aparecer.');
+  return avisos;
 }
 
 /** Formato que a função fn_salvar_layout_da_tela recebe. */
@@ -243,6 +258,80 @@ export function doBanco(linha: Record<string, unknown>): Zona {
     playlist_id: (linha.playlist_id as string | null) ?? null,
     valor_anuncio: linha.valor_anuncio == null || linha.valor_anuncio === '' ? null : (Number.isFinite(Number(linha.valor_anuncio)) ? Number(linha.valor_anuncio) : null),
   };
+}
+
+
+// ---------------------------------------------------------------------------------------------- Editor: excluir, duplicar, camadas, desfazer
+
+/** Tamanho da tela lógica aceito pelo banco e pelo editor. */
+export const TELA_MINIMA = 16;
+export const TELA_MAXIMA = 32768;
+
+/** Confere o tamanho digitado para a tela (só aplica quando a pessoa termina de digitar). null = válido. */
+export function erroDoTamanhoDaTela(largura: number, altura: number): string | null {
+  const ok = (n: number) => Number.isInteger(n) && n >= TELA_MINIMA && n <= TELA_MAXIMA;
+  return ok(largura) && ok(altura) ? null : `A tela precisa ter largura e altura entre ${TELA_MINIMA} e ${TELA_MAXIMA} px.`;
+}
+
+/** Exclui a zona; se ela era a principal, a primeira que sobrar vira a principal (a tela nunca fica sem principal). */
+export function excluirZona(zonas: Zona[], chave: string): Zona[] {
+  const resto = zonas.filter((z) => z.chave !== chave);
+  if (resto.length && !resto.some((z) => z.principal)) resto[0] = { ...resto[0], principal: true, playlist_id: null };
+  return resto;
+}
+
+/** Cópia da zona deslocada 20 px, com número novo; nunca copia "principal" nem som. */
+export function duplicarZona(z: Zona, zonas: Zona[], largura: number, altura: number): Zona {
+  const numero = proximoNumero(zonas);
+  return {
+    ...limitarZona({ ...z, x: z.x + 20, y: z.y + 20 }, largura, altura), id: undefined, chave: novaChave(), numero,
+    nome: `Zona ${numero}`, principal: false, audio: false, ordem_z: zonas.reduce((m, x) => Math.max(m, x.ordem_z), -1) + 1,
+  };
+}
+
+/** Reordena a camada (ordem_z de 0 a n-1, sem buracos): a zona vai para cima de todas ou para baixo de todas. */
+function reordenar(zonas: Zona[], chave: string, paraFrente: boolean): Zona[] {
+  const alvo = zonas.find((z) => z.chave === chave);
+  if (!alvo) return zonas;
+  const outras = zonas.filter((z) => z.chave !== chave).sort((a, b) => a.ordem_z - b.ordem_z || a.numero - b.numero);
+  const ordem = paraFrente ? [...outras, alvo] : [alvo, ...outras];
+  const nova = new Map(ordem.map((z, i) => [z.chave, i]));
+  return zonas.map((z) => ({ ...z, ordem_z: nova.get(z.chave)! }));
+}
+export const trazerParaFrente = (zonas: Zona[], chave: string) => reordenar(zonas, chave, true);
+export const enviarParaTras = (zonas: Zona[], chave: string) => reordenar(zonas, chave, false);
+
+/** Assinatura do que vai para o banco: serve para saber se há alterações não salvas. */
+export function assinaturaDoEditor(l: LayoutDaTela): string {
+  return JSON.stringify([l.largura, l.altura, l.cor_fundo, paraSalvar([...l.zonas].sort((a, b) => a.numero - b.numero))]);
+}
+
+/**
+ * Desfazer / refazer. Mudanças seguidas do mesmo "grupo" (um arrasto, a digitação num campo) viram um só passo.
+ * Código puro: o editor guarda o histórico inteiro num único estado do React.
+ */
+export interface Historico<T> { passado: T[]; presente: T; futuro: T[]; grupo: string | null }
+export const LIMITE_DO_HISTORICO = 100;
+
+export const iniciarHistorico = <T>(presente: T): Historico<T> => ({ passado: [], presente, futuro: [], grupo: null });
+
+export function registrar<T>(h: Historico<T>, novo: T, grupo: string | null = null): Historico<T> {
+  if (novo === h.presente) return h;
+  if (grupo && grupo === h.grupo) return { ...h, presente: novo, futuro: [] };
+  return { passado: [...h.passado, h.presente].slice(-LIMITE_DO_HISTORICO), presente: novo, futuro: [], grupo };
+}
+
+/** Encerra o grupo atual (fim do arrasto, saiu do campo): a próxima mudança vira um passo novo. */
+export const fecharGrupo = <T>(h: Historico<T>): Historico<T> => (h.grupo === null ? h : { ...h, grupo: null });
+
+export function desfazer<T>(h: Historico<T>): Historico<T> {
+  if (!h.passado.length) return h;
+  return { passado: h.passado.slice(0, -1), presente: h.passado[h.passado.length - 1], futuro: [h.presente, ...h.futuro], grupo: null };
+}
+
+export function refazer<T>(h: Historico<T>): Historico<T> {
+  if (!h.futuro.length) return h;
+  return { passado: [...h.passado, h.presente], presente: h.futuro[0], futuro: h.futuro.slice(1), grupo: null };
 }
 
 // ---------------------------------------------------------------------------------------------- Player

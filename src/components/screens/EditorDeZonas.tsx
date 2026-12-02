@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type PointerEvent as EventoDePonteiro } from 'react';
-import { Copy, Film, Image as ImagemIcone, Images, LayoutGrid, ListVideo, Loader2, Plus, Save, Search, Trash2 } from 'lucide-react';
+import { AlertTriangle, ArrowDownToLine, ArrowUpToLine, Copy, Eye, Film, Image as ImagemIcone, Images, LayoutGrid, ListVideo, Loader2, Plus, Redo2, Save, Search, Trash2, Undo2 } from 'lucide-react';
 import { SeletorDeConteudo, adicionarMidiaNaPlaylist, criarPlaylistComMidias, type PlaylistCriada } from './SeletorDeConteudo';
 import { toast } from 'sonner';
 import { supabase } from '@/integrations/supabase/client';
@@ -12,9 +12,10 @@ import { Badge } from '@/components/ui/badge';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import {
-  GIROS, TELAS_PRONTAS, arrastoVale, doBanco, estiloDaZona, limitarZona, marcarUnica, naCelula, naGrade, novaChave, novaZona, paraSalvar, rotuloPercentual, tamanhoDaCelula, type Giro,
-  paresSobrepostos, percentual, proximoNumero, redimensionarLayout, telaLogicaPadrao, validarLayout, zonaDoArrasto, zonasDaDivisao,
-  type DivisaoPronta, type LayoutDaTela, type ModoEncaixe, type Retangulo, type Zona,
+  GIROS, TELAS_PRONTAS, arrastoVale, doBanco, estiloDaZona, limitarZona, marcarUnica, naCelula, naGrade, novaZona, paraSalvar, rotuloPercentual, tamanhoDaCelula, type Giro,
+  percentual, redimensionarLayout, telaLogicaPadrao, validarLayout, zonaDoArrasto, zonasDaDivisao,
+  assinaturaDoEditor, avisosDoLayout, desfazer, duplicarZona, enviarParaTras, erroDoTamanhoDaTela, excluirZona, fecharGrupo, iniciarHistorico, refazer, registrar,
+  trazerParaFrente, type DivisaoPronta, type LayoutDaTela, type ModoEncaixe, type Retangulo, type Zona,
 } from '@/lib/layoutZonas';
 
 /**
@@ -28,8 +29,8 @@ interface ItemDaZona { id: string; nome: string; tipo: string }
 
 type Arrasto =
   | { modo: 'criar'; inicio: { x: number; y: number } }
-  | { modo: 'mover'; chave: string; dx: number; dy: number }
-  | { modo: 'tamanho'; chave: string };
+  | { modo: 'mover'; chave: string; dx: number; dy: number; grupo: string }
+  | { modo: 'tamanho'; chave: string; grupo: string };
 
 const CORES = ['#6366F1', '#22C55E', '#F59E0B', '#EC4899', '#06B6D4', '#A855F7', '#EF4444', '#84CC16'];
 const corDaZona = (numero: number) => CORES[(numero - 1) % CORES.length];
@@ -42,20 +43,60 @@ const DIVISOES: Array<{ tipo: DivisaoPronta; rotulo: string; fracao?: number }> 
   { tipo: 'TELA_CHEIA', rotulo: 'Uma zona (tela inteira)' },
 ];
 
-function CampoNumero({ rotulo, valor, onChange, id }: { rotulo: string; valor: number; onChange: (n: number) => void; id: string }) {
+function CampoNumero({ rotulo, valor, onChange, onBlur, id }: { rotulo: string; valor: number; onChange: (n: number) => void; onBlur?: () => void; id: string }) {
   return (
     <div className="space-y-1">
       <Label htmlFor={id} className="text-[11px] text-muted-foreground">{rotulo}</Label>
       <Input id={id} type="number" inputMode="numeric" value={Number.isFinite(valor) ? valor : 0} className="h-9 font-mono"
-        onChange={(e) => onChange(Math.round(Number(e.target.value) || 0))} />
+        onChange={(e) => onChange(Math.round(Number(e.target.value) || 0))} onBlur={onBlur} />
     </div>
   );
 }
 
+/**
+ * Tamanho da tela: só aplica quando a pessoa termina de digitar (sai do campo ou aperta Enter). Aplicar a cada tecla
+ * encolhia as zonas junto com a tela no meio da digitação ("1" → "19" → "1920") e estragava a divisão.
+ */
+function CampoDaTela({ rotulo, valor, onConfirmar, id }: { rotulo: string; valor: number; onConfirmar: (n: number) => boolean; id: string }) {
+  const [texto, setTexto] = useState(String(valor));
+  useEffect(() => { setTexto(String(valor)); }, [valor]);
+  const confirmar = () => {
+    const n = Math.round(Number(texto));
+    if (n === valor) return;
+    if (!onConfirmar(n)) setTexto(String(valor));
+  };
+  return (
+    <div className="space-y-1">
+      <Label htmlFor={id} className="text-[11px] text-muted-foreground">{rotulo}</Label>
+      <Input id={id} type="number" inputMode="numeric" value={texto} className="h-9 font-mono" data-testid={id}
+        onChange={(e) => setTexto(e.target.value)} onBlur={confirmar}
+        onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); confirmar(); } }} />
+    </div>
+  );
+}
+
+const campoDeTexto = (alvo: EventTarget | null) => {
+  const el = alvo as HTMLElement | null;
+  return !!el && (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA' || el.tagName === 'SELECT' || el.isContentEditable);
+};
+
 export function EditorDeZonas({ tela, aberto, onFechar, onSalvo }: { tela: TelaResumo; aberto: boolean; onFechar: () => void; onSalvo?: () => void }) {
   const { user } = useAuth();
   const padrao = useMemo(() => telaLogicaPadrao(tela.resolution, tela.orientation), [tela.resolution, tela.orientation]);
-  const [layout, setLayout] = useState<LayoutDaTela>({ ...padrao, cor_fundo: '#000000', zonas: [] });
+  // desfazer/refazer: o layout vive dentro do histórico (um só estado; as mudanças de um mesmo arrasto viram um passo)
+  const [hist, setHist] = useState(() => iniciarHistorico<LayoutDaTela>({ ...padrao, cor_fundo: '#000000', zonas: [] }));
+  const layout = hist.presente;
+  const setLayout = useCallback((v: LayoutDaTela | ((l: LayoutDaTela) => LayoutDaTela), grupo: string | null = null) =>
+    setHist((h) => {
+      const novo = typeof v === 'function' ? v(h.presente) : v;
+      // clique sem mexer, seta na borda etc.: nada mudou, então não vira passo de desfazer
+      return JSON.stringify(novo) === JSON.stringify(h.presente) ? h : registrar(h, novo, grupo);
+    }), []);
+  const encerrarGrupo = useCallback(() => setHist(fecharGrupo), []);
+  const [salvo, setSalvo] = useState('');
+  const [erroCarga, setErroCarga] = useState<string | null>(null);
+  const [erroBusca, setErroBusca] = useState<string | null>(null);
+  const [previa, setPrevia] = useState(false);
   const [existe, setExiste] = useState(false);
   const [carregando, setCarregando] = useState(true);
   const [salvando, setSalvando] = useState(false);
@@ -84,24 +125,33 @@ export function EditorDeZonas({ tela, aberto, onFechar, onSalvo }: { tela: TelaR
   // ------------------------------------------------------------------ carga
   const carregar = useCallback(async () => {
     setCarregando(true);
-    const { data: l } = await supabase.from('screen_layouts' as never).select('id, largura_px, altura_px, cor_fundo').eq('screen_id', tela.id).maybeSingle();
-    const linha = l as { id: string; largura_px: number; altura_px: number; cor_fundo: string } | null;
-    if (linha) {
-      const { data: zs } = await supabase.from('layout_zones' as never).select('*').eq('layout_id', linha.id).order('numero');
-      const zonas = ((zs as Record<string, unknown>[] | null) ?? []).map(doBanco);
-      setLayout({ largura: linha.largura_px, altura: linha.altura_px, cor_fundo: linha.cor_fundo, zonas });
-      setSelecionada(zonas[0]?.chave ?? null);
-      setExiste(true);
-    } else {
-      setLayout({ ...padrao, cor_fundo: '#000000', zonas: [] });
-      setSelecionada(null);
-      setExiste(false);
+    setErroCarga(null);
+    try {
+      const { data: l, error: e1 } = await supabase.from('screen_layouts' as never).select('id, largura_px, altura_px, cor_fundo').eq('screen_id', tela.id).maybeSingle();
+      if (e1) throw new Error(e1.message);
+      const linha = l as { id: string; largura_px: number; altura_px: number; cor_fundo: string } | null;
+      let novo: LayoutDaTela;
+      if (linha) {
+        const { data: zs, error: e2 } = await supabase.from('layout_zones' as never).select('*').eq('layout_id', linha.id).order('numero');
+        if (e2) throw new Error(e2.message);
+        const zonas = ((zs as Record<string, unknown>[] | null) ?? []).map(doBanco);
+        novo = { largura: linha.largura_px, altura: linha.altura_px, cor_fundo: linha.cor_fundo, zonas };
+      } else novo = { ...padrao, cor_fundo: '#000000', zonas: [] };
+      const { data: t, error: e3 } = await supabase.from('screens').select('playlist_id').eq('id', tela.id).maybeSingle();
+      if (e3) throw new Error(e3.message);
+      const { data: ps, error: e4 } = await supabase.from('playlists').select('id, name').order('name');
+      if (e4) throw new Error(e4.message);
+      setHist(iniciarHistorico(novo));
+      setSalvo(assinaturaDoEditor(novo));
+      setSelecionada(novo.zonas[0]?.chave ?? null);
+      setExiste(!!linha);
+      setTelaPlaylistId((t as { playlist_id: string | null } | null)?.playlist_id ?? null);
+      setPlaylists((ps as PlaylistResumo[] | null) ?? []);
+    } catch (e) {
+      setErroCarga((e as Error).message || 'Falha de conexão.');
+    } finally {
+      setCarregando(false);
     }
-    const { data: t } = await supabase.from('screens').select('playlist_id').eq('id', tela.id).maybeSingle();
-    setTelaPlaylistId((t as { playlist_id: string | null } | null)?.playlist_id ?? null);
-    const { data: ps } = await supabase.from('playlists').select('id, name').order('name');
-    setPlaylists((ps as PlaylistResumo[] | null) ?? []);
-    setCarregando(false);
   }, [tela.id, padrao]);
 
   useEffect(() => { if (aberto) carregar(); }, [aberto, carregar]);
@@ -113,8 +163,9 @@ export function EditorDeZonas({ tela, aberto, onFechar, onSalvo }: { tela: TelaR
       setBuscando(true);
       let q = supabase.from('media').select('id, name, file_type, thumbnail_url, file_url, duration_ms').in('file_type', ['image', 'video']).order('created_at', { ascending: false }).limit(24);
       if (busca.trim()) q = q.ilike('name', `%${busca.trim()}%`);
-      const { data } = await q;
-      setMidias((data as unknown as MidiaResumo[] | null) ?? []);
+      const { data, error } = await q;
+      setErroBusca(error ? error.message : null);
+      setMidias(error ? [] : ((data as unknown as MidiaResumo[] | null) ?? []));
       setBuscando(false);
     }, 300);
     return () => clearTimeout(t);
@@ -131,9 +182,9 @@ export function EditorDeZonas({ tela, aberto, onFechar, onSalvo }: { tela: TelaR
   useEffect(() => { carregarItens(playlistDaZona); }, [zona?.chave, playlistDaZona, carregarItens]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // ------------------------------------------------------------------ alterações
-  const alterar = (chave: string, mudanca: Partial<Zona>) => setLayout((l) => ({
+  const alterar = (chave: string, mudanca: Partial<Zona>, grupo: string | null = null) => setLayout((l) => ({
     ...l, zonas: l.zonas.map((z) => (z.chave === chave ? { ...z, ...limitarZona({ ...z, ...mudanca }, l.largura, l.altura), ...('nome' in mudanca ? { nome: mudanca.nome ?? '' } : {}) } : z)),
-  }));
+  }), grupo);
 
   const adicionarPorNumeros = () => {
     const z = novaZona({ x: 0, y: 0, largura: Math.round(layout.largura / 4), altura: Math.round(layout.altura / 4) }, layout.zonas, layout.largura, layout.altura);
@@ -142,17 +193,33 @@ export function EditorDeZonas({ tela, aberto, onFechar, onSalvo }: { tela: TelaR
   };
 
   const duplicar = (z: Zona) => {
-    const numero = proximoNumero(layout.zonas);
-    const copia: Zona = { ...limitarZona({ ...z, x: z.x + 20, y: z.y + 20 }, layout.largura, layout.altura), id: undefined, chave: novaChave(), numero, nome: `Zona ${numero}`, principal: false, audio: false };
+    const copia = duplicarZona(z, layout.zonas, layout.largura, layout.altura);
     setLayout({ ...layout, zonas: [...layout.zonas, copia] });
     setSelecionada(copia.chave);
   };
 
   const excluir = (chave: string) => {
-    const zonas = layout.zonas.filter((z) => z.chave !== chave);
-    if (zonas.length && !zonas.some((z) => z.principal)) zonas[0] = { ...zonas[0], principal: true, playlist_id: null };
+    const zonas = excluirZona(layout.zonas, chave);
     setLayout({ ...layout, zonas });
     setSelecionada(zonas[0]?.chave ?? null);
+  };
+
+  const voltar = () => setHist(desfazer);
+  const avancar = () => setHist(refazer);
+
+  // atalhos: Ctrl+Z / Ctrl+Y (ou Ctrl+Shift+Z); Delete apaga a zona; setas movem 1 px (com Shift, 10 px)
+  const aoTeclar = (e: React.KeyboardEvent) => {
+    if (campoDeTexto(e.target) || previa) return;
+    const ctrl = e.ctrlKey || e.metaKey;
+    const k = e.key.toLowerCase();
+    if (ctrl && k === 'z' && !e.shiftKey) { e.preventDefault(); voltar(); return; }
+    if (ctrl && (k === 'y' || (k === 'z' && e.shiftKey))) { e.preventDefault(); avancar(); return; }
+    if (!zona || ctrl) return;
+    if (e.key === 'Delete') { e.preventDefault(); excluir(zona.chave); return; }
+    const passo = e.shiftKey ? 10 : 1;
+    const setas: Record<string, [number, number]> = { ArrowLeft: [-passo, 0], ArrowRight: [passo, 0], ArrowUp: [0, -passo], ArrowDown: [0, passo] };
+    const d = setas[e.key];
+    if (d && !zona.travada) { e.preventDefault(); alterar(zona.chave, { x: zona.x + d[0], y: zona.y + d[1] }, `teclado-${zona.chave}`); }
   };
 
   const aplicarDivisao = (d: (typeof DIVISOES)[number]) => {
@@ -162,9 +229,11 @@ export function EditorDeZonas({ tela, aberto, onFechar, onSalvo }: { tela: TelaR
     setSelecionada(zonas[0]?.chave ?? null);
   };
 
-  const mudarTela = (largura: number, altura: number) => {
-    if (!(largura >= 16 && altura >= 16)) return;
+  const mudarTela = (largura: number, altura: number): boolean => {
+    const erro = erroDoTamanhoDaTela(largura, altura);
+    if (erro) { toast.error(erro); return false; }
     setLayout((l) => redimensionarLayout(l, largura, altura));
+    return true;
   };
 
   // ------------------------------------------------------------------ clicar e arrastar
@@ -181,7 +250,8 @@ export function EditorDeZonas({ tela, aberto, onFechar, onSalvo }: { tela: TelaR
       if (!z) return;
       setSelecionada(z.chave);
       if (z.travada) return;
-      arrasto.current = alvo.modo === 'mover' ? { modo: 'mover', chave: z.chave, dx: p.x - z.x, dy: p.y - z.y } : { modo: 'tamanho', chave: z.chave };
+      const grupo = `arrasto-${Date.now()}-${z.chave}`;
+      arrasto.current = alvo.modo === 'mover' ? { modo: 'mover', chave: z.chave, dx: p.x - z.x, dy: p.y - z.y, grupo } : { modo: 'tamanho', chave: z.chave, grupo };
     } else {
       arrasto.current = { modo: 'criar', inicio: p };
       setRascunho({ x: Math.round(p.x), y: Math.round(p.y), largura: 0, altura: 0 });
@@ -203,10 +273,10 @@ export function EditorDeZonas({ tela, aberto, onFechar, onSalvo }: { tela: TelaR
     if (a.modo === 'criar') {
       setRascunho(zonaDoArrasto({ x: ex(a.inicio.x), y: ey(a.inicio.y) }, { x: ex(p.x), y: ey(p.y) }, layout.largura, layout.altura));
     } else if (a.modo === 'mover') {
-      alterar(a.chave, { x: ex(p.x - a.dx), y: ey(p.y - a.dy) });
+      alterar(a.chave, { x: ex(p.x - a.dx), y: ey(p.y - a.dy) }, a.grupo);
     } else {
       const z = layout.zonas.find((x) => x.chave === a.chave);
-      if (z) alterar(a.chave, { largura: Math.max(1, ex(p.x) - z.x), altura: Math.max(1, ey(p.y) - z.y) });
+      if (z) alterar(a.chave, { largura: Math.max(1, ex(p.x) - z.x), altura: Math.max(1, ey(p.y) - z.y) }, a.grupo);
     }
   };
 
@@ -214,6 +284,7 @@ export function EditorDeZonas({ tela, aberto, onFechar, onSalvo }: { tela: TelaR
     const a = arrasto.current;
     arrasto.current = null;
     palco.current?.releasePointerCapture?.(e.pointerId);
+    if (a && a.modo !== 'criar') encerrarGrupo();
     if (a?.modo === 'criar') {
       const r = rascunho;
       setRascunho(null);
@@ -286,7 +357,12 @@ export function EditorDeZonas({ tela, aberto, onFechar, onSalvo }: { tela: TelaR
 
   // ------------------------------------------------------------------ salvar / remover
   const erros = validarLayout(layout);
-  const sobrepostas = paresSobrepostos(layout.zonas);
+  const avisos = avisosDoLayout(layout);
+  const alterado = !carregando && !erroCarga && assinaturaDoEditor(layout) !== salvo;
+  const fecharComCuidado = () => {
+    if (alterado && !window.confirm('A divisão tem alterações que não foram salvas. Fechar mesmo assim?')) return;
+    onFechar();
+  };
 
   const salvar = async () => {
     if (erros.length) { toast.error(erros[0]); return; }
@@ -295,7 +371,7 @@ export function EditorDeZonas({ tela, aberto, onFechar, onSalvo }: { tela: TelaR
       p_screen: tela.id, p_largura: layout.largura, p_altura: layout.altura, p_cor_fundo: layout.cor_fundo, p_zonas: paraSalvar(layout.zonas), p_ativo: true,
     } as never);
     setSalvando(false);
-    if (error) { toast.error(error.message); return; }
+    if (error) { toast.error(`Não foi possível salvar a divisão: ${error.message}`); return; }
     toast.success(`Divisão salva: ${layout.zonas.length} zona(s). A tela atualiza sozinha em instantes.`);
     await carregar();
     onSalvo?.();
@@ -304,7 +380,7 @@ export function EditorDeZonas({ tela, aberto, onFechar, onSalvo }: { tela: TelaR
   const removerDivisao = async () => {
     if (!window.confirm('Remover a divisão? A tela volta a tocar a playlist dela em tela cheia.')) return;
     const { error } = await supabase.rpc('fn_excluir_layout_da_tela' as never, { p_screen: tela.id } as never);
-    if (error) { toast.error(error.message); return; }
+    if (error) { toast.error(`Não foi possível remover a divisão: ${error.message}`); return; }
     toast.success('Divisão removida. A tela voltou para tela cheia.');
     await carregar();
     onSalvo?.();
@@ -314,8 +390,8 @@ export function EditorDeZonas({ tela, aberto, onFechar, onSalvo }: { tela: TelaR
   const zonasFiltradas = layout.zonas.filter((z) => !filtroZona.trim() || `${z.numero} ${z.nome}`.toLowerCase().includes(filtroZona.trim().toLowerCase())).sort((a, b) => a.numero - b.numero);
 
   return (
-    <Dialog open={aberto} onOpenChange={(v) => { if (!v) onFechar(); }}>
-      <DialogContent className="flex max-h-[94dvh] flex-col gap-3 overflow-hidden p-4 sm:p-5" style={{ width: 'min(1500px, 97vw)', maxWidth: 'none' }}>
+    <Dialog open={aberto} onOpenChange={(v) => { if (!v) fecharComCuidado(); }}>
+      <DialogContent className="flex max-h-[94dvh] flex-col gap-3 overflow-hidden p-4 sm:p-5" style={{ width: 'min(1500px, 97vw)', maxWidth: 'none' }} onKeyDown={aoTeclar}>
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2"><LayoutGrid className="h-5 w-5 text-primary" /> Divisão da tela — {tela.name}</DialogTitle>
           <DialogDescription>
@@ -323,7 +399,14 @@ export function EditorDeZonas({ tela, aberto, onFechar, onSalvo }: { tela: TelaR
           </DialogDescription>
         </DialogHeader>
 
-        {carregando ? <Loader2 className="mx-auto my-16 h-6 w-6 animate-spin text-muted-foreground" /> : (
+        {carregando ? <Loader2 className="mx-auto my-16 h-6 w-6 animate-spin text-muted-foreground" /> : erroCarga ? (
+          <div className="mx-auto my-12 flex max-w-md flex-col items-center gap-3 text-center" data-testid="erro-carga-divisao">
+            <AlertTriangle className="h-8 w-8 text-amber-400" />
+            <p className="text-sm font-semibold">Não consegui abrir a divisão desta tela.</p>
+            <p className="text-xs text-muted-foreground">{erroCarga}</p>
+            <Button type="button" variant="outline" onClick={() => carregar()}>Tentar de novo</Button>
+          </div>
+        ) : (
           <div className="grid min-h-0 flex-1 content-start gap-4 overflow-y-auto lg:grid-cols-[minmax(0,1fr)_380px] lg:overflow-hidden">
             {/* ---------------- tela ---------------- */}
             {/* no celular e no tablet as seções empilham e a janela rola; no computador cada coluna rola por conta própria */}
@@ -338,8 +421,8 @@ export function EditorDeZonas({ tela, aberto, onFechar, onSalvo }: { tela: TelaR
                     <option value="sob-medida">Sob medida</option>
                   </select>
                 </div>
-                <div className="w-24"><CampoNumero id="tela-l" rotulo="Largura (px)" valor={layout.largura} onChange={(n) => mudarTela(n, layout.altura)} /></div>
-                <div className="w-24"><CampoNumero id="tela-a" rotulo="Altura (px)" valor={layout.altura} onChange={(n) => mudarTela(layout.largura, n)} /></div>
+                <div className="w-24"><CampoDaTela id="tela-l" rotulo="Largura (px)" valor={layout.largura} onConfirmar={(n) => mudarTela(n, layout.altura)} /></div>
+                <div className="w-24"><CampoDaTela id="tela-a" rotulo="Altura (px)" valor={layout.altura} onConfirmar={(n) => mudarTela(layout.largura, n)} /></div>
                 <div className="space-y-1">
                   <Label className="text-[11px] text-muted-foreground">Encaixe ao arrastar</Label>
                   <select className="h-9 rounded-md border border-border/60 bg-background px-2 text-sm" value={grade} onChange={(e) => setGrade(Number(e.target.value))} data-testid="tipo-de-grade">
@@ -352,7 +435,16 @@ export function EditorDeZonas({ tela, aberto, onFechar, onSalvo }: { tela: TelaR
                     <div className="w-16"><CampoNumero id="grade-linhas" rotulo="Linhas" valor={linhas} onChange={(n) => setLinhas(Math.min(Math.max(n, 1), 200))} /></div>
                   </>
                 )}
-                <Button type="button" size="sm" variant="outline" className="h-9 gap-1" onClick={adicionarPorNumeros} data-testid="nova-zona"><Plus className="h-4 w-4" /> Nova zona</Button>
+                <Button type="button" size="sm" variant="outline" className="h-9 gap-1" onClick={adicionarPorNumeros} data-testid="nova-zona" disabled={previa}><Plus className="h-4 w-4" /> Nova zona</Button>
+                <div className="flex gap-1">
+                  <Button type="button" size="icon" variant="outline" className="h-9 w-9" title="Desfazer (Ctrl+Z)" aria-label="Desfazer" data-testid="desfazer"
+                    disabled={previa || hist.passado.length === 0} onClick={voltar}><Undo2 className="h-4 w-4" /></Button>
+                  <Button type="button" size="icon" variant="outline" className="h-9 w-9" title="Refazer (Ctrl+Y)" aria-label="Refazer" data-testid="refazer"
+                    disabled={previa || hist.futuro.length === 0} onClick={avancar}><Redo2 className="h-4 w-4" /></Button>
+                </div>
+                <Button type="button" size="sm" variant={previa ? 'default' : 'outline'} className="h-9 gap-1" data-testid="ver-como-player" aria-pressed={previa}
+                  title="Mostra a tela como o Player vai exibir: só as zonas visíveis, na ordem das camadas, sem rótulos"
+                  onClick={() => setPrevia((p) => !p)}><Eye className="h-4 w-4" /> {previa ? 'Voltar a editar' : 'Ver como no Player'}</Button>
               </div>
 
               <div className="flex flex-wrap gap-1.5">
@@ -370,15 +462,33 @@ export function EditorDeZonas({ tela, aberto, onFechar, onSalvo }: { tela: TelaR
                            ...(grade !== 0 ? { backgroundImage: 'linear-gradient(to right, rgba(255,255,255,.10) 1px, transparent 1px), linear-gradient(to bottom, rgba(255,255,255,.10) 1px, transparent 1px)',
                                                backgroundSize: grade === -1 ? `${100 / Math.max(colunas, 1)}% ${100 / Math.max(linhas, 1)}%` : `${(grade / layout.largura) * 100}% ${(grade / layout.altura) * 100}%` } : {}) }}
                   data-grade={grade === -1 ? `${colunas}x${linhas}` : String(grade)}
-                  onPointerDown={(e) => aoPressionar(e)} onPointerMove={aoMover} onPointerUp={aoSoltar} onPointerCancel={aoSoltar}>
-                  {layout.zonas.filter((z) => z.visivel).sort((a, b) => a.ordem_z - b.ordem_z).map((z) => {
+                  data-previa={previa ? '1' : undefined}
+                  onPointerDown={(e) => { if (!previa) aoPressionar(e); }} onPointerMove={aoMover} onPointerUp={aoSoltar} onPointerCancel={aoSoltar}>
+                  {previa ? (
+                    // igual ao Player (ZonasDoPlayer): só as zonas visíveis, mesma conta de posição e a mesma ordem de camadas
+                    layout.zonas.filter((z) => z.visivel).map((z) => {
+                      const cor = corDaZona(z.numero);
+                      const conteudo = z.principal ? telaPlaylistId : z.playlist_id;
+                      const nomeDaPlaylist = conteudo ? playlists.find((p) => p.id === conteudo)?.name : null;
+                      return (
+                        <div key={z.chave} data-testid="zona-previa" data-numero={z.numero}
+                          className="absolute flex items-center justify-center overflow-hidden"
+                          style={{ ...estiloDaZona(z, layout.largura, layout.altura), backgroundColor: `${cor}40`, zIndex: z.ordem_z + 1 }}>
+                          <span className="pointer-events-none max-w-[90%] truncate text-[10px] font-semibold text-white/80 drop-shadow">
+                            {conteudo ? (nomeDaPlaylist ?? 'playlist') : 'sem conteúdo'}
+                          </span>
+                        </div>
+                      );
+                    })
+                  ) : [...layout.zonas].sort((a, b) => a.ordem_z - b.ordem_z).map((z) => {
                     const ativa = z.chave === selecionada;
                     const cor = corDaZona(z.numero);
                     return (
-                      <div key={z.chave} data-testid="zona" data-numero={z.numero}
+                      <div key={z.chave} data-testid="zona" data-numero={z.numero} data-oculta={z.visivel ? undefined : '1'}
                         className={`absolute flex items-center justify-center overflow-hidden ${z.travada ? 'cursor-not-allowed' : 'cursor-move'}`}
-                        style={{ ...estiloDaZona(z, layout.largura, layout.altura), backgroundColor: `${cor}${ativa ? '66' : '33'}`,
-                                 outline: `${ativa || alvoDoArraste === z.chave ? 3 : 1}px solid ${alvoDoArraste === z.chave ? '#22C55E' : cor}`, outlineOffset: '-1px', zIndex: ativa ? 9999 : z.ordem_z + 1 }}
+                        style={{ ...estiloDaZona(z, layout.largura, layout.altura), backgroundColor: z.visivel ? `${cor}${ativa ? '66' : '33'}` : 'transparent',
+                                 outline: `${ativa || alvoDoArraste === z.chave ? 3 : 1}px ${z.visivel ? 'solid' : 'dashed'} ${alvoDoArraste === z.chave ? '#22C55E' : cor}`, outlineOffset: '-1px',
+                                 opacity: z.visivel ? 1 : 0.6, zIndex: ativa ? 9999 : z.ordem_z + 1 }}
                         onPointerDown={(e) => aoPressionar(e, { chave: z.chave, modo: 'mover' })}
                         onDragOver={(e) => { e.preventDefault(); setAlvoDoArraste(z.chave); }}
                         onDragLeave={() => setAlvoDoArraste((c) => (c === z.chave ? null : c))}
@@ -392,6 +502,8 @@ export function EditorDeZonas({ tela, aberto, onFechar, onSalvo }: { tela: TelaR
                           <div className="text-[10px] font-semibold opacity-90" data-testid="zona-percentual">{rotuloPercentual(z, layout.largura, layout.altura)}</div>
                           <div className="hidden text-[9px] opacity-70 sm:block">{z.largura} × {z.altura} px</div>
                           {z.principal && <div className="text-[9px] font-semibold uppercase">principal</div>}
+                          {!z.visivel && <div className="text-[9px] font-semibold uppercase">oculta — não aparece na tela</div>}
+                          {z.travada && <div className="text-[9px] font-semibold uppercase">travada</div>}
                           {z.rotacao !== 0 && <div className="text-[9px] font-semibold">girada {z.rotacao}°</div>}
                         </div>
                         {/* fechar a zona: quadrado colorido no canto, como no modelo de referência */}
@@ -462,22 +574,27 @@ export function EditorDeZonas({ tela, aberto, onFechar, onSalvo }: { tela: TelaR
                   <div className="flex items-center justify-between gap-2">
                     <p className="flex items-center gap-2 text-sm font-semibold"><span className="inline-block h-3 w-3 rounded-sm" style={{ backgroundColor: corDaZona(zona.numero) }} /> Zona {zona.numero}</p>
                     <div className="flex gap-1">
+                      <Button type="button" size="icon" variant="ghost" className="h-8 w-8" title="Trazer para a frente" aria-label="Trazer para a frente" data-testid="trazer-frente"
+                        onClick={() => setLayout((l) => ({ ...l, zonas: trazerParaFrente(l.zonas, zona.chave) }))}><ArrowUpToLine className="h-4 w-4" /></Button>
+                      <Button type="button" size="icon" variant="ghost" className="h-8 w-8" title="Enviar para trás" aria-label="Enviar para trás" data-testid="enviar-tras"
+                        onClick={() => setLayout((l) => ({ ...l, zonas: enviarParaTras(l.zonas, zona.chave) }))}><ArrowDownToLine className="h-4 w-4" /></Button>
                       <Button type="button" size="icon" variant="ghost" className="h-8 w-8" title="Duplicar zona" onClick={() => duplicar(zona)}><Copy className="h-4 w-4" /></Button>
                       <Button type="button" size="icon" variant="ghost" className="h-8 w-8 text-rose-400" title="Excluir zona" onClick={() => excluir(zona.chave)}><Trash2 className="h-4 w-4" /></Button>
                     </div>
                   </div>
                   <div className="grid grid-cols-[72px_1fr] gap-2">
-                    <CampoNumero id="z-numero" rotulo="Número" valor={zona.numero} onChange={(n) => setLayout((l) => ({ ...l, zonas: l.zonas.map((z) => (z.chave === zona.chave ? { ...z, numero: Math.max(1, n) } : z)) }))} />
+                    <CampoNumero id="z-numero" rotulo="Número" valor={zona.numero} onBlur={encerrarGrupo}
+                      onChange={(n) => setLayout((l) => ({ ...l, zonas: l.zonas.map((z) => (z.chave === zona.chave ? { ...z, numero: Math.max(1, n) } : z)) }), `campo-${zona.chave}-numero`)} />
                     <div className="space-y-1">
                       <Label htmlFor="z-nome" className="text-[11px] text-muted-foreground">Nome</Label>
-                      <Input id="z-nome" className="h-9" maxLength={80} value={zona.nome} onChange={(e) => alterar(zona.chave, { nome: e.target.value })} />
+                      <Input id="z-nome" className="h-9" maxLength={80} value={zona.nome} onBlur={encerrarGrupo} onChange={(e) => alterar(zona.chave, { nome: e.target.value }, `campo-${zona.chave}-nome`)} />
                     </div>
                   </div>
                   <div className="grid grid-cols-4 gap-2">
-                    <CampoNumero id="z-x" rotulo="X" valor={zona.x} onChange={(n) => alterar(zona.chave, { x: n })} />
-                    <CampoNumero id="z-y" rotulo="Y" valor={zona.y} onChange={(n) => alterar(zona.chave, { y: n })} />
-                    <CampoNumero id="z-l" rotulo="Largura" valor={zona.largura} onChange={(n) => alterar(zona.chave, { largura: n })} />
-                    <CampoNumero id="z-a" rotulo="Altura" valor={zona.altura} onChange={(n) => alterar(zona.chave, { altura: n })} />
+                    <CampoNumero id="z-x" rotulo="X" valor={zona.x} onBlur={encerrarGrupo} onChange={(n) => alterar(zona.chave, { x: n }, `campo-${zona.chave}-x`)} />
+                    <CampoNumero id="z-y" rotulo="Y" valor={zona.y} onBlur={encerrarGrupo} onChange={(n) => alterar(zona.chave, { y: n }, `campo-${zona.chave}-y`)} />
+                    <CampoNumero id="z-l" rotulo="Largura" valor={zona.largura} onBlur={encerrarGrupo} onChange={(n) => alterar(zona.chave, { largura: n }, `campo-${zona.chave}-largura`)} />
+                    <CampoNumero id="z-a" rotulo="Altura" valor={zona.altura} onBlur={encerrarGrupo} onChange={(n) => alterar(zona.chave, { altura: n }, `campo-${zona.chave}-altura`)} />
                   </div>
                   {/* F-150: valor desta zona — aparece na hora em que a zona é criada */}
                   <div className="space-y-1" data-testid="valor-da-zona">
@@ -511,6 +628,10 @@ export function EditorDeZonas({ tela, aberto, onFechar, onSalvo }: { tela: TelaR
                       <Switch checked={zona.principal} onCheckedChange={(v) => setLayout((l) => ({ ...l, zonas: marcarUnica(l.zonas, zona.chave, 'principal', v) }))} /></label>
                     <label className="flex items-center justify-between gap-2"><span>Recebe anúncios pagos do ponto</span>
                       <Switch checked={zona.anuncios_pagos} onCheckedChange={(v) => alterar(zona.chave, { anuncios_pagos: v })} /></label>
+                    <label className="flex items-center justify-between gap-2"><span>Visível <span className="text-xs text-muted-foreground">(oculta não aparece na tela)</span></span>
+                      <Switch checked={zona.visivel} data-testid="zona-visivel" onCheckedChange={(v) => alterar(zona.chave, { visivel: v })} /></label>
+                    <label className="flex items-center justify-between gap-2"><span>Travada <span className="text-xs text-muted-foreground">(não sai do lugar ao arrastar)</span></span>
+                      <Switch checked={zona.travada} data-testid="zona-travada" onCheckedChange={(v) => alterar(zona.chave, { travada: v })} /></label>
                   </div>
 
                   {/* conteúdo */}
@@ -564,7 +685,8 @@ export function EditorDeZonas({ tela, aberto, onFechar, onSalvo }: { tela: TelaR
                       <div className="truncate px-1 py-0.5 text-[10px]">{m.name}</div>
                     </button>
                   ))}
-                  {!buscando && midias.length === 0 && <p className="col-span-full py-3 text-center text-xs text-muted-foreground">Nenhuma mídia com esse nome.</p>}
+                  {!buscando && erroBusca && <p className="col-span-full py-3 text-center text-xs text-rose-400" data-testid="erro-busca-midia">Não consegui buscar as mídias: {erroBusca}</p>}
+                  {!buscando && !erroBusca && midias.length === 0 && <p className="col-span-full py-3 text-center text-xs text-muted-foreground">{busca.trim() ? 'Nenhuma mídia com esse nome.' : 'Nenhuma mídia na galeria ainda.'}</p>}
                 </div>
               </div>
             </div>
@@ -573,15 +695,17 @@ export function EditorDeZonas({ tela, aberto, onFechar, onSalvo }: { tela: TelaR
 
         {!carregando && (
           <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border/60 pt-3">
-            <div className="min-w-0 text-xs">
-              {erros.length > 0 ? <span className="text-rose-400">{erros[0]}</span>
-                : sobrepostas.length > 0 ? <span className="text-amber-400">Atenção: as zonas {sobrepostas[0][0]} e {sobrepostas[0][1]} estão uma sobre a outra.</span>
+            <div className="min-w-0 space-y-0.5 text-xs" data-testid="rodape-divisao">
+              {erroCarga ? <span className="text-rose-400">Nada foi alterado. Tente abrir de novo.</span>
+                : erros.length > 0 ? <span className="text-rose-400">{erros[0]}{erros.length > 1 ? ` (e mais ${erros.length - 1})` : ''}</span>
+                : avisos.length > 0 ? avisos.map((a) => <div key={a} className="text-amber-400">{a}</div>)
                 : <span className="text-muted-foreground">A mesma mídia nunca toca em duas zonas ao mesmo tempo. As zonas não têm som: o som é só da mídia principal.</span>}
+              {alterado && <div className="text-muted-foreground" data-testid="alteracoes-nao-salvas">Há alterações não salvas.</div>}
             </div>
             <div className="flex gap-2">
-              {existe && <Button type="button" variant="ghost" className="text-rose-400" onClick={removerDivisao}>Remover divisão</Button>}
-              <Button type="button" variant="outline" onClick={onFechar}>Fechar</Button>
-              <Button type="button" onClick={salvar} disabled={salvando || erros.length > 0} className="gap-2" data-testid="salvar-divisao">
+              {existe && !erroCarga && <Button type="button" variant="ghost" className="text-rose-400" onClick={removerDivisao}>Remover divisão</Button>}
+              <Button type="button" variant="outline" onClick={fecharComCuidado}>Fechar</Button>
+              <Button type="button" onClick={salvar} disabled={salvando || !!erroCarga || erros.length > 0} className="gap-2" data-testid="salvar-divisao">
                 {salvando ? <Loader2 className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />} Salvar divisão
               </Button>
             </div>
@@ -610,12 +734,14 @@ export function DivisaoDaTela({ tela }: { tela: TelaResumo }) {
   // F-148: exibições por zona nos últimos 7 dias (prova de exibição)
   const [porZona, setPorZona] = useState<Array<{ zona_numero: number; zona_nome: string; exibicoes: number; segundos: number; midias: number }>>([]);
 
+  // -1 = não deu para ler (não mostrar "Tela cheia" quando na verdade a leitura falhou)
   const contar = useCallback(async () => {
-    const { data: l } = await supabase.from('screen_layouts' as never).select('id').eq('screen_id', tela.id).maybeSingle();
+    const { data: l, error: e1 } = await supabase.from('screen_layouts' as never).select('id').eq('screen_id', tela.id).maybeSingle();
+    if (e1) { setZonas(-1); return; }
     const id = (l as { id: string } | null)?.id;
     if (!id) { setZonas(0); return; }
-    const { count } = await supabase.from('layout_zones' as never).select('id', { count: 'exact', head: true }).eq('layout_id', id);
-    setZonas(count ?? 0);
+    const { count, error: e2 } = await supabase.from('layout_zones' as never).select('id', { count: 'exact', head: true }).eq('layout_id', id);
+    setZonas(e2 || count == null ? -1 : count);
   }, [tela.id]);
 
   useEffect(() => {
@@ -630,14 +756,14 @@ export function DivisaoDaTela({ tela }: { tela: TelaResumo }) {
       <CardHeader className="pb-3">
         <CardTitle className="flex flex-wrap items-center justify-between gap-2 text-base">
           <span className="flex items-center gap-2"><LayoutGrid className="h-5 w-5 text-primary" /> Divisão da tela (zonas)</span>
-          <Badge variant="outline">{zonas === null ? '…' : zonas > 0 ? `${zonas} zona(s)` : 'Tela cheia'}</Badge>
+          <Badge variant="outline" data-testid="badge-divisao">{zonas === null ? '…' : zonas < 0 ? 'Não consegui ler' : zonas > 0 ? `${zonas} zona(s)` : 'Tela cheia'}</Badge>
         </CardTitle>
       </CardHeader>
       <CardContent className="flex flex-wrap items-center justify-between gap-3 pt-0">
         <p className="min-w-0 flex-1 text-sm text-muted-foreground">
           Divida a tela em várias áreas, cada uma com a sua playlist — por exemplo, anúncios em 75% da tela e um anunciante fixo nos outros 25%.
         </p>
-        <Button type="button" onClick={() => setAberto(true)} className="gap-2" data-testid="abrir-editor-zonas"><LayoutGrid className="h-4 w-4" /> {zonas ? 'Editar divisão' : 'Dividir a tela'}</Button>
+        <Button type="button" onClick={() => setAberto(true)} className="gap-2" data-testid="abrir-editor-zonas"><LayoutGrid className="h-4 w-4" /> {zonas && zonas > 0 ? 'Editar divisão' : 'Dividir a tela'}</Button>
         {porZona.some((z) => z.zona_numero > 0) && (
           <div className="w-full overflow-x-auto" data-testid="exibicoes-por-zona">
             <p className="mb-1 text-xs font-semibold text-muted-foreground">Exibições por zona — últimos 7 dias</p>
