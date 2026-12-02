@@ -95,9 +95,34 @@ export interface ImpactoResolvido {
   campanha: CampanhaDeImpacto | null; complemento: string; queda: boolean; fogoNaLogo: boolean; reais: boolean;
   inicio: 'promocao' | 'loja' | 'campanha'; fim: 'ofertas' | 'loja'; dinheiro: boolean;
 }
+/**
+ * F-369 (pedido do dono, 30/11/2026): CADA SEGMENTO (modelo) tem a SUA chamada no início e no fim, no clima do ramo, com o nome
+ * do estabelecimento. Mais profissional que o "OFERTAS IMPERDÍVEIS" genérico para todos. O cliente ainda pode trocar o texto.
+ */
+const CHAMADAS: Partial<Record<SegmentoDoStudio, [abertura: string, fechamento: string]>> = {
+  mercado: ['OFERTAS IMPERDÍVEIS', 'APROVEITE!'],
+  farmacia: ['SAÚDE EM OFERTA', 'CUIDE DE VOCÊ'],
+  padaria: ['FRESQUINHO TODO DIA', 'VEM TOMAR CAFÉ!'],
+  adega: ['A GELADA TÁ AQUI', 'BORA BRINDAR!'],
+  acougue: ['CARNE FRESCA, PREÇO BAIXO', 'BORA CHURRASCAR!'],
+  suplementos: ['ENERGIA PRO SEU TREINO', 'BORA TREINAR!'],
+  hortifruti: ['FRESQUINHO DA ROÇA', 'MAIS SAÚDE PRA VOCÊ'],
+  pet: ['SEU PET MERECE O MELHOR', 'VEM COM SEU PET!'],
+  beleza: ['SUA BELEZA EM OFERTA', 'VEM SE CUIDAR'],
+  eletronicos: ['TECNOLOGIA EM OFERTA', 'GARANTA O SEU!'],
+  moda: ['LOOK NOVO, PREÇO BAIXO', 'VEM ARRASAR!'],
+};
+function chamadasDoSegmento(segmento: SegmentoDoStudio | undefined, l: string): [string, string] {
+  const [ab, fe] = CHAMADAS[segmento ?? 'mercado'] ?? CHAMADAS.mercado!;
+  if (l) return [`${l}\n${ab}`, `${fe}\n${l}`];
+  if ((segmento ?? 'mercado') === 'mercado') return ['OFERTAS\nIMPERDÍVEIS', 'APROVEITE!\nVENHA CONFERIR'];
+  return [ab, `${fe}\nCONFIRA AS OFERTAS`];
+}
+
 export function impactoResolvido(i: ImpactoDoPalco | undefined, segmento: SegmentoDoStudio | undefined, loja = ''): ImpactoResolvido {
   const ligado = !i?.desligado;
   const l = loja.trim().toUpperCase();
+  const [chamadaAbertura, chamadaFechamento] = chamadasDoSegmento(segmento, l);
   return {
     ligado,
     // F-353 (ordem do dono, 20/11/2026): fogo no FUNDO (chamas, brasas, parede de fogo) e no PREÇO (explosão, bola de fogo) NÃO existem mais
@@ -106,8 +131,8 @@ export function impactoResolvido(i: ImpactoDoPalco | undefined, segmento: Segmen
     trilha: !ligado || i?.trilha === null ? null : (trilhaPorId(i?.trilha) ?? trilhaDoSegmento(segmento)),
     volumeTrilha: Math.max(0, Math.min(1, i?.volumeTrilha ?? 0.7)),
     vinhetas: ligado && i?.vinhetas !== false,
-    textoAbertura: (i?.textoAbertura ?? '').trim() || (l ? `${l}\nOFERTAS IMPERDÍVEIS` : 'OFERTAS\nIMPERDÍVEIS'),
-    textoFechamento: (i?.textoFechamento ?? '').trim() || (l ? `APROVEITE!\n${l}` : 'APROVEITE!\nVENHA CONFERIR'),
+    textoAbertura: (i?.textoAbertura ?? '').trim() || chamadaAbertura,
+    textoFechamento: (i?.textoFechamento ?? '').trim() || chamadaFechamento,
     campanha: ligado && i?.vinhetas !== false && i?.campanha !== null ? campanhaPorId(i?.campanha ?? 'fecha-mes') : null,
     complemento: (i?.complemento ?? '').trim().toUpperCase(),
     // F-353: TODA logo do início cai e bate no fundo (mesma batida e mesmo som); o fogo na logo fica desligado por padrão

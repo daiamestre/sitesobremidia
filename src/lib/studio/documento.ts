@@ -2,6 +2,7 @@
 // textos, selo, lista com ícones) em 16:9 (1920×1080) E 9:16 (1080×1920). Cada camada pode ser arrastada, girada,
 // redimensionada, recolorida e trocada de fonte no editor; o mesmo desenho (desenhar.ts) faz a prévia e o PNG.
 // A foto sempre ocupa uma área quadrada (1080×1080) nos dois formatos: a foto quadrada 1024 px não perde qualidade.
+import { MEDIDAS, alturaDoBloco, quebrarParaBloco } from './letrasDeImagem';
 import { fonteCanvas, fonteDoStudio } from './fontes';
 import type { ModeloDeArte } from './modelos';
 import type { Animacao } from './animacao';
@@ -27,6 +28,36 @@ export interface Sombra { cor: string; desfoque: number; dx: number; dy: number 
 /** degradê linear; ângulo 0 = da esquerda para a direita, 90 = de cima para baixo */
 export interface Degrade { de: string; meio?: string | null; para: string; angulo: number }
 
+/**
+ * F-370 (dono, 30/11/2026): LETRAS 3D DE VERDADE — profundidade (extrusão), brilho metálico na face e borda grossa.
+ * A cor da FACE vem da linha (coresLinhas) ou de `face`; lateral e borda saem dela sozinhas se não forem dadas,
+ * então QUALQUER texto que o cliente digitar sai em 3D sem recriar nada — os estilos já estão salvos (ESTILOS_3D).
+ */
+export interface Relevo3D {
+  /** profundidade da extrusão como fração do tamanho da letra (0.16 ≈ bem 3D) */
+  profundidade: number;
+  /** cor-base da face quando a linha não define cor própria */
+  face?: string | null;
+  /** cor da lateral extrudada (se faltar, escurece a face) */
+  lado?: string | null;
+  /** contorno externo grosso (se faltar, bem escuro da face); `null` = sem borda */
+  borda?: string | null;
+  /** largura do contorno como fração do tamanho (0.09) */
+  bordaLargura?: number;
+  /** degradê de brilho metálico na face (claro no topo → cor → escuro embaixo) */
+  brilho?: boolean;
+  /** direção da extrusão em graus (90 = reto pra baixo; padrão) */
+  anguloLuz?: number;
+}
+/** Os 4–5 estilos de letra 3D JÁ SALVOS no sistema. O cliente digita o nome e um destes é aplicado na hora. */
+export const ESTILOS_3D: Record<string, Relevo3D> = {
+  dourado: { profundidade: 0.18, face: '#ffd21f', lado: '#8a5a00', borda: '#2e1c00', bordaLargura: 0.1, brilho: true, anguloLuz: 90 },
+  cromado: { profundidade: 0.16, face: '#eaf0ff', lado: '#5c6880', borda: '#182238', bordaLargura: 0.1, brilho: true, anguloLuz: 90 },
+  rubi: { profundidade: 0.17, face: '#ff3b30', lado: '#6e0b0b', borda: '#2a0404', bordaLargura: 0.1, brilho: true, anguloLuz: 90 },
+  oceano: { profundidade: 0.17, face: '#2f7bff', lado: '#0b2f7a', borda: '#06183a', bordaLargura: 0.1, brilho: true, anguloLuz: 90 },
+  brasa: { profundidade: 0.17, face: '#ff7a18', lado: '#8a3600', borda: '#351300', bordaLargura: 0.1, brilho: true, anguloLuz: 90 },
+};
+
 interface CamadaBase {
   id: string; nome: string;
   x: number; y: number; w: number; h: number;
@@ -39,6 +70,17 @@ interface CamadaBase {
 export interface CamadaTexto extends CamadaBase {
   tipo: 'texto'; texto: string; fonte: string; peso?: number; italico: boolean; tamanho: number;
   cor: string; degrade?: Degrade | null; corUltimaLinha?: string | null;
+  /** F-369 (dono, 30/11/2026): tamanho de CADA linha como fração do `tamanho` (ex.: [1, 0.6] = nome grande, chamada menor embaixo).
+   *  Só vale quando o nº de frações bate com o nº de linhas desenhadas; senão o texto fica todo no mesmo tamanho. */
+  escalaLinhas?: number[] | null;
+  /** F-369 (dono, 30/11/2026): cor de CADA parágrafo (igual a `escalaLinhas`): destaca o nome do estabelecimento com cor do
+   *  segmento. `null` numa posição = usa a cor normal. Só vale quando o nº de cores bate com o nº de parágrafos. */
+  coresLinhas?: (string | null)[] | null;
+  /** F-370 (dono, 30/11/2026): letra 3D (profundidade+brilho+borda). Vale por CAMADA; a cor da face usa coresLinhas se houver. */
+  relevo3d?: Relevo3D | null;
+  /** F-371 (dono, 30/11/2026): MODELO de texto 3D real (Three.js) salvo no sistema. Id de ESTILOS_TEXTO_3D
+   *  (ex.: 'super-ofertas'). Escolhido o modelo, QUALQUER frase sai idêntica à foto. Pré-renderizado e cacheado. */
+  estilo3d?: string | null;
   alinhamento: 'left' | 'center' | 'right'; entrelinha: number; espacamento: number; maiusculas: boolean;
   contorno?: { cor: string; largura: number } | null;
   /** caixa/pílula atrás do texto; F-249: `cheio` = o botão ocupa a caixa toda, com o texto centralizado, e pode ter borda */
@@ -130,28 +172,48 @@ export function larguraDoTexto(t: string, fonte: string, tamanho: number, peso?:
   return t.length * tamanho * (fonteDoStudio(fonte).fator + espacamento);
 }
 
-/** Quebra o texto em linhas que cabem na largura (respeita as quebras de linha digitadas). */
-export function linhasDoTexto(c: Pick<CamadaTexto, 'texto' | 'fonte' | 'tamanho' | 'peso' | 'italico' | 'espacamento' | 'maiusculas' | 'w' | 'fundo'>): string[] {
+type PedacoDeTexto = Pick<CamadaTexto, 'texto' | 'fonte' | 'tamanho' | 'peso' | 'italico' | 'espacamento' | 'maiusculas' | 'w' | 'fundo' | 'escalaLinhas' | 'coresLinhas'> & { estilo3d?: string | null };
+
+/** F-369: quebra em linhas E devolve a escala de CADA linha renderizada. `escalaLinhas` vale POR PARÁGRAFO (o que o cliente
+ *  digitou entre quebras \n): quando o nº de frações bate com o nº de parágrafos, cada parágrafo é medido/quebrado no SEU
+ *  tamanho e todas as suas linhas herdam aquela escala; senão, tudo no mesmo tamanho (escalas = null). */
+export function linhasComEscala(c: PedacoDeTexto): { linhas: string[]; escalas: number[] | null; cores: (string | null)[] | null } {
+  // F-372: letras do dono — o bloco é quebrado pelo estilo da foto, não pela largura da fonte normal
+  if (c.estilo3d && MEDIDAS[c.estilo3d]) return { linhas: quebrarParaBloco(c.texto, MEDIDAS[c.estilo3d]), escalas: null, cores: null };
   const largura = Math.max(10, c.w - 2 * (c.fundo?.margem ?? 0));
-  const texto = c.maiusculas ? c.texto.toLocaleUpperCase('pt-BR') : c.texto;
-  const saida: string[] = [];
-  for (const paragrafo of texto.split('\n')) {
+  const paragrafos = (c.maiusculas ? c.texto.toLocaleUpperCase('pt-BR') : c.texto).split('\n');
+  const esc = c.escalaLinhas && c.escalaLinhas.length === paragrafos.length ? c.escalaLinhas : null;
+  const cor = c.coresLinhas && c.coresLinhas.length === paragrafos.length ? c.coresLinhas : null;
+  const linhas: string[] = [];
+  const escalas: number[] = [];
+  const cores: (string | null)[] = [];
+  paragrafos.forEach((paragrafo, pi) => {
+    const s = esc ? esc[pi] : 1;
+    const k = cor ? cor[pi] : null;
     const palavras = paragrafo.split(/\s+/).filter(Boolean);
-    if (!palavras.length) { saida.push(''); continue; }
+    if (!palavras.length) { linhas.push(''); escalas.push(s); cores.push(k); return; }
     let linha = '';
     for (const p of palavras) {
       const tentativa = linha ? `${linha} ${p}` : p;
-      if (linha && larguraDoTexto(tentativa, c.fonte, c.tamanho, c.peso, c.italico, c.espacamento) > largura) { saida.push(linha); linha = p; } else linha = tentativa;
+      if (linha && larguraDoTexto(tentativa, c.fonte, c.tamanho * s, c.peso, c.italico, c.espacamento) > largura) { linhas.push(linha); escalas.push(s); cores.push(k); linha = p; } else linha = tentativa;
     }
-    saida.push(linha);
-  }
-  return saida;
+    linhas.push(linha); escalas.push(s); cores.push(k);
+  });
+  return { linhas, escalas: esc ? escalas : null, cores: cor ? cores : null };
+}
+
+/** Quebra o texto em linhas que cabem na largura (respeita as quebras de linha digitadas). */
+export function linhasDoTexto(c: PedacoDeTexto): string[] {
+  return linhasComEscala(c).linhas;
 }
 
 /** Altura que o texto ocupa (a caixa do texto cresce com o conteúdo, como no Canva). */
 export function alturaDoTexto(c: CamadaTexto) {
   if (c.letreiro) return c.h; // a faixa tem a altura dela
-  return linhasDoTexto(c).length * c.tamanho * c.entrelinha + 2 * (c.fundo?.margem ?? 0) * (c.fundo ? 0.55 : 0);
+  const { linhas, escalas } = linhasComEscala(c);
+  if (c.estilo3d && MEDIDAS[c.estilo3d]) return alturaDoBloco(linhas, MEDIDAS[c.estilo3d], c.w);
+  const soma = escalas ? escalas.reduce((s, v) => s + v, 0) : linhas.length;
+  return soma * c.tamanho * c.entrelinha + 2 * (c.fundo?.margem ?? 0) * (c.fundo ? 0.55 : 0);
 }
 
 /** Largura da lista em linha (ícone + texto de cada item), igual ao desenho. */

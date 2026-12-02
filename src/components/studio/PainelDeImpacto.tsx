@@ -236,7 +236,7 @@ export function FrasesDoVideo({ impacto, segmento, loja, aoMudar }: { impacto: I
         <textarea rows={2} maxLength={60} value={impacto?.textoFechamento ?? ''} placeholder={i.textoFechamento} onChange={(e) => aoMudar({ textoFechamento: e.target.value })} data-testid="assistente-frase-fim" className={campo} />
       </label>
       <label className="flex items-center gap-2 text-xs text-slate-300">
-        <input type="checkbox" checked={impacto?.frases3d !== false} onChange={(e) => aoMudar({ frases3d: e.target.checked })} className="h-4 w-4 accent-[#FFD400]" data-testid="assistente-frases-3d" />Letras 3D profissionais nas frases
+        <input type="checkbox" checked={impacto?.frases3d === true} onChange={(e) => aoMudar({ frases3d: e.target.checked })} className="h-4 w-4 accent-[#FFD400]" data-testid="assistente-frases-3d" />Letras 3D profissionais nas frases
       </label>
     </div>
   );

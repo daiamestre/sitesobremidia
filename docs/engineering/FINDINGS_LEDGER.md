@@ -4216,3 +4216,11 @@ Cadeia auditada: `ScreenDetails` (Lista de Reprodução) e `PlaylistItemsDialog`
 - **Nome:** a folga passou de 12% (colado) para 40% da altura do nome, de 30 a 72 px.
 - **Conferido:** palco Padaria com 6 produtos de formatos diferentes, e encarte Mega Oferta com 12, antes e depois (`docs/studio/conferencias/tamanho-padrao-*-F362.jpg`). Bateria do Studio: 681 testes passando.
 - **Teste:** `nomeAcimaDoProduto361.test.ts` (bolo largo, caixa alta, quadrado e foto pequena com a mesma área; nunca passa da caixa; nome a 30–72 px).
+
+
+### F-372 — Texto com as LETRAS DO DONO ("Oferta amarela") no estilo SUPER OFERTA (01/12/2026)
+- **Pedido do dono:** recortar letra por letra o alfabeto amarelo/vermelho enviado como imagem, com a mesma qualidade, e usar no Studio sempre no estilo da foto SUPER OFERTA (letras altas, não largas, juntas e encaixadas).
+- **Causa do erro anterior:** a outra conversa recortava pela COR; letras com lateral 3D se tocam e a cor não separa. Recorte agora é pelo ALFA (`scripts/studio/recortar-letras.mjs` + `recortar-letras.cortes.json` para 0/6 e U/Z).
+- **Modelo:** `montar-modelo-de-letras.mjs` cria acentos/pontuação no mesmo estilo e a folha `public/studio/letras/oferta-amarela/folha.webp`; medidas em `src/lib/studio/letras/oferta-amarela.json`. M, G e D igualados na altura.
+- **Studio:** `letrasDeImagem.ts` (`montarBloco`: altura 1,55, letras coladas, linhas encaixadas, subindo para a direita e crescendo na ponta; `quebrarParaBloco` não separa "R$" do valor). Entra como primeiro modelo de `ESTILOS_TEXTO_3D` (`texto3d.ts`), que também publica o texto 3D da outra conversa.
+- **Teste:** `letrasDeImagem372.test.ts`.

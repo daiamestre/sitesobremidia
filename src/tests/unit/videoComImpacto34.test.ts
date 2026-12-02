@@ -64,14 +64,14 @@ describe('P-34: vídeo com impacto', () => {
     // F-353 (padrão do dono): o vídeo COMEÇA com a logo da PROMOÇÃO caindo e batendo no fundo (a mesma batida para toda logo)
     expect(ab.camadas.find((c) => c.nome === 'Logo do início')).toMatchObject({ src: o.fundo.logoPadrao.url, animacao: { tipo: 'martelo' } });
     expect(nomes).not.toContain('Logo do palco');
-    // as frases em LETRA 3D (o mesmo motor das logos)
-    expect((ab.camadas.find((c) => c.nome === 'Frase da abertura') as { src: string }).src.startsWith('logo3d:')).toBe(true);
+    // PADRÃO DO DONO: a frase é o texto chapado grande (Anton), não imagem 3D
+    expect((ab.camadas.find((c) => c.nome === 'Frase da abertura') as { texto: string }).texto).toBe('MERCADO BOM PREÇO\nOFERTAS IMPERDÍVEIS');
     expect((ab.camadas.find((c) => c.nome === 'Fundo oficial') as { src: string }).src).toContain('-st.webp');
     const fe = vinhetaDoPalco('fechamento', produtos[0], '9:16', o, 3.4);
-    expect(decodeURIComponent((fe.camadas.find((c) => c.nome === 'Frase do fechamento') as { src: string }).src)).toContain('MERCADO BOM PREÇO');
-    // com o 3D desligado, a frase volta a ser texto
-    const fe2 = vinhetaDoPalco('fechamento', produtos[0], '9:16', { ...o, movimento: { impacto: { frases3d: false } } }, 3.4);
-    expect((fe2.camadas.find((c) => c.nome === 'Frase do fechamento') as { texto: string }).texto).toBe('APROVEITE!\nMERCADO BOM PREÇO');
+    expect((fe.camadas.find((c) => c.nome === 'Frase do fechamento') as { texto: string }).texto).toBe('APROVEITE!\nMERCADO BOM PREÇO');
+    // com o 3D LIGADO, a frase vira letra 3D (imagem)
+    const fe2 = vinhetaDoPalco('fechamento', produtos[0], '9:16', { ...o, movimento: { impacto: { frases3d: true } } }, 3.4);
+    expect(decodeURIComponent((fe2.camadas.find((c) => c.nome === 'Frase do fechamento') as { src: string }).src)).toContain('MERCADO BOM PREÇO');
   });
 
   it('o vídeo: abertura → produtos → fechamento, faixa diagonal, a trilha e os efeitos sonoros no tempo certo', () => {

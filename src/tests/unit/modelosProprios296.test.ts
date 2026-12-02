@@ -55,7 +55,7 @@ describe('F-296: nada do mercado na edição dos outros encartes e palcos', () =
     }
   });
   it.each(segmentos)('palco de %s: documento e vídeo (o que aparece nas trocas) na cor do palco, nunca a do mercado', (s) => {
-    for (const fundo of fundosDoSegmento(s)) for (const formato of ['9:16', '16:9'] as const) {
+    for (const fundo of fundosDoSegmento(s).filter((f) => !f.todosSegmentos)) for (const formato of ['9:16', '16:9'] as const) {
       const d = palcoDoProduto(produto, formato, { fundo });
       expect(CORES_DO_MERCADO, fundo.id).not.toContain(d.fundo.toLowerCase());
       const v = projetoDoCarrossel([produto, produto], formato, { fundo });

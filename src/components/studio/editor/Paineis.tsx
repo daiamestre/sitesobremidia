@@ -14,6 +14,7 @@ import { PALETA, corHex, coresDoDocumento, coresRecentes, lembrarCor } from '@/l
 import { ANIMACOES, CONTINUAS, SAIDAS, duracaoDoVideo, type Animacao, type TipoDeAnimacao } from '@/lib/studio/animacao';
 import { EFEITOS_REAIS, NOMES_DOS_GRUPOS, efeitoPorId, posterDoEfeito, type GrupoDoEfeito } from '@/lib/studio/efeitosReais';
 import { REDES_SOCIAIS, type CamadaEfeito, type Camada, type CamadaForma, type CamadaImagem, type CamadaItens, type CamadaRedes, type CamadaSelo, type CamadaTexto, type Degrade, type Documento, type Sombra } from '@/lib/studio/documento';
+import { ESTILOS_TEXTO_3D } from '@/lib/studio/texto3d';
 import { cn } from '@/lib/utils';
 
 export const campo = 'w-full rounded-lg border border-white/10 bg-[#0f0428] px-2.5 py-2 text-sm text-white placeholder:text-slate-500 focus:border-[#8A2EFF] focus:outline-none';
@@ -458,6 +459,12 @@ function PropsTexto({ c, m, textoRef }: { c: CamadaTexto; m: (p: Partial<CamadaT
   return (
     <div className="space-y-3">
       <Rot t="Texto"><textarea ref={textoRef} value={c.texto} onChange={(e) => m({ texto: e.target.value })} rows={3} className={cn(campo, 'resize-y text-base')} data-testid="studio-texto" /></Rot>
+      <Rot t="Modelo 3D (letras iguais à foto)">
+        <select value={c.estilo3d ?? ''} onChange={(e) => m({ estilo3d: e.target.value || null })} className={campo} aria-label="Modelo 3D">
+          <option value="" className="bg-[#140632]">Nenhum (texto normal)</option>
+          {ESTILOS_TEXTO_3D.map((e) => <option key={e.id} value={e.id} className="bg-[#140632]">{e.nome}</option>)}
+        </select>
+      </Rot>
       <Fonte valor={c.fonte} onChange={(v) => m({ fonte: v, peso: undefined })} />
       <div className="flex flex-wrap items-end gap-3">
         <Tamanho valor={c.tamanho} onChange={(v) => m({ tamanho: v })} />

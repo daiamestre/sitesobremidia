@@ -3,9 +3,10 @@
 import { carregarFonteStudio, fonteCanvas } from './fontes';
 import { arranjoDoBalao, type Medir } from './balao';
 import {
-  TAMANHO_DOC, fontesDo, imagensDo, linhasDoTexto,
-  type Camada, type CamadaForma, type CamadaImagem, type CamadaItens, type CamadaRedes, type CamadaSelo, type CamadaTexto, type CamadaVaga, type Degrade, type Documento, type RedeSocial,
+  TAMANHO_DOC, fontesDo, imagensDo, linhasComEscala, linhasDoTexto,
+  type Camada, type CamadaForma, type CamadaImagem, type CamadaItens, type CamadaRedes, type CamadaSelo, type CamadaTexto, type CamadaVaga, type Degrade, type Documento, type RedeSocial, type Relevo3D,
 } from './documento';
+import { prepararTexto3D, texto3DPronto } from './texto3d';
 import { duracaoDoVideo, estadoNoTempo } from './animacao';
 import { logoParaImagem } from './logo3d';
 import { desenharEfeito, prepararEfeitos } from './efeitosReais';
@@ -136,7 +137,9 @@ export async function prepararDocumento(d: Documento): Promise<Imagens> {
   const mapa: Imagens = new Map();
   // F-359: foto de camada de PRODUTO sempre sem fundo (as outras imagens — fundo, logo, ícones — como vieram)
   const deProduto = new Set(d.camadas.filter((c) => c.tipo === 'imagem' && ehCamadaDeProduto(c.nome)).map((c) => (c as { src: string }).src));
-  await Promise.all([...imagensDo(d).map(async (s) => { const i = await (deProduto.has(s) ? carregarImagemDoProduto(s) : carregarImagem(s)); if (i) mapa.set(s, i); }), prepararEfeitos(d)]);
+  await Promise.all([...imagensDo(d).map(async (s) => { const i = await (deProduto.has(s) ? carregarImagemDoProduto(s) : carregarImagem(s)); if (i) mapa.set(s, i); }), prepararEfeitos(d),
+    // F-371: pré-renderiza os textos com MODELO 3D salvo (Three.js) — a imagem fica no cache e o desenho (síncrono) só a copia
+    ...d.camadas.filter((c): c is CamadaTexto => c.tipo === 'texto' && !!(c as CamadaTexto).estilo3d).map((c) => prepararTexto3D(linhasDoTexto(c), c.estilo3d!, c.w, c.h))]);
   nomeAcimaDoProduto(d, mapa);
   return mapa;
 }
@@ -318,22 +321,37 @@ function comEspacamento(ctx: CanvasRenderingContext2D, px: number) {
 }
 
 function desenharTexto(ctx: CanvasRenderingContext2D, c: CamadaTexto) {
+  // F-371: MODELO 3D salvo (Three.js). Já pré-renderizado em prepararDocumento: só copia a imagem na caixa.
+  // Se ainda não estiver pronto (ou em Node, sem WebGL), segue o texto normal — nunca fica em branco.
+  if (c.estilo3d && c.w > 0 && c.h > 0) {
+    const pronto = texto3DPronto(linhasDoTexto(c), c.estilo3d, c.w, c.h);
+    if (pronto) { ctx.drawImage(pronto, -c.w / 2, -c.h / 2, c.w, c.h); return; }
+  }
   // F-288: texto que encolhe para caber na largura da caixa
   if (c.caber && c.w > 0) {
-    ctx.font = fonteCanvas(c.fonte, c.tamanho, c.peso, c.italico);
-    comEspacamento(ctx, c.espacamento * c.tamanho);
     // F-290: mede a linha INTEIRA (sem deixar quebrar): "DA PADARIA" encolhe e fica numa linha só, nunca vira "DA / PADARIA"
     const inteiras = (c.maiusculas ? c.texto.toLocaleUpperCase('pt-BR') : c.texto).split('\n');
-    const maior = Math.max(1, ...inteiras.map((l) => ctx.measureText(l).width));
+    // F-369: cada linha pode ter um tamanho (escalaLinhas); mede cada uma NA SUA escala
+    const escI = c.escalaLinhas && c.escalaLinhas.length === inteiras.length ? c.escalaLinhas : null;
+    const maior = Math.max(1, ...inteiras.map((l, i) => {
+      const s = c.tamanho * (escI ? escI[i] : 1);
+      ctx.font = fonteCanvas(c.fonte, s, c.peso, c.italico);
+      comEspacamento(ctx, c.espacamento * s);
+      return ctx.measureText(l).width;
+    }));
     if (maior > c.w * 0.98) c = { ...c, tamanho: Math.max(6, (c.tamanho * c.w * 0.98) / maior) };
   }
-  const linhas = linhasDoTexto(c);
-  const lh = c.tamanho * c.entrelinha;
-  ctx.font = fonteCanvas(c.fonte, c.tamanho, c.peso, c.italico);
-  comEspacamento(ctx, c.espacamento * c.tamanho);
+  // F-369: nome grande em cima, chamada menor embaixo — a escala vale por PARÁGRAFO e já vem expandida para cada linha quebrada
+  const { linhas, escalas: esc, cores } = linhasComEscala(c);
+  const tamDe = (i: number) => c.tamanho * (esc ? esc[i] : 1);
+  const lhs = linhas.map((_, i) => tamDe(i) * c.entrelinha);
   ctx.textBaseline = 'middle';
   ctx.textAlign = c.alinhamento;
-  const larguras = linhas.map((l) => ctx.measureText(l).width);
+  const larguras = linhas.map((l, i) => {
+    ctx.font = fonteCanvas(c.fonte, tamDe(i), c.peso, c.italico);
+    comEspacamento(ctx, c.espacamento * tamDe(i));
+    return ctx.measureText(l).width;
+  });
   const m = c.fundo?.margem ?? 0;
   const topo = -c.h / 2;
   const xLinha = c.alinhamento === 'left' ? -c.w / 2 + m : c.alinhamento === 'right' ? c.w / 2 - m : 0;
@@ -346,23 +364,32 @@ function desenharTexto(ctx: CanvasRenderingContext2D, c: CamadaTexto) {
     ctx.shadowColor = 'transparent';
     if (c.fundo.borda?.largura) { ctx.lineWidth = c.fundo.borda.largura; ctx.strokeStyle = c.fundo.borda.cor; ctx.stroke(); }
   }
-  const y0 = topo + (c.fundo ? m * 0.55 : 0) + lh / 2;
   const fill = preenchimento(ctx, c.cor, c.degrade, c.w, c.h);
-  // F-242: cada linha fica com as LETRAS no meio da sua faixa (pela altura real da maiúscula, não pela caixa da fonte, que
-  // deixava o texto mais alto ou mais baixo conforme a fonte) — nome e valor centralizados em botões, pílulas e cartões
-  const altoDaLetra = ctx.measureText('H').actualBoundingBoxAscent;
-  if (altoDaLetra > 0) ctx.textBaseline = 'alphabetic';
-  // F-360 (dono, 25/11): o texto MAIÚSCULO não tem descida, então centralizado pela altura da letra fica visualmente ALTO
-  // num botão/pílula cheia; desce um pouco (12% da altura da letra) para ficar DE FATO centralizado no miolo do botão.
-  const ajuste = altoDaLetra > 0 ? altoDaLetra / 2 + (c.fundo?.cheio ? altoDaLetra * 0.12 : 0) : 0;
+  const inicio = topo + (c.fundo ? m * 0.55 : 0);
+  let acum = 0;
   linhas.forEach((l, i) => {
-    const y = y0 + i * lh + ajuste;
+    const size = tamDe(i);
+    ctx.font = fonteCanvas(c.fonte, size, c.peso, c.italico);
+    comEspacamento(ctx, c.espacamento * size);
+    // F-242: cada linha fica com as LETRAS no meio da sua faixa (pela altura real da maiúscula, não pela caixa da fonte)
+    const altoDaLetra = ctx.measureText('H').actualBoundingBoxAscent;
+    ctx.textBaseline = altoDaLetra > 0 ? 'alphabetic' : 'middle';
+    // F-360 (dono, 25/11): o texto MAIÚSCULO não tem descida; desce 12% da altura da letra para centralizar no miolo do botão cheio
+    const ajuste = altoDaLetra > 0 ? altoDaLetra / 2 + (c.fundo?.cheio ? altoDaLetra * 0.12 : 0) : 0;
+    const y = inicio + acum + lhs[i] / 2 + ajuste;
+    acum += lhs[i];
+    // F-370: letra 3D de verdade (profundidade + brilho + borda). A cor da face vem da linha, senão do estilo salvo.
+    if (c.relevo3d) {
+      const corLinha = cores?.[i] ?? (typeof fill === 'string' ? fill : c.cor);
+      desenhar3D(ctx, l, xLinha, y, size, corLinha, c.relevo3d);
+      return;
+    }
     if (c.contorno?.largura) {
       const s = ctx.shadowColor; ctx.shadowColor = 'transparent';
-      ctx.lineJoin = 'round'; ctx.lineWidth = c.contorno.largura * 2; ctx.strokeStyle = c.contorno.cor; ctx.strokeText(l, xLinha, y);
+      ctx.lineJoin = 'round'; ctx.lineWidth = c.contorno.largura * (size / c.tamanho) * 2; ctx.strokeStyle = c.contorno.cor; ctx.strokeText(l, xLinha, y);
       ctx.shadowColor = s;
     }
-    ctx.fillStyle = c.corUltimaLinha && i === linhas.length - 1 && linhas.length > 1 ? c.corUltimaLinha : fill;
+    ctx.fillStyle = cores?.[i] ?? (c.corUltimaLinha && i === linhas.length - 1 && linhas.length > 1 ? c.corUltimaLinha : fill);
     ctx.fillText(l, xLinha, y);
   });
   comEspacamento(ctx, 0);
@@ -382,6 +409,46 @@ function quente(hex: string) {
   if (!m) return hex;
   const n = parseInt(m[1], 16);
   return `rgb(${Math.round((n >> 16) * 0.98)}, ${Math.round(((n >> 8) & 255) * 0.8)}, ${Math.round((n & 255) * 0.35)})`;
+}
+/**
+ * F-370 (dono, 30/11/2026): desenha UMA linha em 3D de verdade — sombra no chão, extrusão (várias cópias deslocadas que viram
+ * a lateral da letra), borda grossa e face com brilho metálico (claro no topo → cor → escuro embaixo). Serve para qualquer
+ * texto digitado: a cor da FACE entra pronta; lateral e borda saem dela sozinhas quando o estilo não as define.
+ */
+function desenhar3D(ctx: CanvasRenderingContext2D, texto: string, x: number, y: number, size: number, face: string, r: Relevo3D) {
+  const prof = Math.max(2, size * (r.profundidade || 0.16));
+  const ang = ((r.anguloLuz ?? 90) * Math.PI) / 180;
+  const dx = Math.cos(ang), dy = Math.sin(ang);
+  const lado = r.lado ?? clarear(face, -0.55);
+  const borda = r.borda === null ? null : (r.borda ?? clarear(face, -0.8));
+  const sS = ctx.shadowColor, sB = ctx.shadowBlur, sX = ctx.shadowOffsetX, sY = ctx.shadowOffsetY;
+  // sombra no chão (uma vez, por baixo de tudo)
+  ctx.shadowColor = 'rgba(0,0,0,.45)'; ctx.shadowBlur = size * 0.12; ctx.shadowOffsetX = size * 0.02; ctx.shadowOffsetY = prof + size * 0.08;
+  ctx.fillStyle = borda ?? lado; ctx.fillText(texto, x, y);
+  ctx.shadowColor = 'transparent'; ctx.shadowBlur = 0; ctx.shadowOffsetX = 0; ctx.shadowOffsetY = 0;
+  // extrusão: do fundo para a frente, escurecendo a lateral no fundo (dá volume)
+  const passos = Math.max(2, Math.round(prof));
+  for (let k = passos; k >= 1; k--) {
+    const t = k / passos;
+    ctx.fillStyle = clarear(lado, -0.3 * t);
+    ctx.fillText(texto, x + dx * k, y + dy * k);
+  }
+  // borda grossa na face (lê bem em cima de qualquer fundo)
+  if (borda) {
+    const lw = size * (r.bordaLargura ?? 0.09);
+    if (lw > 0) { ctx.lineJoin = 'round'; ctx.lineWidth = lw; ctx.strokeStyle = borda; ctx.strokeText(texto, x, y); }
+  }
+  // face com brilho metálico
+  if (r.brilho) {
+    const g = ctx.createLinearGradient(0, y - size * 0.72, 0, y + size * 0.12);
+    g.addColorStop(0, clarear(face, 0.62)); g.addColorStop(0.42, clarear(face, 0.1));
+    g.addColorStop(0.5, face); g.addColorStop(0.62, clarear(face, -0.08)); g.addColorStop(1, clarear(face, -0.28));
+    ctx.fillStyle = g;
+  } else {
+    ctx.fillStyle = face;
+  }
+  ctx.fillText(texto, x, y);
+  ctx.shadowColor = sS; ctx.shadowBlur = sB; ctx.shadowOffsetX = sX; ctx.shadowOffsetY = sY;
 }
 function desenharSeloRealista(ctx: CanvasRenderingContext2D, c: CamadaSelo) {
   const r = Math.min(c.w, c.h) / 2;

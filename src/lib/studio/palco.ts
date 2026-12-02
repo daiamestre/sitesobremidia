@@ -624,12 +624,34 @@ export function palcoDoProduto(p: ProdutoNoPalco, formato: FormatoDoc, o: Opcoes
 /** P-34: a chave do que o cliente editou num elemento DA ABERTURA ou DO FECHAMENTO (só naquela cena) */
 export const chaveDaCena = (nome: string, cena: 'abertura' | 'fechamento') => `${nome}|${cena}`;
 
-/** P-34: a frase grande da abertura/fechamento (Anton branca com contorno na cor do palco), no maior tamanho que cabe */
-function fraseDeImpacto(nome: string, frase: string, b: Caixa, cor: string): Camada {
+/** P-34 (padrão do dono): a frase grande da abertura/fechamento — Anton branca BEM GRANDE, com contorno na cor do palco e
+ *  sombra forte para o nome do estabelecimento ficar MUITO visível e organizado, no maior tamanho que cabe na caixa. */
+function fraseDeImpacto(nome: string, frase: string, b: Caixa, cor: string, loja = '', corNome = '#ffd21f'): Camada {
   const linhas = frase.toUpperCase().split('\n').filter(Boolean);
-  let tam = Math.round(Math.min(b.h / (linhas.length * 1.05), b.w * 0.2));
-  while (tam > 30 && Math.max(...linhas.map((l) => larguraDoTexto(l, 'anton', tam, 400))) > b.w * 0.94) tam -= 4;
-  const t = texto(nome, linhas.join('\n'), b.x, b.y, b.w, { fonte: 'anton', tamanho: tam, maiusculas: true, alinhamento: 'center', cor: '#ffffff', entrelinha: 1.02, contorno: { cor: escurecer(cor, 0.1), largura: Math.max(6, Math.round(tam * 0.06)) }, sombra: { cor: 'rgba(0,0,0,.55)', desfoque: 24, dx: 0, dy: 10 } });
+  // F-369: sobre uma FAIXA translúcida arredondada (lower-third), para o nome ficar organizado e destacado do fundo — cara de
+  // arte pronta. A faixa come uma margem lateral, então o texto cabe em ~82% da caixa (deixa respiro dentro da faixa).
+  const margem = Math.round(b.h * 0.07);
+  const alvo = b.w - 2 * margem;
+  // F-369 (dono, 30/11): o NOME DO ESTABELECIMENTO é o destaque — fica MAIOR que a chamada ("OFERTAS IMPERDÍVEIS") e ganha uma
+  // COR diferente (do segmento/estilo). A chamada NÃO encolhe: continua no tamanho normal (1). O nome = 1,35 (maior) e com a cor
+  // de destaque; as outras linhas = 1, cor branca. Só quando há nome e mais de uma linha.
+  const nomeU = loja.trim().toUpperCase();
+  const ehNome = (l: string) => nomeU.length > 0 && l === nomeU;
+  const destaque = linhas.length > 1 && linhas.some(ehNome);
+  const escalas = destaque ? linhas.map((l) => (ehNome(l) ? 1.35 : 1)) : null;
+  const coresLinhas = destaque ? linhas.map((l) => (ehNome(l) ? corNome : null)) : null;
+  const peso = escalas ? escalas.reduce((s, v) => s + v, 0) : linhas.length;
+  let tam = Math.round(Math.min((b.h - 2 * margem) / (peso * 1.14), b.w * 0.3));
+  while (tam > 40 && Math.max(...linhas.map((l, i) => larguraDoTexto(l, 'anton', tam * (escalas ? escalas[i] : 1), 400))) > alvo * 0.98) tam -= 4;
+  const t = texto(nome, linhas.join('\n'), b.x, b.y, b.w, {
+    fonte: 'anton', tamanho: tam, maiusculas: true, alinhamento: 'center', cor: '#ffffff', entrelinha: 1.12,
+    escalaLinhas: escalas,
+    coresLinhas,
+    // F-370 (dono, 30/11): letra 3D DE VERDADE — profundidade, brilho e borda grossa. A cor de CADA linha vira a face (nome
+    // dourado, chamada branca), e a lateral/borda saem dela sozinhas; adapta a qualquer nome que o cliente digitar.
+    relevo3d: { profundidade: 0.16, brilho: true, bordaLargura: 0.1 },
+    fundo: { cor: 'rgba(14,14,20,.5)', raio: Math.round(tam * 0.32), margem },
+  });
   // encolhe sozinha para caber na largura quando o cliente escreve uma frase maior
   return { ...t, y: b.y + (b.h - t.h) / 2, caber: true } as Camada;
 }
@@ -667,17 +689,17 @@ export function vinhetaDoPalco(tipo: 'abertura' | 'fechamento', base: ProdutoNoP
   // F-365 (pedido do dono): o NOME DO ESTABELECIMENTO (frase) maior, centralizado e organizado — mais visível e chamativo.
   // A imagem 3D usa ajuste 'conter' (mantém a proporção), então uma caixa mais LARGA e mais ALTA = texto maior. Caixa quase da
   // largura da tela (W*0,92), centralizada, começando mais acima e travada no rodapé para nunca cortar nem vazar.
-  const fraseLarga = W * 0.92;
+  const fraseLarga = W * 0.96;
   const fraseTopo = area.y + area.h * 0.6;
   const fraseAlta = Math.max(area.h * 0.34, Math.min(area.h * 0.52, H - fraseTopo - H * 0.045));
   const caixaFrase: Caixa = srcDaLogo || logoDaLoja ? { x: (W - fraseLarga) / 2, y: fraseTopo, w: fraseLarga, h: fraseAlta } : area;
-  // F-353 (pedido do dono): as frases do início e do fim em LETRA 3D profissional (mesmo motor das logos); a frase escrita à mão
-  // (texto simples) continua valendo quando o cliente desliga o 3D (frases3d: false)
+  // PADRÃO DO DONO: a frase do início/fim é o texto chapado GRANDE (Anton), que ele prefere; a letra 3D vira OPÇÃO, só quando
+  // o cliente liga o 3D (frases3d: true). Antes o 3D era padrão e o dono achou feio.
   const nomeDaFrase = tipo === 'abertura' ? 'Frase da abertura' : 'Frase do fechamento';
   const textoDaFrase = tipo === 'abertura' ? i.textoAbertura : i.textoFechamento;
-  const frase: Camada = o.movimento?.impacto?.frases3d === false
-    ? fraseDeImpacto(nomeDaFrase, textoDaFrase, caixaFrase, cor)
-    : imagem(nomeDaFrase, enderecoDoLogo3D(fraseEm3D(textoDaFrase)), caixaFrase.x, caixaFrase.y, caixaFrase.w, caixaFrase.h, { ajuste: 'conter' });
+  const frase: Camada = o.movimento?.impacto?.frases3d === true
+    ? imagem(nomeDaFrase, enderecoDoLogo3D(fraseEm3D(textoDaFrase)), caixaFrase.x, caixaFrase.y, caixaFrase.w, caixaFrase.h, { ajuste: 'conter' })
+    : fraseDeImpacto(nomeDaFrase, textoDaFrase, caixaFrase, cor, o.loja ?? '');
   const fora = new Set<string>(['Produto', 'Nome do produto', 'Preço', EF.preco, 'Logo do estabelecimento', ...(logoDoInicio || fechar ? ['Logo do palco'] : [])]);
   const camadas: Camada[] = d.camadas.filter((c) => !fora.has(c.nome)).map((c) => {
     // a logo gravada no fundo vira camada (para chegar gigante): o fundo passa a ser o sem logo
