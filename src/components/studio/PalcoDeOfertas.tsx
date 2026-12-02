@@ -461,7 +461,7 @@ export function PalcoDeOfertas({ segmento = 'mercado' }: { segmento?: SegmentoDo
   };
   /** F-290: a troca de cena DESTE produto para o próximo (null = a padrão) */
   const trocaDoProduto = (tipo: TipoDeTransicao | null, todos = false) => setMovimento((m) => {
-    if (todos) return { ...m, transicao: tipo ?? 'deslizar-esquerda', transicoes: {} };
+    if (todos) return { ...m, transicao: tipo ?? undefined, transicoes: {} };
     if (!alvo) return m;
     const t = { ...(m.transicoes ?? {}) };
     if (tipo) t[chaveCanonica(alvo.nome)] = tipo; else delete t[chaveCanonica(alvo.nome)];
@@ -993,7 +993,7 @@ export function PalcoDeOfertas({ segmento = 'mercado' }: { segmento?: SegmentoDo
 
           <Cartao titulo="Movimento" icone={Move}>
             <label className="block text-xs text-slate-300">Troca de um produto para o outro
-              <select value={movimento.transicao ?? 'deslizar-esquerda'} onChange={(e) => mover('transicao', e.target.value)} className={campoCss} data-testid="palco-mov-transicao">
+              <select value={movimento.transicao ?? transicaoDoProduto(movimento, '')} onChange={(e) => mover('transicao', e.target.value)} className={campoCss} data-testid="palco-mov-transicao">
                 {TRANSICOES_DO_CARROSSEL.map((o) => <option key={o.id} value={o.id}>{o.nome}</option>)}
               </select>
             </label>

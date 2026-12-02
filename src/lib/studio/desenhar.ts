@@ -717,7 +717,10 @@ export function desenharCamada(ctx: CanvasRenderingContext2D, c: Camada, imgs: I
   if (giro) ctx.rotate((giro * Math.PI) / 180);
   if (a && (a.escala !== 1 || a.ex !== 1)) ctx.scale(a.escala * a.ex, a.escala);
   const vivo = c.tipo === 'efeito' || (c.tipo === 'texto' && (c.letreiro || a?.letras != null)) || (a != null && a.zoom !== 1);
-  const sp = rapido && !vivo ? spriteDaCamada(c, imgs, escala) : null;
+  // F-375 (dono: prévia embaçada): camada AMPLIADA (logo martelo gigante, respirar, zoom) usa um sprite feito no tamanho
+  // ampliado — antes o sprite do tamanho normal era esticado e borrava
+  const amp = a ? Math.max(1, a.escala, a.escala * a.ex) : 1;
+  const sp = rapido && !vivo ? spriteDaCamada(c, imgs, escala * (amp <= 1.001 ? 1 : Math.min(4, Math.ceil(amp * 4) / 4))) : null;
   if (sp) {
     ctx.shadowColor = 'transparent';
     ctx.drawImage(sp.tela, -c.w / 2 - sp.m, -c.h / 2 - sp.m, c.w + 2 * sp.m, c.h + 2 * sp.m);

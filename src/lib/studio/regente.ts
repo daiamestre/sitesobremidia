@@ -38,7 +38,8 @@ export function aparelhoFraco(): boolean {
 export const _redefinirAparelho = (v: boolean | null) => { cacheFraco = v; };
 
 /** Densidade de pixels das prévias: até 2 no aparelho bom; 1 no fraco (metade do trabalho a cada quadro). */
-export const densidadeDasPrevias = () => (aparelhoFraco() ? 1 : Math.min(2, (typeof window !== 'undefined' && window.devicePixelRatio) || 1));
+// F-375 (dono: prévia embaçada): mesmo no aparelho fraco, 1,5x (com 1x a prévia ficava borrada na tela do celular)
+export const densidadeDasPrevias = () => { const d = (typeof window !== 'undefined' && window.devicePixelRatio) || 1; return aparelhoFraco() ? Math.min(1.5, d) : Math.min(2, d); };
 
 /** Quadros por segundo de cada prévia animada (o vídeo final continua com os quadros todos). */
 export const quadrosPorSegundo = () => (aparelhoFraco() ? 15 : 30);

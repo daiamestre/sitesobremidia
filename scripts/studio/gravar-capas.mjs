@@ -6,7 +6,7 @@
  *   node scripts/studio/gravar-capas.mjs --todas    → regrava todas (depois de mudar um modelo)
  *   node scripts/studio/gravar-capas.mjs --so=palco-saude-em-oferta
  *
- * Saída: public/studio/capas/<id>.mp4 (H.264, 360 px de largura, 20 qps, sem som) + <id>.jpg (imagem fixa para aparecer na
+ * Saída: public/studio/capas/<id>.mp4 (H.264, 540 px de largura, 25 qps (F-375: antes 360 px borrava), sem som) + <id>.jpg (imagem fixa para aparecer na
  * hora) e src/lib/studio/capasEmVideo.json (o índice que o Studio lê). Usa o servidor de desenvolvimento (vite) e a conta
  * de TESTE (sessao-teste.mjs) só para ler as fotos do catálogo.
  */
@@ -65,7 +65,7 @@ try {
       const ff = spawn(ffmpegInstalado.path, ['-y', '-loglevel', 'error', '-framerate', String(r.fps), '-i', path.join(tmp, '%04d.jpg'),
         // F-303 (dono: "qualidade boa, mas extremamente leve"): H.264 Main (toca em qualquer TV Box, tablet e celular),
         // ajuste para ARTE GRÁFICA (letras e bordas nítidas com menos bits), compressão lenta = menor arquivo
-        '-c:v', 'libx264', '-profile:v', 'main', '-level', '3.1', '-pix_fmt', 'yuv420p', '-preset', 'veryslow', '-tune', 'animation', '-crf', '27', '-maxrate', '500k', '-bufsize', '1000k',
+        '-c:v', 'libx264', '-profile:v', 'main', '-level', '3.2', '-pix_fmt', 'yuv420p', '-preset', 'veryslow', '-tune', 'animation', '-crf', '23', '-maxrate', '1000k', '-bufsize', '2000k',
         '-g', String(r.fps * 2), '-movflags', '+faststart', '-an', mp4]);
       ff.on('exit', (code) => (code === 0 ? ok() : erro(new Error(`ffmpeg ${code}`))));
     });

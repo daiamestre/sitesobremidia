@@ -280,7 +280,7 @@ export function desenharQuebraFrente(ctx: CanvasRenderingContext2D, c: Camada, t
   const k = Math.min(W, H) / 1080;
   const cx = c.x + c.w / 2, cy = c.y + c.h * 0.6;
   ctx.save();
-  if (s < 0.2) { ctx.fillStyle = `rgba(255,245,220,${(0.7 * (1 - s / 0.2)).toFixed(3)})`; ctx.fillRect(0, 0, W, H); }
+  // F-375 (dono): SEM o clarão branco na tela inteira na batida (era a "luz branca piscando")
   // F-320: a poeira é a filmagem (fumaça de verdade); fica só o clarão
   if (real) { ctx.restore(); return; }
   for (let i = 0; i < 7; i++) {

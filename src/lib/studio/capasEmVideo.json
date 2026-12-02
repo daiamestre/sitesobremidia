@@ -2,10 +2,10 @@
  "encarte-saude-em-oferta": {
   "video": "/studio/capas/encarte-saude-em-oferta.mp4",
   "poster": "/studio/capas/encarte-saude-em-oferta.jpg",
-  "largura": 360,
-  "altura": 640,
+  "largura": 540,
+  "altura": 960,
   "segundos": 7.2,
-  "kb": 230,
+  "kb": 517,
   "nome": "Ofertas de Farmácia – verde e azul",
   "segmento": "farmacia",
   "tipo": "encarte"
@@ -13,10 +13,10 @@
  "palco-saude-em-oferta": {
   "video": "/studio/capas/palco-saude-em-oferta.mp4",
   "poster": "/studio/capas/palco-saude-em-oferta.jpg",
-  "largura": 360,
-  "altura": 640,
+  "largura": 540,
+  "altura": 960,
   "segundos": 10.8,
-  "kb": 367,
+  "kb": 960,
   "nome": "Ofertas de Farmácia (verde)",
   "segmento": "farmacia",
   "tipo": "palco"
@@ -24,10 +24,10 @@
  "encarte-mega-oferta-bicolor": {
   "video": "/studio/capas/encarte-mega-oferta-bicolor.mp4",
   "poster": "/studio/capas/encarte-mega-oferta-bicolor.jpg",
-  "largura": 360,
-  "altura": 640,
+  "largura": 540,
+  "altura": 960,
   "segundos": 7.2,
-  "kb": 250,
+  "kb": 557,
   "nome": "Mega Oferta – vermelho e azul",
   "segmento": "mercado",
   "tipo": "encarte"
@@ -35,10 +35,10 @@
  "encarte-semana-do-frango": {
   "video": "/studio/capas/encarte-semana-do-frango.mp4",
   "poster": "/studio/capas/encarte-semana-do-frango.jpg",
-  "largura": 360,
-  "altura": 640,
+  "largura": 540,
+  "altura": 960,
   "segundos": 7.2,
-  "kb": 251,
+  "kb": 621,
   "nome": "Semana do Frango – azul e amarelo",
   "segmento": "mercado",
   "tipo": "encarte"
@@ -46,10 +46,10 @@
  "palco-alerta-de-oferta": {
   "video": "/studio/capas/palco-alerta-de-oferta.mp4",
   "poster": "/studio/capas/palco-alerta-de-oferta.jpg",
-  "largura": 360,
-  "altura": 640,
+  "largura": 540,
+  "altura": 960,
   "segundos": 10.8,
-  "kb": 508,
+  "kb": 1228,
   "nome": "Alerta de Oferta (sirene)",
   "segmento": "mercado",
   "tipo": "palco"
@@ -57,10 +57,10 @@
  "encarte-saude-em-oferta-clinica": {
   "video": "/studio/capas/encarte-saude-em-oferta-clinica.mp4",
   "poster": "/studio/capas/encarte-saude-em-oferta-clinica.jpg",
-  "largura": 360,
-  "altura": 640,
+  "largura": 540,
+  "altura": 960,
   "segundos": 7.2,
-  "kb": 165,
+  "kb": 406,
   "nome": "Ofertas de Farmácia – vitrine clínica",
   "segmento": "farmacia",
   "tipo": "encarte"
@@ -68,10 +68,10 @@
  "palco-saude-em-oferta-vitrine": {
   "video": "/studio/capas/palco-saude-em-oferta-vitrine.mp4",
   "poster": "/studio/capas/palco-saude-em-oferta-vitrine.jpg",
-  "largura": 360,
-  "altura": 640,
+  "largura": 540,
+  "altura": 960,
   "segundos": 10.8,
-  "kb": 286,
+  "kb": 815,
   "nome": "Ofertas de Farmácia (vitrine)",
   "segmento": "farmacia",
   "tipo": "palco"
@@ -79,10 +79,10 @@
  "encarte-padaria-em-oferta": {
   "video": "/studio/capas/encarte-padaria-em-oferta.mp4",
   "poster": "/studio/capas/encarte-padaria-em-oferta.jpg",
-  "largura": 360,
-  "altura": 640,
+  "largura": 540,
+  "altura": 960,
   "segundos": 7.2,
-  "kb": 210,
+  "kb": 442,
   "nome": "Ofertas – Padaria",
   "segmento": "padaria",
   "tipo": "encarte"
@@ -90,10 +90,10 @@
  "encarte-padaria-em-oferta-lousa": {
   "video": "/studio/capas/encarte-padaria-em-oferta-lousa.mp4",
   "poster": "/studio/capas/encarte-padaria-em-oferta-lousa.jpg",
-  "largura": 360,
-  "altura": 640,
+  "largura": 540,
+  "altura": 960,
   "segundos": 7.2,
-  "kb": 176,
+  "kb": 398,
   "nome": "Ofertas – Padaria (modelo 2)",
   "segmento": "padaria",
   "tipo": "encarte"
@@ -101,10 +101,10 @@
  "palco-padaria-em-oferta": {
   "video": "/studio/capas/palco-padaria-em-oferta.mp4",
   "poster": "/studio/capas/palco-padaria-em-oferta.jpg",
-  "largura": 360,
-  "altura": 640,
+  "largura": 540,
+  "altura": 960,
   "segundos": 10.8,
-  "kb": 338,
+  "kb": 856,
   "nome": "Ofertas – Padaria",
   "segmento": "padaria",
   "tipo": "palco"
@@ -112,10 +112,10 @@
  "palco-padaria-em-oferta-tabua": {
   "video": "/studio/capas/palco-padaria-em-oferta-tabua.mp4",
   "poster": "/studio/capas/palco-padaria-em-oferta-tabua.jpg",
-  "largura": 360,
-  "altura": 640,
+  "largura": 540,
+  "altura": 960,
   "segundos": 10.8,
-  "kb": 283,
+  "kb": 742,
   "nome": "Ofertas – Padaria (modelo 2)",
   "segmento": "padaria",
   "tipo": "palco"
@@ -123,10 +123,10 @@
  "encarte-adega-em-oferta": {
   "video": "/studio/capas/encarte-adega-em-oferta.mp4",
   "poster": "/studio/capas/encarte-adega-em-oferta.jpg",
-  "largura": 360,
-  "altura": 640,
+  "largura": 540,
+  "altura": 960,
   "segundos": 7.2,
-  "kb": 202,
+  "kb": 447,
   "nome": "Ofertas – Adega",
   "segmento": "adega",
   "tipo": "encarte"
@@ -134,10 +134,10 @@
  "encarte-adega-em-oferta-adega": {
   "video": "/studio/capas/encarte-adega-em-oferta-adega.mp4",
   "poster": "/studio/capas/encarte-adega-em-oferta-adega.jpg",
-  "largura": 360,
-  "altura": 640,
+  "largura": 540,
+  "altura": 960,
   "segundos": 7.2,
-  "kb": 183,
+  "kb": 425,
   "nome": "Ofertas – Adega (modelo 2)",
   "segmento": "adega",
   "tipo": "encarte"
@@ -145,10 +145,10 @@
  "palco-adega-em-oferta": {
   "video": "/studio/capas/palco-adega-em-oferta.mp4",
   "poster": "/studio/capas/palco-adega-em-oferta.jpg",
-  "largura": 360,
-  "altura": 640,
+  "largura": 540,
+  "altura": 960,
   "segundos": 10.8,
-  "kb": 375,
+  "kb": 945,
   "nome": "Ofertas – Adega",
   "segmento": "adega",
   "tipo": "palco"
@@ -156,10 +156,10 @@
  "palco-adega-em-oferta-barril": {
   "video": "/studio/capas/palco-adega-em-oferta-barril.mp4",
   "poster": "/studio/capas/palco-adega-em-oferta-barril.jpg",
-  "largura": 360,
-  "altura": 640,
+  "largura": 540,
+  "altura": 960,
   "segundos": 10.8,
-  "kb": 318,
+  "kb": 819,
   "nome": "Ofertas – Adega (modelo 2)",
   "segmento": "adega",
   "tipo": "palco"
@@ -167,10 +167,10 @@
  "encarte-acougue-em-oferta": {
   "video": "/studio/capas/encarte-acougue-em-oferta.mp4",
   "poster": "/studio/capas/encarte-acougue-em-oferta.jpg",
-  "largura": 360,
-  "altura": 640,
+  "largura": 540,
+  "altura": 960,
   "segundos": 7.2,
-  "kb": 194,
+  "kb": 436,
   "nome": "Ofertas – Açougue",
   "segmento": "acougue",
   "tipo": "encarte"
@@ -178,10 +178,10 @@
  "encarte-acougue-em-oferta-acougue": {
   "video": "/studio/capas/encarte-acougue-em-oferta-acougue.mp4",
   "poster": "/studio/capas/encarte-acougue-em-oferta-acougue.jpg",
-  "largura": 360,
-  "altura": 640,
+  "largura": 540,
+  "altura": 960,
   "segundos": 7.2,
-  "kb": 165,
+  "kb": 394,
   "nome": "Ofertas – Açougue (modelo 2)",
   "segmento": "acougue",
   "tipo": "encarte"
@@ -189,10 +189,10 @@
  "palco-acougue-em-oferta": {
   "video": "/studio/capas/palco-acougue-em-oferta.mp4",
   "poster": "/studio/capas/palco-acougue-em-oferta.jpg",
-  "largura": 360,
-  "altura": 640,
+  "largura": 540,
+  "altura": 960,
   "segundos": 10.8,
-  "kb": 341,
+  "kb": 894,
   "nome": "Ofertas – Açougue",
   "segmento": "acougue",
   "tipo": "palco"
@@ -200,10 +200,10 @@
  "palco-acougue-em-oferta-cepo": {
   "video": "/studio/capas/palco-acougue-em-oferta-cepo.mp4",
   "poster": "/studio/capas/palco-acougue-em-oferta-cepo.jpg",
-  "largura": 360,
-  "altura": 640,
+  "largura": 540,
+  "altura": 960,
   "segundos": 10.8,
-  "kb": 274,
+  "kb": 710,
   "nome": "Ofertas – Açougue (modelo 2)",
   "segmento": "acougue",
   "tipo": "palco"
@@ -211,10 +211,10 @@
  "encarte-suplementos-em-oferta": {
   "video": "/studio/capas/encarte-suplementos-em-oferta.mp4",
   "poster": "/studio/capas/encarte-suplementos-em-oferta.jpg",
-  "largura": 360,
-  "altura": 640,
+  "largura": 540,
+  "altura": 960,
   "segundos": 7.2,
-  "kb": 215,
+  "kb": 482,
   "nome": "Ofertas – Suplementos",
   "segmento": "suplementos",
   "tipo": "encarte"
@@ -222,10 +222,10 @@
  "encarte-suplementos-em-oferta-energia": {
   "video": "/studio/capas/encarte-suplementos-em-oferta-energia.mp4",
   "poster": "/studio/capas/encarte-suplementos-em-oferta-energia.jpg",
-  "largura": 360,
-  "altura": 640,
+  "largura": 540,
+  "altura": 960,
   "segundos": 7.2,
-  "kb": 182,
+  "kb": 422,
   "nome": "Ofertas – Suplementos (modelo 2)",
   "segmento": "suplementos",
   "tipo": "encarte"
@@ -233,10 +233,10 @@
  "palco-suplementos-em-oferta": {
   "video": "/studio/capas/palco-suplementos-em-oferta.mp4",
   "poster": "/studio/capas/palco-suplementos-em-oferta.jpg",
-  "largura": 360,
-  "altura": 640,
+  "largura": 540,
+  "altura": 960,
   "segundos": 10.8,
-  "kb": 370,
+  "kb": 958,
   "nome": "Ofertas – Suplementos",
   "segmento": "suplementos",
   "tipo": "palco"
@@ -244,10 +244,10 @@
  "palco-suplementos-em-oferta-hexagono": {
   "video": "/studio/capas/palco-suplementos-em-oferta-hexagono.mp4",
   "poster": "/studio/capas/palco-suplementos-em-oferta-hexagono.jpg",
-  "largura": 360,
-  "altura": 640,
+  "largura": 540,
+  "altura": 960,
   "segundos": 10.8,
-  "kb": 307,
+  "kb": 861,
   "nome": "Ofertas – Suplementos (modelo 2)",
   "segmento": "suplementos",
   "tipo": "palco"
@@ -255,10 +255,10 @@
  "encarte-hortifruti-em-oferta": {
   "video": "/studio/capas/encarte-hortifruti-em-oferta.mp4",
   "poster": "/studio/capas/encarte-hortifruti-em-oferta.jpg",
-  "largura": 360,
-  "altura": 640,
+  "largura": 540,
+  "altura": 960,
   "segundos": 7.2,
-  "kb": 187,
+  "kb": 421,
   "nome": "Ofertas – Quitanda e Hortifrúti",
   "segmento": "hortifruti",
   "tipo": "encarte"
@@ -266,10 +266,10 @@
  "encarte-hortifruti-em-oferta-feira": {
   "video": "/studio/capas/encarte-hortifruti-em-oferta-feira.mp4",
   "poster": "/studio/capas/encarte-hortifruti-em-oferta-feira.jpg",
-  "largura": 360,
-  "altura": 640,
+  "largura": 540,
+  "altura": 960,
   "segundos": 7.2,
-  "kb": 181,
+  "kb": 422,
   "nome": "Ofertas – Quitanda e Hortifrúti (modelo 2)",
   "segmento": "hortifruti",
   "tipo": "encarte"
@@ -277,10 +277,10 @@
  "palco-hortifruti-em-oferta": {
   "video": "/studio/capas/palco-hortifruti-em-oferta.mp4",
   "poster": "/studio/capas/palco-hortifruti-em-oferta.jpg",
-  "largura": 360,
-  "altura": 640,
+  "largura": 540,
+  "altura": 960,
   "segundos": 10.8,
-  "kb": 317,
+  "kb": 845,
   "nome": "Ofertas – Quitanda e Hortifrúti",
   "segmento": "hortifruti",
   "tipo": "palco"
@@ -288,10 +288,10 @@
  "palco-hortifruti-em-oferta-caixote": {
   "video": "/studio/capas/palco-hortifruti-em-oferta-caixote.mp4",
   "poster": "/studio/capas/palco-hortifruti-em-oferta-caixote.jpg",
-  "largura": 360,
-  "altura": 640,
+  "largura": 540,
+  "altura": 960,
   "segundos": 10.8,
-  "kb": 266,
+  "kb": 708,
   "nome": "Ofertas – Quitanda e Hortifrúti (modelo 2)",
   "segmento": "hortifruti",
   "tipo": "palco"
@@ -299,10 +299,10 @@
  "encarte-pet-em-oferta": {
   "video": "/studio/capas/encarte-pet-em-oferta.mp4",
   "poster": "/studio/capas/encarte-pet-em-oferta.jpg",
-  "largura": 360,
-  "altura": 640,
+  "largura": 540,
+  "altura": 960,
   "segundos": 7.2,
-  "kb": 217,
+  "kb": 496,
   "nome": "Ofertas – Pet Shop",
   "segmento": "pet",
   "tipo": "encarte"
@@ -310,10 +310,10 @@
  "encarte-pet-em-oferta-bolhas": {
   "video": "/studio/capas/encarte-pet-em-oferta-bolhas.mp4",
   "poster": "/studio/capas/encarte-pet-em-oferta-bolhas.jpg",
-  "largura": 360,
-  "altura": 640,
+  "largura": 540,
+  "altura": 960,
   "segundos": 7.2,
-  "kb": 198,
+  "kb": 447,
   "nome": "Ofertas – Pet Shop (modelo 2)",
   "segmento": "pet",
   "tipo": "encarte"
@@ -321,10 +321,10 @@
  "palco-pet-em-oferta": {
   "video": "/studio/capas/palco-pet-em-oferta.mp4",
   "poster": "/studio/capas/palco-pet-em-oferta.jpg",
-  "largura": 360,
-  "altura": 640,
+  "largura": 540,
+  "altura": 960,
   "segundos": 10.8,
-  "kb": 361,
+  "kb": 956,
   "nome": "Ofertas – Pet Shop",
   "segmento": "pet",
   "tipo": "palco"
@@ -332,10 +332,10 @@
  "palco-pet-em-oferta-almofada": {
   "video": "/studio/capas/palco-pet-em-oferta-almofada.mp4",
   "poster": "/studio/capas/palco-pet-em-oferta-almofada.jpg",
-  "largura": 360,
-  "altura": 640,
+  "largura": 540,
+  "altura": 960,
   "segundos": 10.8,
-  "kb": 303,
+  "kb": 844,
   "nome": "Ofertas – Pet Shop (modelo 2)",
   "segmento": "pet",
   "tipo": "palco"
@@ -343,10 +343,10 @@
  "encarte-beleza-em-oferta": {
   "video": "/studio/capas/encarte-beleza-em-oferta.mp4",
   "poster": "/studio/capas/encarte-beleza-em-oferta.jpg",
-  "largura": 360,
-  "altura": 640,
+  "largura": 540,
+  "altura": 960,
   "segundos": 7.2,
-  "kb": 200,
+  "kb": 429,
   "nome": "Ofertas – Beleza e Perfumaria",
   "segmento": "beleza",
   "tipo": "encarte"
@@ -354,10 +354,10 @@
  "encarte-beleza-em-oferta-arco": {
   "video": "/studio/capas/encarte-beleza-em-oferta-arco.mp4",
   "poster": "/studio/capas/encarte-beleza-em-oferta-arco.jpg",
-  "largura": 360,
-  "altura": 640,
+  "largura": 540,
+  "altura": 960,
   "segundos": 7.2,
-  "kb": 157,
+  "kb": 372,
   "nome": "Ofertas – Beleza e Perfumaria (modelo 2)",
   "segmento": "beleza",
   "tipo": "encarte"
@@ -365,10 +365,10 @@
  "palco-beleza-em-oferta": {
   "video": "/studio/capas/palco-beleza-em-oferta.mp4",
   "poster": "/studio/capas/palco-beleza-em-oferta.jpg",
-  "largura": 360,
-  "altura": 640,
+  "largura": 540,
+  "altura": 960,
   "segundos": 10.8,
-  "kb": 335,
+  "kb": 875,
   "nome": "Ofertas – Beleza e Perfumaria",
   "segmento": "beleza",
   "tipo": "palco"
@@ -376,10 +376,10 @@
  "palco-beleza-em-oferta-coluna": {
   "video": "/studio/capas/palco-beleza-em-oferta-coluna.mp4",
   "poster": "/studio/capas/palco-beleza-em-oferta-coluna.jpg",
-  "largura": 360,
-  "altura": 640,
+  "largura": 540,
+  "altura": 960,
   "segundos": 10.8,
-  "kb": 275,
+  "kb": 741,
   "nome": "Ofertas – Beleza e Perfumaria (modelo 2)",
   "segmento": "beleza",
   "tipo": "palco"
@@ -387,10 +387,10 @@
  "encarte-eletronicos-em-oferta": {
   "video": "/studio/capas/encarte-eletronicos-em-oferta.mp4",
   "poster": "/studio/capas/encarte-eletronicos-em-oferta.jpg",
-  "largura": 360,
-  "altura": 640,
+  "largura": 540,
+  "altura": 960,
   "segundos": 7.2,
-  "kb": 212,
+  "kb": 463,
   "nome": "Ofertas – Eletrônicos e Tecnologia",
   "segmento": "eletronicos",
   "tipo": "encarte"
@@ -398,10 +398,10 @@
  "encarte-eletronicos-em-oferta-neon": {
   "video": "/studio/capas/encarte-eletronicos-em-oferta-neon.mp4",
   "poster": "/studio/capas/encarte-eletronicos-em-oferta-neon.jpg",
-  "largura": 360,
-  "altura": 640,
+  "largura": 540,
+  "altura": 960,
   "segundos": 7.2,
-  "kb": 189,
+  "kb": 431,
   "nome": "Ofertas – Eletrônicos e Tecnologia (modelo 2)",
   "segmento": "eletronicos",
   "tipo": "encarte"
@@ -409,10 +409,10 @@
  "palco-eletronicos-em-oferta": {
   "video": "/studio/capas/palco-eletronicos-em-oferta.mp4",
   "poster": "/studio/capas/palco-eletronicos-em-oferta.jpg",
-  "largura": 360,
-  "altura": 640,
+  "largura": 540,
+  "altura": 960,
   "segundos": 10.8,
-  "kb": 365,
+  "kb": 937,
   "nome": "Ofertas – Eletrônicos e Tecnologia",
   "segmento": "eletronicos",
   "tipo": "palco"
@@ -420,10 +420,10 @@
  "palco-eletronicos-em-oferta-holograma": {
   "video": "/studio/capas/palco-eletronicos-em-oferta-holograma.mp4",
   "poster": "/studio/capas/palco-eletronicos-em-oferta-holograma.jpg",
-  "largura": 360,
-  "altura": 640,
+  "largura": 540,
+  "altura": 960,
   "segundos": 10.8,
-  "kb": 303,
+  "kb": 863,
   "nome": "Ofertas – Eletrônicos e Tecnologia (modelo 2)",
   "segmento": "eletronicos",
   "tipo": "palco"
@@ -431,10 +431,10 @@
  "encarte-moda-em-oferta": {
   "video": "/studio/capas/encarte-moda-em-oferta.mp4",
   "poster": "/studio/capas/encarte-moda-em-oferta.jpg",
-  "largura": 360,
-  "altura": 640,
+  "largura": 540,
+  "altura": 960,
   "segundos": 7.2,
-  "kb": 195,
+  "kb": 439,
   "nome": "Ofertas – Moda",
   "segmento": "moda",
   "tipo": "encarte"
@@ -442,10 +442,10 @@
  "encarte-moda-em-oferta-editorial": {
   "video": "/studio/capas/encarte-moda-em-oferta-editorial.mp4",
   "poster": "/studio/capas/encarte-moda-em-oferta-editorial.jpg",
-  "largura": 360,
-  "altura": 640,
+  "largura": 540,
+  "altura": 960,
   "segundos": 7.2,
-  "kb": 153,
+  "kb": 331,
   "nome": "Ofertas – Moda (modelo 2)",
   "segmento": "moda",
   "tipo": "encarte"
@@ -453,10 +453,10 @@
  "palco-moda-em-oferta": {
   "video": "/studio/capas/palco-moda-em-oferta.mp4",
   "poster": "/studio/capas/palco-moda-em-oferta.jpg",
-  "largura": 360,
-  "altura": 640,
+  "largura": 540,
+  "altura": 960,
   "segundos": 10.8,
-  "kb": 343,
+  "kb": 854,
   "nome": "Ofertas – Moda",
   "segmento": "moda",
   "tipo": "palco"
@@ -464,10 +464,10 @@
  "palco-moda-em-oferta-cubo": {
   "video": "/studio/capas/palco-moda-em-oferta-cubo.mp4",
   "poster": "/studio/capas/palco-moda-em-oferta-cubo.jpg",
-  "largura": 360,
-  "altura": 640,
+  "largura": 540,
+  "altura": 960,
   "segundos": 10.8,
-  "kb": 261,
+  "kb": 650,
   "nome": "Ofertas – Moda (modelo 2)",
   "segmento": "moda",
   "tipo": "palco"
@@ -475,10 +475,10 @@
  "palco-black-friday-fita": {
   "video": "/studio/capas/palco-black-friday-fita.mp4",
   "poster": "/studio/capas/palco-black-friday-fita.jpg",
-  "largura": 360,
-  "altura": 640,
+  "largura": 540,
+  "altura": 960,
   "segundos": 10.8,
-  "kb": 468,
+  "kb": 1074,
   "nome": "Black Friday (fita amarela)",
   "segmento": "mercado",
   "tipo": "palco"
@@ -486,10 +486,10 @@
  "palco-black-friday-fita-selos": {
   "video": "/studio/capas/palco-black-friday-fita-selos.mp4",
   "poster": "/studio/capas/palco-black-friday-fita-selos.jpg",
-  "largura": 360,
-  "altura": 640,
+  "largura": 540,
+  "altura": 960,
   "segundos": 10.8,
-  "kb": 623,
+  "kb": 1146,
   "nome": "Black Friday (fita e selos %)",
   "segmento": "mercado",
   "tipo": "palco"
@@ -497,10 +497,10 @@
  "palco-natal-luzes-azul": {
   "video": "/studio/capas/palco-natal-luzes-azul.mp4",
   "poster": "/studio/capas/palco-natal-luzes-azul.jpg",
-  "largura": 360,
-  "altura": 640,
+  "largura": 540,
+  "altura": 960,
   "segundos": 10.8,
-  "kb": 618,
+  "kb": 1148,
   "nome": "Natal (luzes e rena)",
   "segmento": "moda",
   "tipo": "palco"
@@ -508,10 +508,10 @@
  "palco-ofertas-fogo-vermelho": {
   "video": "/studio/capas/palco-ofertas-fogo-vermelho.mp4",
   "poster": "/studio/capas/palco-ofertas-fogo-vermelho.jpg",
-  "largura": 360,
-  "altura": 640,
+  "largura": 540,
+  "altura": 960,
   "segundos": 10.8,
-  "kb": 411,
+  "kb": 1141,
   "nome": "Ofertas (fogo vermelho)",
   "segmento": "moda",
   "tipo": "palco"
@@ -519,10 +519,10 @@
  "palco-palco-neon-vermelho": {
   "video": "/studio/capas/palco-palco-neon-vermelho.mp4",
   "poster": "/studio/capas/palco-palco-neon-vermelho.jpg",
-  "largura": 360,
-  "altura": 640,
+  "largura": 540,
+  "altura": 960,
   "segundos": 10.8,
-  "kb": 431,
+  "kb": 1114,
   "nome": "Palco Neon (vermelho)",
   "segmento": "moda",
   "tipo": "palco"
@@ -530,10 +530,10 @@
  "palco-natal-verde-dourado": {
   "video": "/studio/capas/palco-natal-verde-dourado.mp4",
   "poster": "/studio/capas/palco-natal-verde-dourado.jpg",
-  "largura": 360,
-  "altura": 640,
+  "largura": 540,
+  "altura": 960,
   "segundos": 10.8,
-  "kb": 520,
+  "kb": 1158,
   "nome": "Natal (verde e dourado)",
   "segmento": "moda",
   "tipo": "palco"

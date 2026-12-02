@@ -49689,10 +49689,6 @@ void main() {
     const k = Math.min(W2, H2) / 1080;
     const cx = c.x + c.w / 2, cy = c.y + c.h * 0.6;
     ctx.save();
-    if (s < 0.2) {
-      ctx.fillStyle = `rgba(255,245,220,${(0.7 * (1 - s / 0.2)).toFixed(3)})`;
-      ctx.fillRect(0, 0, W2, H2);
-    }
     if (real) {
       ctx.restore();
       return;
@@ -50662,7 +50658,8 @@ void main() {
     if (giro) ctx.rotate(giro * Math.PI / 180);
     if (a && (a.escala !== 1 || a.ex !== 1)) ctx.scale(a.escala * a.ex, a.escala);
     const vivo = c.tipo === "efeito" || c.tipo === "texto" && (c.letreiro || a?.letras != null) || a != null && a.zoom !== 1;
-    const sp = rapido && !vivo ? spriteDaCamada(c, imgs, escala) : null;
+    const amp = a ? Math.max(1, a.escala, a.escala * a.ex) : 1;
+    const sp = rapido && !vivo ? spriteDaCamada(c, imgs, escala * (amp <= 1.001 ? 1 : Math.min(4, Math.ceil(amp * 4) / 4))) : null;
     if (sp) {
       ctx.shadowColor = "transparent";
       ctx.drawImage(sp.tela, -c.w / 2 - sp.m, -c.h / 2 - sp.m, c.w + 2 * sp.m, c.h + 2 * sp.m);
