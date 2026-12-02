@@ -7,8 +7,8 @@ import { idNovo, inicios, novoClipe, projetoVazio, type FaixaDeAudio, type Proje
 import type { TipoDeAnimacao } from './animacao';
 import { LOGO_ALERTA_DE_OFERTA, LOGO_OFERTAS_DE_FARMACIA, logoOficialDoSegmento, type LogoDaPasta } from './logos';
 import { LOGOS_DE_PROMOCAO } from './logosDePromocao';
-import { SEGMENTOS_DE_OFERTA, idDaArte, pastaDoPalcoDe, type SegmentoNovo } from './segmentosDeOferta';
-import { COMPOSICOES_DOS_PALCOS, type SeloDoPalco } from './composicoesDosSegmentos';
+import { SEGMENTOS_DE_OFERTA, pastaDoPalcoDe, type SegmentoNovo } from './segmentosDeOferta';
+import type { SeloDoPalco } from './composicoesDosSegmentos';
 import { corDoDocumento, escurecer } from './corDaArte';
 import { chaveCanonica } from '@/lib/tabloide/chave';
 import { camadasDaLogoDoSegmento, ehSegmentoComLogoEditavel, type SegmentoComLogo } from './logoEditavel';
@@ -166,20 +166,6 @@ export const srcDoFundo = (f: FundoDoPalco, formato: FormatoDoc) => f.arte ?? `/
 /** O fundo sem a logo gravada: só entra quando o cliente troca ou mexe na logo (por padrão fica a arte original do dono). */
 export const srcSemLogo = (f: FundoDoPalco, formato: FormatoDoc) => f.arte ?? `/studio/palco/${f.id}-${formato === '9:16' ? 'v' : 'h'}-st.webp`;
 
-/** F-296: o palco COMPLEMENTAR de um segmento, montado da composição dele */
-function palcoDaComposicao(seg: SegmentoComLogo, nome: string, logoPadrao: LogoDaPasta, corBotao: string, botoes: string[], aviso?: string): FundoDoPalco {
-  const c = COMPOSICOES_DOS_PALCOS[seg];
-  return {
-    id: c.id, nome, segmento: seg, logoPadrao, corBotao, bordaBotao: '#ffd21f', botoes, selo: c.selo, corTema: c.corTema,
-    titulo: { '9:16': c.v.titulo, '16:9': c.h.titulo },
-    produto: { '9:16': c.v.produto, '16:9': c.h.produto },
-    nome_: { '9:16': c.v.nome, '16:9': c.h.nome },
-    preco: { '9:16': c.v.preco, '16:9': c.h.preco },
-    botao: { '9:16': c.v.botao, '16:9': c.h.botao },
-    ...(aviso ? { aviso: { texto: aviso, caixa: { '9:16': c.v.aviso ?? { x: 0.04, y: 0.95, w: 0.92, h: 0.04 }, '16:9': c.h.aviso ?? { x: 0.04, y: 0.945, w: 0.92, h: 0.045 } } } } : {}),
-  };
-}
-
 export const FUNDOS_DO_PALCO: FundoDoPalco[] = [
   {
     id: 'alerta-de-oferta', nome: 'Alerta de Oferta (sirene)',
@@ -213,21 +199,8 @@ export const FUNDOS_DO_PALCO: FundoDoPalco[] = [
     botoes: ['FARMÁCIA', 'OFERTAS', 'SAÚDE'],
     aviso: { texto: AVISO_DE_REMEDIO, caixa: { '9:16': { x: 0.04, y: 0.95, w: 0.92, h: 0.04 }, '16:9': { x: 0.04, y: 0.945, w: 0.92, h: 0.045 } } },
   },
-  // F-277: um palco por segmento (padaria, adega, açougue...), com o pedestal e o balão nos mesmos lugares da farmácia
-  ...SEGMENTOS_DE_OFERTA.map((sg): FundoDoPalco => ({
-    id: idDaArte(sg.id), nome: `Ofertas – ${sg.nome}`, segmento: sg.id,
-    titulo: { '9:16': { x: 0.05, y: 0.012, w: 0.9, h: 0.325 }, '16:9': { x: 0.235, y: 0.012, w: 0.53, h: 0.49 } }, logoPadrao: logoOficialDoSegmento(sg.id),
-    produto: { '9:16': { x: 0.22, y: 0.445, w: 0.56, h: 0.3 }, '16:9': { x: 0.415, y: 0.475, w: 0.17, h: 0.27 } },
-    nome_: { '9:16': { x: 0.07, y: 0.345, w: 0.86, h: 0.09, alinhamento: 'center' }, '16:9': { x: 0.19, y: 0.5, w: 0.215, h: 0.2, alinhamento: 'right' } },
-    preco: { '9:16': { cx: 0.8, cy: 0.585, d: 0.24 }, '16:9': { cx: 0.66, cy: 0.6, d: 0.2 } },
-    botao: { '9:16': { x: 0.272, y: 0.862, w: 0.456, h: 0.068 }, '16:9': { x: 0.366, y: 0.84, w: 0.268, h: 0.09 } },
-    corBotao: sg.corBotao, bordaBotao: '#ffd21f', corTema: sg.corBotao,
-    botoes: sg.botoes,
-    ...(sg.aviso ? { aviso: { texto: sg.aviso, caixa: { '9:16': { x: 0.04, y: 0.95, w: 0.92, h: 0.04 }, '16:9': { x: 0.04, y: 0.945, w: 0.92, h: 0.045 } } } } : {}),
-  })),
-  // F-296 (pedido do dono): PALCOS COMPLEMENTARES — mais um palco por segmento, com cenário e pedestal próprios (os de cima ficam como eram)
-  palcoDaComposicao('farmacia', 'Ofertas de Farmácia (vitrine)', LOGO_OFERTAS_DE_FARMACIA, '#0a9a50', ['FARMÁCIA', 'OFERTAS', 'SAÚDE'], AVISO_DE_REMEDIO),
-  ...SEGMENTOS_DE_OFERTA.map((sg) => palcoDaComposicao(sg.id, `Ofertas – ${sg.nome} (modelo 2)`, logoOficialDoSegmento(sg.id), sg.corBotao, sg.botoes, sg.aviso)),
+  // F-378 (dono, 02/12/2026): os palcos de teste F-277 (pedestal por segmento) e F-296 (modelo 2) foram APAGADOS. Os segmentos
+  // sem fundo exclusivo usam os fundos "todos os segmentos" (F-360), com a logo, os botões e o aviso DO SEGMENTO.
   // F-357 (pedido do dono, 23/11/2026): FUNDOS DE BLACK FRIDAY enviados por ele (scripts/studio/fundo-do-dono-palco.mjs), na pasta
   // do mercado. Sem logo gravada (a logo é camada); caixas do Alerta de Oferta (produto, nome, balão e botão nos mesmos lugares).
   ...([['black-friday-fita', 'Black Friday (fita amarela)'], ['black-friday-fita-selos', 'Black Friday (fita e selos %)']] as const).map(([id, nome]): FundoDoPalco => ({
@@ -290,7 +263,20 @@ export const FUNDOS_DO_PALCO: FundoDoPalco[] = [
   },
 ];
 /** F-259/F-360: os fundos de uma pasta — o fundo "todos os segmentos" aparece em qualquer uma (dono, 24/11/2026) */
-export const fundosDoSegmento = (s: SegmentoDoStudio) => FUNDOS_DO_PALCO.filter((f) => f.todosSegmentos || (f.segmento ?? 'mercado') === s);
+/**
+ * F-378 (dono, 02/12/2026): "o fundo pode até ser o mesmo, mas os produtos e a logo tem que ser no segmento da pasta".
+ * Fundo compartilhado (todosSegmentos) fora do mercado ganha a logo, os botões e o aviso obrigatório do segmento.
+ */
+export function fundoNoSegmento(f: FundoDoPalco, s: SegmentoDoStudio): FundoDoPalco {
+  if (!f.todosSegmentos || s === 'mercado') return f;
+  const sg = SEGMENTOS_DE_OFERTA.find((x) => x.id === s);
+  const logoPadrao = s === 'farmacia' ? LOGO_OFERTAS_DE_FARMACIA : logoOficialDoSegmento(s as SegmentoNovo);
+  const botoes = s === 'farmacia' ? ['FARMÁCIA', 'OFERTAS', 'SAÚDE'] : sg?.botoes ?? f.botoes;
+  const textoDoAviso = s === 'farmacia' ? AVISO_DE_REMEDIO : sg?.aviso;
+  const caixaDoAviso = (fo: FormatoDoc): Caixa => { const bt = f.botao[fo], y = Math.max(fo === '9:16' ? 0.95 : 0.945, bt.y + bt.h + 0.004); return { x: 0.04, y, w: 0.92, h: Math.max(0.02, Math.min(0.045, 0.996 - y)) }; };
+  return { ...f, logoPadrao, botoes, ...(textoDoAviso ? { aviso: { texto: textoDoAviso, caixa: { '9:16': caixaDoAviso('9:16'), '16:9': caixaDoAviso('16:9') } } } : {}) };
+}
+export const fundosDoSegmento = (s: SegmentoDoStudio) => FUNDOS_DO_PALCO.filter((f) => f.todosSegmentos || (f.segmento ?? 'mercado') === s).map((f) => fundoNoSegmento(f, s));
 
 /** F-259: o aviso obrigatório numa linha (ou duas), no maior tamanho que cabe na caixa, em branco com sombra. */
 export function avisoLegal(t: string, b: Caixa): Camada {
@@ -300,7 +286,9 @@ export function avisoLegal(t: string, b: Caixa): Camada {
   const c = texto('Aviso de remédio', t, b.x, b.y, b.w, { fonte: 'poppins', peso: 800, tamanho: tam, maiusculas: true, alinhamento: 'center', cor: '#ffffff', entrelinha: 1.1, sombra: { cor: 'rgba(0,30,10,.8)', desfoque: 6, dx: 0, dy: 2 } });
   return { ...c, y: b.y + (b.h - c.h) / 2 };
 }
-export const fundoDoPalcoPorId = (id: string | null | undefined) => FUNDOS_DO_PALCO.find((f) => f.id === id) ?? null;
+/** F-378: ids dos palcos de teste apagados → o fundo que entra no lugar (artes salvas não quebram) */
+const FUNDO_NO_LUGAR_DO_APAGADO = (id: string) => (id.startsWith('saude-em-oferta') ? 'saude-em-oferta' : /-em-oferta(-|$)/.test(id) ? 'ofertas-fogo-vermelho' : null);
+export const fundoDoPalcoPorId = (id: string | null | undefined) => FUNDOS_DO_PALCO.find((f) => f.id === id) ?? (id ? FUNDOS_DO_PALCO.find((f) => f.id === FUNDO_NO_LUGAR_DO_APAGADO(id)) : null) ?? null;
 
 /**
  * F-366 (dono, 30/11): FUNDO ENVIADO PELO USER. Monta um FundoDoPalco a partir de uma imagem qualquer (a que o user subiu),
@@ -439,7 +427,10 @@ function palcoOficial(p: ProdutoNoPalco, formato: FormatoDoc, f: FundoDoPalco, o
   return { versao: 2, formato, fundo: f.corTema, corTema: f.corTema, camadas: c, video: { duracao: o.segundos ?? SEGUNDOS_POR_PRODUTO }, vinhetaProduto: !!f.nitido };
 }
 /** F-242: regra do dono — cada produto fica 8 s no palco */
-export const SEGUNDOS_POR_PRODUTO = 8;
+// F-379 (dono): a troca de produtos mais rápida (era 8 s)
+export const SEGUNDOS_POR_PRODUTO = 5;
+/** F-379 (dono): a listra (fita) da troca de produto passa rápido */
+export const DURACAO_DA_FITA = 0.3;
 export const PASTA_PALCO = 'palco-de-ofertas';
 /** F-259: o mesmo palco, só para farmácia */
 export const PASTA_PALCO_FARMACIA = 'palco-de-ofertas-farmacia';
@@ -785,7 +776,8 @@ export function vinhetaDoPalco(tipo: 'abertura' | 'fechamento', base: ProdutoNoP
     const le = logoDoEstabelecimento(o, W, H, 0.3, logoDoCanto);
     if (le) camadas.push({ ...le, id: le.nome });
   }
-  camadas.push({ ...frase, id: frase.nome, animacao: ani('estourar', tipo === 'abertura' ? (srcDaLogo ? BATIDA_DA_LOGO + ATRASO_DA_FRASE : 0.55) : (srcDaLogo || logoDaLoja ? 0.7 : 0.35), ENTRADA_DA_FRASE, 'pulsar') });
+  // F-380 (pedido do dono): a frase só entra quando o cliente escolhe um MODELO DE TEXTO; sem modelo, o vídeo não tem frase
+  if (i.modeloDeTexto) camadas.push({ ...frase, id: frase.nome, animacao: ani('estourar', tipo === 'abertura' ? (srcDaLogo ? BATIDA_DA_LOGO + ATRASO_DA_FRASE : 0.55) : (srcDaLogo || logoDaLoja ? 0.7 : 0.35), ENTRADA_DA_FRASE, 'pulsar') });
   // P-34 (pedido do dono): tudo da abertura/fechamento se edita — o que o cliente mudou NESTA cena vale só nela
   const a = o.ajustes?.[formato] ?? {};
   const editadas = camadas.map((c) => { const p = a[chaveDaCena(c.nome, tipo)]; return p ? ({ ...c, ...p, id: c.nome } as Camada) : c; });
@@ -857,14 +849,14 @@ function comLocucao(produtos: Array<ProdutoNoPalco>, formato: FormatoDoc, o: Opc
   });
   const clipes = produtos.map((p, i) => novoClipe('arte', '', p.nome, {
     documento: palcoDoProduto(p, formato, { ...o, segundos: duracoes[i], indice: i }), duracao: duracoes[i], zoomDe: 1, zoomPara: 1,
-    transicao: { tipo: transicaoDoProduto(o.movimento, p.nome), duracao: 0.5 },
+    transicao: { tipo: transicaoDoProduto(o.movimento, p.nome), duracao: DURACAO_DA_FITA },
   }));
   const VINHETA = 2.8;
   // F-364 (pedido do dono): a abertura SEMPRE dura o bastante para o nome ficar 3 s parado (qualquer logo, não só campanha)
   const durAbertura = Math.max(VINHETA_DE_ABERTURA, l?.abertura ? 0.5 + l.abertura.dur + 0.5 : 0);
   const durFechamento = Math.max(VINHETA + 0.6, l?.fechamento ? 0.4 + l.fechamento.dur + 0.9 : 0);
   if (vinhetas) {
-    const troca = { tipo: transicaoDoProduto(o.movimento, ''), duracao: 0.5 };
+    const troca = { tipo: transicaoDoProduto(o.movimento, ''), duracao: DURACAO_DA_FITA };
     clipes.unshift(novoClipe('arte', '', 'Abertura', { documento: vinhetaDoPalco('abertura', produtos[0], formato, o, durAbertura), duracao: durAbertura, zoomDe: 1, zoomPara: 1, transicao: troca }));
     clipes.push(novoClipe('arte', '', 'Fechamento', { documento: vinhetaDoPalco('fechamento', produtos[0], formato, o, durFechamento), duracao: durFechamento, zoomDe: 1, zoomPara: 1, transicao: { tipo: 'dissolver', duracao: 0.5 } }));
   }

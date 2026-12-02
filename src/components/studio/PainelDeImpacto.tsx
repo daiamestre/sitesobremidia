@@ -6,7 +6,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { Flame, Music2, Pause, Play, Sparkles, Volume2, Zap } from 'lucide-react';
 import { cn } from '@/lib/utils';
-import { SONS, TRILHAS, impactoResolvido, type ImpactoDoPalco, type SomDeImpacto } from '@/lib/studio/impacto';
+import { MODELOS_DE_TEXTO, SONS, TRILHAS, impactoResolvido, type ImpactoDoPalco, type SomDeImpacto } from '@/lib/studio/impacto';
 import { CAMPANHAS_DE_IMPACTO, mesAtual } from '@/lib/studio/logo3d';
 import type { SegmentoDoStudio } from '@/lib/studio/palco';
 
@@ -227,17 +227,31 @@ export function FimDoVideo({ impacto, segmento, loja, aoMudar }: { impacto: Impa
 export function FrasesDoVideo({ impacto, segmento, loja, aoMudar }: { impacto: ImpactoDoPalco | undefined; segmento: SegmentoDoStudio; loja: string; aoMudar: (mudou: Partial<ImpactoDoPalco>) => void }) {
   const i = impactoResolvido(impacto, segmento, loja);
   const campo = 'mt-1 w-full resize-none rounded-xl border border-white/10 bg-black/30 px-3 py-2 text-base font-bold uppercase text-white placeholder:text-slate-500 focus:border-[#B04DFF] focus:outline-none';
+  const sel = i.modeloDeTexto;
   return (
     <div className="space-y-2" data-testid="impacto-frases">
-      <label className="block text-sm text-slate-200">Frase do início (opcional)
-        <textarea rows={2} maxLength={60} value={impacto?.textoAbertura ?? ''} placeholder={i.textoAbertura} onChange={(e) => aoMudar({ textoAbertura: e.target.value })} data-testid="assistente-frase-inicio" className={campo} />
-      </label>
-      <label className="block text-sm text-slate-200">Frase do fim (opcional)
-        <textarea rows={2} maxLength={60} value={impacto?.textoFechamento ?? ''} placeholder={i.textoFechamento} onChange={(e) => aoMudar({ textoFechamento: e.target.value })} data-testid="assistente-frase-fim" className={campo} />
-      </label>
-      <label className="flex items-center gap-2 text-xs text-slate-300">
-        <input type="checkbox" checked={impacto?.frases3d === true} onChange={(e) => aoMudar({ frases3d: e.target.checked })} className="h-4 w-4 accent-[#FFD400]" data-testid="assistente-frases-3d" />Letras 3D profissionais nas frases
-      </label>
+      {/* F-380 (pedido do dono): a LISTA DE MODELOS DE TEXTO. Tocar seleciona; tocar de novo tira. Sem modelo = sem frase. */}
+      <div className="space-y-1.5" data-testid="modelos-de-texto">
+        <p className="text-sm font-semibold text-white">Modelo de texto (opcional)</p>
+        <p className="text-[11px] text-slate-400">Escolha um modelo para a frase aparecer no vídeo. Sem modelo, o vídeo fica sem frase.</p>
+        <div className="grid grid-cols-1 gap-1.5 sm:grid-cols-2">
+          {MODELOS_DE_TEXTO.map((m) => (
+            <button key={m.id} type="button" aria-pressed={sel === m.id} onClick={() => aoMudar({ modeloDeTexto: sel === m.id ? null : m.id })} data-testid={`modelo-de-texto-${m.id}`}
+              className={cn('flex min-h-12 items-center gap-2 rounded-xl border px-3 py-2 text-left', sel === m.id ? 'border-[#FFD400] bg-[#FFD400]/15' : 'border-white/10 bg-black/20')}>
+              <span className={cn('flex h-5 w-5 shrink-0 items-center justify-center rounded border text-[11px] font-black', sel === m.id ? 'border-[#FFD400] bg-[#FFD400] text-black' : 'border-white/30')}>{sel === m.id ? '✓' : ''}</span>
+              <span className="min-w-0"><span className="block text-sm font-black italic text-[#FFD400] [text-shadow:2px_2px_0_#c80000]">{m.nome}</span><span className="block text-[11px] text-slate-400">{m.desc}</span></span>
+            </button>
+          ))}
+        </div>
+      </div>
+      {sel && (<>
+        <label className="block text-sm text-slate-200">Frase do início (opcional)
+          <textarea rows={2} maxLength={60} value={impacto?.textoAbertura ?? ''} placeholder={i.textoAbertura} onChange={(e) => aoMudar({ textoAbertura: e.target.value })} data-testid="assistente-frase-inicio" className={campo} />
+        </label>
+        <label className="block text-sm text-slate-200">Frase do fim (opcional)
+          <textarea rows={2} maxLength={60} value={impacto?.textoFechamento ?? ''} placeholder={i.textoFechamento} onChange={(e) => aoMudar({ textoFechamento: e.target.value })} data-testid="assistente-frase-fim" className={campo} />
+        </label>
+      </>)}
     </div>
   );
 }

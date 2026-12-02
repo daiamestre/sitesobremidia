@@ -351,26 +351,26 @@ var SM = (() => {
           this.addPoint(x0, y0);
           this.addPoint(x, y);
           for (let i = 0; i <= 1; i++) {
-            const b2 = 6 * p0[i] - 12 * p1[i] + 6 * p2[i];
+            const b = 6 * p0[i] - 12 * p1[i] + 6 * p2[i];
             const a = -3 * p0[i] + 9 * p1[i] - 9 * p2[i] + 3 * p3[i];
             const c = 3 * p1[i] - 3 * p0[i];
             if (a === 0) {
-              if (b2 === 0) continue;
-              const t3 = -c / b2;
+              if (b === 0) continue;
+              const t3 = -c / b;
               if (0 < t3 && t3 < 1) {
                 if (i === 0) this.addX(derive(p0[i], p1[i], p2[i], p3[i], t3));
                 if (i === 1) this.addY(derive(p0[i], p1[i], p2[i], p3[i], t3));
               }
               continue;
             }
-            const b2ac = Math.pow(b2, 2) - 4 * c * a;
+            const b2ac = Math.pow(b, 2) - 4 * c * a;
             if (b2ac < 0) continue;
-            const t1 = (-b2 + Math.sqrt(b2ac)) / (2 * a);
+            const t1 = (-b + Math.sqrt(b2ac)) / (2 * a);
             if (0 < t1 && t1 < 1) {
               if (i === 0) this.addX(derive(p0[i], p1[i], p2[i], p3[i], t1));
               if (i === 1) this.addY(derive(p0[i], p1[i], p2[i], p3[i], t1));
             }
-            const t2 = (-b2 - Math.sqrt(b2ac)) / (2 * a);
+            const t2 = (-b - Math.sqrt(b2ac)) / (2 * a);
             if (0 < t2 && t2 < 1) {
               if (i === 0) this.addX(derive(p0[i], p1[i], p2[i], p3[i], t2));
               if (i === 1) this.addY(derive(p0[i], p1[i], p2[i], p3[i], t2));
@@ -479,8 +479,8 @@ var SM = (() => {
           let buffer = [""];
           let isUnexpected = false;
           function parseBuffer2(buffer2) {
-            return buffer2.filter((b2) => b2.length).map((b2) => {
-              let float = parseFloat(b2);
+            return buffer2.filter((b) => b.length).map((b) => {
+              let float = parseFloat(b);
               if (options.decimalPlaces || options.decimalPlaces === 0) {
                 float = roundDecimal(float, options.decimalPlaces);
               }
@@ -918,11 +918,11 @@ var SM = (() => {
             v = "";
             console.warn("CHARARRAY with undefined or null value encountered and treated as an empty string. This is probably caused by a missing glyph name.");
           }
-          const b2 = [];
+          const b = [];
           for (let i = 0; i < v.length; i += 1) {
-            b2[i] = v.charCodeAt(i);
+            b[i] = v.charCodeAt(i);
           }
-          return b2;
+          return b;
         };
         sizeOf.CHARARRAY = function(v) {
           if (typeof v === "undefined") {
@@ -1073,13 +1073,13 @@ var SM = (() => {
           return String.fromCharCode.apply(null, codePoints);
         };
         encode.UTF16 = function(v) {
-          const b2 = [];
+          const b = [];
           for (let i = 0; i < v.length; i += 1) {
             const codepoint = v.charCodeAt(i);
-            b2[b2.length] = codepoint >> 8 & 255;
-            b2[b2.length] = codepoint & 255;
+            b[b.length] = codepoint >> 8 & 255;
+            b[b.length] = codepoint & 255;
           }
-          return b2;
+          return b;
         };
         sizeOf.UTF16 = function(v) {
           return v.length * 2;
@@ -1193,9 +1193,9 @@ var SM = (() => {
           return result;
         };
         sizeOf.MACSTRING = function(str, encoding) {
-          const b2 = encode.MACSTRING(str, encoding);
-          if (b2 !== void 0) {
-            return b2.length;
+          const b = encode.MACSTRING(str, encoding);
+          if (b !== void 0) {
+            return b.length;
           } else {
             return 0;
           }
@@ -2248,7 +2248,7 @@ var SM = (() => {
           };
           const bitCount = (entryFormat & masks.INNER_INDEX_BIT_COUNT_MASK) + 1;
           const entrySize = ((entryFormat & masks.MAP_ENTRY_SIZE_MASK) >> 4) + 1;
-          for (let n2 = 0; n2 < mapCount; n2++) {
+          for (let n = 0; n < mapCount; n++) {
             let entry;
             if (entrySize === 1) {
               entry = this.parseByte();
@@ -3407,8 +3407,8 @@ var SM = (() => {
               }
             }
           }
-          nameRecords.sort(function(a, b2) {
-            return a.platformID - b2.platformID || a.encodingID - b2.encodingID || a.languageID - b2.languageID || a.nameID - b2.nameID;
+          nameRecords.sort(function(a, b) {
+            return a.platformID - b.platformID || a.encodingID - b.encodingID || a.languageID - b.languageID || a.nameID - b.nameID;
           });
           const t2 = new table_default.Table("name", [
             { name: "format", type: "USHORT", value: 0 },
@@ -3675,8 +3675,8 @@ var SM = (() => {
               addSegment(t2, glyph.unicodes[j], i);
             }
           }
-          t2.segments.sort(function(a, b2) {
-            return a.start - b2.start;
+          t2.segments.sort(function(a, b) {
+            return a.start - b.start;
           });
           t2.segments = mergeSegments(t2.segments);
           addTerminatorSegment(t2);
@@ -5556,15 +5556,15 @@ var SM = (() => {
           ]);
         }
         function parseCPALColor(bgra) {
-          var b2 = (bgra & 4278190080) >> 24;
+          var b = (bgra & 4278190080) >> 24;
           var g = (bgra & 16711680) >> 16;
           var r = (bgra & 65280) >> 8;
           var a = bgra & 255;
-          b2 = b2 + 256 & 255;
+          b = b + 256 & 255;
           g = g + 256 & 255;
           r = r + 256 & 255;
           a = (a + 256 & 255) / 255;
-          return { b: b2, g, r, a };
+          return { b, g, r, a };
         }
         function getPaletteColor(font, index, palette = 0, colorFormat = "hexa") {
           if (index == 65535) {
@@ -5594,8 +5594,8 @@ var SM = (() => {
         function rgbToHSL(bgra) {
           const r = bgra.r / 255;
           const g = bgra.g / 255;
-          const b2 = bgra.b / 255;
-          const max = Math.max(r, g, b2), min = Math.min(r, g, b2);
+          const b = bgra.b / 255;
+          const max = Math.max(r, g, b), min = Math.min(r, g, b);
           let h, s, l = (max + min) / 2;
           if (max === min) {
             h = s = 0;
@@ -5604,12 +5604,12 @@ var SM = (() => {
             s = l > 0.5 ? d / (2 - max - min) : d / (max + min);
             switch (max) {
               case r:
-                h = (g - b2) / d + (g < b2 ? 6 : 0);
+                h = (g - b) / d + (g < b ? 6 : 0);
                 break;
               case g:
-                h = (b2 - r) / d + 2;
+                h = (b - r) / d + 2;
                 break;
-              case b2:
+              case b:
                 h = (r - g) / d + 4;
                 break;
             }
@@ -5629,36 +5629,36 @@ var SM = (() => {
           const c = (1 - Math.abs(2 * l - 1)) * s;
           const x = c * (1 - Math.abs(h / 60 % 2 - 1));
           const m = l - c / 2;
-          let r = 0, g = 0, b2 = 0;
+          let r = 0, g = 0, b = 0;
           if (0 <= h && h < 60) {
             r = c;
             g = x;
-            b2 = 0;
+            b = 0;
           } else if (60 <= h && h < 120) {
             r = x;
             g = c;
-            b2 = 0;
+            b = 0;
           } else if (120 <= h && h < 180) {
             r = 0;
             g = c;
-            b2 = x;
+            b = x;
           } else if (180 <= h && h < 240) {
             r = 0;
             g = x;
-            b2 = c;
+            b = c;
           } else if (240 <= h && h < 300) {
             r = x;
             g = 0;
-            b2 = c;
+            b = c;
           } else if (300 <= h && h <= 360) {
             r = c;
             g = 0;
-            b2 = x;
+            b = x;
           }
           return {
             r: Math.round((r + m) * 255),
             g: Math.round((g + m) * 255),
-            b: Math.round((b2 + m) * 255),
+            b: Math.round((b + m) * 255),
             a
           };
         }
@@ -6154,12 +6154,12 @@ var SM = (() => {
         }
         if (typeof Symbol !== "undefined" && Symbol.iterator) {
           GlyphSet.prototype[Symbol.iterator] = function() {
-            let n2 = -1;
+            let n = -1;
             return {
               next: function() {
-                n2++;
-                const done = n2 >= this.length - 1;
-                return { value: this.get(n2), done };
+                n++;
+                const done = n >= this.length - 1;
+                return { value: this.get(n), done };
               }.bind(this)
             };
           };
@@ -6227,15 +6227,15 @@ var SM = (() => {
           };
         }
         var glyphset_default = { GlyphSet, glyphLoader, ttfGlyphLoader, cffGlyphLoader };
-        function equals2(a, b2) {
-          if (a === b2) {
+        function equals2(a, b) {
+          if (a === b) {
             return true;
-          } else if (Array.isArray(a) && Array.isArray(b2)) {
-            if (a.length !== b2.length) {
+          } else if (Array.isArray(a) && Array.isArray(b)) {
+            if (a.length !== b.length) {
               return false;
             }
             for (let i = 0; i < a.length; i += 1) {
-              if (!equals2(a[i], b2[i])) {
+              if (!equals2(a[i], b[i])) {
                 return false;
               }
             }
@@ -6323,9 +6323,9 @@ var SM = (() => {
           const eof = 15;
           const lookup = ["0", "1", "2", "3", "4", "5", "6", "7", "8", "9", ".", "E", "E-", null, "-"];
           for (; ; ) {
-            const b2 = parser.parseByte();
-            const n1 = b2 >> 4;
-            const n2 = b2 & 15;
+            const b = parser.parseByte();
+            const n1 = b >> 4;
+            const n2 = b & 15;
             if (n1 === eof) {
               break;
             }
@@ -6996,13 +6996,13 @@ var SM = (() => {
                   if (!blendVector) {
                     blendVector = font.variation && coords && font.variation.process.getBlendVector(vstore, vsindex, coords);
                   }
-                  var n2 = stack.pop();
+                  var n = stack.pop();
                   var axisCount = blendVector ? blendVector.length : vstore.itemVariationSubtables[vsindex].regionIndexes.length;
-                  var deltaSetCount = n2 * axisCount;
+                  var deltaSetCount = n * axisCount;
                   var delta = stack.length - deltaSetCount;
-                  var deltaSetIndex = delta - n2;
+                  var deltaSetIndex = delta - n;
                   if (blendVector) {
-                    for (let i2 = 0; i2 < n2; i2++) {
+                    for (let i2 = 0; i2 < n; i2++) {
                       var sum = stack[deltaSetIndex + i2];
                       for (let j = 0; j < axisCount; j++) {
                         sum += blendVector[j] * stack[delta++];
@@ -8654,14 +8654,14 @@ var SM = (() => {
           ]);
         }
         var colr_default = { parse: parseColrTable, make: makeColrTable };
-        function makeFvarAxis(n2, axis) {
+        function makeFvarAxis(n, axis) {
           return [
-            { name: "tag_" + n2, type: "TAG", value: axis.tag },
-            { name: "minValue_" + n2, type: "FIXED", value: axis.minValue << 16 },
-            { name: "defaultValue_" + n2, type: "FIXED", value: axis.defaultValue << 16 },
-            { name: "maxValue_" + n2, type: "FIXED", value: axis.maxValue << 16 },
-            { name: "flags_" + n2, type: "USHORT", value: 0 },
-            { name: "nameID_" + n2, type: "USHORT", value: axis.axisNameID }
+            { name: "tag_" + n, type: "TAG", value: axis.tag },
+            { name: "minValue_" + n, type: "FIXED", value: axis.minValue << 16 },
+            { name: "defaultValue_" + n, type: "FIXED", value: axis.defaultValue << 16 },
+            { name: "maxValue_" + n, type: "FIXED", value: axis.maxValue << 16 },
+            { name: "flags_" + n, type: "USHORT", value: 0 },
+            { name: "nameID_" + n, type: "USHORT", value: axis.axisNameID }
           ];
         }
         function parseFvarAxis(data, start, names) {
@@ -8677,15 +8677,15 @@ var SM = (() => {
           axis.name = getNameByID(names, axisNameID);
           return axis;
         }
-        function makeFvarInstance(n2, inst, axes, optionalFields = {}) {
+        function makeFvarInstance(n, inst, axes, optionalFields = {}) {
           const fields = [
-            { name: "nameID_" + n2, type: "USHORT", value: inst.subfamilyNameID },
-            { name: "flags_" + n2, type: "USHORT", value: 0 }
+            { name: "nameID_" + n, type: "USHORT", value: inst.subfamilyNameID },
+            { name: "flags_" + n, type: "USHORT", value: 0 }
           ];
           for (let i = 0; i < axes.length; ++i) {
             const axisTag = axes[i].tag;
             fields.push({
-              name: "axis_" + n2 + " " + axisTag,
+              name: "axis_" + n + " " + axisTag,
               type: "FIXED",
               value: inst.coordinates[axisTag] << 16
             });
@@ -8881,64 +8881,64 @@ var SM = (() => {
           };
         }
         var axisValueMakers = new Array(5);
-        axisValueMakers[1] = function axisValueMaker1(n2, table) {
+        axisValueMakers[1] = function axisValueMaker1(n, table) {
           return [
-            { name: `format${n2}`, type: "USHORT", value: 1 },
-            { name: `axisIndex${n2}`, type: "USHORT", value: table.axisIndex },
-            { name: `flags${n2}`, type: "USHORT", value: table.flags },
-            { name: `valueNameID${n2}`, type: "USHORT", value: table.valueNameID },
-            { name: `value${n2}`, type: "FLOAT", value: table.value }
+            { name: `format${n}`, type: "USHORT", value: 1 },
+            { name: `axisIndex${n}`, type: "USHORT", value: table.axisIndex },
+            { name: `flags${n}`, type: "USHORT", value: table.flags },
+            { name: `valueNameID${n}`, type: "USHORT", value: table.valueNameID },
+            { name: `value${n}`, type: "FLOAT", value: table.value }
           ];
         };
-        axisValueMakers[2] = function axisValueMaker2(n2, table) {
+        axisValueMakers[2] = function axisValueMaker2(n, table) {
           return [
-            { name: `format${n2}`, type: "USHORT", value: 2 },
-            { name: `axisIndex${n2}`, type: "USHORT", value: table.axisIndex },
-            { name: `flags${n2}`, type: "USHORT", value: table.flags },
-            { name: `valueNameID${n2}`, type: "USHORT", value: table.valueNameID },
-            { name: `nominalValue${n2}`, type: "FLOAT", value: table.nominalValue },
-            { name: `rangeMinValue${n2}`, type: "FLOAT", value: table.rangeMinValue },
-            { name: `rangeMaxValue${n2}`, type: "FLOAT", value: table.rangeMaxValue }
+            { name: `format${n}`, type: "USHORT", value: 2 },
+            { name: `axisIndex${n}`, type: "USHORT", value: table.axisIndex },
+            { name: `flags${n}`, type: "USHORT", value: table.flags },
+            { name: `valueNameID${n}`, type: "USHORT", value: table.valueNameID },
+            { name: `nominalValue${n}`, type: "FLOAT", value: table.nominalValue },
+            { name: `rangeMinValue${n}`, type: "FLOAT", value: table.rangeMinValue },
+            { name: `rangeMaxValue${n}`, type: "FLOAT", value: table.rangeMaxValue }
           ];
         };
-        axisValueMakers[3] = function axisValueMaker3(n2, table) {
+        axisValueMakers[3] = function axisValueMaker3(n, table) {
           return [
-            { name: `format${n2}`, type: "USHORT", value: 3 },
-            { name: `axisIndex${n2}`, type: "USHORT", value: table.axisIndex },
-            { name: `flags${n2}`, type: "USHORT", value: table.flags },
-            { name: `valueNameID${n2}`, type: "USHORT", value: table.valueNameID },
-            { name: `value${n2}`, type: "FLOAT", value: table.value },
-            { name: `linkedValue${n2}`, type: "FLOAT", value: table.linkedValue }
+            { name: `format${n}`, type: "USHORT", value: 3 },
+            { name: `axisIndex${n}`, type: "USHORT", value: table.axisIndex },
+            { name: `flags${n}`, type: "USHORT", value: table.flags },
+            { name: `valueNameID${n}`, type: "USHORT", value: table.valueNameID },
+            { name: `value${n}`, type: "FLOAT", value: table.value },
+            { name: `linkedValue${n}`, type: "FLOAT", value: table.linkedValue }
           ];
         };
-        axisValueMakers[4] = function axisValueMaker4(n2, table) {
+        axisValueMakers[4] = function axisValueMaker4(n, table) {
           let returnFields = [
-            { name: `format${n2}`, type: "USHORT", value: 4 },
-            { name: `axisCount${n2}`, type: "USHORT", value: table.axisValues.length },
-            { name: `flags${n2}`, type: "USHORT", value: table.flags },
-            { name: `valueNameID${n2}`, type: "USHORT", value: table.valueNameID }
+            { name: `format${n}`, type: "USHORT", value: 4 },
+            { name: `axisCount${n}`, type: "USHORT", value: table.axisValues.length },
+            { name: `flags${n}`, type: "USHORT", value: table.flags },
+            { name: `valueNameID${n}`, type: "USHORT", value: table.valueNameID }
           ];
           for (let i = 0; i < table.axisValues.length; i++) {
             returnFields = returnFields.concat([
-              { name: `format${n2}axisIndex${i}`, type: "USHORT", value: table.axisValues[i].axisIndex },
-              { name: `format${n2}value${i}`, type: "FLOAT", value: table.axisValues[i].value }
+              { name: `format${n}axisIndex${i}`, type: "USHORT", value: table.axisValues[i].axisIndex },
+              { name: `format${n}value${i}`, type: "FLOAT", value: table.axisValues[i].value }
             ]);
           }
           return returnFields;
         };
-        function makeSTATAxisRecord(n2, axis) {
-          return new table_default.Record("axisRecord_" + n2, [
-            { name: "axisTag_" + n2, type: "TAG", value: axis.tag },
-            { name: "axisNameID_" + n2, type: "USHORT", value: axis.nameID },
-            { name: "axisOrdering_" + n2, type: "USHORT", value: axis.ordering }
+        function makeSTATAxisRecord(n, axis) {
+          return new table_default.Record("axisRecord_" + n, [
+            { name: "axisTag_" + n, type: "TAG", value: axis.tag },
+            { name: "axisNameID_" + n, type: "USHORT", value: axis.nameID },
+            { name: "axisOrdering_" + n, type: "USHORT", value: axis.ordering }
           ]);
         }
-        function makeSTATValueTable(n2, tableData) {
+        function makeSTATValueTable(n, tableData) {
           const valueTableFormat = tableData.format;
           const axisValueMaker = axisValueMakers[valueTableFormat];
           check_default.argument(axisValueMaker !== void 0, `Unknown axis value table format ${valueTableFormat}`);
-          const fields = axisValueMaker(n2, tableData);
-          return new table_default.Table("axisValueTable_" + n2, fields);
+          const fields = axisValueMaker(n, tableData);
+          return new table_default.Table("axisValueTable_" + n, fields);
         }
         function makeSTATTable(STAT) {
           const result = new table_default.Table("STAT", [
@@ -8975,19 +8975,19 @@ var SM = (() => {
           return result;
         }
         var stat_default = { make: makeSTATTable, parse: parseSTATTable };
-        function makeAvarAxisValueMap(n2, axisValueMap) {
-          return new table_default.Record("axisValueMap_" + n2, [
-            { name: "fromCoordinate_" + n2, type: "F2DOT14", value: axisValueMap.fromCoordinate },
-            { name: "toCoordinate_" + n2, type: "F2DOT14", value: axisValueMap.toCoordinate }
+        function makeAvarAxisValueMap(n, axisValueMap) {
+          return new table_default.Record("axisValueMap_" + n, [
+            { name: "fromCoordinate_" + n, type: "F2DOT14", value: axisValueMap.fromCoordinate },
+            { name: "toCoordinate_" + n, type: "F2DOT14", value: axisValueMap.toCoordinate }
           ]);
         }
-        function makeAvarSegmentMap(n2, axis) {
-          const returnTable = new table_default.Record("segmentMap_" + n2, [
-            { name: "positionMapCount_" + n2, type: "USHORT", value: axis.axisValueMaps.length }
+        function makeAvarSegmentMap(n, axis) {
+          const returnTable = new table_default.Record("segmentMap_" + n, [
+            { name: "positionMapCount_" + n, type: "USHORT", value: axis.axisValueMaps.length }
           ]);
           let axisValueMaps = [];
           for (let i = 0; i < axis.axisValueMaps.length; i++) {
-            const valueMap = makeAvarAxisValueMap(`${n2}_${i}`, axis.axisValueMaps[i]);
+            const valueMap = makeAvarAxisValueMap(`${n}_${i}`, axis.axisValueMaps[i]);
             axisValueMaps = axisValueMaps.concat(valueMap.fields);
           }
           returnTable.fields = returnTable.fields.concat(axisValueMaps);
@@ -9411,8 +9411,8 @@ var SM = (() => {
             postScriptName = englishFamilyName.replace(/\s/g, "") + "-" + englishStyleName;
           }
           const names = {};
-          for (let n2 in font.names) {
-            names[n2] = font.names[n2];
+          for (let n in font.names) {
+            names[n] = font.names[n];
           }
           names.unicode = names.unicode || {};
           names.macintosh = names.macintosh || {};
@@ -9875,11 +9875,11 @@ var SM = (() => {
         };
         var position_default = Position;
         function arraysEqual2(ar1, ar2) {
-          const n2 = ar1.length;
-          if (n2 !== ar2.length) {
+          const n = ar1.length;
+          if (n !== ar2.length) {
             return false;
           }
-          for (let i = 0; i < n2; i++) {
+          for (let i = 0; i < n; i++) {
             if (ar1[i] !== ar2[i]) {
               return false;
             }
@@ -9921,7 +9921,7 @@ var SM = (() => {
         }
         function binarySearchInsert(array, key, value) {
           let low = 0, high = array.length;
-          const compare = (a, b2) => a[key] - b2[key];
+          const compare = (a, b) => a[key] - b[key];
           while (low < high) {
             const mid = low + high >>> 1;
             if (compare(array[mid], value) < 0) low = mid + 1;
@@ -12367,10 +12367,10 @@ var SM = (() => {
           if (false) console.log(state.step, "SRP2[]", state.rp2);
         }
         function SZP0(state) {
-          const n2 = state.stack.pop();
-          if (false) console.log(state.step, "SZP0[]", n2);
-          state.zp0 = n2;
-          switch (n2) {
+          const n = state.stack.pop();
+          if (false) console.log(state.step, "SZP0[]", n);
+          state.zp0 = n;
+          switch (n) {
             case 0:
               if (!state.tZone) initTZone(state);
               state.z0 = state.tZone;
@@ -12383,10 +12383,10 @@ var SM = (() => {
           }
         }
         function SZP1(state) {
-          const n2 = state.stack.pop();
-          if (false) console.log(state.step, "SZP1[]", n2);
-          state.zp1 = n2;
-          switch (n2) {
+          const n = state.stack.pop();
+          if (false) console.log(state.step, "SZP1[]", n);
+          state.zp1 = n;
+          switch (n) {
             case 0:
               if (!state.tZone) initTZone(state);
               state.z1 = state.tZone;
@@ -12399,10 +12399,10 @@ var SM = (() => {
           }
         }
         function SZP2(state) {
-          const n2 = state.stack.pop();
-          if (false) console.log(state.step, "SZP2[]", n2);
-          state.zp2 = n2;
-          switch (n2) {
+          const n = state.stack.pop();
+          if (false) console.log(state.step, "SZP2[]", n);
+          state.zp2 = n;
+          switch (n) {
             case 0:
               if (!state.tZone) initTZone(state);
               state.z2 = state.tZone;
@@ -12415,10 +12415,10 @@ var SM = (() => {
           }
         }
         function SZPS(state) {
-          const n2 = state.stack.pop();
-          if (false) console.log(state.step, "SZPS[]", n2);
-          state.zp0 = state.zp1 = state.zp2 = n2;
-          switch (n2) {
+          const n = state.stack.pop();
+          if (false) console.log(state.step, "SZPS[]", n);
+          state.zp0 = state.zp1 = state.zp2 = n;
+          switch (n) {
             case 0:
               if (!state.tZone) initTZone(state);
               state.z0 = state.z1 = state.z2 = state.tZone;
@@ -12460,9 +12460,9 @@ var SM = (() => {
           state.ip += o - 1;
         }
         function SCVTCI(state) {
-          const n2 = state.stack.pop();
-          if (false) console.log(state.step, "SCVTCI[]", n2);
-          state.cvCutIn = n2 / 64;
+          const n = state.stack.pop();
+          if (false) console.log(state.step, "SCVTCI[]", n);
+          state.cvCutIn = n / 64;
         }
         function DUP(state) {
           const stack = state.stack;
@@ -12480,10 +12480,10 @@ var SM = (() => {
         function SWAP(state) {
           const stack = state.stack;
           const a = stack.pop();
-          const b2 = stack.pop();
+          const b = stack.pop();
           if (false) console.log(state.step, "SWAP[]");
           stack.push(a);
-          stack.push(b2);
+          stack.push(b);
         }
         function DEPTH(state) {
           const stack = state.stack;
@@ -12745,17 +12745,17 @@ var SM = (() => {
         }
         function MIAP(round, state) {
           const stack = state.stack;
-          const n2 = stack.pop();
+          const n = stack.pop();
           const pi = stack.pop();
           const p = state.z0[pi];
           const fv = state.fv;
           const pv = state.pv;
-          let cv = state.cvt[n2];
+          let cv = state.cvt[n];
           if (false) {
             console.log(
               state.step,
               "MIAP[" + round + "]",
-              n2,
+              n,
               "(",
               cv,
               ")",
@@ -12779,18 +12779,18 @@ var SM = (() => {
           const prog = state.prog;
           let ip = state.ip;
           const stack = state.stack;
-          const n2 = prog[++ip];
-          if (false) console.log(state.step, "NPUSHB[]", n2);
-          for (let i = 0; i < n2; i++) stack.push(prog[++ip]);
+          const n = prog[++ip];
+          if (false) console.log(state.step, "NPUSHB[]", n);
+          for (let i = 0; i < n; i++) stack.push(prog[++ip]);
           state.ip = ip;
         }
         function NPUSHW(state) {
           let ip = state.ip;
           const prog = state.prog;
           const stack = state.stack;
-          const n2 = prog[++ip];
-          if (false) console.log(state.step, "NPUSHW[]", n2);
-          for (let i = 0; i < n2; i++) {
+          const n = prog[++ip];
+          if (false) console.log(state.step, "NPUSHW[]", n);
+          for (let i = 0; i < n; i++) {
             let w = prog[++ip] << 8 | prog[++ip];
             if (w & 32768) w = -((w ^ 65535) + 1);
             stack.push(w);
@@ -12896,15 +12896,15 @@ var SM = (() => {
         }
         function ODD(state) {
           const stack = state.stack;
-          const n2 = stack.pop();
-          if (false) console.log(state.step, "ODD[]", n2);
-          stack.push(Math.trunc(n2) & 1 ? 1 : 0);
+          const n = stack.pop();
+          if (false) console.log(state.step, "ODD[]", n);
+          stack.push(Math.trunc(n) & 1 ? 1 : 0);
         }
         function EVEN(state) {
           const stack = state.stack;
-          const n2 = stack.pop();
-          if (false) console.log(state.step, "EVEN[]", n2);
-          stack.push(Math.trunc(n2) & 1 ? 0 : 1);
+          const n = stack.pop();
+          if (false) console.log(state.step, "EVEN[]", n);
+          stack.push(Math.trunc(n) & 1 ? 0 : 1);
         }
         function IF(state) {
           let test = state.stack.pop();
@@ -12938,17 +12938,17 @@ var SM = (() => {
           if (false) console.log(state.step, "NOT[]", e2);
           stack.push(e2 ? 0 : 1);
         }
-        function DELTAP123(b2, state) {
+        function DELTAP123(b, state) {
           const stack = state.stack;
-          const n2 = stack.pop();
+          const n = stack.pop();
           const fv = state.fv;
           const pv = state.pv;
           const ppem = state.ppem;
-          const base2 = state.deltaBase + (b2 - 1) * 16;
+          const base2 = state.deltaBase + (b - 1) * 16;
           const ds = state.deltaShift;
           const z0 = state.z0;
-          if (false) console.log(state.step, "DELTAP[" + b2 + "]", n2, stack);
-          for (let i = 0; i < n2; i++) {
+          if (false) console.log(state.step, "DELTAP[" + b + "]", n, stack);
+          for (let i = 0; i < n; i++) {
             const pi = stack.pop();
             const arg = stack.pop();
             const appem = base2 + ((arg & 240) >> 4);
@@ -12962,15 +12962,15 @@ var SM = (() => {
         }
         function SDB(state) {
           const stack = state.stack;
-          const n2 = stack.pop();
-          if (false) console.log(state.step, "SDB[]", n2);
-          state.deltaBase = n2;
+          const n = stack.pop();
+          if (false) console.log(state.step, "SDB[]", n);
+          state.deltaBase = n;
         }
         function SDS(state) {
           const stack = state.stack;
-          const n2 = stack.pop();
-          if (false) console.log(state.step, "SDS[]", n2);
-          state.deltaShift = Math.pow(0.5, n2);
+          const n = stack.pop();
+          if (false) console.log(state.step, "SDS[]", n);
+          state.deltaShift = Math.pow(0.5, n);
         }
         function ADD(state) {
           const stack = state.stack;
@@ -13002,33 +13002,33 @@ var SM = (() => {
         }
         function ABS(state) {
           const stack = state.stack;
-          const n2 = stack.pop();
-          if (false) console.log(state.step, "ABS[]", n2);
-          stack.push(Math.abs(n2));
+          const n = stack.pop();
+          if (false) console.log(state.step, "ABS[]", n);
+          stack.push(Math.abs(n));
         }
         function NEG(state) {
           const stack = state.stack;
-          let n2 = stack.pop();
-          if (false) console.log(state.step, "NEG[]", n2);
-          stack.push(-n2);
+          let n = stack.pop();
+          if (false) console.log(state.step, "NEG[]", n);
+          stack.push(-n);
         }
         function FLOOR(state) {
           const stack = state.stack;
-          const n2 = stack.pop();
-          if (false) console.log(state.step, "FLOOR[]", n2);
-          stack.push(Math.floor(n2 / 64) * 64);
+          const n = stack.pop();
+          if (false) console.log(state.step, "FLOOR[]", n);
+          stack.push(Math.floor(n / 64) * 64);
         }
         function CEILING(state) {
           const stack = state.stack;
-          const n2 = stack.pop();
-          if (false) console.log(state.step, "CEILING[]", n2);
-          stack.push(Math.ceil(n2 / 64) * 64);
+          const n = stack.pop();
+          if (false) console.log(state.step, "CEILING[]", n);
+          stack.push(Math.ceil(n / 64) * 64);
         }
         function ROUND(dt, state) {
           const stack = state.stack;
-          const n2 = stack.pop();
+          const n = stack.pop();
           if (false) console.log(state.step, "ROUND[]");
-          stack.push(state.round(n2 / 64) * 64);
+          stack.push(state.round(n / 64) * 64);
         }
         function WCVTF(state) {
           const stack = state.stack;
@@ -13037,14 +13037,14 @@ var SM = (() => {
           if (false) console.log(state.step, "WCVTF[]", v, l);
           state.cvt[l] = v * state.ppem / state.font.unitsPerEm;
         }
-        function DELTAC123(b2, state) {
+        function DELTAC123(b, state) {
           const stack = state.stack;
-          const n2 = stack.pop();
+          const n = stack.pop();
           const ppem = state.ppem;
-          const base2 = state.deltaBase + (b2 - 1) * 16;
+          const base2 = state.deltaBase + (b - 1) * 16;
           const ds = state.deltaShift;
-          if (false) console.log(state.step, "DELTAC[" + b2 + "]", n2, stack);
-          for (let i = 0; i < n2; i++) {
+          if (false) console.log(state.step, "DELTAC[" + b + "]", n, stack);
+          for (let i = 0; i < n; i++) {
             const c = stack.pop();
             const arg = stack.pop();
             const appem = base2 + ((arg & 240) >> 4);
@@ -13057,11 +13057,11 @@ var SM = (() => {
           }
         }
         function SROUND(state) {
-          let n2 = state.stack.pop();
-          if (false) console.log(state.step, "SROUND[]", n2);
+          let n = state.stack.pop();
+          if (false) console.log(state.step, "SROUND[]", n);
           state.round = roundSuper;
           let period;
-          switch (n2 & 192) {
+          switch (n & 192) {
             case 0:
               period = 0.5;
               break;
@@ -13075,7 +13075,7 @@ var SM = (() => {
               throw new Error("invalid SROUND value");
           }
           state.srPeriod = period;
-          switch (n2 & 48) {
+          switch (n & 48) {
             case 0:
               state.srPhase = 0;
               break;
@@ -13091,16 +13091,16 @@ var SM = (() => {
             default:
               throw new Error("invalid SROUND value");
           }
-          n2 &= 15;
-          if (n2 === 0) state.srThreshold = 0;
-          else state.srThreshold = (n2 / 8 - 0.5) * period;
+          n &= 15;
+          if (n === 0) state.srThreshold = 0;
+          else state.srThreshold = (n / 8 - 0.5) * period;
         }
         function S45ROUND(state) {
-          let n2 = state.stack.pop();
-          if (false) console.log(state.step, "S45ROUND[]", n2);
+          let n = state.stack.pop();
+          if (false) console.log(state.step, "S45ROUND[]", n);
           state.round = roundSuper;
           let period;
-          switch (n2 & 192) {
+          switch (n & 192) {
             case 0:
               period = Math.sqrt(2) / 2;
               break;
@@ -13114,7 +13114,7 @@ var SM = (() => {
               throw new Error("invalid S45ROUND value");
           }
           state.srPeriod = period;
-          switch (n2 & 48) {
+          switch (n & 48) {
             case 0:
               state.srPhase = 0;
               break;
@@ -13130,9 +13130,9 @@ var SM = (() => {
             default:
               throw new Error("invalid S45ROUND value");
           }
-          n2 &= 15;
-          if (n2 === 0) state.srThreshold = 0;
-          else state.srThreshold = (n2 / 8 - 0.5) * period;
+          n &= 15;
+          if (n === 0) state.srThreshold = 0;
+          else state.srThreshold = (n / 8 - 0.5) * period;
         }
         function ROFF(state) {
           if (false) console.log(state.step, "ROFF[]");
@@ -13147,8 +13147,8 @@ var SM = (() => {
           state.round = roundDownToGrid;
         }
         function SCANCTRL(state) {
-          const n2 = state.stack.pop();
-          if (false) console.log(state.step, "SCANCTRL[]", n2);
+          const n = state.stack.pop();
+          if (false) console.log(state.step, "SCANCTRL[]", n);
         }
         function SDPVTL(a, state) {
           const stack = state.stack;
@@ -13180,10 +13180,10 @@ var SM = (() => {
         function ROLL(state) {
           const stack = state.stack;
           const a = stack.pop();
-          const b2 = stack.pop();
+          const b = stack.pop();
           const c = stack.pop();
           if (false) console.log(state.step, "ROLL[]");
-          stack.push(b2);
+          stack.push(b);
           stack.push(a);
           stack.push(c);
         }
@@ -13202,8 +13202,8 @@ var SM = (() => {
           stack.push(Math.min(e1, e2));
         }
         function SCANTYPE(state) {
-          const n2 = state.stack.pop();
-          if (false) console.log(state.step, "SCANTYPE[]", n2);
+          const n = state.stack.pop();
+          if (false) console.log(state.step, "SCANTYPE[]", n);
         }
         function INSTCTRL(state) {
           const s = state.stack.pop();
@@ -13220,20 +13220,20 @@ var SM = (() => {
               throw new Error("invalid INSTCTRL[] selector");
           }
         }
-        function PUSHB(n2, state) {
+        function PUSHB(n, state) {
           const stack = state.stack;
           const prog = state.prog;
           let ip = state.ip;
-          if (false) console.log(state.step, "PUSHB[" + n2 + "]");
-          for (let i = 0; i < n2; i++) stack.push(prog[++ip]);
+          if (false) console.log(state.step, "PUSHB[" + n + "]");
+          for (let i = 0; i < n; i++) stack.push(prog[++ip]);
           state.ip = ip;
         }
-        function PUSHW(n2, state) {
+        function PUSHW(n, state) {
           let ip = state.ip;
           const prog = state.prog;
           const stack = state.stack;
-          if (false) console.log(state.ip, "PUSHW[" + n2 + "]");
-          for (let i = 0; i < n2; i++) {
+          if (false) console.log(state.ip, "PUSHW[" + n + "]");
+          for (let i = 0; i < n; i++) {
             let w = prog[++ip] << 8 | prog[++ip];
             if (w & 32768) w = -((w ^ 65535) + 1);
             stack.push(w);
@@ -15519,10 +15519,10 @@ var SM = (() => {
           if (this.tables.colr) {
             const baseGlyphs = this.tables.colr.baseGlyphRecords;
             let previousID = -1;
-            for (let b2 = 0; b2 < baseGlyphs.length; b2++) {
-              const currentGlyphID = baseGlyphs[b2].glyphID;
-              assert(previousID < baseGlyphs[b2].glyphID, `baseGlyphs must be sorted by GlyphID in ascending order, but glyphID ${currentGlyphID} comes after ${previousID}`);
-              if (previousID > baseGlyphs[b2].glyphID) {
+            for (let b = 0; b < baseGlyphs.length; b++) {
+              const currentGlyphID = baseGlyphs[b].glyphID;
+              assert(previousID < baseGlyphs[b].glyphID, `baseGlyphs must be sorted by GlyphID in ascending order, but glyphID ${currentGlyphID} comes after ${previousID}`);
+              if (previousID > baseGlyphs[b].glyphID) {
                 break;
               }
               previousID = currentGlyphID;
@@ -16275,7 +16275,7 @@ var SM = (() => {
   function pesoDaFonte(id, peso) {
     const f = fonteDoStudio(id);
     const alvo = peso ?? Math.max(...f.pesos);
-    return f.pesos.reduce((a, b2) => Math.abs(b2 - alvo) < Math.abs(a - alvo) ? b2 : a, f.pesos[0]);
+    return f.pesos.reduce((a, b) => Math.abs(b - alvo) < Math.abs(a - alvo) ? b : a, f.pesos[0]);
   }
   var fonteCanvas = (id, tamanho, peso, italico = false) => `${italico ? "italic " : ""}${pesoDaFonte(id, peso)} ${Math.max(1, Math.round(tamanho))}px ${fonteDoStudio(id).familia}`;
   var pedidas = /* @__PURE__ */ new Map();
@@ -16363,14 +16363,14 @@ var SM = (() => {
   // src/lib/studio/letrasDeImagem.ts
   var MEDIDAS = { "oferta-amarela": oferta_amarela_default };
   var FOLGA = 3;
-  function avanco(a, b2, aperto = 0) {
+  function avanco(a, b, aperto = 0) {
     const w = a.w * a.e;
     let m = -Infinity;
     for (let i = 0; i < a.dir.length; i++) {
       const d = a.dir[i];
       if (d == null) continue;
-      for (let j = Math.max(0, i - 1); j <= Math.min(b2.esq.length - 1, i + 1); j++) {
-        const e2 = b2.esq[j];
+      for (let j = Math.max(0, i - 1); j <= Math.min(b.esq.length - 1, i + 1); j++) {
+        const e2 = b.esq[j];
         if (e2 != null) m = Math.max(m, d - e2);
       }
     }
@@ -16409,9 +16409,9 @@ var SM = (() => {
   var MENOR = 0.68;
   var LIGACAO = /* @__PURE__ */ new Set(["DE", "DO", "DA", "DOS", "DAS", "E", "O", "A", "OS", "AS", "EM", "NO", "NA", "NOS", "NAS", "COM", "PARA", "PRA", "POR", "PELO", "PELA", "S\xD3", "AO", "AOS", "\xC0", "\xC0S", "AT\xC9", "OU", "UM", "UMA"]);
   function papeisDasLinhas(linhas, destaque) {
-    const n2 = linhas.length, igual = linhas.map(() => "n");
-    if (n2 < 2 || destaque === "igual") return igual;
-    if (typeof destaque === "number") return destaque >= 0 && destaque < n2 ? linhas.map((_, i) => i === destaque ? "p" : "s") : igual;
+    const n = linhas.length, igual = linhas.map(() => "n");
+    if (n < 2 || destaque === "igual") return igual;
+    if (typeof destaque === "number") return destaque >= 0 && destaque < n ? linhas.map((_, i) => i === destaque ? "p" : "s") : igual;
     const preco = linhas.map((l) => /R\$|\d/.test(l));
     if (preco.some(Boolean) && !preco.every(Boolean)) return preco.map((p) => p ? "p" : "s");
     const menor = linhas.map((l) => {
@@ -16487,8 +16487,8 @@ var SM = (() => {
     return { letras: letras2, largura: bx - ax, altura: by - ay };
   }
   function alturaDoBloco(linhas, m, w, op) {
-    const b2 = montarBloco(linhas, m, op);
-    return w * b2.altura / b2.largura;
+    const b = montarBloco(linhas, m, op);
+    return w * b.altura / b.largura;
   }
   function quebrarParaBloco(texto2, m, op) {
     const t2 = texto2.trim().toLocaleUpperCase("pt-BR");
@@ -16503,11 +16503,11 @@ var SM = (() => {
         else ls[ls.length - 1] += ` ${pal[i]}`;
       }
       if (ls.length < 2 || ls.length > 4 || ls.some((l) => /R\$$/.test(l))) continue;
-      const pp = papeisDasLinhas(ls, op?.destaque), b2 = montarBloco(ls, m, op);
+      const pp = papeisDasLinhas(ls, op?.destaque), b = montarBloco(ls, m, op);
       const larg = ls.map((l, i) => arranjarLinha(l, m).largura * (pp[i] === "s" ? MENOR / 0.8 : 1));
-      const n2 = Math.abs(Math.log(b2.largura / b2.altura / 1.45)) + 0.55 * (1 - Math.min(...larg) / Math.max(...larg));
-      if (n2 < nota) {
-        nota = n2;
+      const n = Math.abs(Math.log(b.largura / b.altura / 1.45)) + 0.55 * (1 - Math.min(...larg) / Math.max(...larg));
+      if (n < nota) {
+        nota = n;
         melhor = ls;
       }
     }
@@ -16545,16 +16545,16 @@ var SM = (() => {
     };
     for (let i = 0; i < d.length; i += 4) {
       if (!d[i + 3]) continue;
-      const r = d[i], g = d[i + 1], b2 = d[i + 2], mx = Math.max(r, g, b2), c = mx - Math.min(r, g, b2);
+      const r = d[i], g = d[i + 1], b = d[i + 2], mx = Math.max(r, g, b), c = mx - Math.min(r, g, b);
       const sat = c / mx;
       if (mx < 10 || sat < 0.03) continue;
       const ws = sat >= 0.3 ? 1 : ((sat - 0.03) / 0.27) ** 2 * (3 - 2 * ((sat - 0.03) / 0.27));
-      let mat = mx === r ? (g - b2) / c % 6 : mx === g ? (b2 - r) / c + 2 : (r - g) / c + 4;
+      let mat = mx === r ? (g - b) / c % 6 : mx === g ? (b - r) / c + 2 : (r - g) / c + 4;
       mat *= 60;
       if (mat < 0) mat += 360;
       if (mat > 80 && mat < 300) continue;
       const y = mat >= 300 ? 0 : Math.max(0, Math.min(1, (mat - 14) / 12)), py2 = y * y * (3 - 2 * y);
-      const luz2 = (0.299 * r + 0.587 * g + 0.114 * b2) / 255, cinza = luz2 * 255;
+      const luz2 = (0.299 * r + 0.587 * g + 0.114 * b) / 255, cinza = luz2 * 255;
       for (let o = 0; o < 3; o++) {
         const orig = d[i + o];
         const a = face ? tinta(face, luz2, 0.78, o) : orig, v = borda ? tinta(borda, luz2, 0.286, o) : orig;
@@ -16570,9 +16570,9 @@ var SM = (() => {
   var PINTADAS = /* @__PURE__ */ new Map();
   function pintada(modelo, folha, face, borda, padraoFace) {
     const fc = rgb(face) ?? rgb(padraoFace), bc = rgb(borda);
-    const f = fc.join() === rgb(COR_DA_LETRA).join() ? null : fc, b2 = !bc || bc.join() === rgb(COR_DO_CONTORNO).join() ? null : bc;
-    if (!f && !b2) return Promise.resolve(folha);
-    const chave = `${modelo}|${f}|${b2}`;
+    const f = fc.join() === rgb(COR_DA_LETRA).join() ? null : fc, b = !bc || bc.join() === rgb(COR_DO_CONTORNO).join() ? null : bc;
+    if (!f && !b) return Promise.resolve(folha);
+    const chave = `${modelo}|${f}|${b}`;
     let p = PINTADAS.get(chave);
     if (!p) {
       p = Promise.resolve().then(() => {
@@ -16583,7 +16583,7 @@ var SM = (() => {
         if (!g) return folha;
         g.drawImage(folha, 0, 0);
         const img = g.getImageData(0, 0, cv.width, cv.height);
-        recolorir(img.data, f, b2);
+        recolorir(img.data, f, b);
         g.putImageData(img, 0, 0);
         return cv;
       });
@@ -16595,10 +16595,10 @@ var SM = (() => {
     const r = await carregar(modelo);
     if (!r) return null;
     const { m } = r;
-    const b2 = montarBloco(linhas, m, op);
+    const b = montarBloco(linhas, m, op);
     const folhaP = await pintada(modelo, r.folha, op?.cor, op?.contorno, COR_DA_LETRA);
-    const folhaS = b2.letras.some((l) => l.papel === "s") ? await pintada(modelo, r.folha, op?.cor2, op?.contorno, COR_DAS_MENORES) : folhaP;
-    const comoNumero = b2.letras.map((_, i) => letraComoNumero(b2.letras, i));
+    const folhaS = b.letras.some((l) => l.papel === "s") ? await pintada(modelo, r.folha, op?.cor2, op?.contorno, COR_DAS_MENORES) : folhaP;
+    const comoNumero = b.letras.map((_, i) => letraComoNumero(b.letras, i));
     const folhaN = comoNumero.some(Boolean) ? await pintada(modelo, r.folha, "#ffffff", op?.contorno, COR_DA_LETRA) : folhaP;
     const out = document.createElement("canvas");
     out.width = Math.round(w * ss);
@@ -16607,9 +16607,9 @@ var SM = (() => {
     if (!g) return null;
     g.imageSmoothingEnabled = true;
     g.imageSmoothingQuality = "high";
-    const k = Math.min(out.width / b2.largura, out.height / b2.altura);
-    const ox = (out.width - b2.largura * k) / 2, oy = (out.height - b2.altura * k) / 2;
-    b2.letras.forEach((p, i) => {
+    const k = Math.min(out.width / b.largura, out.height / b.altura);
+    const ox = (out.width - b.largura * k) / 2, oy = (out.height - b.altura * k) / 2;
+    b.letras.forEach((p, i) => {
       const l = m.letras[p.ch];
       g.setTransform(1, -p.giro, 0, 1, ox + (p.x + p.w / 2) * k, oy + p.y * k);
       g.drawImage(comoNumero[i] ? folhaN : p.papel === "s" ? folhaS : folhaP, l.x, l.y, l.w, l.h, -p.w / 2 * k, 0, p.w * k, p.h * k);
@@ -17057,8 +17057,8 @@ var SM = (() => {
   function clamp(value, min, max) {
     return Math.max(min, Math.min(max, value));
   }
-  function euclideanModulo(n2, m) {
-    return (n2 % m + m) % m;
+  function euclideanModulo(n, m) {
+    return (n % m + m) % m;
   }
   function lerp(x, y, t2) {
     return (1 - t2) * x + t2 * y;
@@ -17260,9 +17260,9 @@ var SM = (() => {
      * @param {Vector2} b - The second vector.
      * @return {Vector2} A reference to this vector.
      */
-    addVectors(a, b2) {
-      this.x = a.x + b2.x;
-      this.y = a.y + b2.y;
+    addVectors(a, b) {
+      this.x = a.x + b.x;
+      this.y = a.y + b.y;
       return this;
     }
     /**
@@ -17306,9 +17306,9 @@ var SM = (() => {
      * @param {Vector2} b - The second vector.
      * @return {Vector2} A reference to this vector.
      */
-    subVectors(a, b2) {
-      this.x = a.x - b2.x;
-      this.y = a.y - b2.y;
+    subVectors(a, b) {
+      this.x = a.x - b.x;
+      this.y = a.y - b.y;
       return this;
     }
     /**
@@ -18171,9 +18171,9 @@ var SM = (() => {
      * @param {Quaternion} b - The second quaternion.
      * @return {Quaternion} A reference to this quaternion.
      */
-    multiplyQuaternions(a, b2) {
+    multiplyQuaternions(a, b) {
       const qax = a._x, qay = a._y, qaz = a._z, qaw = a._w;
-      const qbx = b2._x, qby = b2._y, qbz = b2._z, qbw = b2._w;
+      const qbx = b._x, qby = b._y, qbz = b._z, qbw = b._w;
       this._x = qax * qbw + qaw * qbx + qay * qbz - qaz * qby;
       this._y = qay * qbw + qaw * qby + qaz * qbx - qax * qbz;
       this._z = qaz * qbw + qaw * qbz + qax * qby - qay * qbx;
@@ -18489,10 +18489,10 @@ var SM = (() => {
      * @param {Vector3} b - The second vector.
      * @return {Vector3} A reference to this vector.
      */
-    addVectors(a, b2) {
-      this.x = a.x + b2.x;
-      this.y = a.y + b2.y;
-      this.z = a.z + b2.z;
+    addVectors(a, b) {
+      this.x = a.x + b.x;
+      this.y = a.y + b.y;
+      this.z = a.z + b.z;
       return this;
     }
     /**
@@ -18539,10 +18539,10 @@ var SM = (() => {
      * @param {Vector3} b - The second vector.
      * @return {Vector3} A reference to this vector.
      */
-    subVectors(a, b2) {
-      this.x = a.x - b2.x;
-      this.y = a.y - b2.y;
-      this.z = a.z - b2.z;
+    subVectors(a, b) {
+      this.x = a.x - b.x;
+      this.y = a.y - b.y;
+      this.z = a.z - b.z;
       return this;
     }
     /**
@@ -18576,10 +18576,10 @@ var SM = (() => {
      * @param {Vector3} b - The second vector.
      * @return {Vector3} A reference to this vector.
      */
-    multiplyVectors(a, b2) {
-      this.x = a.x * b2.x;
-      this.y = a.y * b2.y;
-      this.z = a.z * b2.z;
+    multiplyVectors(a, b) {
+      this.x = a.x * b.x;
+      this.y = a.y * b.y;
+      this.z = a.z * b.z;
       return this;
     }
     /**
@@ -18944,9 +18944,9 @@ var SM = (() => {
      * @param {Vector3} b - The second vector.
      * @return {Vector3} A reference to this vector.
      */
-    crossVectors(a, b2) {
+    crossVectors(a, b) {
       const ax = a.x, ay = a.y, az = a.z;
-      const bx = b2.x, by = b2.y, bz = b2.z;
+      const bx = b.x, by = b.y, bz = b.z;
       this.x = ay * bz - az * by;
       this.y = az * bx - ax * bz;
       this.z = ax * by - ay * bx;
@@ -19395,9 +19395,9 @@ var SM = (() => {
      * @param {Matrix3} b - The second matrix.
      * @return {Matrix3} A reference to this matrix.
      */
-    multiplyMatrices(a, b2) {
+    multiplyMatrices(a, b) {
       const ae = a.elements;
-      const be = b2.elements;
+      const be = b.elements;
       const te = this.elements;
       const a11 = ae[0], a12 = ae[3], a13 = ae[6];
       const a21 = ae[1], a22 = ae[4], a23 = ae[7];
@@ -19442,8 +19442,8 @@ var SM = (() => {
      */
     determinant() {
       const te = this.elements;
-      const a = te[0], b2 = te[1], c = te[2], d = te[3], e2 = te[4], f = te[5], g = te[6], h = te[7], i = te[8];
-      return a * e2 * i - a * f * h - b2 * d * i + b2 * f * g + c * d * h - c * e2 * g;
+      const a = te[0], b = te[1], c = te[2], d = te[3], e2 = te[4], f = te[5], g = te[6], h = te[7], i = te[8];
+      return a * e2 * i - a * f * h - b * d * i + b * f * g + c * d * h - c * e2 * g;
     }
     /**
      * Inverts this matrix, using the [analytic method](https://en.wikipedia.org/wiki/Invertible_matrix#Analytic_solution).
@@ -20561,11 +20561,11 @@ var SM = (() => {
      * @param {Vector4} b - The second vector.
      * @return {Vector4} A reference to this vector.
      */
-    addVectors(a, b2) {
-      this.x = a.x + b2.x;
-      this.y = a.y + b2.y;
-      this.z = a.z + b2.z;
-      this.w = a.w + b2.w;
+    addVectors(a, b) {
+      this.x = a.x + b.x;
+      this.y = a.y + b.y;
+      this.z = a.z + b.z;
+      this.w = a.w + b.w;
       return this;
     }
     /**
@@ -20615,11 +20615,11 @@ var SM = (() => {
      * @param {Vector4} b - The second vector.
      * @return {Vector4} A reference to this vector.
      */
-    subVectors(a, b2) {
-      this.x = a.x - b2.x;
-      this.y = a.y - b2.y;
-      this.z = a.z - b2.z;
-      this.w = a.w - b2.w;
+    subVectors(a, b) {
+      this.x = a.x - b.x;
+      this.y = a.y - b.y;
+      this.z = a.z - b.z;
+      this.w = a.w - b.w;
       return this;
     }
     /**
@@ -21704,44 +21704,44 @@ var SM = (() => {
     makeRotationFromEuler(euler) {
       const te = this.elements;
       const x = euler.x, y = euler.y, z = euler.z;
-      const a = Math.cos(x), b2 = Math.sin(x);
+      const a = Math.cos(x), b = Math.sin(x);
       const c = Math.cos(y), d = Math.sin(y);
       const e2 = Math.cos(z), f = Math.sin(z);
       if (euler.order === "XYZ") {
-        const ae = a * e2, af = a * f, be = b2 * e2, bf = b2 * f;
+        const ae = a * e2, af = a * f, be = b * e2, bf = b * f;
         te[0] = c * e2;
         te[4] = -c * f;
         te[8] = d;
         te[1] = af + be * d;
         te[5] = ae - bf * d;
-        te[9] = -b2 * c;
+        te[9] = -b * c;
         te[2] = bf - ae * d;
         te[6] = be + af * d;
         te[10] = a * c;
       } else if (euler.order === "YXZ") {
         const ce = c * e2, cf = c * f, de = d * e2, df = d * f;
-        te[0] = ce + df * b2;
-        te[4] = de * b2 - cf;
+        te[0] = ce + df * b;
+        te[4] = de * b - cf;
         te[8] = a * d;
         te[1] = a * f;
         te[5] = a * e2;
-        te[9] = -b2;
-        te[2] = cf * b2 - de;
-        te[6] = df + ce * b2;
+        te[9] = -b;
+        te[2] = cf * b - de;
+        te[6] = df + ce * b;
         te[10] = a * c;
       } else if (euler.order === "ZXY") {
         const ce = c * e2, cf = c * f, de = d * e2, df = d * f;
-        te[0] = ce - df * b2;
+        te[0] = ce - df * b;
         te[4] = -a * f;
-        te[8] = de + cf * b2;
-        te[1] = cf + de * b2;
+        te[8] = de + cf * b;
+        te[1] = cf + de * b;
         te[5] = a * e2;
-        te[9] = df - ce * b2;
+        te[9] = df - ce * b;
         te[2] = -a * d;
-        te[6] = b2;
+        te[6] = b;
         te[10] = a * c;
       } else if (euler.order === "ZYX") {
-        const ae = a * e2, af = a * f, be = b2 * e2, bf = b2 * f;
+        const ae = a * e2, af = a * f, be = b * e2, bf = b * f;
         te[0] = c * e2;
         te[4] = be * d - af;
         te[8] = ae * d + bf;
@@ -21749,21 +21749,21 @@ var SM = (() => {
         te[5] = bf * d + ae;
         te[9] = af * d - be;
         te[2] = -d;
-        te[6] = b2 * c;
+        te[6] = b * c;
         te[10] = a * c;
       } else if (euler.order === "YZX") {
-        const ac = a * c, ad = a * d, bc = b2 * c, bd = b2 * d;
+        const ac = a * c, ad = a * d, bc = b * c, bd = b * d;
         te[0] = c * e2;
         te[4] = bd - ac * f;
         te[8] = bc * f + ad;
         te[1] = f;
         te[5] = a * e2;
-        te[9] = -b2 * e2;
+        te[9] = -b * e2;
         te[2] = -d * e2;
         te[6] = ad * f + bc;
         te[10] = ac - bd * f;
       } else if (euler.order === "XZY") {
-        const ac = a * c, ad = a * d, bc = b2 * c, bd = b2 * d;
+        const ac = a * c, ad = a * d, bc = b * c, bd = b * d;
         te[0] = c * e2;
         te[4] = -f;
         te[8] = d * e2;
@@ -21771,7 +21771,7 @@ var SM = (() => {
         te[5] = a * e2;
         te[9] = ad * f - bc;
         te[2] = bc * f - ad;
-        te[6] = b2 * e2;
+        te[6] = b * e2;
         te[10] = bd * f + ac;
       }
       te[3] = 0;
@@ -21859,9 +21859,9 @@ var SM = (() => {
      * @param {Matrix4} b - The second matrix.
      * @return {Matrix4} A reference to this matrix.
      */
-    multiplyMatrices(a, b2) {
+    multiplyMatrices(a, b) {
       const ae = a.elements;
-      const be = b2.elements;
+      const be = b.elements;
       const te = this.elements;
       const a11 = ae[0], a12 = ae[4], a13 = ae[8], a14 = ae[12];
       const a21 = ae[1], a22 = ae[5], a23 = ae[9], a24 = ae[13];
@@ -22400,7 +22400,7 @@ var SM = (() => {
       const x = 2 * near / (right - left);
       const y = 2 * near / (top - bottom);
       const a = (right + left) / (right - left);
-      const b2 = (top + bottom) / (top - bottom);
+      const b = (top + bottom) / (top - bottom);
       let c, d;
       if (reversedDepth) {
         c = near / (far - near);
@@ -22422,7 +22422,7 @@ var SM = (() => {
       te[12] = 0;
       te[1] = 0;
       te[5] = y;
-      te[9] = b2;
+      te[9] = b;
       te[13] = 0;
       te[2] = 0;
       te[6] = 0;
@@ -22453,7 +22453,7 @@ var SM = (() => {
       const x = 2 / (right - left);
       const y = 2 / (top - bottom);
       const a = -(right + left) / (right - left);
-      const b2 = -(top + bottom) / (top - bottom);
+      const b = -(top + bottom) / (top - bottom);
       let c, d;
       if (reversedDepth) {
         c = 1 / (far - near);
@@ -22476,7 +22476,7 @@ var SM = (() => {
       te[1] = 0;
       te[5] = y;
       te[9] = 0;
-      te[13] = b2;
+      te[13] = b;
       te[2] = 0;
       te[6] = 0;
       te[10] = c;
@@ -24303,12 +24303,12 @@ var SM = (() => {
      * @param {number} [g] - The green component.
      * @param {number} [b] - The blue component.
      */
-    constructor(r, g, b2) {
+    constructor(r, g, b) {
       this.isColor = true;
       this.r = 1;
       this.g = 1;
       this.b = 1;
-      return this.set(r, g, b2);
+      return this.set(r, g, b);
     }
     /**
      * Sets the colors's components from the given values.
@@ -24319,8 +24319,8 @@ var SM = (() => {
      * @param {number} [b] - The blue component.
      * @return {Color} A reference to this color.
      */
-    set(r, g, b2) {
-      if (g === void 0 && b2 === void 0) {
+    set(r, g, b) {
+      if (g === void 0 && b === void 0) {
         const value = r;
         if (value && value.isColor) {
           this.copy(value);
@@ -24330,7 +24330,7 @@ var SM = (() => {
           this.setStyle(value);
         }
       } else {
-        this.setRGB(r, g, b2);
+        this.setRGB(r, g, b);
       }
       return this;
     }
@@ -24370,10 +24370,10 @@ var SM = (() => {
      * @param {string} [colorSpace=ColorManagement.workingColorSpace] - The color space.
      * @return {Color} A reference to this color.
      */
-    setRGB(r, g, b2, colorSpace = ColorManagement.workingColorSpace) {
+    setRGB(r, g, b, colorSpace = ColorManagement.workingColorSpace) {
       this.r = r;
       this.g = g;
-      this.b = b2;
+      this.b = b;
       ColorManagement.colorSpaceToWorking(this, colorSpace);
       return this;
     }
@@ -24596,9 +24596,9 @@ var SM = (() => {
      */
     getHSL(target, colorSpace = ColorManagement.workingColorSpace) {
       ColorManagement.workingToColorSpace(_color.copy(this), colorSpace);
-      const r = _color.r, g = _color.g, b2 = _color.b;
-      const max = Math.max(r, g, b2);
-      const min = Math.min(r, g, b2);
+      const r = _color.r, g = _color.g, b = _color.b;
+      const max = Math.max(r, g, b);
+      const min = Math.min(r, g, b);
       let hue, saturation;
       const lightness = (min + max) / 2;
       if (min === max) {
@@ -24609,12 +24609,12 @@ var SM = (() => {
         saturation = lightness <= 0.5 ? delta / (max + min) : delta / (2 - max - min);
         switch (max) {
           case r:
-            hue = (g - b2) / delta + (g < b2 ? 6 : 0);
+            hue = (g - b) / delta + (g < b ? 6 : 0);
             break;
           case g:
-            hue = (b2 - r) / delta + 2;
+            hue = (b - r) / delta + 2;
             break;
-          case b2:
+          case b:
             hue = (r - g) / delta + 4;
             break;
         }
@@ -24647,11 +24647,11 @@ var SM = (() => {
      */
     getStyle(colorSpace = SRGBColorSpace) {
       ColorManagement.workingToColorSpace(_color.copy(this), colorSpace);
-      const r = _color.r, g = _color.g, b2 = _color.b;
+      const r = _color.r, g = _color.g, b = _color.b;
       if (colorSpace !== SRGBColorSpace) {
-        return `color(${colorSpace} ${r.toFixed(3)} ${g.toFixed(3)} ${b2.toFixed(3)})`;
+        return `color(${colorSpace} ${r.toFixed(3)} ${g.toFixed(3)} ${b.toFixed(3)})`;
       }
-      return `rgb(${Math.round(r * 255)},${Math.round(g * 255)},${Math.round(b2 * 255)})`;
+      return `rgb(${Math.round(r * 255)},${Math.round(g * 255)},${Math.round(b * 255)})`;
     }
     /**
      * Adds the given HSL values to this color's values.
@@ -24810,11 +24810,11 @@ var SM = (() => {
      * @return {Color} A reference to this color.
      */
     applyMatrix3(m) {
-      const r = this.r, g = this.g, b2 = this.b;
+      const r = this.r, g = this.g, b = this.b;
       const e2 = m.elements;
-      this.r = e2[0] * r + e2[3] * g + e2[6] * b2;
-      this.g = e2[1] * r + e2[4] * g + e2[7] * b2;
-      this.b = e2[2] * r + e2[5] * g + e2[8] * b2;
+      this.r = e2[0] * r + e2[3] * g + e2[6] * b;
+      this.g = e2[1] * r + e2[4] * g + e2[7] * b;
+      this.b = e2[2] * r + e2[5] * g + e2[8] * b;
       return this;
     }
     /**
@@ -24950,9 +24950,9 @@ var SM = (() => {
      * @param {Vector3} [b=(0,0,0)] - The second corner of the triangle.
      * @param {Vector3} [c=(0,0,0)] - The third corner of the triangle.
      */
-    constructor(a = new Vector3(), b2 = new Vector3(), c = new Vector3()) {
+    constructor(a = new Vector3(), b = new Vector3(), c = new Vector3()) {
       this.a = a;
-      this.b = b2;
+      this.b = b;
       this.c = c;
     }
     /**
@@ -24964,9 +24964,9 @@ var SM = (() => {
      * @param {Vector3} target - The target vector that is used to store the method's result.
      * @return {Vector3} The triangle's normal.
      */
-    static getNormal(a, b2, c, target) {
-      target.subVectors(c, b2);
-      _v0$2.subVectors(a, b2);
+    static getNormal(a, b, c, target) {
+      target.subVectors(c, b);
+      _v0$2.subVectors(a, b);
       target.cross(_v0$2);
       const targetLengthSq = target.lengthSq();
       if (targetLengthSq > 0) {
@@ -24985,9 +24985,9 @@ var SM = (() => {
      * @param {Vector3} target - The target vector that is used to store the method's result.
      * @return {?Vector3} The barycentric coordinates for the given point
      */
-    static getBarycoord(point, a, b2, c, target) {
+    static getBarycoord(point, a, b, c, target) {
       _v0$2.subVectors(c, a);
-      _v1$5.subVectors(b2, a);
+      _v1$5.subVectors(b, a);
       _v2$4.subVectors(point, a);
       const dot00 = _v0$2.dot(_v0$2);
       const dot01 = _v0$2.dot(_v1$5);
@@ -25015,8 +25015,8 @@ var SM = (() => {
      * @return {boolean} Whether the given point, when projected onto the plane of the
      * triangle, lies within the triangle or not.
      */
-    static containsPoint(point, a, b2, c) {
-      if (this.getBarycoord(point, a, b2, c, _v3$2) === null) {
+    static containsPoint(point, a, b, c) {
+      if (this.getBarycoord(point, a, b, c, _v3$2) === null) {
         return false;
       }
       return _v3$2.x >= 0 && _v3$2.y >= 0 && _v3$2.x + _v3$2.y <= 1;
@@ -25082,9 +25082,9 @@ var SM = (() => {
      * @param {Vector3} direction - The (normalized) direction vector.
      * @return {boolean} Whether the triangle is oriented towards the given direction or not.
      */
-    static isFrontFacing(a, b2, c, direction) {
-      _v0$2.subVectors(c, b2);
-      _v1$5.subVectors(a, b2);
+    static isFrontFacing(a, b, c, direction) {
+      _v0$2.subVectors(c, b);
+      _v1$5.subVectors(a, b);
       return _v0$2.cross(_v1$5).dot(direction) < 0;
     }
     /**
@@ -25095,9 +25095,9 @@ var SM = (() => {
      * @param {Vector3} c - The third corner of the triangle.
      * @return {Triangle} A reference to this triangle.
      */
-    set(a, b2, c) {
+    set(a, b, c) {
       this.a.copy(a);
-      this.b.copy(b2);
+      this.b.copy(b);
       this.c.copy(c);
       return this;
     }
@@ -25250,9 +25250,9 @@ var SM = (() => {
      * @return {Vector3} The closest point on the triangle.
      */
     closestPointToPoint(p, target) {
-      const a = this.a, b2 = this.b, c = this.c;
+      const a = this.a, b = this.b, c = this.c;
       let v, w;
-      _vab.subVectors(b2, a);
+      _vab.subVectors(b, a);
       _vac.subVectors(c, a);
       _vap.subVectors(p, a);
       const d1 = _vab.dot(_vap);
@@ -25260,11 +25260,11 @@ var SM = (() => {
       if (d1 <= 0 && d2 <= 0) {
         return target.copy(a);
       }
-      _vbp.subVectors(p, b2);
+      _vbp.subVectors(p, b);
       const d3 = _vab.dot(_vbp);
       const d4 = _vac.dot(_vbp);
       if (d3 >= 0 && d4 <= d3) {
-        return target.copy(b2);
+        return target.copy(b);
       }
       const vc = d1 * d4 - d3 * d2;
       if (vc <= 0 && d1 >= 0 && d3 <= 0 && d1 - d3 > 0) {
@@ -25284,9 +25284,9 @@ var SM = (() => {
       }
       const va = d3 * d6 - d5 * d4;
       if (va <= 0 && d4 - d3 >= 0 && d5 - d6 >= 0) {
-        _vbc.subVectors(c, b2);
+        _vbc.subVectors(c, b);
         w = (d4 - d3) / (d4 - d3 + (d5 - d6));
-        return target.copy(b2).addScaledVector(_vbc, w);
+        return target.copy(b).addScaledVector(_vbc, w);
       }
       const denom = 1 / (va + vb + vc);
       v = vb * denom;
@@ -27039,13 +27039,13 @@ var SM = (() => {
         tan2[i] = new Vector3();
       }
       const vA = new Vector3(), vB = new Vector3(), vC = new Vector3(), uvA = new Vector2(), uvB = new Vector2(), uvC = new Vector2(), sdir = new Vector3(), tdir = new Vector3();
-      function handleTriangle(a, b2, c) {
-        used[a] = used[b2] = used[c] = 1;
+      function handleTriangle(a, b, c) {
+        used[a] = used[b] = used[c] = 1;
         vA.fromBufferAttribute(positionAttribute, a);
-        vB.fromBufferAttribute(positionAttribute, b2);
+        vB.fromBufferAttribute(positionAttribute, b);
         vC.fromBufferAttribute(positionAttribute, c);
         uvA.fromBufferAttribute(uvAttribute, a);
-        uvB.fromBufferAttribute(uvAttribute, b2);
+        uvB.fromBufferAttribute(uvAttribute, b);
         uvC.fromBufferAttribute(uvAttribute, c);
         vB.sub(vA);
         vC.sub(vA);
@@ -27056,10 +27056,10 @@ var SM = (() => {
         sdir.copy(vB).multiplyScalar(uvC.y).addScaledVector(vC, -uvB.y).multiplyScalar(r);
         tdir.copy(vC).multiplyScalar(uvB.x).addScaledVector(vB, -uvC.x).multiplyScalar(r);
         tan1[a].add(sdir);
-        tan1[b2].add(sdir);
+        tan1[b].add(sdir);
         tan1[c].add(sdir);
         tan2[a].add(tdir);
-        tan2[b2].add(tdir);
+        tan2[b].add(tdir);
         tan2[c].add(tdir);
       }
       let groups = this.groups;
@@ -27082,14 +27082,14 @@ var SM = (() => {
         }
       }
       const tmp3 = new Vector3(), tmp22 = new Vector3();
-      const n2 = new Vector3(), n22 = new Vector3();
+      const n = new Vector3(), n2 = new Vector3();
       function handleVertex(v) {
-        n2.fromBufferAttribute(normalAttribute, v);
-        n22.copy(n2);
+        n.fromBufferAttribute(normalAttribute, v);
+        n2.copy(n);
         const t2 = tan1[v];
         tmp3.copy(t2);
-        tmp3.sub(n2.multiplyScalar(n2.dot(t2))).normalize();
-        tmp22.crossVectors(n22, t2);
+        tmp3.sub(n.multiplyScalar(n.dot(t2))).normalize();
+        tmp22.crossVectors(n2, t2);
         const test = tmp22.dot(tan2[v]);
         const w = test < 0 ? -1 : 1;
         tangentAttribute.setXYZW(v, tmp3.x, tmp3.y, tmp3.z, w);
@@ -27428,8 +27428,8 @@ var SM = (() => {
      * @param {Vector3} c - The third coplanar point.
      * @return {Plane} A reference to this plane.
      */
-    setFromCoplanarPoints(a, b2, c) {
-      const normal = _vector1.subVectors(c, b2).cross(_vector2.subVectors(a, b2)).normalize();
+    setFromCoplanarPoints(a, b, c) {
+      const normal = _vector1.subVectors(c, b).cross(_vector2.subVectors(a, b)).normalize();
       this.setFromNormalAndCoplanarPoint(normal, a);
       return this;
     }
@@ -28167,9 +28167,9 @@ var SM = (() => {
       const srcPlanes = source.clippingPlanes;
       let dstPlanes = null;
       if (srcPlanes !== null) {
-        const n2 = srcPlanes.length;
-        dstPlanes = new Array(n2);
-        for (let i = 0; i !== n2; ++i) {
+        const n = srcPlanes.length;
+        dstPlanes = new Array(n);
+        for (let i = 0; i !== n; ++i) {
           dstPlanes[i] = srcPlanes[i].clone();
         }
       }
@@ -28534,14 +28534,14 @@ var SM = (() => {
      * @param {Vector3} target - The target vector that is used to store the method's result.
      * @return {?Vector3} The intersection point.
      */
-    intersectTriangle(a, b2, c, backfaceCulling, target) {
+    intersectTriangle(a, b, c, backfaceCulling, target) {
       const origin = this.origin;
       const direction = this.direction;
       const dx = direction.x;
       const dy = direction.y;
       const dz = direction.z;
       const aox = a.x - origin.x, aoy = a.y - origin.y, aoz = a.z - origin.z;
-      const box = b2.x - origin.x, boy = b2.y - origin.y, boz = b2.z - origin.z;
+      const box = b.x - origin.x, boy = b.y - origin.y, boz = b.z - origin.z;
       const cox = c.x - origin.x, coy = c.y - origin.y, coz = c.z - origin.z;
       const adx = Math.abs(dx), ady = Math.abs(dy), adz = Math.abs(dz);
       let dkx, dky, dkz;
@@ -28877,9 +28877,9 @@ var SM = (() => {
             const end = Math.min(index.count, Math.min(group.start + group.count, drawRange.start + drawRange.count));
             for (let j = start, jl = end; j < jl; j += 3) {
               const a = index.getX(j);
-              const b2 = index.getX(j + 1);
+              const b = index.getX(j + 1);
               const c = index.getX(j + 2);
-              intersection = checkGeometryIntersection(this, groupMaterial, raycaster, rayLocalSpace, uv, uv1, normal, a, b2, c);
+              intersection = checkGeometryIntersection(this, groupMaterial, raycaster, rayLocalSpace, uv, uv1, normal, a, b, c);
               if (intersection) {
                 intersection.faceIndex = Math.floor(j / 3);
                 intersection.face.materialIndex = group.materialIndex;
@@ -28892,9 +28892,9 @@ var SM = (() => {
           const end = Math.min(index.count, drawRange.start + drawRange.count);
           for (let i = start, il = end; i < il; i += 3) {
             const a = index.getX(i);
-            const b2 = index.getX(i + 1);
+            const b = index.getX(i + 1);
             const c = index.getX(i + 2);
-            intersection = checkGeometryIntersection(this, material, raycaster, rayLocalSpace, uv, uv1, normal, a, b2, c);
+            intersection = checkGeometryIntersection(this, material, raycaster, rayLocalSpace, uv, uv1, normal, a, b, c);
             if (intersection) {
               intersection.faceIndex = Math.floor(i / 3);
               intersects2.push(intersection);
@@ -28910,9 +28910,9 @@ var SM = (() => {
             const end = Math.min(position.count, Math.min(group.start + group.count, drawRange.start + drawRange.count));
             for (let j = start, jl = end; j < jl; j += 3) {
               const a = j;
-              const b2 = j + 1;
+              const b = j + 1;
               const c = j + 2;
-              intersection = checkGeometryIntersection(this, groupMaterial, raycaster, rayLocalSpace, uv, uv1, normal, a, b2, c);
+              intersection = checkGeometryIntersection(this, groupMaterial, raycaster, rayLocalSpace, uv, uv1, normal, a, b, c);
               if (intersection) {
                 intersection.faceIndex = Math.floor(j / 3);
                 intersection.face.materialIndex = group.materialIndex;
@@ -28925,9 +28925,9 @@ var SM = (() => {
           const end = Math.min(position.count, drawRange.start + drawRange.count);
           for (let i = start, il = end; i < il; i += 3) {
             const a = i;
-            const b2 = i + 1;
+            const b = i + 1;
             const c = i + 2;
-            intersection = checkGeometryIntersection(this, material, raycaster, rayLocalSpace, uv, uv1, normal, a, b2, c);
+            intersection = checkGeometryIntersection(this, material, raycaster, rayLocalSpace, uv, uv1, normal, a, b, c);
             if (intersection) {
               intersection.faceIndex = Math.floor(i / 3);
               intersects2.push(intersection);
@@ -28955,29 +28955,29 @@ var SM = (() => {
       object
     };
   }
-  function checkGeometryIntersection(object, material, raycaster, ray, uv, uv1, normal, a, b2, c) {
+  function checkGeometryIntersection(object, material, raycaster, ray, uv, uv1, normal, a, b, c) {
     object.getVertexPosition(a, _vA);
-    object.getVertexPosition(b2, _vB);
+    object.getVertexPosition(b, _vB);
     object.getVertexPosition(c, _vC);
     const intersection = checkIntersection$1(object, material, raycaster, ray, _vA, _vB, _vC, _intersectionPoint);
     if (intersection) {
       const barycoord = new Vector3();
       Triangle.getBarycoord(_intersectionPoint, _vA, _vB, _vC, barycoord);
       if (uv) {
-        intersection.uv = Triangle.getInterpolatedAttribute(uv, a, b2, c, barycoord, new Vector2());
+        intersection.uv = Triangle.getInterpolatedAttribute(uv, a, b, c, barycoord, new Vector2());
       }
       if (uv1) {
-        intersection.uv1 = Triangle.getInterpolatedAttribute(uv1, a, b2, c, barycoord, new Vector2());
+        intersection.uv1 = Triangle.getInterpolatedAttribute(uv1, a, b, c, barycoord, new Vector2());
       }
       if (normal) {
-        intersection.normal = Triangle.getInterpolatedAttribute(normal, a, b2, c, barycoord, new Vector3());
+        intersection.normal = Triangle.getInterpolatedAttribute(normal, a, b, c, barycoord, new Vector3());
         if (intersection.normal.dot(ray.direction) > 0) {
           intersection.normal.multiplyScalar(-1);
         }
       }
       const face = {
         a,
-        b: b2,
+        b,
         c,
         normal: new Vector3(),
         materialIndex: 0
@@ -29775,11 +29775,11 @@ var SM = (() => {
         for (let iy = 0; iy < gridY; iy++) {
           for (let ix = 0; ix < gridX; ix++) {
             const a = numberOfVertices + ix + gridX1 * iy;
-            const b2 = numberOfVertices + ix + gridX1 * (iy + 1);
+            const b = numberOfVertices + ix + gridX1 * (iy + 1);
             const c = numberOfVertices + (ix + 1) + gridX1 * (iy + 1);
             const d = numberOfVertices + (ix + 1) + gridX1 * iy;
-            indices.push(a, b2, d);
-            indices.push(b2, c, d);
+            indices.push(a, b, d);
+            indices.push(b, c, d);
             groupCount += 6;
           }
         }
@@ -31345,9 +31345,9 @@ var SM = (() => {
     }
   }
   function isEar(ear) {
-    const a = ear.prev, b2 = ear, c = ear.next;
-    if (area(a, b2, c) >= 0) return false;
-    const ax = a.x, bx = b2.x, cx = c.x, ay = a.y, by = b2.y, cy = c.y;
+    const a = ear.prev, b = ear, c = ear.next;
+    if (area(a, b, c) >= 0) return false;
+    const ax = a.x, bx = b.x, cx = c.x, ay = a.y, by = b.y, cy = c.y;
     const x0 = Math.min(ax, bx, cx), y0 = Math.min(ay, by, cy), x1 = Math.max(ax, bx, cx), y1 = Math.max(ay, by, cy);
     let p = c.next;
     while (p !== a) {
@@ -31357,37 +31357,37 @@ var SM = (() => {
     return true;
   }
   function isEarHashed(ear, minX, minY, invSize) {
-    const a = ear.prev, b2 = ear, c = ear.next;
-    if (area(a, b2, c) >= 0) return false;
-    const ax = a.x, bx = b2.x, cx = c.x, ay = a.y, by = b2.y, cy = c.y;
+    const a = ear.prev, b = ear, c = ear.next;
+    if (area(a, b, c) >= 0) return false;
+    const ax = a.x, bx = b.x, cx = c.x, ay = a.y, by = b.y, cy = c.y;
     const x0 = Math.min(ax, bx, cx), y0 = Math.min(ay, by, cy), x1 = Math.max(ax, bx, cx), y1 = Math.max(ay, by, cy);
     const minZ = zOrder(x0, y0, minX, minY, invSize), maxZ = zOrder(x1, y1, minX, minY, invSize);
-    let p = ear.prevZ, n2 = ear.nextZ;
-    while (p && p.z >= minZ && n2 && n2.z <= maxZ) {
+    let p = ear.prevZ, n = ear.nextZ;
+    while (p && p.z >= minZ && n && n.z <= maxZ) {
       if (p.x >= x0 && p.x <= x1 && p.y >= y0 && p.y <= y1 && p !== a && p !== c && pointInTriangleExceptFirst(ax, ay, bx, by, cx, cy, p.x, p.y) && area(p.prev, p, p.next) >= 0) return false;
       p = p.prevZ;
-      if (n2.x >= x0 && n2.x <= x1 && n2.y >= y0 && n2.y <= y1 && n2 !== a && n2 !== c && pointInTriangleExceptFirst(ax, ay, bx, by, cx, cy, n2.x, n2.y) && area(n2.prev, n2, n2.next) >= 0) return false;
-      n2 = n2.nextZ;
+      if (n.x >= x0 && n.x <= x1 && n.y >= y0 && n.y <= y1 && n !== a && n !== c && pointInTriangleExceptFirst(ax, ay, bx, by, cx, cy, n.x, n.y) && area(n.prev, n, n.next) >= 0) return false;
+      n = n.nextZ;
     }
     while (p && p.z >= minZ) {
       if (p.x >= x0 && p.x <= x1 && p.y >= y0 && p.y <= y1 && p !== a && p !== c && pointInTriangleExceptFirst(ax, ay, bx, by, cx, cy, p.x, p.y) && area(p.prev, p, p.next) >= 0) return false;
       p = p.prevZ;
     }
-    while (n2 && n2.z <= maxZ) {
-      if (n2.x >= x0 && n2.x <= x1 && n2.y >= y0 && n2.y <= y1 && n2 !== a && n2 !== c && pointInTriangleExceptFirst(ax, ay, bx, by, cx, cy, n2.x, n2.y) && area(n2.prev, n2, n2.next) >= 0) return false;
-      n2 = n2.nextZ;
+    while (n && n.z <= maxZ) {
+      if (n.x >= x0 && n.x <= x1 && n.y >= y0 && n.y <= y1 && n !== a && n !== c && pointInTriangleExceptFirst(ax, ay, bx, by, cx, cy, n.x, n.y) && area(n.prev, n, n.next) >= 0) return false;
+      n = n.nextZ;
     }
     return true;
   }
   function cureLocalIntersections(start, triangles) {
     let p = start;
     do {
-      const a = p.prev, b2 = p.next.next;
-      if (!equals(a, b2) && intersects(a, p, p.next, b2) && locallyInside(a, b2) && locallyInside(b2, a)) {
-        triangles.push(a.i, p.i, b2.i);
+      const a = p.prev, b = p.next.next;
+      if (!equals(a, b) && intersects(a, p, p.next, b) && locallyInside(a, b) && locallyInside(b, a)) {
+        triangles.push(a.i, p.i, b.i);
         removeNode(p);
         removeNode(p.next);
-        p = start = b2;
+        p = start = b;
       }
       p = p.next;
     } while (p !== start);
@@ -31396,17 +31396,17 @@ var SM = (() => {
   function splitEarcut(start, triangles, dim, minX, minY, invSize) {
     let a = start;
     do {
-      let b2 = a.next.next;
-      while (b2 !== a.prev) {
-        if (a.i !== b2.i && isValidDiagonal(a, b2)) {
-          let c = splitPolygon(a, b2);
+      let b = a.next.next;
+      while (b !== a.prev) {
+        if (a.i !== b.i && isValidDiagonal(a, b)) {
+          let c = splitPolygon(a, b);
           a = filterPoints(a, a.next);
           c = filterPoints(c, c.next);
           earcutLinked(a, triangles, dim, minX, minY, invSize, 0);
           earcutLinked(c, triangles, dim, minX, minY, invSize, 0);
           return;
         }
-        b2 = b2.next;
+        b = b.next;
       }
       a = a.next;
     } while (a !== start);
@@ -31426,13 +31426,13 @@ var SM = (() => {
     }
     return outerNode;
   }
-  function compareXYSlope(a, b2) {
-    let result = a.x - b2.x;
+  function compareXYSlope(a, b) {
+    let result = a.x - b.x;
     if (result === 0) {
-      result = a.y - b2.y;
+      result = a.y - b.y;
       if (result === 0) {
         const aSlope = (a.next.y - a.y) / (a.next.x - a.x);
-        const bSlope = (b2.next.y - b2.y) / (b2.next.x - b2.x);
+        const bSlope = (b.next.y - b.y) / (b.next.x - b.x);
         result = aSlope - bSlope;
       }
     }
@@ -31567,11 +31567,11 @@ var SM = (() => {
   function pointInTriangleExceptFirst(ax, ay, bx, by, cx, cy, px2, py2) {
     return !(ax === px2 && ay === py2) && pointInTriangle(ax, ay, bx, by, cx, cy, px2, py2);
   }
-  function isValidDiagonal(a, b2) {
-    return a.next.i !== b2.i && a.prev.i !== b2.i && !intersectsPolygon(a, b2) && // doesn't intersect other edges
-    (locallyInside(a, b2) && locallyInside(b2, a) && middleInside(a, b2) && // locally visible
-    (area(a.prev, a, b2.prev) || area(a, b2.prev, b2)) || // does not create opposite-facing sectors
-    equals(a, b2) && area(a.prev, a, a.next) > 0 && area(b2.prev, b2, b2.next) > 0);
+  function isValidDiagonal(a, b) {
+    return a.next.i !== b.i && a.prev.i !== b.i && !intersectsPolygon(a, b) && // doesn't intersect other edges
+    (locallyInside(a, b) && locallyInside(b, a) && middleInside(a, b) && // locally visible
+    (area(a.prev, a, b.prev) || area(a, b.prev, b)) || // does not create opposite-facing sectors
+    equals(a, b) && area(a.prev, a, a.next) > 0 && area(b.prev, b, b.next) > 0);
   }
   function area(p, q, r) {
     return (q.y - p.y) * (r.x - q.x) - (q.x - p.x) * (r.y - q.y);
@@ -31597,22 +31597,22 @@ var SM = (() => {
   function sign(num) {
     return num > 0 ? 1 : num < 0 ? -1 : 0;
   }
-  function intersectsPolygon(a, b2) {
+  function intersectsPolygon(a, b) {
     let p = a;
     do {
-      if (p.i !== a.i && p.next.i !== a.i && p.i !== b2.i && p.next.i !== b2.i && intersects(p, p.next, a, b2)) return true;
+      if (p.i !== a.i && p.next.i !== a.i && p.i !== b.i && p.next.i !== b.i && intersects(p, p.next, a, b)) return true;
       p = p.next;
     } while (p !== a);
     return false;
   }
-  function locallyInside(a, b2) {
-    return area(a.prev, a, a.next) < 0 ? area(a, b2, a.next) >= 0 && area(a, a.prev, b2) >= 0 : area(a, b2, a.prev) < 0 || area(a, a.next, b2) < 0;
+  function locallyInside(a, b) {
+    return area(a.prev, a, a.next) < 0 ? area(a, b, a.next) >= 0 && area(a, a.prev, b) >= 0 : area(a, b, a.prev) < 0 || area(a, a.next, b) < 0;
   }
-  function middleInside(a, b2) {
+  function middleInside(a, b) {
     let p = a;
     let inside = false;
-    const px2 = (a.x + b2.x) / 2;
-    const py2 = (a.y + b2.y) / 2;
+    const px2 = (a.x + b.x) / 2;
+    const py2 = (a.y + b.y) / 2;
     do {
       if (p.y > py2 !== p.next.y > py2 && p.next.y !== p.y && px2 < (p.next.x - p.x) * (py2 - p.y) / (p.next.y - p.y) + p.x)
         inside = !inside;
@@ -31620,17 +31620,17 @@ var SM = (() => {
     } while (p !== a);
     return inside;
   }
-  function splitPolygon(a, b2) {
-    const a2 = createNode(a.i, a.x, a.y), b22 = createNode(b2.i, b2.x, b2.y), an = a.next, bp = b2.prev;
-    a.next = b2;
-    b2.prev = a;
+  function splitPolygon(a, b) {
+    const a2 = createNode(a.i, a.x, a.y), b2 = createNode(b.i, b.x, b.y), an = a.next, bp = b.prev;
+    a.next = b;
+    b.prev = a;
     a2.next = an;
     an.prev = a2;
-    b22.next = a2;
-    a2.prev = b22;
-    bp.next = b22;
-    b22.prev = bp;
-    return b22;
+    b2.next = a2;
+    a2.prev = b2;
+    bp.next = b2;
+    b2.prev = bp;
+    return b2;
   }
   function insertNode(i, x, y, last) {
     const p = createNode(i, x, y);
@@ -31700,9 +31700,9 @@ var SM = (() => {
      * @return {number} The area.
      */
     static area(contour) {
-      const n2 = contour.length;
+      const n = contour.length;
       let a = 0;
-      for (let p = n2 - 1, q = 0; q < n2; p = q++) {
+      for (let p = n - 1, q = 0; q < n; p = q++) {
         a += contour[p].x * contour[q].y - contour[q].x * contour[p].y;
       }
       return a * 0.5;
@@ -31937,8 +31937,8 @@ var SM = (() => {
         } else {
           const contractedContourVertices = [];
           const expandedHoleVertices = [];
-          for (let b2 = 0; b2 < bevelSegments; b2++) {
-            const t2 = b2 / bevelSegments;
+          for (let b = 0; b < bevelSegments; b++) {
+            const t2 = b / bevelSegments;
             const z = bevelThickness * Math.cos(t2 * Math.PI / 2);
             const bs2 = bevelSize * Math.sin(t2 * Math.PI / 2) + bevelOffset;
             for (let i = 0, il = contour.length; i < il; i++) {
@@ -31986,8 +31986,8 @@ var SM = (() => {
             }
           }
         }
-        for (let b2 = bevelSegments - 1; b2 >= 0; b2--) {
-          const t2 = b2 / bevelSegments;
+        for (let b = bevelSegments - 1; b >= 0; b--) {
+          const t2 = b / bevelSegments;
           const z = bevelThickness * Math.cos(t2 * Math.PI / 2);
           const bs2 = bevelSize * Math.sin(t2 * Math.PI / 2) + bevelOffset;
           for (let i = 0, il = contour.length; i < il; i++) {
@@ -32057,8 +32057,8 @@ var SM = (() => {
             for (let s = 0, sl = steps + bevelSegments * 2; s < sl; s++) {
               const slen1 = vlen * s;
               const slen2 = vlen * (s + 1);
-              const a = layeroffset + j + slen1, b2 = layeroffset + k + slen1, c = layeroffset + k + slen2, d = layeroffset + j + slen2;
-              f4(a, b2, c, d);
+              const a = layeroffset + j + slen1, b = layeroffset + k + slen1, c = layeroffset + k + slen2, d = layeroffset + j + slen2;
+              f4(a, b, c, d);
             }
           }
         }
@@ -32067,9 +32067,9 @@ var SM = (() => {
           placeholder.push(y);
           placeholder.push(z);
         }
-        function f3(a, b2, c) {
+        function f3(a, b, c) {
           addVertex(a);
-          addVertex(b2);
+          addVertex(b);
           addVertex(c);
           const nextIndex = verticesArray.length / 3;
           const uvs = uvgen.generateTopUV(scope, verticesArray, nextIndex - 3, nextIndex - 2, nextIndex - 1);
@@ -32077,11 +32077,11 @@ var SM = (() => {
           addUV(uvs[1]);
           addUV(uvs[2]);
         }
-        function f4(a, b2, c, d) {
+        function f4(a, b, c, d) {
           addVertex(a);
-          addVertex(b2);
+          addVertex(b);
           addVertex(d);
-          addVertex(b2);
+          addVertex(b);
           addVertex(c);
           addVertex(d);
           const nextIndex = verticesArray.length / 3;
@@ -32237,11 +32237,11 @@ var SM = (() => {
       for (let iy = 0; iy < gridY; iy++) {
         for (let ix = 0; ix < gridX; ix++) {
           const a = ix + gridX1 * iy;
-          const b2 = ix + gridX1 * (iy + 1);
+          const b = ix + gridX1 * (iy + 1);
           const c = ix + 1 + gridX1 * (iy + 1);
           const d = ix + 1 + gridX1 * iy;
-          indices.push(a, b2, d);
-          indices.push(b2, c, d);
+          indices.push(a, b, d);
+          indices.push(b, c, d);
         }
       }
       this.setIndex(indices);
@@ -33498,7 +33498,7 @@ var SM = (() => {
     shift(timeOffset) {
       if (timeOffset !== 0) {
         const times = this.times;
-        for (let i = 0, n2 = times.length; i !== n2; ++i) {
+        for (let i = 0, n = times.length; i !== n; ++i) {
           times[i] += timeOffset;
         }
         if (hasTangents(this.settings)) {
@@ -33517,7 +33517,7 @@ var SM = (() => {
     scale(timeScale) {
       if (timeScale !== 1) {
         const times = this.times;
-        for (let i = 0, n2 = times.length; i !== n2; ++i) {
+        for (let i = 0, n = times.length; i !== n; ++i) {
           times[i] *= timeScale;
         }
         if (hasTangents(this.settings)) {
@@ -33593,7 +33593,7 @@ var SM = (() => {
       }
       if (values !== void 0) {
         if (isTypedArray(values)) {
-          for (let i = 0, n2 = values.length; i !== n2; ++i) {
+          for (let i = 0, n = values.length; i !== n; ++i) {
             const value = values[i];
             if (isNaN(value)) {
               error("KeyframeTrack: Value is not a valid number.", this, i, value);
@@ -33680,12 +33680,12 @@ var SM = (() => {
     }
   };
   function shiftTangentTimes(tangents, timeOffset) {
-    for (let i = 0, n2 = tangents.length; i !== n2; i += 2) {
+    for (let i = 0, n = tangents.length; i !== n; i += 2) {
       tangents[i] += timeOffset;
     }
   }
   function scaleTangentTimes(tangents, timeScale) {
-    for (let i = 0, n2 = tangents.length; i !== n2; i += 2) {
+    for (let i = 0, n = tangents.length; i !== n; i += 2) {
       tangents[i] *= timeScale;
     }
   }
@@ -34997,19 +34997,19 @@ var SM = (() => {
     }
     setValue(array, offset) {
       const bindings = this._bindings;
-      for (let i = this._targetGroup.nCachedObjects_, n2 = bindings.length; i !== n2; ++i) {
+      for (let i = this._targetGroup.nCachedObjects_, n = bindings.length; i !== n; ++i) {
         bindings[i].setValue(array, offset);
       }
     }
     bind() {
       const bindings = this._bindings;
-      for (let i = this._targetGroup.nCachedObjects_, n2 = bindings.length; i !== n2; ++i) {
+      for (let i = this._targetGroup.nCachedObjects_, n = bindings.length; i !== n; ++i) {
         bindings[i].bind();
       }
     }
     unbind() {
       const bindings = this._bindings;
-      for (let i = this._targetGroup.nCachedObjects_, n2 = bindings.length; i !== n2; ++i) {
+      for (let i = this._targetGroup.nCachedObjects_, n = bindings.length; i !== n; ++i) {
         bindings[i].unbind();
       }
     }
@@ -35150,7 +35150,7 @@ var SM = (() => {
     }
     _getValue_array(buffer, offset) {
       const source = this.resolvedProperty;
-      for (let i = 0, n2 = source.length; i !== n2; ++i) {
+      for (let i = 0, n = source.length; i !== n; ++i) {
         buffer[offset++] = source[i];
       }
     }
@@ -35175,20 +35175,20 @@ var SM = (() => {
     // EntireArray
     _setValue_array(buffer, offset) {
       const dest = this.resolvedProperty;
-      for (let i = 0, n2 = dest.length; i !== n2; ++i) {
+      for (let i = 0, n = dest.length; i !== n; ++i) {
         dest[i] = buffer[offset++];
       }
     }
     _setValue_array_setNeedsUpdate(buffer, offset) {
       const dest = this.resolvedProperty;
-      for (let i = 0, n2 = dest.length; i !== n2; ++i) {
+      for (let i = 0, n = dest.length; i !== n; ++i) {
         dest[i] = buffer[offset++];
       }
       this.targetObject.needsUpdate = true;
     }
     _setValue_array_setMatrixWorldNeedsUpdate(buffer, offset) {
       const dest = this.resolvedProperty;
-      for (let i = 0, n2 = dest.length; i !== n2; ++i) {
+      for (let i = 0, n = dest.length; i !== n; ++i) {
         dest[i] = buffer[offset++];
       }
       this.targetObject.matrixWorldNeedsUpdate = true;
@@ -35813,11 +35813,11 @@ var SM = (() => {
     toShapes() {
       function pointInPolygon(p, polygon) {
         let inside = false;
-        const n2 = polygon.length;
-        for (let i = 0, j = n2 - 1; i < n2; j = i++) {
+        const n = polygon.length;
+        for (let i = 0, j = n - 1; i < n; j = i++) {
           const a = polygon[i];
-          const b2 = polygon[j];
-          if (a.y > p.y !== b2.y > p.y && p.x < (b2.x - a.x) * (p.y - a.y) / (b2.y - a.y) + a.x) {
+          const b = polygon[j];
+          if (a.y > p.y !== b.y > p.y && p.x < (b.x - a.x) * (p.y - a.y) / (b.y - a.y) + a.x) {
             inside = !inside;
           }
         }
@@ -35828,17 +35828,17 @@ var SM = (() => {
         if (pointInPolygon(point, polygon)) return point;
         const y = point.y;
         const intercepts = [];
-        const n2 = polygon.length;
-        for (let i = 0; i < n2; i++) {
+        const n = polygon.length;
+        for (let i = 0; i < n; i++) {
           const a = polygon[i];
-          const b2 = polygon[(i + 1) % n2];
-          if (a.y > y !== b2.y > y) {
-            const x = a.x + (y - a.y) * (b2.x - a.x) / (b2.y - a.y);
+          const b = polygon[(i + 1) % n];
+          if (a.y > y !== b.y > y) {
+            const x = a.x + (y - a.y) * (b.x - a.x) / (b.y - a.y);
             intercepts.push(x);
           }
         }
         if (intercepts.length > 1) {
-          intercepts.sort((a, b2) => a - b2);
+          intercepts.sort((a, b) => a - b);
           point.x = (intercepts[0] + intercepts[1]) / 2;
         }
         return point;
@@ -35869,7 +35869,7 @@ var SM = (() => {
           role: null
         });
       }
-      entries.sort((a, b2) => b2.absArea - a.absArea);
+      entries.sort((a, b) => b.absArea - a.absArea);
       for (let i = 0; i < entries.length; i++) {
         const entry = entries[i];
         let containerWinding = 0;
@@ -36116,7 +36116,7 @@ var SM = (() => {
       if (updateRanges.length === 0) {
         gl.bufferSubData(bufferType, 0, array);
       } else {
-        updateRanges.sort((a, b2) => a.start - b2.start);
+        updateRanges.sort((a, b) => a.start - b.start);
         let mergeIndex = 0;
         for (let i = 1; i < updateRanges.length; i++) {
           const previousRange = updateRanges[mergeIndex];
@@ -38547,11 +38547,11 @@ var SM = (() => {
         version = geometryIndex.version;
         for (let i = 0, j = 0; i < count; i += 3) {
           const a = array[i + 0];
-          const b2 = array[i + 1];
+          const b = array[i + 1];
           const c = array[i + 2];
           indices[j++] = a;
-          indices[j++] = b2;
-          indices[j++] = b2;
+          indices[j++] = b;
+          indices[j++] = b;
           indices[j++] = c;
           indices[j++] = c;
           indices[j++] = a;
@@ -38560,11 +38560,11 @@ var SM = (() => {
         version = geometryPosition.version;
         for (let i = 0, j = 0; i < count; i += 3) {
           const a = i + 0;
-          const b2 = i + 1;
+          const b = i + 1;
           const c = i + 2;
           indices[j++] = a;
-          indices[j++] = b2;
-          indices[j++] = b2;
+          indices[j++] = b;
+          indices[j++] = b;
           indices[j++] = c;
           indices[j++] = c;
           indices[j++] = a;
@@ -39034,11 +39034,11 @@ var SM = (() => {
   function flatten(array, nBlocks, blockSize) {
     const firstElem = array[0];
     if (firstElem <= 0 || firstElem > 0) return array;
-    const n2 = nBlocks * blockSize;
-    let r = arrayCacheF32[n2];
+    const n = nBlocks * blockSize;
+    let r = arrayCacheF32[n];
     if (r === void 0) {
-      r = new Float32Array(n2);
-      arrayCacheF32[n2] = r;
+      r = new Float32Array(n);
+      arrayCacheF32[n] = r;
     }
     if (nBlocks !== 0) {
       firstElem.toArray(r, 0);
@@ -39049,25 +39049,25 @@ var SM = (() => {
     }
     return r;
   }
-  function arraysEqual(a, b2) {
-    if (a.length !== b2.length) return false;
+  function arraysEqual(a, b) {
+    if (a.length !== b.length) return false;
     for (let i = 0, l = a.length; i < l; i++) {
-      if (a[i] !== b2[i]) return false;
+      if (a[i] !== b[i]) return false;
     }
     return true;
   }
-  function copyArray(a, b2) {
-    for (let i = 0, l = b2.length; i < l; i++) {
-      a[i] = b2[i];
+  function copyArray(a, b) {
+    for (let i = 0, l = b.length; i < l; i++) {
+      a[i] = b[i];
     }
   }
-  function allocTexUnits(textures, n2) {
-    let r = arrayCacheI32[n2];
+  function allocTexUnits(textures, n) {
+    let r = arrayCacheI32[n];
     if (r === void 0) {
-      r = new Int32Array(n2);
-      arrayCacheI32[n2] = r;
+      r = new Int32Array(n);
+      arrayCacheI32[n] = r;
     }
-    for (let i = 0; i !== n2; ++i) {
+    for (let i = 0; i !== n; ++i) {
       r[i] = textures.allocateTextureUnit();
     }
     return r;
@@ -39467,8 +39467,8 @@ var SM = (() => {
   }
   function setValueT1Array(gl, v, textures) {
     const cache2 = this.cache;
-    const n2 = v.length;
-    const units = allocTexUnits(textures, n2);
+    const n = v.length;
+    const units = allocTexUnits(textures, n);
     if (!arraysEqual(cache2, units)) {
       gl.uniform1iv(this.addr, units);
       copyArray(cache2, units);
@@ -39479,26 +39479,26 @@ var SM = (() => {
     } else {
       emptyTexture2D = emptyTexture;
     }
-    for (let i = 0; i !== n2; ++i) {
+    for (let i = 0; i !== n; ++i) {
       textures.setTexture2D(v[i] || emptyTexture2D, units[i]);
     }
   }
   function setValueT3DArray(gl, v, textures) {
     const cache2 = this.cache;
-    const n2 = v.length;
-    const units = allocTexUnits(textures, n2);
+    const n = v.length;
+    const units = allocTexUnits(textures, n);
     if (!arraysEqual(cache2, units)) {
       gl.uniform1iv(this.addr, units);
       copyArray(cache2, units);
     }
-    for (let i = 0; i !== n2; ++i) {
+    for (let i = 0; i !== n; ++i) {
       textures.setTexture3D(v[i] || empty3dTexture, units[i]);
     }
   }
   function setValueT6Array(gl, v, textures) {
     const cache2 = this.cache;
-    const n2 = v.length;
-    const units = allocTexUnits(textures, n2);
+    const n = v.length;
+    const units = allocTexUnits(textures, n);
     if (!arraysEqual(cache2, units)) {
       gl.uniform1iv(this.addr, units);
       copyArray(cache2, units);
@@ -39509,19 +39509,19 @@ var SM = (() => {
     } else {
       emptyTextureCube = emptyCubeTexture;
     }
-    for (let i = 0; i !== n2; ++i) {
+    for (let i = 0; i !== n; ++i) {
       textures.setTextureCube(v[i] || emptyTextureCube, units[i]);
     }
   }
   function setValueT2DArrayArray(gl, v, textures) {
     const cache2 = this.cache;
-    const n2 = v.length;
-    const units = allocTexUnits(textures, n2);
+    const n = v.length;
+    const units = allocTexUnits(textures, n);
     if (!arraysEqual(cache2, units)) {
       gl.uniform1iv(this.addr, units);
       copyArray(cache2, units);
     }
-    for (let i = 0; i !== n2; ++i) {
+    for (let i = 0; i !== n; ++i) {
       textures.setTexture2DArray(v[i] || emptyArrayTexture, units[i]);
     }
   }
@@ -39637,7 +39637,7 @@ var SM = (() => {
     }
     setValue(gl, value, textures) {
       const seq3 = this.seq;
-      for (let i = 0, n2 = seq3.length; i !== n2; ++i) {
+      for (let i = 0, n = seq3.length; i !== n; ++i) {
         const u = seq3[i];
         u.setValue(gl, value[u.id], textures);
       }
@@ -39674,8 +39674,8 @@ var SM = (() => {
     constructor(gl, program) {
       this.seq = [];
       this.map = {};
-      const n2 = gl.getProgramParameter(program, gl.ACTIVE_UNIFORMS);
-      for (let i = 0; i < n2; ++i) {
+      const n = gl.getProgramParameter(program, gl.ACTIVE_UNIFORMS);
+      for (let i = 0; i < n; ++i) {
         const info = gl.getActiveUniform(program, i), addr = gl.getUniformLocation(program, info.name);
         parseUniform(info, addr, this);
       }
@@ -39701,7 +39701,7 @@ var SM = (() => {
       if (v !== void 0) this.setValue(gl, name, v);
     }
     static upload(gl, seq3, values, textures) {
-      for (let i = 0, n2 = seq3.length; i !== n2; ++i) {
+      for (let i = 0, n = seq3.length; i !== n; ++i) {
         const u = seq3[i], v = values[u.id];
         if (v.needsUpdate !== false) {
           u.setValue(gl, v.value, textures);
@@ -39710,7 +39710,7 @@ var SM = (() => {
     }
     static seqWithValue(seq3, values) {
       const r = [];
-      for (let i = 0, n2 = seq3.length; i !== n2; ++i) {
+      for (let i = 0, n = seq3.length; i !== n; ++i) {
         const u = seq3[i];
         if (u.id in values) r.push(u);
       }
@@ -39793,10 +39793,10 @@ var SM = (() => {
     ColorManagement.getLuminanceCoefficients(_v0);
     const r = _v0.x.toFixed(4);
     const g = _v0.y.toFixed(4);
-    const b2 = _v0.z.toFixed(4);
+    const b = _v0.z.toFixed(4);
     return [
       "float luminance( const in vec3 rgb ) {",
-      `	const vec3 weights = vec3( ${r}, ${g}, ${b2} );`,
+      `	const vec3 weights = vec3( ${r}, ${g}, ${b} );`,
       "	return dot( weights, rgb );",
       "}"
     ].join("\n");
@@ -39819,8 +39819,8 @@ var SM = (() => {
   }
   function fetchAttributeLocations(gl, program) {
     const attributes = {};
-    const n2 = gl.getProgramParameter(program, gl.ACTIVE_ATTRIBUTES);
-    for (let i = 0; i < n2; i++) {
+    const n = gl.getProgramParameter(program, gl.ACTIVE_ATTRIBUTES);
+    for (let i = 0; i < n; i++) {
       const info = gl.getActiveAttrib(program, i);
       const name = info.name;
       let locationSize = 1;
@@ -40889,30 +40889,30 @@ var SM = (() => {
       dispose
     };
   }
-  function painterSortStable(a, b2) {
-    if (a.groupOrder !== b2.groupOrder) {
-      return a.groupOrder - b2.groupOrder;
-    } else if (a.renderOrder !== b2.renderOrder) {
-      return a.renderOrder - b2.renderOrder;
-    } else if (a.material.id !== b2.material.id) {
-      return a.material.id - b2.material.id;
-    } else if (a.materialVariant !== b2.materialVariant) {
-      return a.materialVariant - b2.materialVariant;
-    } else if (a.z !== b2.z) {
-      return a.z - b2.z;
+  function painterSortStable(a, b) {
+    if (a.groupOrder !== b.groupOrder) {
+      return a.groupOrder - b.groupOrder;
+    } else if (a.renderOrder !== b.renderOrder) {
+      return a.renderOrder - b.renderOrder;
+    } else if (a.material.id !== b.material.id) {
+      return a.material.id - b.material.id;
+    } else if (a.materialVariant !== b.materialVariant) {
+      return a.materialVariant - b.materialVariant;
+    } else if (a.z !== b.z) {
+      return a.z - b.z;
     } else {
-      return a.id - b2.id;
+      return a.id - b.id;
     }
   }
-  function reversePainterSortStable(a, b2) {
-    if (a.groupOrder !== b2.groupOrder) {
-      return a.groupOrder - b2.groupOrder;
-    } else if (a.renderOrder !== b2.renderOrder) {
-      return a.renderOrder - b2.renderOrder;
-    } else if (a.z !== b2.z) {
-      return b2.z - a.z;
+  function reversePainterSortStable(a, b) {
+    if (a.groupOrder !== b.groupOrder) {
+      return a.groupOrder - b.groupOrder;
+    } else if (a.renderOrder !== b.renderOrder) {
+      return a.renderOrder - b.renderOrder;
+    } else if (a.z !== b.z) {
+      return b.z - a.z;
     } else {
-      return a.id - b2.id;
+      return a.id - b.id;
     }
   }
   function WebGLRenderList() {
@@ -41192,7 +41192,7 @@ var SM = (() => {
     const matrix4 = new Matrix4();
     const matrix42 = new Matrix4();
     function setup(lights) {
-      let r = 0, g = 0, b2 = 0;
+      let r = 0, g = 0, b = 0;
       for (let i = 0; i < 9; i++) state.probe[i].set(0, 0, 0);
       let sunLength = 0;
       let numSunShadows = 0;
@@ -41225,7 +41225,7 @@ var SM = (() => {
         if (light.isAmbientLight) {
           r += color.r * intensity;
           g += color.g * intensity;
-          b2 += color.b * intensity;
+          b += color.b * intensity;
         } else if (light.isLightProbe) {
           for (let j = 0; j < 9; j++) {
             state.probe[j].addScaledVector(light.sh.coefficients[j], intensity);
@@ -41349,7 +41349,7 @@ var SM = (() => {
       }
       state.ambient[0] = r;
       state.ambient[1] = g;
-      state.ambient[2] = b2;
+      state.ambient[2] = b;
       const hash = state.hash;
       if (hash.sunLength !== sunLength || hash.directionalLength !== directionalLength || hash.pointLength !== pointLength || hash.spotLength !== spotLength || hash.rectAreaLength !== rectAreaLength || hash.hemiLength !== hemiLength || hash.numSunShadows !== numSunShadows || hash.numDirectionalShadows !== numDirectionalShadows || hash.numPointShadows !== numPointShadows || hash.numSpotShadows !== numSpotShadows || hash.numSpotMaps !== numSpotMaps || hash.numLightProbes !== numLightProbes) {
         state.sun.length = sunLength;
@@ -41475,7 +41475,7 @@ var SM = (() => {
     }
     function setupLights() {
       lights.setup(lightsArray);
-      lightProbeGridArray.sort((a, b2) => a.priority - b2.priority || a.id - b2.id);
+      lightProbeGridArray.sort((a, b) => a.priority - b.priority || a.id - b.id);
     }
     function setupLightsView(camera) {
       lights.setupView(lightsArray, camera);
@@ -41880,15 +41880,15 @@ var SM = (() => {
         setLocked: function(lock) {
           locked = lock;
         },
-        setClear: function(r, g, b2, a, premultipliedAlpha) {
+        setClear: function(r, g, b, a, premultipliedAlpha) {
           if (premultipliedAlpha === true) {
             r *= a;
             g *= a;
-            b2 *= a;
+            b *= a;
           }
-          color.set(r, g, b2, a);
+          color.set(r, g, b, a);
           if (currentColorClear.equals(color) === false) {
-            gl.clearColor(r, g, b2, a);
+            gl.clearColor(r, g, b, a);
             currentColorClear.copy(color);
           }
         },
@@ -43107,7 +43107,7 @@ var SM = (() => {
       if (updateRanges.length === 0) {
         state.texSubImage2D(_gl.TEXTURE_2D, 0, 0, 0, image.width, image.height, glFormat, glType, image.data);
       } else {
-        updateRanges.sort((a, b2) => a.start - b2.start);
+        updateRanges.sort((a, b) => a.start - b.start);
         let mergeIndex = 0;
         for (let i = 1; i < updateRanges.length; i++) {
           const previousRange = updateRanges[mergeIndex];
@@ -46076,17 +46076,17 @@ void main() {
             const a = background.getClearAlpha();
             const r = clearColor.r;
             const g = clearColor.g;
-            const b2 = clearColor.b;
+            const b = clearColor.b;
             if (isUnsignedType) {
               uintClearColor[0] = r;
               uintClearColor[1] = g;
-              uintClearColor[2] = b2;
+              uintClearColor[2] = b;
               uintClearColor[3] = a;
               _gl.clearBufferuiv(_gl.COLOR, 0, uintClearColor);
             } else {
               intClearColor[0] = r;
               intClearColor[1] = g;
-              intClearColor[2] = b2;
+              intClearColor[2] = b;
               intClearColor[3] = a;
               _gl.clearBufferiv(_gl.COLOR, 0, intClearColor);
             }
@@ -47741,13 +47741,13 @@ void main() {
     top.position.set(0, 10, 4);
     cena.add(top);
     const bloco = new Group();
-    const n2 = linhas.length;
+    const n = linhas.length;
     const passo = 1.14;
     linhas.forEach((txt, i) => {
       const cor = est.cores[i % est.cores.length];
       const g = linha3D(txt.toUpperCase(), cor, est);
       g.position.x = -g.userData.largura / 2;
-      g.position.y = (n2 - 1 - i) * passo - (n2 - 1) * passo / 2;
+      g.position.y = (n - 1 - i) * passo - (n - 1) * passo / 2;
       bloco.add(g);
     });
     bloco.rotation.x = est.rotX;
@@ -47807,7 +47807,7 @@ void main() {
   var DURACAO_PADRAO = 8;
   var duracaoDoVideo = (d) => Math.min(30, Math.max(3, d.video?.duracao ?? DURACAO_PADRAO));
   var PARADO = { alfa: 1, dx: 0, dy: 0, escala: 1, rot: 0, letras: null, zoom: 1, ex: 1 };
-  var somar = (a, b2) => ({ alfa: a.alfa * b2.alfa, dx: a.dx + b2.dx, dy: a.dy + b2.dy, escala: a.escala * b2.escala, rot: a.rot + b2.rot, letras: a.letras ?? b2.letras, zoom: a.zoom * b2.zoom, ex: a.ex * b2.ex });
+  var somar = (a, b) => ({ alfa: a.alfa * b.alfa, dx: a.dx + b.dx, dy: a.dy + b.dy, escala: a.escala * b.escala, rot: a.rot + b.rot, letras: a.letras ?? b.letras, zoom: a.zoom * b.zoom, ex: a.ex * b.ex });
   var suave = (p) => 1 - Math.pow(1 - p, 3);
   var passaEVolta = (p) => 1 + 2.70158 * Math.pow(p - 1, 3) + 1.70158 * Math.pow(p - 1, 2);
   function mola(t2, w = 12, z = 0.6) {
@@ -47939,8 +47939,8 @@ void main() {
         return { ...PARADO, alfa: q * q * (3 - 2 * q) };
       }
       case "digitar": {
-        const n2 = c.tipo === "texto" ? c.texto.length : 0;
-        return { ...PARADO, alfa: local < 0 ? 0 : 1, letras: Math.floor(n2 * p) };
+        const n = c.tipo === "texto" ? c.texto.length : 0;
+        return { ...PARADO, alfa: local < 0 ? 0 : 1, letras: Math.floor(n * p) };
       }
       case "pulsar":
         return local < 0 ? PARADO : { ...PARADO, escala: 1 + 0.06 * Math.sin(local * 2 * Math.PI / 1.2) };
@@ -48047,7 +48047,7 @@ void main() {
   function letras(ctx, texto2, cx, y, px2, arco, acao) {
     const chars = [...texto2];
     const larguras = chars.map((c) => ctx.measureText(c).width);
-    const total = larguras.reduce((a, b2) => a + b2, 0);
+    const total = larguras.reduce((a, b) => a + b, 0);
     if (!arco) {
       ctx.textAlign = "left";
       acao(texto2, cx - total / 2, y);
@@ -48074,14 +48074,14 @@ void main() {
     cores.forEach((c, i) => g.addColorStop(paradas[i], c));
     return g;
   }
-  function misturar(a, b2, t2) {
+  function misturar(a, b, t2) {
     const h = (x) => {
       const s = x.replace("#", "");
-      const n2 = parseInt(s.length === 3 ? s.split("").map((c) => c + c).join("") : s, 16);
-      return [n2 >> 16 & 255, n2 >> 8 & 255, n2 & 255];
+      const n = parseInt(s.length === 3 ? s.split("").map((c) => c + c).join("") : s, 16);
+      return [n >> 16 & 255, n >> 8 & 255, n & 255];
     };
-    const [r1, g1, b1] = h(a), [r2, g2, b22] = h(b2);
-    return `rgb(${Math.round(r1 + (r2 - r1) * t2)},${Math.round(g1 + (g2 - g1) * t2)},${Math.round(b1 + (b22 - b1) * t2)})`;
+    const [r1, g1, b1] = h(a), [r2, g2, b2] = h(b);
+    return `rgb(${Math.round(r1 + (r2 - r1) * t2)},${Math.round(g1 + (g2 - g1) * t2)},${Math.round(b1 + (b2 - b1) * t2)})`;
   }
   function linha3D2(ctx, cfg, m, cx, y) {
     const { linha, px: px2 } = m;
@@ -48405,7 +48405,7 @@ void main() {
     corte.width = Math.max(1, x1 - x0);
     corte.height = Math.max(1, y1 - y0);
     corte.getContext("2d").drawImage(tela, x0, y0, corte.width, corte.height, 0, 0, corte.width, corte.height);
-    return await new Promise((ok, falha) => corte.toBlob((b2) => b2 ? ok(b2) : falha(new Error("N\xE3o foi poss\xEDvel gerar o PNG do logo.")), "image/png"));
+    return await new Promise((ok, falha) => corte.toBlob((b) => b ? ok(b) : falha(new Error("N\xE3o foi poss\xEDvel gerar o PNG do logo.")), "image/png"));
   }
   var OURO_FORTE = { face: ["#ffe45c", "#ffc400", "#f29900", "#b85c00"], volume: ["#b3101f", "#3d0006"], contorno: "#ffffff", chanfro: "#fff3b0" };
   var VERMELHO_FORTE = { face: ["#ff5a5a", "#e8122a", "#b30d20", "#6e0510"], volume: ["#f2a900", "#7a4600"], contorno: "#ffffff", chanfro: "#ffd0a0" };
@@ -48461,11 +48461,11 @@ void main() {
       if (guardado === "1" || guardado === "0") return cacheFraco = guardado === "1";
     } catch {
     }
-    const n2 = navigator;
-    const memoria = n2.deviceMemory ?? 8;
-    const nucleos = n2.hardwareConcurrency ?? 8;
+    const n = navigator;
+    const memoria = n.deviceMemory ?? 8;
+    const nucleos = n.hardwareConcurrency ?? 8;
     const reduzir = typeof matchMedia === "function" && matchMedia("(prefers-reduced-motion: reduce)").matches;
-    cacheFraco = memoria <= 3 || nucleos <= 4 || !!n2.connection?.saveData || reduzir;
+    cacheFraco = memoria <= 3 || nucleos <= 4 || !!n.connection?.saveData || reduzir;
     return cacheFraco;
   }
   var quadrosPorSegundo = () => aparelhoFraco() ? 15 : 30;
@@ -48575,7 +48575,7 @@ void main() {
       soltar(it);
     }
     if (TODOS.size >= LIMITE) {
-      const velho = [...TODOS].sort((a, b2) => a.t.usado - b2.t.usado)[0];
+      const velho = [...TODOS].sort((a, b) => a.t.usado - b.t.usado)[0];
       if (velho) soltar(velho);
     }
     const v = document.createElement("video");
@@ -48627,12 +48627,12 @@ void main() {
   var IDS = /* @__PURE__ */ new WeakMap();
   var chaveExata = (ctx, c) => {
     const d = dono(ctx);
-    let n2 = IDS.get(d);
-    if (n2 == null) {
-      n2 = ++idDono;
-      IDS.set(d, n2);
+    let n = IDS.get(d);
+    if (n == null) {
+      n = ++idDono;
+      IDS.set(d, n);
     }
-    return `${n2}|${c.id}|${c.efeito}`;
+    return `${n}|${c.id}|${c.efeito}`;
   };
   function quadroDoEfeito(ctx, c, tempo, totalDaArte) {
     if (tempo === void 0) {
@@ -48839,11 +48839,11 @@ void main() {
     return m;
   }
   function partes(marca, w) {
-    const n2 = marca.length;
-    const rotulo = new Int32Array(n2);
-    const pilha = new Int32Array(n2);
+    const n = marca.length;
+    const rotulo = new Int32Array(n);
+    const pilha = new Int32Array(n);
     const areas = [0];
-    for (let i = 0; i < n2; i++) {
+    for (let i = 0; i < n; i++) {
       if (!marca[i] || rotulo[i]) continue;
       const id = areas.length;
       let area2 = 0, topo = 0;
@@ -48865,7 +48865,7 @@ void main() {
           rotulo[p - w] = id;
           pilha[topo++] = p - w;
         }
-        if (p < n2 - w && marca[p + w] && !rotulo[p + w]) {
+        if (p < n - w && marca[p + w] && !rotulo[p + w]) {
           rotulo[p + w] = id;
           pilha[topo++] = p + w;
         }
@@ -48877,20 +48877,20 @@ void main() {
   function casco(marca, w, h) {
     const pontos = [];
     for (let y = 0; y < h; y++) {
-      let a = -1, b2 = -1;
+      let a = -1, b = -1;
       for (let x = 0; x < w; x++) if (marca[y * w + x]) {
         if (a < 0) a = x;
-        b2 = x;
+        b = x;
       }
       if (a >= 0) {
         pontos.push([a, y]);
-        if (b2 !== a) pontos.push([b2, y]);
+        if (b !== a) pontos.push([b, y]);
       }
     }
     const saida2 = new Uint8Array(w * h);
     if (pontos.length < 3) return saida2;
     pontos.sort((p, q) => p[0] - q[0] || p[1] - q[1]);
-    const giro = (o, a, b2) => (a[0] - o[0]) * (b2[1] - o[1]) - (a[1] - o[1]) * (b2[0] - o[0]);
+    const giro = (o, a, b) => (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0]);
     const meia = (lista) => {
       const c = [];
       for (const p of lista) {
@@ -48917,7 +48917,7 @@ void main() {
   function repararMordidas(foto, recorte, w, h, passada = 1) {
     const marca = cheios(recorte, w, h);
     const { rotulo, areas } = partes(marca, w);
-    const maior = areas.reduce((a, b2) => Math.max(a, b2), 0);
+    const maior = areas.reduce((a, b) => Math.max(a, b), 0);
     if (!maior) return 0;
     for (let i = 0; i < marca.length; i++) {
       if (marca[i] && areas[rotulo[i]] < maior * ILHA) {
@@ -48953,12 +48953,12 @@ void main() {
       const id = buracos.rotulo[p];
       if (!id) continue;
       for (const d of passos) {
-        const a = p + 3 * d, b2 = p - 2 * d;
-        if (a < 0 || b2 < 0 || a >= falta.length || b2 >= falta.length) continue;
-        if (Math.abs(d) === 1 && (Math.floor(a / w) !== Math.floor(p / w) || Math.floor(b2 / w) !== Math.floor(p / w))) continue;
-        if (!marca[p + d] || !marca[a] || marca[b2]) continue;
+        const a = p + 3 * d, b = p - 2 * d;
+        if (a < 0 || b < 0 || a >= falta.length || b >= falta.length) continue;
+        if (Math.abs(d) === 1 && (Math.floor(a / w) !== Math.floor(p / w) || Math.floor(b / w) !== Math.floor(p / w))) continue;
+        if (!marca[p + d] || !marca[a] || marca[b]) continue;
         contorno[id]++;
-        const dif = Math.abs(foto[a * 4] - foto[b2 * 4]) + Math.abs(foto[a * 4 + 1] - foto[b2 * 4 + 1]) + Math.abs(foto[a * 4 + 2] - foto[b2 * 4 + 2]);
+        const dif = Math.abs(foto[a * 4] - foto[b * 4]) + Math.abs(foto[a * 4 + 1] - foto[b * 4 + 1]) + Math.abs(foto[a * 4 + 2] - foto[b * 4 + 2]);
         if (dif <= SEM_BORDA) semBorda[id]++;
       }
     }
@@ -48997,52 +48997,52 @@ void main() {
     return total;
   }
   function borrar(v, w, h, r) {
-    const a = new Float32Array(v), b2 = new Float32Array(v.length);
+    const a = new Float32Array(v), b = new Float32Array(v.length);
     const t2 = 2 * r + 1;
     for (let vez2 = 0; vez2 < 2; vez2++) {
       for (let y = 0; y < h; y++) {
         let s = 0;
         for (let x = -r; x <= r; x++) s += a[y * w + Math.min(w - 1, Math.max(0, x))];
         for (let x = 0; x < w; x++) {
-          b2[y * w + x] = s / t2;
+          b[y * w + x] = s / t2;
           s += a[y * w + Math.min(w - 1, x + r + 1)] - a[y * w + Math.max(0, x - r)];
         }
       }
       for (let x = 0; x < w; x++) {
         let s = 0;
-        for (let y = -r; y <= r; y++) s += b2[Math.min(h - 1, Math.max(0, y)) * w + x];
+        for (let y = -r; y <= r; y++) s += b[Math.min(h - 1, Math.max(0, y)) * w + x];
         for (let y = 0; y < h; y++) {
           a[y * w + x] = s / t2;
-          s += b2[Math.min(h - 1, y + r + 1) * w + x] - b2[Math.max(0, y - r) * w + x];
+          s += b[Math.min(h - 1, y + r + 1) * w + x] - b[Math.max(0, y - r) * w + x];
         }
       }
     }
     return a;
   }
   function acabamento(foto, recorte, w, h) {
-    const n2 = w * h;
+    const n = w * h;
     const r = Math.max(1, Math.round(Math.max(w, h) / 1e3));
-    const bruto = new Float32Array(n2);
-    for (let i = 0; i < n2; i++) bruto[i] = recorte[i * 4 + 3];
+    const bruto = new Float32Array(n);
+    for (let i = 0; i < n; i++) bruto[i] = recorte[i * 4 + 3];
     const liso = borrar(bruto, w, h, r);
-    const alfa = new Uint8ClampedArray(n2);
-    for (let i = 0; i < n2; i++) alfa[i] = (liso[i] - 140) / 90 * 255;
-    let miolo = new Uint8Array(n2);
-    for (let i = 0; i < n2; i++) miolo[i] = alfa[i] === 255 ? 1 : 0;
+    const alfa = new Uint8ClampedArray(n);
+    for (let i = 0; i < n; i++) alfa[i] = (liso[i] - 140) / 90 * 255;
+    let miolo = new Uint8Array(n);
+    for (let i = 0; i < n; i++) miolo[i] = alfa[i] === 255 ? 1 : 0;
     const vizinhos = (i) => {
       const x = i % w, l = [];
       if (x > 0) l.push(i - 1);
       if (x < w - 1) l.push(i + 1);
       if (i >= w) l.push(i - w);
-      if (i < n2 - w) l.push(i + w);
+      if (i < n - w) l.push(i + w);
       return l;
     };
     for (let vez2 = 0; vez2 <= r; vez2++) {
       const prox = new Uint8Array(miolo);
-      for (let i = 0; i < n2; i++) if (miolo[i] && vizinhos(i).some((j) => !miolo[j])) prox[i] = 0;
+      for (let i = 0; i < n; i++) if (miolo[i] && vizinhos(i).some((j) => !miolo[j])) prox[i] = 0;
       miolo = prox;
     }
-    for (let i = 0; i < n2; i++) {
+    for (let i = 0; i < n; i++) {
       recorte[i * 4] = foto[i * 4];
       recorte[i * 4 + 1] = foto[i * 4 + 1];
       recorte[i * 4 + 2] = foto[i * 4 + 2];
@@ -49050,7 +49050,7 @@ void main() {
     }
     for (let vez2 = 0; vez2 < r + 6; vez2++) {
       const proxima = [];
-      for (let i = 0; i < n2; i++) {
+      for (let i = 0; i < n; i++) {
         if (miolo[i] || !alfa[i]) continue;
         const v = vizinhos(i).filter((j) => miolo[j]);
         if (!v.length) continue;
@@ -49060,19 +49060,19 @@ void main() {
       if (!proxima.length) break;
       for (const i of proxima) miolo[i] = 1;
     }
-    for (let i = 0; i < n2; i++) if (!alfa[i]) {
+    for (let i = 0; i < n; i++) if (!alfa[i]) {
       recorte[i * 4] = 0;
       recorte[i * 4 + 1] = 0;
       recorte[i * 4 + 2] = 0;
     }
   }
   function realcar(rgba, w, h, forca) {
-    const n2 = w * h;
+    const n = w * h;
     for (let c = 0; c < 3; c++) {
-      const v = new Float32Array(n2);
-      for (let i = 0; i < n2; i++) v[i] = rgba[i * 4 + c];
+      const v = new Float32Array(n);
+      for (let i = 0; i < n; i++) v[i] = rgba[i * 4 + c];
       const liso = borrar(v, w, h, 1);
-      for (let i = 0; i < n2; i++) if (rgba[i * 4 + 3]) rgba[i * 4 + c] = Math.max(0, Math.min(255, Math.round(v[i] + (v[i] - liso[i]) * forca)));
+      for (let i = 0; i < n; i++) if (rgba[i * 4 + 3]) rgba[i * 4 + c] = Math.max(0, Math.min(255, Math.round(v[i] + (v[i] - liso[i]) * forca)));
     }
   }
   function pedacoComido(foto, marca, w, h) {
@@ -49084,7 +49084,7 @@ void main() {
       if (!fecho[i] && vistos++ % 7 === 0) for (let c = 0; c < 3; c++) canais[c].push(foto[i * 4 + c]);
     }
     if (!area2 || !canais[0].length) return 0;
-    const fundo = canais.map((v) => v.sort((a, b2) => a - b2)[Math.floor(v.length / 2)]);
+    const fundo = canais.map((v) => v.sort((a, b) => a - b)[Math.floor(v.length / 2)]);
     let comido = 0;
     for (let i = 0; i < marca.length; i++) {
       if (!fecho[i] || marca[i]) continue;
@@ -49128,9 +49128,9 @@ void main() {
   }
 
   // src/lib/tabloide/recorte.ts
-  var dist = (d, i, r, g, b2) => Math.abs(d[i] - r) + Math.abs(d[i + 1] - g) + Math.abs(d[i + 2] - b2);
+  var dist = (d, i, r, g, b) => Math.abs(d[i] - r) + Math.abs(d[i + 1] - g) + Math.abs(d[i + 2] - b);
   function mediana(v) {
-    const o = [...v].sort((a, b2) => a - b2);
+    const o = [...v].sort((a, b) => a - b);
     return o[Math.floor(o.length / 2)] ?? 0;
   }
   function analisarFundo(p) {
@@ -49152,14 +49152,14 @@ void main() {
     if (w < 8 || h < 8) return null;
     const { cor, uniformidade } = analisarFundo(p);
     if (uniformidade < 0.82) return null;
-    const [r, g, b2] = cor;
+    const [r, g, b] = cor;
     const visto = new Uint8Array(w * h);
     const fila = new Int32Array(w * h);
     let ini = 0;
     let fim = 0;
     const tentar = (pos) => {
       if (visto[pos]) return;
-      if (dist(data, pos * 4, r, g, b2) < tolerancia) {
+      if (dist(data, pos * 4, r, g, b) < tolerancia) {
         visto[pos] = 1;
         fila[fim++] = pos;
       }
@@ -49205,7 +49205,7 @@ void main() {
       if (y > colunaMax[x]) colunaMax[x] = y;
       const vizinhoFundo = x > 0 && visto[pos - 1] || x < w - 1 && visto[pos + 1] || y > 0 && visto[pos - w] || y < h - 1 && visto[pos + w];
       if (vizinhoFundo) {
-        const d = dist(data, i, r, g, b2);
+        const d = dist(data, i, r, g, b);
         if (d < tolerancia * 2.2) data[i + 3] = Math.round(255 * Math.min(1, Math.max(0.25, d / (tolerancia * 2.2))));
       }
       if (x < x0) x0 = x;
@@ -49363,7 +49363,7 @@ void main() {
       partes2.push({ area: area2, y0, y1 });
     }
     if (partes2.length < 2) return 0;
-    const principal = partes2.reduce((a, b2) => b2.area > a.area ? b2 : a);
+    const principal = partes2.reduce((a, b) => b.area > a.area ? b : a);
     const sai = partes2.map((pt) => pt !== principal && (pt.y1 < principal.y0 || pt.y0 > principal.y1));
     if (!sai.some(Boolean)) return 0;
     for (let p = 0; p < w * h; p++) if (rot[p] >= 0 && sai[rot[p]]) rgba[p * 4 + 3] = 0;
@@ -49396,8 +49396,8 @@ void main() {
   function caixaDoLink(url) {
     if (!ehFotoPorLink(url)) return null;
     try {
-      const n2 = (new URL(url).searchParams.get("c") ?? "").split(",").map(Number);
-      return n2.length === 4 && n2.every((v) => Number.isFinite(v) && v >= 0) && n2[2] > 0 && n2[3] > 0 ? { left: n2[0], top: n2[1], width: n2[2], height: n2[3] } : null;
+      const n = (new URL(url).searchParams.get("c") ?? "").split(",").map(Number);
+      return n.length === 4 && n.every((v) => Number.isFinite(v) && v >= 0) && n[2] > 0 && n[3] > 0 ? { left: n[0], top: n[1], width: n[2], height: n[3] } : null;
     } catch {
       return null;
     }
@@ -49406,9 +49406,9 @@ void main() {
   // src/lib/studio/efeitosDeImpacto.ts
   var K = (x) => Math.max(0, Math.min(1, x));
   var saida = (p) => 1 - Math.pow(1 - p, 3);
-  var sorte = (a, b2) => {
-    const n2 = Math.sin(a * 127.1 + b2 * 311.7) * 43758.5453;
-    return n2 - Math.floor(n2);
+  var sorte = (a, b) => {
+    const n = Math.sin(a * 127.1 + b * 311.7) * 43758.5453;
+    return n - Math.floor(n);
   };
   var LUZES = /* @__PURE__ */ new Map();
   function luz(cor) {
@@ -49432,8 +49432,8 @@ void main() {
   var CAMERA = { ax: 22, ay: 14, rot: 0.55, zoom: 0.012 };
   function cobrir(W2, H2, k) {
     const r = CAMERA.rot * Math.PI / 180;
-    const a = W2 * Math.cos(r) + H2 * Math.sin(r) + 2 * CAMERA.ax * k, b2 = H2 * Math.cos(r) + W2 * Math.sin(r) + 2 * CAMERA.ay * k;
-    return Math.max(a / W2, b2 / H2);
+    const a = W2 * Math.cos(r) + H2 * Math.sin(r) + 2 * CAMERA.ax * k, b = H2 * Math.cos(r) + W2 * Math.sin(r) + 2 * CAMERA.ay * k;
+    return Math.max(a / W2, b / H2);
   }
   function aplicarCamera(ctx, t2, W2, H2) {
     const k = Math.min(W2, H2) / 1080;
@@ -49462,8 +49462,8 @@ void main() {
       ctx.fillStyle = g;
       ctx.fillRect(x - r, H2 - r, 2 * r, r * 1.3);
     }
-    const n2 = 44;
-    for (let i = 0; i < n2; i++) {
+    const n = 44;
+    for (let i = 0; i < n; i++) {
       const vel = 70 + sorte(i, 1) * 120;
       const ciclo = (H2 + 160 * k) / (vel * k);
       const c = (t2 + sorte(i, 2) * ciclo) % ciclo / ciclo;
@@ -49492,8 +49492,8 @@ void main() {
     const k = Math.min(W2, H2) / 1080;
     ctx.save();
     ctx.globalCompositeOperation = "lighter";
-    const n2 = 18;
-    for (let i = 0; i < n2; i++) {
+    const n = 18;
+    for (let i = 0; i < n; i++) {
       const vel = 60 + sorte(i, 11) * 90;
       const caminho2 = W2 + H2 * 0.4 + 200 * k;
       const ciclo = caminho2 / (vel * k);
@@ -49583,8 +49583,8 @@ void main() {
     }
     const desde = t2 - (pronto + 0.15);
     if (desde > 0) {
-      const n2 = desde % 3.2 / 0.75;
-      if (n2 < 1) {
+      const n = desde % 3.2 / 0.75;
+      if (n < 1) {
         ctx.save();
         ctx.globalAlpha *= c.opacidade * e2.alfa;
         noLugar(ctx, c, e2);
@@ -49593,7 +49593,7 @@ void main() {
         else if (c.tipo === "selo" && c.formato === "placa") ctx.rect(-c.w / 2, -c.h / 2, c.w, c.h);
         else ctx.arc(0, 0, d / 2, 0, Math.PI * 2);
         ctx.clip();
-        const x = -c.w * 0.9 + n2 * c.w * 1.8;
+        const x = -c.w * 0.9 + n * c.w * 1.8;
         const g = ctx.createLinearGradient(x - c.w * 0.18, -c.h / 2, x + c.w * 0.18, c.h / 2);
         g.addColorStop(0, "rgba(255,255,255,0)");
         g.addColorStop(0.5, "rgba(255,255,255,0.55)");
@@ -49709,11 +49709,11 @@ void main() {
   }
   function desenharFogoNaLogo(ctx, c, t2, forca = 1) {
     if (forca <= 0) return;
-    const n2 = 16;
+    const n = 16;
     ctx.save();
     ctx.globalCompositeOperation = "lighter";
-    for (let i = 0; i < n2; i++) {
-      const base2 = c.x + c.w * (0.04 + 0.92 * (i / (n2 - 1)));
+    for (let i = 0; i < n; i++) {
+      const base2 = c.x + c.w * (0.04 + 0.92 * (i / (n - 1)));
       const yb = c.y + c.h * (0.62 + 0.12 * Math.sin(i * 1.7));
       const tremula = 0.75 + 0.25 * Math.sin(t2 * (7 + sorte(i, 71) * 5) + i * 2.1) + 0.12 * Math.sin(t2 * 17 + i);
       const alto = c.h * (0.55 + 0.6 * sorte(i, 72)) * tremula * forca;
@@ -49960,13 +49960,13 @@ void main() {
         };
         let t2 = 0;
         while (t2 < h && !linhaTem(t2)) t2++;
-        let b2 = h - 1;
-        while (b2 > t2 && !linhaTem(b2)) b2--;
+        let b = h - 1;
+        while (b > t2 && !linhaTem(b)) b--;
         let l = 0;
         while (l < w && !colunaTem(l)) l++;
         let d = w - 1;
         while (d > l && !colunaTem(d)) d--;
-        if (t2 < h && l < w) r = [t2 / h, (b2 + 1) / h, l / w, (d + 1) / w];
+        if (t2 < h && l < w) r = [t2 / h, (b + 1) / h, l / w, (d + 1) / w];
       }
     } catch {
     }
@@ -49977,8 +49977,8 @@ void main() {
   function geometriaDaImagem(c, img) {
     const nw = img.naturalWidth, nh = img.naturalHeight;
     if (c.ajuste === "conter" && ehCamadaDeProduto(c.nome)) {
-      const [t2, b2, l, r] = visivelDaFoto(img);
-      const vw = Math.max(1, (r - l) * nw), vh = Math.max(1, (b2 - t2) * nh);
+      const [t2, b, l, r] = visivelDaFoto(img);
+      const vw = Math.max(1, (r - l) * nw), vh = Math.max(1, (b - t2) * nh);
       const s2 = Math.min(c.w / vw, c.h / vh, Math.sqrt(AREA_PADRAO_DO_PRODUTO * c.w * c.h / (vw * vh))) * Math.max(1, c.zoom);
       const x = c.x + (c.w - vw * s2) * (c.focoX / 100) - l * nw * s2;
       const y = c.y + (c.h - vh * s2) * (c.focoY / 100) - t2 * nh * s2;
@@ -49989,8 +49989,8 @@ void main() {
   }
   function limitesDaImagem(c, img) {
     const [, y0, , dh] = geometriaDaImagem(c, img);
-    const [t2, b2] = visivelDaFoto(img);
-    return [Math.max(c.ajuste === "conter" ? -Infinity : c.y, y0 + dh * t2), Math.min(c.ajuste === "conter" ? Infinity : c.y + c.h, y0 + dh * b2)];
+    const [t2, b] = visivelDaFoto(img);
+    return [Math.max(c.ajuste === "conter" ? -Infinity : c.y, y0 + dh * t2), Math.min(c.ajuste === "conter" ? Infinity : c.y + c.h, y0 + dh * b)];
   }
   var baseDoNome = /* @__PURE__ */ new WeakMap();
   function nomeAcimaDoProduto(d, mapa) {
@@ -50003,9 +50003,9 @@ void main() {
     for (const p of produtos) {
       const img = mapa.get(p.src);
       if (!img?.naturalWidth || !img.naturalHeight) continue;
-      const [t2, b2] = limitesDaImagem(p, img);
+      const [t2, b] = limitesDaImagem(p, img);
       topo = Math.min(topo, t2);
-      fundo = Math.max(fundo, b2);
+      fundo = Math.max(fundo, b);
       esquerda = Math.min(esquerda, p.x);
       direita = Math.max(direita, p.x + p.w);
     }
@@ -50193,15 +50193,15 @@ void main() {
   function clarear(hex, f) {
     const m = /^#?([0-9a-f]{6})$/i.exec(hex.trim());
     if (!m) return hex;
-    const n2 = parseInt(m[1], 16);
+    const n = parseInt(m[1], 16);
     const canal = (v) => Math.round(f >= 0 ? v + (255 - v) * f : v * (1 + f));
-    return `rgb(${canal(n2 >> 16)}, ${canal(n2 >> 8 & 255)}, ${canal(n2 & 255)})`;
+    return `rgb(${canal(n >> 16)}, ${canal(n >> 8 & 255)}, ${canal(n & 255)})`;
   }
   function quente(hex) {
     const m = /^#?([0-9a-f]{6})$/i.exec(hex.trim());
     if (!m) return hex;
-    const n2 = parseInt(m[1], 16);
-    return `rgb(${Math.round((n2 >> 16) * 0.98)}, ${Math.round((n2 >> 8 & 255) * 0.8)}, ${Math.round((n2 & 255) * 0.35)})`;
+    const n = parseInt(m[1], 16);
+    return `rgb(${Math.round((n >> 16) * 0.98)}, ${Math.round((n >> 8 & 255) * 0.8)}, ${Math.round((n & 255) * 0.35)})`;
   }
   function desenhar3D(ctx, texto2, x, y, size, face, r) {
     const prof = Math.max(2, size * (r.profundidade || 0.16));
@@ -50278,10 +50278,10 @@ void main() {
     ctx.beginPath();
     ctx.arc(0, 0, r - aro, 0, Math.PI * 2);
     ctx.clip();
-    const b2 = ctx.createLinearGradient(0, -r, 0, -r * 0.1);
-    b2.addColorStop(0, "rgba(255,255,255,.55)");
-    b2.addColorStop(1, "rgba(255,255,255,0)");
-    ctx.fillStyle = b2;
+    const b = ctx.createLinearGradient(0, -r, 0, -r * 0.1);
+    b.addColorStop(0, "rgba(255,255,255,.55)");
+    b.addColorStop(1, "rgba(255,255,255,0)");
+    ctx.fillStyle = b;
     ctx.beginPath();
     ctx.ellipse(0, -r * 0.52, r * 0.78, r * 0.42, 0, 0, Math.PI * 2);
     ctx.fill();
@@ -50579,10 +50579,10 @@ void main() {
     }
   }
   function desenharRedes(ctx, c) {
-    const n2 = c.redes.length;
-    if (!n2) return;
+    const n = c.redes.length;
+    if (!n) return;
     const comNome = c.redes.some((r) => r.nome.trim());
-    const casa = c.w / n2;
+    const casa = c.w / n;
     const t2 = Math.min(comNome ? c.h * 0.58 : c.h * 0.9, casa * 0.62);
     const tNome = Math.min(c.h * 0.24, casa * 0.17);
     const yIcone = comNome ? -c.h / 2 + t2 / 2 + c.h * 0.03 : 0;
@@ -50794,9 +50794,9 @@ void main() {
   }
   var duracaoDoClipe = (c) => c.tipo === "video" ? Math.max(0.1, (c.fim - c.inicio) / Math.max(0.1, c.velocidade)) : Math.max(0.1, c.duracao);
   function transicaoEntre(clipes, i) {
-    const a = clipes[i], b2 = clipes[i + 1];
-    if (!a || !b2 || a.transicao.tipo === "corte") return 0;
-    return Math.max(0, Math.min(a.transicao.duracao, duracaoDoClipe(a) / 2, duracaoDoClipe(b2) / 2));
+    const a = clipes[i], b = clipes[i + 1];
+    if (!a || !b || a.transicao.tipo === "corte") return 0;
+    return Math.max(0, Math.min(a.transicao.duracao, duracaoDoClipe(a) / 2, duracaoDoClipe(b) / 2));
   }
   function inicios(clipes) {
     const out = [];
@@ -50926,7 +50926,6 @@ void main() {
       cesta: C2(["Camiseta B\xE1sica Feminina Slim Em Algod\xE3o Branco Malwee un 49,90", "Blusa Feminina Box Larga Manga Curta Em Jeans Leve Azul Malwee un 129,90", "Regata B\xE1sica Feminina Detalhe Costura Frontal Em Malha Viscose Canelada Off White Malwee un 69,90", "Vestido Infantil Rodado Decote Reto Em Algod\xE3o Kids Azul Malwee un 89,90", "Bermuda Infantil Menino Em Moletom Sem Flanela Kids Azul Escuro Malwee un 59,90", "T\xEAnis Corre Max Preto Olympikus un 399,90", "T\xEAnis Corre 5 Branco Olympikus un 349,90", "T\xEAnis Neblina Feminino Roxo Olympikus un 249,90"])
     }
   ];
-  var idDaArte = (s) => `${s}-em-oferta`;
   var pastaDoPalcoDe = (s) => `palco-de-ofertas-${s}`;
   var logoDoSegmento = (s) => `/studio/logos/ofertas-${s}.webp`;
 
@@ -51092,236 +51091,15 @@ void main() {
     return LOGOS_OFICIAIS.find((o) => o.id === l.id || promo && o.id === `promocao-${promo}`) ?? l;
   }
 
-  // src/lib/studio/composicoesDosSegmentos.ts
-  var E = (x, y, w, h, balao, corNome) => ({ x, y, w, h, tom: "escuro", balao, ...corNome ? { corNome } : {} });
-  var C3 = (x, y, w, h, balao, corNome) => ({ x, y, w, h, tom: "claro", balao, corNome });
-  var b = (x, y, w, h) => ({ x, y, w, h });
-  var COMPOSICOES_DOS_ENCARTES = {
-    // FARMÁCIA — "vitrine clínica": cabeçalho verde com a logo no centro, UM cartão branco para os produtos, rodapé verde com a vaga à esquerda
-    farmacia: {
-      id: "saude-em-oferta-clinica",
-      estilo: "clinica",
-      corTema: "#0a9a50",
-      corTelefone: "#ffffff",
-      corEndereco: "#ffffff",
-      sombraContato: true,
-      corRedes: "#0a9a50",
-      v: { titulo: b(260, 16, 560, 392), redes: b(340, 420, 400, 66), areas: [C3(70, 615, 940, 1e3, "placa-verde", "#0b4a2a")], logo: b(40, 1668, 250, 184), rodape: b(310, 1672, 740, 176), aviso: b(30, 1866, 1020, 48), faixa: [640, 1600], cartao: 1 },
-      h: { titulo: b(20, 30, 520, 364), redes: b(80, 420, 400, 66), logo: b(140, 520, 280, 205), rodape: b(600, 940, 1290, 92), areas: [C3(615, 60, 1250, 840, "placa-verde", "#0b4a2a")], aviso: b(30, 1040, 1860, 34), faixa: [60, 900], cartao: 0.85 }
-    },
-    // PADARIA — "lousa de padaria": cabeçalho de madeira (vaga num quadro creme à esquerda, logo à direita), lousa com moldura de madeira, rodapé kraft
-    padaria: {
-      id: "padaria-em-oferta-lousa",
-      estilo: "lousa",
-      corTema: "#8a4a12",
-      corTelefone: "#7a3e0b",
-      corEndereco: "#4f2a0a",
-      corRedes: "#8a4a12",
-      v: { logo: b(40, 70, 330, 245), redes: b(40, 345, 330, 62), titulo: b(400, 20, 660, 462), areas: [E(70, 545, 940, 1110, "placa-caramelo")], rodape: b(40, 1725, 1e3, 180), faixa: [560, 1640], cartao: 1 },
-      h: { logo: b(40, 40, 330, 250), redes: b(410, 130, 330, 62), titulo: b(1400, 6, 460, 322), areas: [E(70, 380, 870, 520, "placa-caramelo"), E(980, 380, 870, 520, "placa-caramelo")], rodape: b(40, 968, 1840, 104), faixa: [360, 930], cartao: 0.8 }
-    },
-    // ADEGA — "adega de luxo": logo no centro do alto, DUAS áreas empilhadas (vinho e grafite) com a vaga na fita dourada entre elas, aviso de bebida
-    adega: {
-      id: "adega-em-oferta-adega",
-      estilo: "adega",
-      corTema: "#7a0a2a",
-      corTelefone: "#ffd76a",
-      corEndereco: "#ffffff",
-      sombraContato: true,
-      corRedes: "#7a0a2a",
-      v: { titulo: b(220, 10, 640, 448), areas: [E(40, 490, 1e3, 520, "placa-dourada"), E(40, 1210, 1e3, 450, "placa-dourada")], logo: b(390, 1030, 300, 160), rodape: b(40, 1688, 690, 165), redes: b(750, 1738, 290, 64), aviso: b(30, 1866, 1020, 48), faixa: [500, 1650], cartao: 1 },
-      h: { titulo: b(670, 6, 580, 406), areas: [E(30, 430, 800, 510, "placa-dourada"), E(1090, 430, 800, 510, "placa-dourada")], logo: b(860, 520, 200, 150), redes: b(850, 720, 220, 50), rodape: b(40, 958, 1840, 76), aviso: b(30, 1044, 1860, 34), faixa: [440, 940], cartao: 0.8 }
-    },
-    // AÇOUGUE — "casa de carnes": faixa preta vertical à esquerda (vaga e redes), logo no bloco vermelho, produtos sobre o azulejo branco
-    acougue: {
-      id: "acougue-em-oferta-acougue",
-      estilo: "acougue",
-      corTema: "#b3121f",
-      corTelefone: "#ffffff",
-      corEndereco: "#ffffff",
-      sombraContato: true,
-      corRedes: "#b3121f",
-      v: { logo: b(25, 50, 250, 190), redes: b(20, 270, 260, 58), titulo: b(320, 20, 740, 462), areas: [C3(330, 520, 720, 1150, "placa-vermelha", "#5c0710")], rodape: b(40, 1720, 1e3, 185), faixa: [540, 1650], cartao: 1 },
-      h: { logo: b(60, 40, 320, 240), redes: b(60, 310, 320, 66), titulo: b(900, 4, 460, 322), areas: [C3(470, 350, 1420, 590, "placa-vermelha", "#5c0710")], rodape: b(40, 965, 1840, 105), faixa: [360, 940], cartao: 0.8 }
-    },
-    // SUPLEMENTOS — "pôster de treino": produtos em cima, a logo EMBAIXO sobre a faixa laranja inclinada, vaga e redes no alto
-    suplementos: {
-      id: "suplementos-em-oferta-energia",
-      estilo: "energia",
-      corTema: "#e85600",
-      corTelefone: "#ffffff",
-      corEndereco: "#ffffff",
-      sombraContato: true,
-      corRedes: "#e85600",
-      v: { logo: b(30, 30, 300, 220), redes: b(700, 110, 350, 66), areas: [E(40, 290, 1e3, 990, "oval-laranja")], titulo: b(220, 1300, 640, 448), rodape: b(40, 1770, 1e3, 140), faixa: [320, 1250], cartao: 1 },
-      h: { logo: b(40, 40, 300, 220), redes: b(360, 120, 310, 60), titulo: b(40, 330, 620, 434), areas: [E(700, 30, 1190, 900, "oval-laranja")], rodape: b(40, 955, 1840, 110), faixa: [60, 920], cartao: 0.85 }
-    },
-    // HORTIFRÚTI — "feira": céu e sol no alto, a logo no centro, DOIS caixotes de madeira lado a lado, gramado com a vaga à direita
-    hortifruti: {
-      id: "hortifruti-em-oferta-feira",
-      estilo: "feira",
-      corTema: "#2c9a27",
-      corTelefone: "#ffffff",
-      corEndereco: "#ffffff",
-      sombraContato: true,
-      corRedes: "#2c9a27",
-      v: { titulo: b(240, 10, 600, 420), redes: b(340, 440, 400, 66), areas: [C3(40, 540, 490, 1100, "oval-verde", "#3b2205"), C3(550, 540, 490, 1100, "oval-verde", "#3b2205")], rodape: b(30, 1680, 750, 175), logo: b(800, 1668, 250, 190), faixa: [560, 1630], cartao: 0.95 },
-      h: { logo: b(60, 40, 330, 250), titulo: b(720, 0, 480, 336), redes: b(1500, 130, 340, 62), areas: [C3(30, 350, 920, 590, "oval-verde", "#3b2205"), C3(970, 350, 920, 590, "oval-verde", "#3b2205")], rodape: b(40, 962, 1840, 108), faixa: [370, 930], cartao: 0.8 }
-    },
-    // PET SHOP — "balão de conversa": um balão branco grande com os produtos, a logo embaixo à esquerda e a vaga embaixo à direita
-    pet: {
-      id: "pet-em-oferta-bolhas",
-      estilo: "bolhas",
-      corTema: "#6a2fd6",
-      corTelefone: "#ffffff",
-      corEndereco: "#ffffff",
-      sombraContato: true,
-      corRedes: "#6a2fd6",
-      v: { areas: [C3(60, 60, 960, 1110, "oval-roxo", "#2a0f5c")], titulo: b(20, 1230, 620, 434), logo: b(670, 1250, 370, 275), redes: b(670, 1560, 370, 66), rodape: b(40, 1700, 1e3, 190), faixa: [90, 1150], cartao: 1 },
-      h: { titulo: b(20, 40, 600, 420), logo: b(150, 490, 340, 250), redes: b(140, 770, 360, 62), areas: [C3(670, 50, 1200, 870, "oval-roxo", "#2a0f5c")], rodape: b(40, 960, 1840, 105), faixa: [70, 900], cartao: 0.85 }
-    },
-    // BELEZA — "arco de perfumaria": um arco claro com a logo no topo e os produtos dentro, mármore rosa ao redor, rodapé ameixa
-    beleza: {
-      id: "beleza-em-oferta-arco",
-      estilo: "arco",
-      corTema: "#e5257a",
-      corTelefone: "#ffffff",
-      corEndereco: "#ffffff",
-      sombraContato: true,
-      corRedes: "#e5257a",
-      v: { titulo: b(200, 60, 680, 476), areas: [C3(190, 560, 700, 1040, "placa-rosa", "#6e0a38")], redes: b(40, 1680, 330, 60), logo: b(800, 1668, 240, 180), rodape: b(40, 1748, 740, 160), faixa: [580, 1580], cartao: 0.95 },
-      h: { titulo: b(10, 30, 440, 308), logo: b(60, 370, 340, 250), redes: b(60, 650, 340, 60), areas: [C3(540, 200, 1300, 710, "placa-rosa", "#6e0a38")], rodape: b(40, 955, 1840, 110), faixa: [220, 900], cartao: 0.85 }
-    },
-    // ELETRÔNICOS — "painel neon": vaga e redes nos cantos do alto, a logo no meio, duas áreas com moldura neon
-    eletronicos: {
-      id: "eletronicos-em-oferta-neon",
-      estilo: "neon",
-      corTema: "#1450d4",
-      corTelefone: "#ffffff",
-      corEndereco: "#7fd8ff",
-      sombraContato: true,
-      corRedes: "#1450d4",
-      v: { logo: b(24, 40, 260, 195), titulo: b(300, 8, 480, 336), redes: b(790, 150, 270, 56), areas: [E(40, 370, 1e3, 600, "placa-neon"), E(40, 1e3, 1e3, 680, "placa-neon")], rodape: b(40, 1712, 1e3, 190), faixa: [390, 1660], cartao: 1 },
-      h: { titulo: b(20, 10, 480, 336), logo: b(110, 380, 300, 220), redes: b(100, 640, 320, 58), areas: [E(540, 30, 665, 910, "placa-neon"), E(1225, 30, 665, 910, "placa-neon")], rodape: b(40, 960, 1840, 105), faixa: [50, 930], cartao: 0.8 }
-    },
-    // MODA — "editorial": fundo creme com o rasgo rosa, faixa preta vertical à DIREITA (vaga e redes), a logo no alto à esquerda
-    moda: {
-      id: "moda-em-oferta-editorial",
-      estilo: "editorial",
-      corTema: "#e3245a",
-      corTelefone: "#ffffff",
-      corEndereco: "#ffffff",
-      sombraContato: true,
-      corRedes: "#e3245a",
-      v: { titulo: b(20, 20, 740, 518), logo: b(805, 60, 250, 190), redes: b(800, 280, 260, 58), areas: [C3(40, 560, 720, 1110, "oval-preto", "#1a1a1a")], rodape: b(40, 1720, 1e3, 185), faixa: [580, 1650], cartao: 1 },
-      h: { titulo: b(30, 10, 500, 350), logo: b(1560, 60, 300, 220), redes: b(1550, 320, 320, 60), areas: [C3(40, 380, 1440, 550, "oval-preto", "#1a1a1a")], rodape: b(40, 958, 1840, 110), faixa: [60, 930], cartao: 0.85 }
-    }
-  };
-  var n = (x, y, w, h, alinhamento = "center") => ({ x, y, w, h, alinhamento });
-  var AVISO_V = { x: 0.04, y: 0.95, w: 0.92, h: 0.04 };
-  var AVISO_H = { x: 0.04, y: 0.945, w: 0.92, h: 0.045 };
-  var COMPOSICOES_DOS_PALCOS = {
-    // vitrine de vidro à esquerda, preço à direita, botão embaixo à direita
-    farmacia: {
-      id: "saude-em-oferta-vitrine",
-      estilo: "vitrine",
-      corTema: "#0a9a50",
-      selo: { cor: "#ffffff", corTexto: "#0a7a3e", corValor: "#0a9a50", contorno: "#ffffff", borda: "#0a9a50" },
-      v: { titulo: b(0.04, 0.015, 0.64, 0.25), nome: n(0.06, 0.275, 0.88, 0.085), produto: b(0.08, 0.39, 0.56, 0.3), preco: { cx: 0.8, cy: 0.52, d: 0.25 }, botao: b(0.5, 0.79, 0.44, 0.065), aviso: AVISO_V },
-      h: { titulo: b(0.02, 0.02, 0.4, 0.42), nome: n(0.03, 0.48, 0.38, 0.16, "left"), produto: b(0.47, 0.3, 0.22, 0.45), preco: { cx: 0.84, cy: 0.45, d: 0.3 }, botao: b(0.05, 0.72, 0.3, 0.1), aviso: AVISO_H }
-    },
-    // tábua de pão de madeira no centro, preço à esquerda
-    padaria: {
-      id: "padaria-em-oferta-tabua",
-      estilo: "tabua",
-      corTema: "#8a4a12",
-      selo: { cor: "#f6c56a", corTexto: "#5a2c06", corValor: "#ffffff", contorno: "#8a4a12", borda: "#ffffff" },
-      v: { titulo: b(0.1, 0.01, 0.8, 0.3), nome: n(0.06, 0.32, 0.88, 0.08), produto: b(0.22, 0.42, 0.56, 0.31), preco: { cx: 0.17, cy: 0.64, d: 0.24 }, botao: b(0.27, 0.86, 0.46, 0.065) },
-      h: { titulo: b(0.6, 0.03, 0.38, 0.4), nome: n(0.6, 0.46, 0.38, 0.16), produto: b(0.2, 0.24, 0.26, 0.52), preco: { cx: 0.1, cy: 0.3, d: 0.28 }, botao: b(0.64, 0.74, 0.3, 0.1) }
-    },
-    // barril de carvalho à direita, preço à esquerda, botão embaixo à esquerda
-    adega: {
-      id: "adega-em-oferta-barril",
-      estilo: "barril",
-      corTema: "#7a0a2a",
-      selo: { cor: "#e8c068", corTexto: "#4a0418", corValor: "#ffffff", contorno: "#7a0a2a", borda: "#2a0410" },
-      v: { titulo: b(0.1, 0.01, 0.8, 0.28), nome: n(0.05, 0.3, 0.9, 0.08), produto: b(0.38, 0.4, 0.56, 0.32), preco: { cx: 0.22, cy: 0.56, d: 0.26 }, botao: b(0.08, 0.83, 0.46, 0.06), aviso: AVISO_V },
-      h: { titulo: b(0.02, 0.03, 0.36, 0.4), nome: n(0.04, 0.5, 0.4, 0.18, "left"), produto: b(0.58, 0.25, 0.24, 0.5), preco: { cx: 0.45, cy: 0.62, d: 0.26 }, botao: b(0.06, 0.76, 0.26, 0.09), aviso: AVISO_H }
-    },
-    // tábua de corte com a lousa, preço no alto à direita
-    acougue: {
-      id: "acougue-em-oferta-cepo",
-      estilo: "cepo",
-      corTema: "#b3121f",
-      selo: { cor: "#ffffff", corTexto: "#b3121f", corValor: "#b3121f", contorno: "#ffffff", borda: "#1a1a1a" },
-      v: { titulo: b(0.02, 0.01, 0.6, 0.22), nome: n(0.05, 0.24, 0.9, 0.09), produto: b(0.18, 0.36, 0.64, 0.34), preco: { cx: 0.82, cy: 0.12, d: 0.26 }, botao: b(0.27, 0.85, 0.46, 0.065) },
-      h: { titulo: b(0.01, 0.02, 0.34, 0.38), nome: n(0.36, 0.04, 0.4, 0.18), produto: b(0.38, 0.28, 0.24, 0.48), preco: { cx: 0.82, cy: 0.32, d: 0.3 }, botao: b(0.68, 0.78, 0.26, 0.1) }
-    },
-    // plataforma hexagonal no alto, logo embaixo
-    suplementos: {
-      id: "suplementos-em-oferta-hexagono",
-      estilo: "hexagono",
-      corTema: "#e85600",
-      selo: { cor: "#111111", corTexto: "#ff8126", corValor: "#ffffff", contorno: "#e85600", borda: "#ff8126" },
-      v: { nome: n(0.06, 0.02, 0.88, 0.1), produto: b(0.2, 0.14, 0.6, 0.36), preco: { cx: 0.8, cy: 0.44, d: 0.24 }, titulo: b(0.1, 0.63, 0.8, 0.24), botao: b(0.27, 0.9, 0.46, 0.06) },
-      h: { nome: n(0.02, 0.05, 0.38, 0.2, "left"), titulo: b(0.02, 0.55, 0.36, 0.4), produto: b(0.5, 0.12, 0.26, 0.56), preco: { cx: 0.88, cy: 0.3, d: 0.28 }, botao: b(0.55, 0.82, 0.26, 0.1) }
-    },
-    // caixote de feira no centro, preço à esquerda, botão embaixo à direita
-    hortifruti: {
-      id: "hortifruti-em-oferta-caixote",
-      estilo: "caixote",
-      corTema: "#2c9a27",
-      selo: { cor: "#ffd21f", corTexto: "#176412", corValor: "#ffffff", contorno: "#2c9a27", borda: "#ffffff" },
-      v: { titulo: b(0.12, 0.01, 0.76, 0.27), nome: n(0.06, 0.29, 0.88, 0.08), produto: b(0.22, 0.39, 0.56, 0.3), preco: { cx: 0.2, cy: 0.6, d: 0.24 }, botao: b(0.48, 0.86, 0.46, 0.065) },
-      h: { titulo: b(0.3, 0, 0.4, 0.34), nome: n(0.03, 0.36, 0.3, 0.2, "right"), produto: b(0.38, 0.38, 0.24, 0.38), preco: { cx: 0.8, cy: 0.55, d: 0.32 }, botao: b(0.04, 0.7, 0.28, 0.1) }
-    },
-    // almofada redonda, logo no alto à direita, botão embaixo à esquerda
-    pet: {
-      id: "pet-em-oferta-almofada",
-      estilo: "almofada",
-      corTema: "#6a2fd6",
-      selo: { cor: "#2cc6e6", corTexto: "#3f1491", corValor: "#ffffff", contorno: "#3f1491", borda: "#ffffff" },
-      v: { titulo: b(0.36, 0.01, 0.62, 0.22), nome: n(0.04, 0.25, 0.92, 0.08), produto: b(0.2, 0.35, 0.6, 0.34), preco: { cx: 0.82, cy: 0.6, d: 0.24 }, botao: b(0.06, 0.85, 0.46, 0.065) },
-      h: { titulo: b(0.62, 0.02, 0.36, 0.4), nome: n(0.04, 0.06, 0.5, 0.16), produto: b(0.2, 0.26, 0.24, 0.48), preco: { cx: 0.53, cy: 0.5, d: 0.28 }, botao: b(0.66, 0.74, 0.28, 0.1) }
-    },
-    // coluna de mármore sob um arco, preço à direita
-    beleza: {
-      id: "beleza-em-oferta-coluna",
-      estilo: "coluna",
-      corTema: "#e5257a",
-      selo: { cor: "#ffd1e4", corTexto: "#a00f52", corValor: "#e5257a", contorno: "#ffffff", borda: "#e5257a" },
-      v: { titulo: b(0.08, 0.01, 0.84, 0.28), nome: n(0.06, 0.3, 0.88, 0.08), produto: b(0.25, 0.4, 0.5, 0.3), preco: { cx: 0.8, cy: 0.44, d: 0.22 }, botao: b(0.27, 0.87, 0.46, 0.065) },
-      h: { titulo: b(0.02, 0.3, 0.34, 0.4), nome: n(0.38, 0.04, 0.3, 0.16), produto: b(0.42, 0.26, 0.22, 0.48), preco: { cx: 0.8, cy: 0.44, d: 0.3 }, botao: b(0.7, 0.76, 0.26, 0.1) }
-    },
-    // anel holográfico neon, preço embaixo à esquerda
-    eletronicos: {
-      id: "eletronicos-em-oferta-holograma",
-      estilo: "holograma",
-      corTema: "#1450d4",
-      selo: { cor: "#0a1a4a", corTexto: "#7fd8ff", corValor: "#ffffff", contorno: "#1450d4", borda: "#36c8ff" },
-      v: { titulo: b(0.02, 0.01, 0.56, 0.2), nome: n(0.04, 0.22, 0.92, 0.08), produto: b(0.2, 0.34, 0.6, 0.34), preco: { cx: 0.2, cy: 0.77, d: 0.22 }, botao: b(0.48, 0.84, 0.46, 0.065) },
-      h: { titulo: b(0.01, 0.01, 0.32, 0.36), nome: n(0.62, 0.06, 0.36, 0.18), produto: b(0.36, 0.2, 0.26, 0.5), preco: { cx: 0.8, cy: 0.54, d: 0.28 }, botao: b(0.04, 0.78, 0.28, 0.1) }
-    },
-    // cubo preto de vitrine à esquerda, rasgo rosa, preço à direita
-    moda: {
-      id: "moda-em-oferta-cubo",
-      estilo: "cubo",
-      corTema: "#e3245a",
-      selo: { cor: "#111111", corTexto: "#ff5a82", corValor: "#ffffff", contorno: "#e3245a", borda: "#ffffff" },
-      v: { titulo: b(0.38, 0.01, 0.6, 0.21), nome: n(0.04, 0.24, 0.62, 0.12, "left"), produto: b(0.06, 0.38, 0.6, 0.34), preco: { cx: 0.8, cy: 0.5, d: 0.26 }, botao: b(0.5, 0.87, 0.44, 0.065) },
-      h: { titulo: b(0.66, 0.02, 0.32, 0.36), nome: n(0.66, 0.42, 0.32, 0.18, "left"), produto: b(0.08, 0.18, 0.26, 0.56), preco: { cx: 0.45, cy: 0.4, d: 0.28 }, botao: b(0.66, 0.76, 0.28, 0.1) }
-    }
-  };
-
   // src/lib/studio/corDaArte.ts
-  var hex2 = (n2) => Math.max(0, Math.min(255, Math.round(n2))).toString(16).padStart(2, "0");
+  var hex2 = (n) => Math.max(0, Math.min(255, Math.round(n))).toString(16).padStart(2, "0");
   function rgb2(cor) {
     const m = /^#?([0-9a-f]{6})$/i.exec(cor.trim()) ?? /^#?([0-9a-f]{3})$/i.exec(cor.trim());
     if (!m) return null;
     const h = m[1].length === 3 ? m[1].split("").map((c) => c + c).join("") : m[1];
     return [parseInt(h.slice(0, 2), 16), parseInt(h.slice(2, 4), 16), parseInt(h.slice(4, 6), 16)];
   }
-  var paraHex = ([r, g, b2]) => `#${hex2(r)}${hex2(g)}${hex2(b2)}`;
+  var paraHex = ([r, g, b]) => `#${hex2(r)}${hex2(g)}${hex2(b)}`;
   function girarMatiz(cor, graus) {
     const c = rgb2(cor);
     if (!c || !graus) return c ? paraHex(c) : cor;
@@ -51337,8 +51115,8 @@ void main() {
       0.715 - cos * 0.715 + sen * 0.715,
       0.072 + cos * 0.928 + sen * 0.072
     ];
-    const [r, g, b2] = c;
-    return paraHex([m[0] * r + m[1] * g + m[2] * b2, m[3] * r + m[4] * g + m[5] * b2, m[6] * r + m[7] * g + m[8] * b2]);
+    const [r, g, b] = c;
+    return paraHex([m[0] * r + m[1] * g + m[2] * b, m[3] * r + m[4] * g + m[5] * b, m[6] * r + m[7] * g + m[8] * b]);
   }
   function escurecer(cor, k) {
     const c = rgb2(cor);
@@ -51436,6 +51214,9 @@ void main() {
     caixa: { nome: "Caixa registradora", src: "/studio/sons/caixa.mp3", volume: 0.6 }
   };
   var DURACAO_DA_SUBIDA = 1.6;
+  var MODELOS_DE_TEXTO = [
+    { id: "oferta-amarela", nome: "Letras 3D do segmento", desc: "Texto 3D profissional nas cores do segmento" }
+  ];
   var CHAMADAS = {
     mercado: ["OFERTAS IMPERD\xCDVEIS", "APROVEITE!"],
     farmacia: ["SA\xDADE EM OFERTA", "CUIDE DE VOC\xCA"],
@@ -51484,7 +51265,8 @@ CONFIRA AS OFERTAS`];
       inicio: i?.inicio ?? (i?.campanha ? "campanha" : "promocao"),
       fim: i?.fim ?? "ofertas",
       dinheiro: ligado && i?.sons !== false && i?.dinheiro !== false,
-      reais: ligado && i?.reais !== false
+      reais: ligado && i?.reais !== false,
+      modeloDeTexto: MODELOS_DE_TEXTO.some((m) => m.id === i?.modeloDeTexto) ? i.modeloDeTexto : null
     };
   }
 
@@ -51536,36 +51318,16 @@ CONFIRA AS OFERTAS`];
       nome: "Pre\xE7o"
     };
   }
-  function camadasDoProduto(p, b2, opcoes, animacao) {
+  function camadasDoProduto(p, b, opcoes, animacao) {
     const fotos = [p.imagem?.url ?? "", ...(p.imagensExtras ?? []).map((i) => i?.url).filter((u) => !!u)].slice(0, 3);
-    if (fotos.length < 2) return [{ ...imagem("Produto", fotos[0] ?? "", b2.x, b2.y, b2.w, b2.h, opcoes), animacao }];
-    const n2 = fotos.length, sobrepoe = n2 === 2 ? 0.1 : 0.14;
-    const w = b2.w / (n2 - (n2 - 1) * sobrepoe);
-    return fotos.map((src, k) => ({ ...imagem(k ? `Produto ${k + 1}` : "Produto", src, b2.x + k * w * (1 - sobrepoe), b2.y, w, b2.h, opcoes), animacao: { ...animacao, atraso: animacao.atraso + k * 0.08 } }));
+    if (fotos.length < 2) return [{ ...imagem("Produto", fotos[0] ?? "", b.x, b.y, b.w, b.h, opcoes), animacao }];
+    const n = fotos.length, sobrepoe = n === 2 ? 0.1 : 0.14;
+    const w = b.w / (n - (n - 1) * sobrepoe);
+    return fotos.map((src, k) => ({ ...imagem(k ? `Produto ${k + 1}` : "Produto", src, b.x + k * w * (1 - sobrepoe), b.y, w, b.h, opcoes), animacao: { ...animacao, atraso: animacao.atraso + k * 0.08 } }));
   }
   var AVISO_DE_REMEDIO = "A PERSISTIREM OS SINTOMAS, O M\xC9DICO DEVER\xC1 SER CONSULTADO. Imagens ilustrativas \xB7 Ofertas v\xE1lidas enquanto durarem os estoques.";
   var srcDoFundo = (f, formato) => f.arte ?? `/studio/palco/${f.id}-${formato === "9:16" ? "v" : "h"}.webp`;
   var srcSemLogo = (f, formato) => f.arte ?? `/studio/palco/${f.id}-${formato === "9:16" ? "v" : "h"}-st.webp`;
-  function palcoDaComposicao(seg, nome, logoPadrao, corBotao, botoes, aviso) {
-    const c = COMPOSICOES_DOS_PALCOS[seg];
-    return {
-      id: c.id,
-      nome,
-      segmento: seg,
-      logoPadrao,
-      corBotao,
-      bordaBotao: "#ffd21f",
-      botoes,
-      selo: c.selo,
-      corTema: c.corTema,
-      titulo: { "9:16": c.v.titulo, "16:9": c.h.titulo },
-      produto: { "9:16": c.v.produto, "16:9": c.h.produto },
-      nome_: { "9:16": c.v.nome, "16:9": c.h.nome },
-      preco: { "9:16": c.v.preco, "16:9": c.h.preco },
-      botao: { "9:16": c.v.botao, "16:9": c.h.botao },
-      ...aviso ? { aviso: { texto: aviso, caixa: { "9:16": c.v.aviso ?? { x: 0.04, y: 0.95, w: 0.92, h: 0.04 }, "16:9": c.h.aviso ?? { x: 0.04, y: 0.945, w: 0.92, h: 0.045 } } } } : {}
-    };
-  }
   var FUNDOS_DO_PALCO = [
     {
       id: "alerta-de-oferta",
@@ -51610,26 +51372,8 @@ CONFIRA AS OFERTAS`];
       botoes: ["FARM\xC1CIA", "OFERTAS", "SA\xDADE"],
       aviso: { texto: AVISO_DE_REMEDIO, caixa: { "9:16": { x: 0.04, y: 0.95, w: 0.92, h: 0.04 }, "16:9": { x: 0.04, y: 0.945, w: 0.92, h: 0.045 } } }
     },
-    // F-277: um palco por segmento (padaria, adega, açougue...), com o pedestal e o balão nos mesmos lugares da farmácia
-    ...SEGMENTOS_DE_OFERTA.map((sg) => ({
-      id: idDaArte(sg.id),
-      nome: `Ofertas \u2013 ${sg.nome}`,
-      segmento: sg.id,
-      titulo: { "9:16": { x: 0.05, y: 0.012, w: 0.9, h: 0.325 }, "16:9": { x: 0.235, y: 0.012, w: 0.53, h: 0.49 } },
-      logoPadrao: logoOficialDoSegmento(sg.id),
-      produto: { "9:16": { x: 0.22, y: 0.445, w: 0.56, h: 0.3 }, "16:9": { x: 0.415, y: 0.475, w: 0.17, h: 0.27 } },
-      nome_: { "9:16": { x: 0.07, y: 0.345, w: 0.86, h: 0.09, alinhamento: "center" }, "16:9": { x: 0.19, y: 0.5, w: 0.215, h: 0.2, alinhamento: "right" } },
-      preco: { "9:16": { cx: 0.8, cy: 0.585, d: 0.24 }, "16:9": { cx: 0.66, cy: 0.6, d: 0.2 } },
-      botao: { "9:16": { x: 0.272, y: 0.862, w: 0.456, h: 0.068 }, "16:9": { x: 0.366, y: 0.84, w: 0.268, h: 0.09 } },
-      corBotao: sg.corBotao,
-      bordaBotao: "#ffd21f",
-      corTema: sg.corBotao,
-      botoes: sg.botoes,
-      ...sg.aviso ? { aviso: { texto: sg.aviso, caixa: { "9:16": { x: 0.04, y: 0.95, w: 0.92, h: 0.04 }, "16:9": { x: 0.04, y: 0.945, w: 0.92, h: 0.045 } } } } : {}
-    })),
-    // F-296 (pedido do dono): PALCOS COMPLEMENTARES — mais um palco por segmento, com cenário e pedestal próprios (os de cima ficam como eram)
-    palcoDaComposicao("farmacia", "Ofertas de Farm\xE1cia (vitrine)", LOGO_OFERTAS_DE_FARMACIA, "#0a9a50", ["FARM\xC1CIA", "OFERTAS", "SA\xDADE"], AVISO_DE_REMEDIO),
-    ...SEGMENTOS_DE_OFERTA.map((sg) => palcoDaComposicao(sg.id, `Ofertas \u2013 ${sg.nome} (modelo 2)`, logoOficialDoSegmento(sg.id), sg.corBotao, sg.botoes, sg.aviso)),
+    // F-378 (dono, 02/12/2026): os palcos de teste F-277 (pedestal por segmento) e F-296 (modelo 2) foram APAGADOS. Os segmentos
+    // sem fundo exclusivo usam os fundos "todos os segmentos" (F-360), com a logo, os botões e o aviso DO SEGMENTO.
     // F-357 (pedido do dono, 23/11/2026): FUNDOS DE BLACK FRIDAY enviados por ele (scripts/studio/fundo-do-dono-palco.mjs), na pasta
     // do mercado. Sem logo gravada (a logo é camada); caixas do Alerta de Oferta (produto, nome, balão e botão nos mesmos lugares).
     ...[["black-friday-fita", "Black Friday (fita amarela)"], ["black-friday-fita-selos", "Black Friday (fita e selos %)"]].map(([id, nome]) => ({
@@ -51725,15 +51469,28 @@ CONFIRA AS OFERTAS`];
       botoes: ["OFERTAS", "NATAL", "FELIZ NATAL"]
     }
   ];
-  var fundosDoSegmento = (s) => FUNDOS_DO_PALCO.filter((f) => f.todosSegmentos || (f.segmento ?? "mercado") === s);
-  function avisoLegal(t2, b2) {
-    const linhas = b2.h > 60 ? 2 : 1;
-    let tam = Math.round(b2.h / (linhas * 1.25));
-    while (larguraDoTexto(t2.toUpperCase(), "poppins", tam, 800) > b2.w * linhas * 0.96 && tam > 10) tam -= 1;
-    const c = texto("Aviso de rem\xE9dio", t2, b2.x, b2.y, b2.w, { fonte: "poppins", peso: 800, tamanho: tam, maiusculas: true, alinhamento: "center", cor: "#ffffff", entrelinha: 1.1, sombra: { cor: "rgba(0,30,10,.8)", desfoque: 6, dx: 0, dy: 2 } });
-    return { ...c, y: b2.y + (b2.h - c.h) / 2 };
+  function fundoNoSegmento(f, s) {
+    if (!f.todosSegmentos || s === "mercado") return f;
+    const sg = SEGMENTOS_DE_OFERTA.find((x) => x.id === s);
+    const logoPadrao = s === "farmacia" ? LOGO_OFERTAS_DE_FARMACIA : logoOficialDoSegmento(s);
+    const botoes = s === "farmacia" ? ["FARM\xC1CIA", "OFERTAS", "SA\xDADE"] : sg?.botoes ?? f.botoes;
+    const textoDoAviso = s === "farmacia" ? AVISO_DE_REMEDIO : sg?.aviso;
+    const caixaDoAviso = (fo) => {
+      const bt = f.botao[fo], y = Math.max(fo === "9:16" ? 0.95 : 0.945, bt.y + bt.h + 4e-3);
+      return { x: 0.04, y, w: 0.92, h: Math.max(0.02, Math.min(0.045, 0.996 - y)) };
+    };
+    return { ...f, logoPadrao, botoes, ...textoDoAviso ? { aviso: { texto: textoDoAviso, caixa: { "9:16": caixaDoAviso("9:16"), "16:9": caixaDoAviso("16:9") } } } : {} };
   }
-  var fundoDoPalcoPorId = (id) => FUNDOS_DO_PALCO.find((f) => f.id === id) ?? null;
+  var fundosDoSegmento = (s) => FUNDOS_DO_PALCO.filter((f) => f.todosSegmentos || (f.segmento ?? "mercado") === s).map((f) => fundoNoSegmento(f, s));
+  function avisoLegal(t2, b) {
+    const linhas = b.h > 60 ? 2 : 1;
+    let tam = Math.round(b.h / (linhas * 1.25));
+    while (larguraDoTexto(t2.toUpperCase(), "poppins", tam, 800) > b.w * linhas * 0.96 && tam > 10) tam -= 1;
+    const c = texto("Aviso de rem\xE9dio", t2, b.x, b.y, b.w, { fonte: "poppins", peso: 800, tamanho: tam, maiusculas: true, alinhamento: "center", cor: "#ffffff", entrelinha: 1.1, sombra: { cor: "rgba(0,30,10,.8)", desfoque: 6, dx: 0, dy: 2 } });
+    return { ...c, y: b.y + (b.h - c.h) / 2 };
+  }
+  var FUNDO_NO_LUGAR_DO_APAGADO = (id) => id.startsWith("saude-em-oferta") ? "saude-em-oferta" : /-em-oferta(-|$)/.test(id) ? "ofertas-fogo-vermelho" : null;
+  var fundoDoPalcoPorId = (id) => FUNDOS_DO_PALCO.find((f) => f.id === id) ?? (id ? FUNDOS_DO_PALCO.find((f) => f.id === FUNDO_NO_LUGAR_DO_APAGADO(id)) : null) ?? null;
   function fundoDaImagem(arte, o = {}) {
     const selo2 = o.selo ?? { cor: "#ffe45c", corTexto: "#c40f24", corValor: "#c40f24", contorno: "#ffffff", borda: "#ffffff" };
     return {
@@ -51759,14 +51516,14 @@ CONFIRA AS OFERTAS`];
       botao: { "9:16": { x: 0.27, y: 0.87, w: 0.46, h: 0.066 }, "16:9": { x: 0.37, y: 0.87, w: 0.26, h: 0.09 } }
     };
   }
-  function nomeDoProduto(nome, b2) {
-    let tam = Math.round(b2.h * 0.5);
-    let t2 = texto("Nome do produto", nome, b2.x, b2.y, b2.w, { fonte: "poppins", peso: 800, tamanho: tam, maiusculas: true, alinhamento: b2.alinhamento, cor: "#ffffff", entrelinha: 1.05, sombra: { cor: "rgba(60,0,8,.65)", desfoque: 14, dx: 0, dy: 5 } });
-    while ((t2.h > b2.h || Math.max(...nome.toUpperCase().split(/\s+/).map((p) => larguraDoTexto(p, "poppins", tam, 800)), 0) > b2.w) && tam > 18) {
+  function nomeDoProduto(nome, b) {
+    let tam = Math.round(b.h * 0.5);
+    let t2 = texto("Nome do produto", nome, b.x, b.y, b.w, { fonte: "poppins", peso: 800, tamanho: tam, maiusculas: true, alinhamento: b.alinhamento, cor: "#ffffff", entrelinha: 1.05, sombra: { cor: "rgba(60,0,8,.65)", desfoque: 14, dx: 0, dy: 5 } });
+    while ((t2.h > b.h || Math.max(...nome.toUpperCase().split(/\s+/).map((p) => larguraDoTexto(p, "poppins", tam, 800)), 0) > b.w) && tam > 18) {
       tam = Math.round(tam * 0.92);
-      t2 = texto("Nome do produto", nome, b2.x, b2.y, b2.w, { fonte: "poppins", peso: 800, tamanho: tam, maiusculas: true, alinhamento: b2.alinhamento, cor: "#ffffff", entrelinha: 1.05, sombra: { cor: "rgba(60,0,8,.65)", desfoque: 14, dx: 0, dy: 5 } });
+      t2 = texto("Nome do produto", nome, b.x, b.y, b.w, { fonte: "poppins", peso: 800, tamanho: tam, maiusculas: true, alinhamento: b.alinhamento, cor: "#ffffff", entrelinha: 1.05, sombra: { cor: "rgba(60,0,8,.65)", desfoque: 14, dx: 0, dy: 5 } });
     }
-    t2.y = b2.y + (b2.h - t2.h) / 2;
+    t2.y = b.y + (b.h - t2.h) / 2;
     return t2;
   }
   var ETIQUETA_VERMELHA = { de: "#ff2d40", para: "#a3001a", borda: "#ffd21f", valor: "#ffffff", moeda: "#ffd21f", detalhe: "#ffe9a8" };
@@ -51807,13 +51564,13 @@ CONFIRA AS OFERTAS`];
     "estrela-verde": { formato: "estrela", de: "#fff35a", para: "#ffc800", borda: "#0b6b2b", aroFora: "#19a64a", valor: "#0b6b2b", moeda: "#0b6b2b", detalhe: "#ffffff", chamada: "FRESQUINHO!" },
     "estrela-laranja": { formato: "estrela", de: "#ffffff", para: "#ffe9c2", borda: "#c2410c", aroFora: "#ff7a00", valor: "#c2410c", moeda: "#c2410c", detalhe: "#ffffff", chamada: "PROMO\xC7\xC3O" }
   };
-  function etiquetaDePreco(b2, p, cores = ETIQUETA_VERMELHA) {
+  function etiquetaDePreco(b, p, cores = ETIQUETA_VERMELHA) {
     if (p.preco == null) return [];
     const v = formatarPreco(p.preco);
     const de = p.precoDe != null && p.precoDe > p.preco ? formatarPreco(p.precoDe) : null;
     const un = p.unidade && p.unidade !== "UN" ? p.unidade : "";
     return [{
-      ...selo(b2.x, b2.y, b2.h, {
+      ...selo(b.x, b.y, b.h, {
         formato: cores.formato ?? "placa",
         topo: de ? `DE ${de.inteiro},${de.centavos}` : cores.chamada ?? "",
         moeda: "R$",
@@ -51830,15 +51587,15 @@ CONFIRA AS OFERTAS`];
         corMoeda: cores.moeda,
         sombra: { cor: "rgba(0,0,0,.35)", desfoque: 20, dx: 0, dy: 8 }
       }),
-      w: b2.w,
-      h: b2.h,
+      w: b.w,
+      h: b.h,
       nome: "Pre\xE7o",
       animacao: ani("zoom", 0.9, 0.5)
     }];
   }
   function palcoOficial(p, formato, f, o) {
     const { w: W2, h: H2 } = TAMANHO_DOC[formato];
-    const px2 = (b2) => ({ ...b2, x: b2.x * W2, y: b2.y * H2, w: b2.w * W2, h: b2.h * H2 });
+    const px2 = (b) => ({ ...b, x: b.x * W2, y: b.y * H2, w: b.w * W2, h: b.h * H2 });
     const c = [];
     const logoEmCamadas = !o.logoDoPalco && ehSegmentoComLogoEditavel(f.segmento);
     const fundoTrocado = !!o.ajustes?.[formato]?.["Fundo oficial"]?.src || o.ajustes?.[formato]?.["Fundo oficial"]?.visivel === false;
@@ -51870,7 +51627,8 @@ CONFIRA AS OFERTAS`];
     if (f.aviso) c.push({ ...avisoLegal(f.aviso.texto, px2(f.aviso.caixa[formato])), animacao: ani("surgir", 0.2, 0.5) });
     return { versao: 2, formato, fundo: f.corTema, corTema: f.corTema, camadas: c, video: { duracao: o.segundos ?? SEGUNDOS_POR_PRODUTO }, vinhetaProduto: !!f.nitido };
   }
-  var SEGUNDOS_POR_PRODUTO = 8;
+  var SEGUNDOS_POR_PRODUTO = 5;
+  var DURACAO_DA_FITA = 0.3;
   var PASTAS_PALCO_DOS_SEGMENTOS = Object.fromEntries(SEGMENTOS_DE_OFERTA.map((s) => [pastaDoPalcoDe(s.id), s.id]));
   var ani = (tipo, atraso, duracao = 0.6, depois = null) => ({ tipo, atraso, duracao, depois });
   function logoDoEstabelecimento(o, W2, H2, atraso = 0.45, url = o.logoDaLoja?.url) {
@@ -51883,7 +51641,7 @@ CONFIRA AS OFERTAS`];
     const a = o.ajustes?.[formato] ?? {};
     const doProduto = nomeDoProduto2 ? a[chaveDoProdutoNoPalco(nomeDoProduto2)] : void 0;
     const nomes = new Set(d.camadas.map((c) => c.nome));
-    const novas = Object.entries(a).filter(([n2, v]) => !nomes.has(n2) && v && typeof v.tipo === "string").map(([n2, v]) => ({ ...v, nome: n2, id: n2 }));
+    const novas = Object.entries(a).filter(([n, v]) => !nomes.has(n) && v && typeof v.tipo === "string").map(([n, v]) => ({ ...v, nome: n, id: n }));
     return { ...d, camadas: [...d.camadas.map((c) => {
       const { topo, ...resto } = { ...a[c.nome] ?? {}, ...c.nome === "Produto" && doProduto ? doProduto : {} };
       const promo = c.tipo === "selo" && c.topo.startsWith("DE ");
@@ -52009,19 +51767,19 @@ CONFIRA AS OFERTAS`];
     return comEfeitosReais(comAjustes(comImpacto({ versao: 2, formato, fundo: "#3a0209", corTema: "#c40f24", camadas: c, video: { duracao: o.segundos ?? SEGUNDOS_POR_PRODUTO } }, o), formato, o), formato, o);
   }
   var chaveDaCena = (nome, cena) => `${nome}|${cena}`;
-  function fraseDeImpacto(nome, frase, b2, cor, loja = "", corNome = "#ffd21f") {
+  function fraseDeImpacto(nome, frase, b, cor, loja = "", corNome = "#ffd21f") {
     const linhas = frase.toUpperCase().split("\n").filter(Boolean);
-    const margem = Math.round(b2.h * 0.07);
-    const alvo = b2.w - 2 * margem;
+    const margem = Math.round(b.h * 0.07);
+    const alvo = b.w - 2 * margem;
     const nomeU = loja.trim().toUpperCase();
     const ehNome = (l) => nomeU.length > 0 && l === nomeU;
     const destaque = linhas.length > 1 && linhas.some(ehNome);
     const escalas = destaque ? linhas.map((l) => ehNome(l) ? 1.35 : 1) : null;
     const coresLinhas = destaque ? linhas.map((l) => ehNome(l) ? corNome : null) : null;
     const peso = escalas ? escalas.reduce((s, v) => s + v, 0) : linhas.length;
-    let tam = Math.round(Math.min((b2.h - 2 * margem) / (peso * 1.14), b2.w * 0.3));
+    let tam = Math.round(Math.min((b.h - 2 * margem) / (peso * 1.14), b.w * 0.3));
     while (tam > 40 && Math.max(...linhas.map((l, i) => larguraDoTexto(l, "anton", tam * (escalas ? escalas[i] : 1), 400))) > alvo * 0.98) tam -= 4;
-    const t2 = texto(nome, linhas.join("\n"), b2.x, b2.y, b2.w, {
+    const t2 = texto(nome, linhas.join("\n"), b.x, b.y, b.w, {
       fonte: "anton",
       tamanho: tam,
       maiusculas: true,
@@ -52035,33 +51793,33 @@ CONFIRA AS OFERTAS`];
       relevo3d: { profundidade: 0.16, brilho: true, bordaLargura: 0.1 },
       fundo: { cor: "rgba(14,14,20,.5)", raio: Math.round(tam * 0.32), margem }
     });
-    return { ...t2, y: b2.y + (b2.h - t2.h) / 2, caber: true };
+    return { ...t2, y: b.y + (b.h - t2.h) / 2, caber: true };
   }
   var luzDaCor = (c) => {
     const m = /^#?([0-9a-f]{6})$/i.exec(c.trim());
     if (!m) return 0.5;
-    const n2 = parseInt(m[1], 16);
-    return (0.299 * (n2 >> 16) + 0.587 * (n2 >> 8 & 255) + 0.114 * (n2 & 255)) / 255;
+    const n = parseInt(m[1], 16);
+    return (0.299 * (n >> 16) + 0.587 * (n >> 8 & 255) + 0.114 * (n & 255)) / 255;
   };
   function coresDaFraseDoSegmento(corTema, corBotao) {
     const m = /^#?([0-9a-f]{6})$/i.exec(corTema.trim());
-    const n2 = m ? parseInt(m[1], 16) : 12848932, r = n2 >> 16, g = n2 >> 8 & 255, b2 = n2 & 255;
-    const vermelho = r > 140 && g < 70 && b2 < 80;
+    const n = m ? parseInt(m[1], 16) : 12848932, r = n >> 16, g = n >> 8 & 255, b = n & 255;
+    const vermelho = r > 140 && g < 70 && b < 80;
     const escuro = (c) => !!c && luzDaCor(c) < 0.42;
     const contorno = vermelho ? null : escuro(corTema) ? corTema : escuro(corBotao) ? corBotao : "#111111";
     return { cor: null, contorno, cor2: "#ffffff" };
   }
-  function fraseDeLetras(nome, frase, b2, corTema, loja = "", corBotao) {
+  function fraseDeLetras(nome, frase, b, corTema, loja = "", corBotao) {
     const linhas = frase.toUpperCase().split("\n").map((l) => l.trim()).filter(Boolean);
     const nomeU = loja.trim().toUpperCase();
     const iNome = nomeU ? linhas.indexOf(nomeU) : -1;
     const opcoesLetras = { ...coresDaFraseDoSegmento(corTema, corBotao), destaque: linhas.length > 1 && iNome >= 0 ? iNome : "auto" };
-    let t2 = texto(nome, linhas.join("\n"), b2.x, b2.y, b2.w, { estilo3d: "oferta-amarela", opcoesLetras, maiusculas: true, alinhamento: "center", cor: "#ffffff" });
-    if (t2.h > b2.h) {
-      const w = Math.round(b2.w * b2.h / t2.h);
-      t2 = texto(nome, t2.texto, b2.x + (b2.w - w) / 2, b2.y, w, { estilo3d: "oferta-amarela", opcoesLetras, maiusculas: true, alinhamento: "center", cor: "#ffffff" });
+    let t2 = texto(nome, linhas.join("\n"), b.x, b.y, b.w, { estilo3d: "oferta-amarela", opcoesLetras, maiusculas: true, alinhamento: "center", cor: "#ffffff" });
+    if (t2.h > b.h) {
+      const w = Math.round(b.w * b.h / t2.h);
+      t2 = texto(nome, t2.texto, b.x + (b.w - w) / 2, b.y, w, { estilo3d: "oferta-amarela", opcoesLetras, maiusculas: true, alinhamento: "center", cor: "#ffffff" });
     }
-    return { ...t2, y: b2.y + (b2.h - t2.h) / 2 };
+    return { ...t2, y: b.y + (b.h - t2.h) / 2 };
   }
   function vinhetaDoPalco(tipo, base2, formato, o, segundos) {
     const i = impactoDoPalco(o);
@@ -52070,9 +51828,9 @@ CONFIRA AS OFERTAS`];
     const cor = d.corTema ?? "#c40f24";
     const f = o.fundo;
     const area2 = f ? (() => {
-      const a2 = f.produto[formato], n2 = f.nome_[formato];
-      const x = Math.min(a2.x, n2.x), y = Math.min(a2.y, n2.y);
-      return { x: x * W2, y: y * H2, w: (Math.max(a2.x + a2.w, n2.x + n2.w) - x) * W2, h: (Math.max(a2.y + a2.h, n2.y + n2.h) - y) * H2 };
+      const a2 = f.produto[formato], n = f.nome_[formato];
+      const x = Math.min(a2.x, n.x), y = Math.min(a2.y, n.y);
+      return { x: x * W2, y: y * H2, w: (Math.max(a2.x + a2.w, n.x + n.w) - x) * W2, h: (Math.max(a2.y + a2.h, n.y + n.h) - y) * H2 };
     })() : { x: W2 * 0.06, y: H2 * 0.3, w: W2 * 0.88, h: H2 * 0.42 };
     const fechar = tipo === "fechamento";
     const urlOfertas = (o.logoDoPalco ?? f?.logoPadrao)?.url ?? null;
@@ -52133,7 +51891,7 @@ CONFIRA AS OFERTAS`];
       const le = logoDoEstabelecimento(o, W2, H2, 0.3, logoDoCanto);
       if (le) camadas.push({ ...le, id: le.nome });
     }
-    camadas.push({ ...frase, id: frase.nome, animacao: ani("estourar", tipo === "abertura" ? srcDaLogo ? BATIDA_DA_LOGO + ATRASO_DA_FRASE : 0.55 : srcDaLogo || logoDaLoja ? 0.7 : 0.35, ENTRADA_DA_FRASE, "pulsar") });
+    if (i.modeloDeTexto) camadas.push({ ...frase, id: frase.nome, animacao: ani("estourar", tipo === "abertura" ? srcDaLogo ? BATIDA_DA_LOGO + ATRASO_DA_FRASE : 0.55 : srcDaLogo || logoDaLoja ? 0.7 : 0.35, ENTRADA_DA_FRASE, "pulsar") });
     const a = o.ajustes?.[formato] ?? {};
     const editadas = camadas.map((c) => {
       const p = a[chaveDaCena(c.nome, tipo)];
@@ -52178,7 +51936,7 @@ CONFIRA AS OFERTAS`];
         if (estoura.nome === "Pre\xE7o") sons.push({ som: "brilho", em: t0 + estoura.animacao.atraso + estoura.animacao.duracao + 0.15, volume: SONS.brilho.volume * 0.8 });
       }
     });
-    return sons.sort((a, b2) => a.em - b2.em);
+    return sons.sort((a, b) => a.em - b.em);
   }
   function comLocucao(produtos, formato, o, seg) {
     const l = o.locucao;
@@ -52196,13 +51954,13 @@ CONFIRA AS OFERTAS`];
       duracao: duracoes[i],
       zoomDe: 1,
       zoomPara: 1,
-      transicao: { tipo: transicaoDoProduto(o.movimento, p.nome), duracao: 0.5 }
+      transicao: { tipo: transicaoDoProduto(o.movimento, p.nome), duracao: DURACAO_DA_FITA }
     }));
     const VINHETA = 2.8;
     const durAbertura = Math.max(VINHETA_DE_ABERTURA, l?.abertura ? 0.5 + l.abertura.dur + 0.5 : 0);
     const durFechamento = Math.max(VINHETA + 0.6, l?.fechamento ? 0.4 + l.fechamento.dur + 0.9 : 0);
     if (vinhetas) {
-      const troca = { tipo: transicaoDoProduto(o.movimento, ""), duracao: 0.5 };
+      const troca = { tipo: transicaoDoProduto(o.movimento, ""), duracao: DURACAO_DA_FITA };
       clipes.unshift(novoClipe("arte", "", "Abertura", { documento: vinhetaDoPalco("abertura", produtos[0], formato, o, durAbertura), duracao: durAbertura, zoomDe: 1, zoomPara: 1, transicao: troca }));
       clipes.push(novoClipe("arte", "", "Fechamento", { documento: vinhetaDoPalco("fechamento", produtos[0], formato, o, durFechamento), duracao: durFechamento, zoomDe: 1, zoomPara: 1, transicao: { tipo: "dissolver", duracao: 0.5 } }));
     }

@@ -29,7 +29,9 @@ describe('F-277 segmentos', () => {
       for (const f of formatosDoEncarte(e)) expect(pub(e.formatos[f]!.fundoLimpo)).toBe(true);
       for (const c of e.formatos['9:16']!.colunas) expect(Object.values(ESTILOS_DE_BALAO)).toContain(c.etiqueta);
       const [p] = fundosDoSegmento(sg.id);
-      expect(p.id).toBe(idDaArte(sg.id));
+      // F-378: os palcos de teste por segmento foram apagados; o segmento usa os fundos "todos os segmentos" com a LOGO DELE
+      expect(p.todosSegmentos).toBe(true);
+      expect(p.logoPadrao?.id).toBe(`oficial-ofertas-${sg.id}`);
       for (const v of ['v', 'h', 'v-st', 'h-st']) expect(pub(`/studio/palco/${p.id}-${v}.webp`)).toBe(true);
       expect(LOGOS_OFICIAIS.some((l) => l.url === `/studio/logos/ofertas-${sg.id}.webp` && pub(l.url))).toBe(true);
       expect(PASTAS_PALCO_DOS_SEGMENTOS[pastaDoPalcoDe(sg.id)]).toBe(sg.id);

@@ -58,6 +58,32 @@ export const pastasDaLogo = (l: LogoDaPasta): string[] => [...new Set([l.pasta, 
 export const logosDaPastaDe = (logos: LogoDaPasta[], pasta: string) => logos.filter((l) => pastasDaLogo(l).includes(pasta));
 
 /**
+ * F-381 (pedido do dono): a CAPA de cada pasta passa só logos que nenhuma outra capa passa — nunca a mesma logo em duas
+ * capas ao mesmo tempo. Prioridade: a logo do PRÓPRIO segmento fica na capa da pasta dela; as genéricas (que aparecem em
+ * várias pastas pela cor) são repartidas, cada uma para a pasta que tem menos capas até ali. Dentro da pasta aberta continuam
+ * todas as logos (só a capa muda).
+ */
+export function capasDasPastas(logos: LogoDaPasta[]): Record<string, LogoDaPasta[]> {
+  const capas: Record<string, LogoDaPasta[]> = {};
+  const por = (p: string) => (capas[p] ??= []);
+  const genericas: LogoDaPasta[] = [];
+  for (const l of logos) {
+    const ps = pastasDaLogo(l);
+    if (!ps.length) continue;
+    if (ps.length === 1 || (l.pasta && !(l.cores ?? []).length)) por(ps[0]).push(l);
+    else genericas.push(l);
+  }
+  // as genéricas: primeiro as que cabem em menos pastas; cada uma vai para a pasta (das dela) com menos capas
+  genericas.sort((a, b) => pastasDaLogo(a).length - pastasDaLogo(b).length);
+  for (const l of genericas) {
+    const ps = pastasDaLogo(l);
+    const alvo = ps.reduce((m, p) => ((capas[p]?.length ?? 0) < (capas[m]?.length ?? 0) ? p : m), ps[0]);
+    por(alvo).push(l);
+  }
+  return capas;
+}
+
+/**
  * META DO DONO (23/11/2026): pelo menos 15 logos (antes 8) em CADA pasta. A ordem abaixo é a ordem em que o dono completa as pastas
  * (as que ele citou primeiro: farmácia, padaria, Dia das Mães, Dia dos Pais, São João, Carnaval…); a "próxima" é a
  * primeira desta ordem que ainda não chegou à meta (META_DE_LOGOS_POR_PASTA). Quando todas chegarem, o próximo passo é o dono mandar os FUNDOS.

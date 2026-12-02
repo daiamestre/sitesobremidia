@@ -15,7 +15,7 @@ import { meuSaldo } from '@/lib/studioai/api';
 import { LOGOS_OFICIAIS, logosDaPasta, type LogoDaPasta } from '@/lib/studio/logos';
 import { arquivarSelo, ehCentral, enviarParaBiblioteca, listarSelos } from '@/lib/tabloide/selos';
 import { guardarNoAcervo } from '@/lib/studio/acervo';
-import { META_DE_LOGOS_POR_PASTA, PASTAS_DE_LOGOS, logosDaPastaDe, pastaDeLogo, progressoDaMeta, type GrupoDePasta } from '@/lib/studio/pastasDeLogos';
+import { META_DE_LOGOS_POR_PASTA, PASTAS_DE_LOGOS, capasDasPastas, logosDaPastaDe, pastaDeLogo, progressoDaMeta, type GrupoDePasta } from '@/lib/studio/pastasDeLogos';
 import { desenharLogoPersonalizada, lembrarValores, pngDoCanvas, valoresIniciais, type ValoresDaLogo } from '@/lib/studio/logoPersonalizada';
 
 export const PASTA_LOGOS = 'logos';
@@ -184,10 +184,10 @@ export function PastasDasLogos({ logos, carregando, aoTocar, acaoDaSua, colunas 
     );
   }
   // CAPA DA PASTA (como as capas das mídias): as logos da pasta passando, 8 s cada, com o nome do segmento embaixo
-  const Cartao = ({ id, nome, icone, lista }: { id: string; nome: string; icone: string; lista: LogoDaPasta[] }) => (
+  const Cartao = ({ id, nome, icone, lista, capa = lista }: { id: string; nome: string; icone: string; lista: LogoDaPasta[]; /** F-381: as logos da capa (sem repetir com outra pasta) */ capa?: LogoDaPasta[] }) => (
     <button type="button" onClick={() => setAberta(id)} className={cn('overflow-hidden rounded-xl border border-white/10 bg-[#14062f] text-left hover:border-[#B04DFF]/70', !lista.length && 'opacity-70')} data-testid="pasta-de-logos" aria-label={`Abrir a pasta ${nome}`}>
       <span className="relative block aspect-[3/2] w-full overflow-hidden" style={XADREZ}>
-        {lista.length ? <CapaQueGira slides={lista.map((l) => ({ chave: l.id, imagem: l.miniatura ?? l.url }))} ajuste="contain" className="h-full w-full p-1.5" />
+        {capa.length ? <CapaQueGira slides={capa.map((l) => ({ chave: l.id, imagem: l.miniatura ?? l.url }))} ajuste="contain" className="h-full w-full p-1.5" />
           : <span className="flex h-full w-full items-center justify-center text-5xl">{icone}</span>}
       </span>
       <span className="flex items-center gap-1 bg-gradient-to-r from-[#5D1BFF] to-[#B04DFF] px-2 py-1.5 text-xs font-black uppercase tracking-wide text-white" data-testid="capa-da-pasta-nome"><span className="text-sm">{icone}</span><span className="truncate">{nome}</span></span>
@@ -199,6 +199,7 @@ export function PastasDasLogos({ logos, carregando, aoTocar, acaoDaSua, colunas 
   );
   const meta = mostrarMeta ? progressoDaMeta(logos) : null;
   const oficiais = logos.filter((l) => l.oficial);
+  const capas = capasDasPastas(oficiais);
   return (
     <div className="space-y-4" data-testid="pastas-das-logos">
       {meta && (
@@ -215,7 +216,7 @@ export function PastasDasLogos({ logos, carregando, aoTocar, acaoDaSua, colunas 
       {GRUPOS.map((g) => (
         <section key={g.id} className="space-y-2">
           <h2 className="text-sm font-bold text-white">{g.nome}</h2>
-          <div className={cn('grid gap-2', colunas)}>{PASTAS_DE_LOGOS.filter((p) => p.grupo === g.id).map((p) => <Cartao key={p.id} id={p.id} nome={p.nome} icone={p.icone} lista={logosDaPastaDe(oficiais, p.id)} />)}</div>
+          <div className={cn('grid gap-2', colunas)}>{PASTAS_DE_LOGOS.filter((p) => p.grupo === g.id).map((p) => <Cartao key={p.id} id={p.id} nome={p.nome} icone={p.icone} lista={logosDaPastaDe(oficiais, p.id)} capa={capas[p.id] ?? []} />)}</div>
         </section>
       ))}
     </div>

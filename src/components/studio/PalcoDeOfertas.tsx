@@ -28,7 +28,7 @@ import { useAuth } from '@/contexts/AuthContext';
 import { uploadToR2 } from '@/lib/r2Upload';
 import { guardarNoAcervo } from '@/lib/studio/acervo';
 import { TAMANHO_DOC, camadaNoPonto, imagem, type Camada, type CamadaTexto, type Documento, type FormatoDoc } from '@/lib/studio/documento';
-import { PainelDoFundo } from './editor/PainelDoFundo';
+import { GALERIA_DE_FUNDOS, PainelDoFundo } from './editor/PainelDoFundo';
 import { movimentoDoFundo } from '@/lib/studio/animacao';
 import { FUNDOS_DO_PALCO, SEGUNDOS_POR_PRODUTO, chaveDaCena, impactoDoPalco, vinhetaDoPalco, chaveDoProdutoNoPalco, transicaoDoProduto, fundosDoSegmento, type SegmentoDoStudio, TRANSICOES_DO_CARROSSEL, palcoDoProduto, projetoDoCarrossel, srcDoFundo, srcSemLogo, type AjustesDoPalco, type FundoDoPalco, type LocucaoDoVideo, type MovimentoDoPalco } from '@/lib/studio/palco';
 import { comAlfa, corDoDocumento, coresDosEfeitos } from '@/lib/studio/corDaArte';
@@ -89,7 +89,7 @@ function luzDaTroca(tipo: string, cor: string): string {
 }
 function estiloDaTroca(t: TipoDeTransicao | undefined, lado: 'entra' | 'sai'): React.CSSProperties {
   const tipo = TROCA[t ?? ''] ? t! : 'deslizar-esquerda';
-  return { animation: `palco-${lado}-${nomeDaTroca(tipo)} .6s cubic-bezier(.25,.8,.25,1) both`, willChange: 'transform, opacity, filter' };
+  return { animation: `palco-${lado}-${nomeDaTroca(tipo)} .35s cubic-bezier(.25,.8,.25,1) both`, willChange: 'transform, opacity, filter' };
 }
 const ESTILO_DAS_TROCAS = Object.keys(TROCA).map((t) => {
   const n = nomeDaTroca(t);
@@ -112,7 +112,7 @@ export function CarrosselNoPalco({ produtos, formato, titulo, className, fundo =
     const t = setTimeout(() => setVez((v) => ({ i: (v.i + 1) % docs.length, anterior: v.i, n: v.n + 1 })), SEGUNDOS_POR_PRODUTO * 1000);
     return () => clearTimeout(t);
   }, [vez, docs.length]);
-  useEffect(() => { if (vez.anterior == null) return; const t = setTimeout(() => setVez((v) => ({ ...v, anterior: null })), 600); return () => clearTimeout(t); }, [vez.anterior]);
+  useEffect(() => { if (vez.anterior == null) return; const t = setTimeout(() => setVez((v) => ({ ...v, anterior: null })), 350); return () => clearTimeout(t); }, [vez.anterior]);
   const i = docs.length ? vez.i % docs.length : 0;
   // F-290: a troca é a do produto que SAI (cada produto pode ter a sua; sem ela, a padrão do palco)
   const troca = transicaoDoProduto(movimento, produtos[vez.anterior ?? i]?.nome ?? '');
@@ -125,7 +125,7 @@ export function CarrosselNoPalco({ produtos, formato, titulo, className, fundo =
       )}
       {docs[i] && <div key={`entra-${vez.n}`} className="absolute inset-0" style={vez.n ? estiloDaTroca(troca, 'entra') : undefined}><PreviaDocumento doc={docs[i]} animar sempre className="h-full w-full" /></div>}
       {/* F-290: flash, luz e escurecer passam por cima da troca */}
-      {vez.anterior != null && TROCA[troca]?.luz && <div key={`luz-${vez.n}`} className="pointer-events-none absolute inset-0" style={{ background: luzDaTroca(TROCA[troca].luz!, corDoDocumento(docs[vez.anterior] ?? docs[i])), mixBlendMode: troca === 'brilho' ? 'screen' : undefined, ...(troca === 'faixa' ? { left: '-100%', right: '-100%', animation: 'palco-faixa .6s cubic-bezier(.45,0,.55,1) both' } : { animation: `${troca === 'luz' ? 'palco-luz-passa' : 'palco-luz'} .6s ease-out both` }) }} />}
+      {vez.anterior != null && TROCA[troca]?.luz && <div key={`luz-${vez.n}`} className="pointer-events-none absolute inset-0" style={{ background: luzDaTroca(TROCA[troca].luz!, corDoDocumento(docs[vez.anterior] ?? docs[i])), mixBlendMode: troca === 'brilho' ? 'screen' : undefined, ...(troca === 'faixa' ? { left: '-100%', right: '-100%', animation: 'palco-faixa .35s cubic-bezier(.45,0,.55,1) both' } : { animation: `${troca === 'luz' ? 'palco-luz-passa' : 'palco-luz'} .35s ease-out both` }) }} />}
     </div>
   );
 }
@@ -141,7 +141,7 @@ export function useSlidesDosPalcos(segmento: SegmentoDoStudio): Slide[] {
     const produtos = lerLista(cesta).slice(0, 6).map((p) => ({ ...p, imagem: fotoDoExemplo(fotos.data, p.nome) }));
     const salvas = lerOpcoes(segmento === 'mercado' ? CHAVE_OPCOES : `${CHAVE_OPCOES}-${segmento}`).porFundo ?? {};
     // F-303 (pedido do dono): capa = o VÍDEO gravado do modelo (leve); sem vídeo, o carrossel desenhado ao vivo
-    if (fundosDoSegmento(segmento).some((f) => capaDoPalco(f.id))) return fundosDoSegmento(segmento).flatMap((f) => { const v = capaDoPalco(f.id); return v ? [{ chave: `v-${f.id}`, video: v.video, imagem: v.poster }] : []; });
+    if (fundosDoSegmento(segmento).some((f) => capaDoPalco(f, segmento))) return fundosDoSegmento(segmento).flatMap((f) => { const v = capaDoPalco(f, segmento); return v ? [{ chave: `v-${f.id}`, video: v.video, imagem: v.poster }] : []; });
     return fundosDoSegmento(segmento).map((f) => {
       const o = salvas[f.id] ?? {};
       return { chave: `palco-${f.id}`, animada: () => noCentro('9 / 16', <CarrosselNoPalco produtos={produtos} formato="9:16" className="h-full w-full rounded-none" fundo={f} textoBotao={o.textoBotao ?? f.botoes[0]} movimento={o.movimento} ajustes={o.ajustes} logoDoPalco={lerLogoDoEncarte(`palco-${f.id}`)} />) };
@@ -211,16 +211,26 @@ const EFEITOS_DE_ABERTURA = [
  * (cada PreviaDocumento anima um documento inteiro) e avança no tempo real daquela cena, voltando ao começo no fim. */
 function PreviaDoVideo({ cenas, className }: { cenas: { doc: Documento; dur: number }[]; className?: string }) {
   const [i, setI] = useState(0);
+  const [faixa, setFaixa] = useState(0);
   const n = cenas.length;
   const atual = n ? i % n : 0;
   useEffect(() => {
     if (n < 2) { if (i !== 0) setI(0); return; }
-    const t = setTimeout(() => setI((v) => (v + 1) % n), Math.max(0.6, cenas[atual].dur) * 1000);
-    return () => clearTimeout(t);
+    const dur = Math.max(0.6, cenas[atual].dur);
+    // F-379 (pedido do dono): a LISTRA da troca passa rápido por cima, cobrindo o instante em que a cena troca (igual ao vídeo)
+    const f = setTimeout(() => setFaixa((v) => v + 1), (dur - 0.175) * 1000);
+    const t = setTimeout(() => setI((v) => (v + 1) % n), dur * 1000);
+    return () => { clearTimeout(f); clearTimeout(t); };
   }, [i, n, cenas, atual]);
   const cena = cenas[atual] ?? cenas[0];
   if (!cena) return null;
-  return <PreviaDocumento doc={cena.doc} animar sempre ciclo={cena.dur} className={className} />;
+  return (
+    <div className="relative overflow-hidden" data-testid="previa-do-video">
+      <style>{ESTILO_DAS_TROCAS}</style>
+      <PreviaDocumento doc={cena.doc} animar sempre ciclo={cena.dur} className={className} />
+      {faixa > 0 && <div key={faixa} className="pointer-events-none absolute inset-y-0" data-testid="listra-da-troca" style={{ background: luzDaTroca('diagonal', corDoDocumento(cena.doc)), left: '-100%', right: '-100%', animation: 'palco-faixa .35s cubic-bezier(.45,0,.55,1) both' }} />}
+    </div>
+  );
 }
 
 /** F-259: o mesmo palco para mercado e farmácia: cada pasta com os seus fundos, produtos e opções guardadas */
@@ -409,8 +419,10 @@ export function PalcoDeOfertas({ segmento = 'mercado' }: { segmento?: SegmentoDo
     }
     return novo;
   });
-  const opcoesDeFundo = useMemo(() => [...FUNDOS_DO_PALCO].sort((x, y) => Number(y.segmento === segmento) - Number(x.segmento === segmento))
-    .map((f) => ({ id: f.id, nome: f.nome, src: srcSemLogo(f, formato), grupo: f.segmento === segmento ? 'Fundos deste segmento' : 'Fundos de outros segmentos' })), [formato, segmento]);
+  // F-378 (dono): à vista só os fundos DESTE segmento e os que servem a todos; os dos outros segmentos ficam no botão "Galeria de Fundos"
+  const opcoesDeFundo = useMemo(() => { const doSeg = (f: (typeof FUNDOS_DO_PALCO)[number]) => !!f.todosSegmentos || (f.segmento ?? 'mercado') === segmento;
+    return [...FUNDOS_DO_PALCO].sort((x, y) => Number(doSeg(y)) - Number(doSeg(x)))
+      .map((f) => ({ id: f.id, nome: f.nome, src: srcSemLogo(f, formato), grupo: doSeg(f) ? 'Fundos deste segmento' : GALERIA_DE_FUNDOS })); }, [formato, segmento]);
   const painelDoFundo = fundo && camadaDoFundo ? (
     <PainelDoFundo segmento={segmento} atual={camadaDoFundo.src ?? null} semImagem={camadaDoFundo.visivel === false} animacao={camadaDoFundo.animacao} opcoes={opcoesDeFundo} deitado={formato === '16:9'}
       aoTrocar={({ id, src }) => { const f = FUNDOS_DO_PALCO.find((x) => x.id === id); mudarFundoDaArte((fo) => ({ src: f ? srcSemLogo(f, fo) : src, visivel: true } as Partial<Camada>)); }}
@@ -550,7 +562,7 @@ export function PalcoDeOfertas({ segmento = 'mercado' }: { segmento?: SegmentoDo
           return {
             id, nome: f ? f.nome.replace(/^Ofertas – /, '') : 'Palco desenhado (com título)',
             capa: f ? srcDoFundo(f, formato) : undefined,
-            previa: f && capaDoPalco(f.id) ? <VideoDaCapa capa={capaDoPalco(f.id)!} /> : amostra.length || !f ? <CarrosselNoPalco produtos={amostra} formato={formato} titulo={titulo} fundo={f} textoBotao={o.textoBotao ?? (f ? botaoPadrao(id) : undefined)} movimento={o.movimento} logoDoPalco={lerLogoDoEncarte(`palco-${id}`)} ajustes={o.ajustes} className="h-full w-full rounded-none" /> : undefined,
+            previa: f && capaDoPalco(f, segmento) ? <VideoDaCapa capa={capaDoPalco(f, segmento)!} /> : amostra.length || !f ? <CarrosselNoPalco produtos={amostra} formato={formato} titulo={titulo} fundo={f} textoBotao={o.textoBotao ?? (f ? botaoPadrao(id) : undefined)} movimento={o.movimento} logoDoPalco={lerLogoDoEncarte(`palco-${id}`)} ajustes={o.ajustes} className="h-full w-full rounded-none" /> : undefined,
           };
         })} />
     );

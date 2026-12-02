@@ -57,7 +57,7 @@ describe('palco de ofertas (mercado)', () => {
     expect(p.clipes.map((c) => c.tipo)).toEqual(['arte', 'arte']);
     expect(p.clipes[1].documento!.camadas.find((c) => c.nome === 'Nome do produto')).toMatchObject({ texto: 'Café Pilão 500g' });
     expect(p.clipes[0].transicao.tipo).toBe('deslizar-esquerda');
-    expect(duracaoTotal(p)).toBeCloseTo(2 * SEGUNDOS_POR_PRODUTO - 0.5, 5);
+    expect(duracaoTotal(p)).toBeCloseTo(2 * SEGUNDOS_POR_PRODUTO - 0.3, 5);
   });
   it('as telas: subpastas Imagens/Vídeos, pasta do palco no catálogo e na página de pasta, e o editor abrindo o vídeo animado', () => {
     const pasta = fs.readFileSync('src/pages/studioai/PastaPage.tsx', 'utf8');

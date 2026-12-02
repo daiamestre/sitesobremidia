@@ -6,7 +6,7 @@
 import { describe, expect, it } from 'vitest';
 import fs from 'node:fs';
 import { FUNDOS_DO_PALCO, chaveDaCena, chaveDaFala, palcoDoProduto, projetoDoCarrossel, transicaoDoProduto, vinhetaDoPalco } from '@/lib/studio/palco';
-import { SONS, TRILHAS, impactoResolvido, trilhaDoSegmento } from '@/lib/studio/impacto';
+import { SONS, TRILHAS, impactoResolvido, MODELOS_DE_TEXTO, trilhaDoSegmento } from '@/lib/studio/impacto';
 import { MUSICA_SOB_A_VOZ, fatorDaVoz, inicios, type FaixaDeAudio } from '@/lib/studio/video/linha';
 import { estadoNoTempo } from '@/lib/studio/animacao';
 import type { Camada } from '@/lib/studio/documento';
@@ -14,6 +14,7 @@ import type { Camada } from '@/lib/studio/documento';
 const prod = (nome: string, preco: number) => ({ nome, preco, precoDe: null as number | null, unidade: 'UN', imagem: { url: 'https://x/y.png', fonte: 'OPENFOODFACTS' as const } });
 const produtos = [prod('Arroz Camil 1kg', 4.99), prod('Feijão Camil 1kg', 6.49), prod('Óleo Soya 900ml', 7.99)];
 const o = { fundo: FUNDOS_DO_PALCO[0], textoBotao: 'OFERTAS', loja: 'Mercado Bom Preço', movimento: {} };
+const comFrase = { impacto: { modeloDeTexto: 'oferta-amarela' } };
 
 describe('P-34: vídeo com impacto', () => {
   it('tudo já vem LIGADO, com a trilha do segmento; o cliente desliga ou troca', () => {
@@ -56,7 +57,7 @@ describe('P-34: vídeo com impacto', () => {
   });
 
   it('abertura e fechamento: a frase grande e a logo chegando gigante, sem produto nem preço', () => {
-    const ab = vinhetaDoPalco('abertura', produtos[0], '9:16', o, 2.8);
+    const ab = vinhetaDoPalco('abertura', produtos[0], '9:16', { ...o, movimento: comFrase }, 2.8);
     const nomes = ab.camadas.map((c) => c.nome);
     expect(nomes).toContain('Frase da abertura');
     expect(nomes).not.toContain('Produto');
@@ -67,15 +68,29 @@ describe('P-34: vídeo com impacto', () => {
     // PADRÃO DO DONO: a frase é o texto chapado grande (Anton), não imagem 3D
     expect((ab.camadas.find((c) => c.nome === 'Frase da abertura') as { texto: string }).texto).toBe('MERCADO BOM PREÇO\nOFERTAS IMPERDÍVEIS');
     expect((ab.camadas.find((c) => c.nome === 'Fundo oficial') as { src: string }).src).toContain('-st.webp');
-    const fe = vinhetaDoPalco('fechamento', produtos[0], '9:16', o, 3.4);
+    const fe = vinhetaDoPalco('fechamento', produtos[0], '9:16', { ...o, movimento: comFrase }, 3.4);
     expect((fe.camadas.find((c) => c.nome === 'Frase do fechamento') as { texto: string }).texto).toBe('APROVEITE!\nMERCADO BOM PREÇO');
     // com o 3D LIGADO, a frase vira letra 3D (imagem)
-    const fe2 = vinhetaDoPalco('fechamento', produtos[0], '9:16', { ...o, movimento: { impacto: { frases3d: true } } }, 3.4);
+    const fe2 = vinhetaDoPalco('fechamento', produtos[0], '9:16', { ...o, movimento: { impacto: { modeloDeTexto: 'oferta-amarela', frases3d: true } } }, 3.4);
     expect(decodeURIComponent((fe2.camadas.find((c) => c.nome === 'Frase do fechamento') as { src: string }).src)).toContain('MERCADO BOM PREÇO');
   });
 
+  it('F-380: modelo de texto selecionável — sem modelo, nem a frase do início nem a do fim; prévia com a listra', () => {
+    expect(MODELOS_DE_TEXTO.map((m) => m.id)).toEqual(['oferta-amarela']);
+    for (const t of ['abertura', 'fechamento'] as const) {
+      const sem = vinhetaDoPalco(t, produtos[0], '9:16', o, 3).camadas.map((c) => c.nome);
+      expect(sem.some((n) => n.startsWith('Frase'))).toBe(false);
+      const com = vinhetaDoPalco(t, produtos[0], '9:16', { ...o, movimento: comFrase }, 3).camadas.map((c) => c.nome);
+      expect(com.some((n) => n.startsWith('Frase'))).toBe(true);
+    }
+    const painel = fs.readFileSync('src/components/studio/PainelDeImpacto.tsx', 'utf8');
+    expect(painel).toContain('data-testid="modelos-de-texto"');
+    expect(painel).not.toContain('assistente-frases-3d');
+    expect(fs.readFileSync('src/components/studio/PalcoDeOfertas.tsx', 'utf8')).toContain('data-testid="listra-da-troca"');
+  });
+
   it('o vídeo: abertura → produtos → fechamento, faixa diagonal, a trilha e os efeitos sonoros no tempo certo', () => {
-    const p = projetoDoCarrossel(produtos, '9:16', o);
+    const p = projetoDoCarrossel(produtos, '9:16', { ...o, movimento: comFrase });
     expect(p.clipes.map((c) => c.nome)).toEqual(['Abertura', ...produtos.map((x) => x.nome), 'Fechamento']);
     expect(transicaoDoProduto({}, 'x')).toBe('faixa');
     expect(p.clipes[1].transicao.tipo).toBe('faixa');
@@ -133,7 +148,7 @@ describe('P-34: vídeo com impacto', () => {
       [chaveDaCena('Logo do início', 'abertura')]: { w: 999, animacao: { tipo: 'zoom' as const, atraso: 0, duracao: 0.5, saida: { tipo: 'sumir' as const, duracao: 0.4 } } },
       [chaveDaCena('Frase da abertura', 'abertura')]: { y: 123, opacidade: 0.9 },
     } };
-    const ab = vinhetaDoPalco('abertura', produtos[0], '9:16', { ...o, ajustes }, 2.8);
+    const ab = vinhetaDoPalco('abertura', produtos[0], '9:16', { ...o, movimento: comFrase, ajustes }, 2.8);
     expect(ab.camadas.find((c) => c.nome === 'Logo do início')).toMatchObject({ w: 999, animacao: { tipo: 'zoom', saida: { tipo: 'sumir' } } });
     expect(ab.camadas.find((c) => c.nome === 'Frase da abertura')).toMatchObject({ y: 123, opacidade: 0.9 });
     // o fechamento e os produtos não mudam

@@ -89,13 +89,21 @@ export interface ImpactoDoPalco {
   frases3d?: boolean;
   /** F-374: frases do início e do fim no texto chapado antigo (Anton) em vez das letras "Oferta amarela" (padrão desligado) */
   frasesChapadas?: boolean;
+  /** F-380 (pedido do dono): o MODELO DE TEXTO das frases do início e do fim. Sem modelo escolhido = o vídeo NÃO tem frase. */
+  modeloDeTexto?: string | null;
 }
+/** F-380: os modelos de texto que o cliente escolhe no passo a passo (por enquanto só o padrão: letras 3D nas cores do segmento) */
+export const MODELOS_DE_TEXTO = [
+  { id: 'oferta-amarela', nome: 'Letras 3D do segmento', desc: 'Texto 3D profissional nas cores do segmento' },
+] as const;
 export interface ImpactoResolvido {
   ligado: boolean; chamas: boolean; estrelas: boolean; camera: boolean; explosao: boolean;
   sons: boolean; sirene: boolean; trilha: Trilha | null; volumeTrilha: number; vinhetas: boolean;
   textoAbertura: string; textoFechamento: string;
   campanha: CampanhaDeImpacto | null; complemento: string; queda: boolean; fogoNaLogo: boolean; reais: boolean;
   inicio: 'promocao' | 'loja' | 'campanha'; fim: 'ofertas' | 'loja'; dinheiro: boolean;
+  /** F-380: o modelo de texto escolhido, ou null (sem frase no início e no fim) */
+  modeloDeTexto: string | null;
 }
 /**
  * F-369 (pedido do dono, 30/11/2026): CADA SEGMENTO (modelo) tem a SUA chamada no início e no fim, no clima do ramo, com o nome
@@ -143,5 +151,6 @@ export function impactoResolvido(i: ImpactoDoPalco | undefined, segmento: Segmen
     fim: i?.fim ?? 'ofertas',
     dinheiro: ligado && i?.sons !== false && i?.dinheiro !== false,
     reais: ligado && i?.reais !== false,
+    modeloDeTexto: MODELOS_DE_TEXTO.some((m) => m.id === i?.modeloDeTexto) ? i!.modeloDeTexto! : null,
   };
 }

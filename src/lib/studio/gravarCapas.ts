@@ -7,6 +7,7 @@
 import { desenharDocumento, prepararDocumento } from './desenhar';
 import { documentoDoEncarteOficial, encartesDoSegmento } from './encartesOficiais';
 import { fundosDoSegmento, palcoDoProduto, type SegmentoDoStudio } from './palco';
+import { chaveDaCapaDoPalco } from './capasEmVideo';
 import { SEGMENTOS_COM_OFERTAS, infoDaPasta } from './pastasDoSegmento';
 import { coreografia, duracaoDoVideo, temAnimacao } from './animacao';
 import { TAMANHO_DOC, type Documento } from './documento';
@@ -23,7 +24,7 @@ export interface CapaParaGravar { id: string; tipo: 'encarte' | 'palco'; segment
 export function listaDeCapas(): CapaParaGravar[] {
   return SEGMENTOS_COM_OFERTAS.flatMap((s) => [
     ...encartesDoSegmento(s).map((o) => ({ id: `encarte-${o.id}`, tipo: 'encarte' as const, segmento: s, nome: o.nome })),
-    ...fundosDoSegmento(s).map((f) => ({ id: `palco-${f.id}`, tipo: 'palco' as const, segmento: s, nome: f.nome })),
+    ...fundosDoSegmento(s).map((f) => ({ id: chaveDaCapaDoPalco(f, s), tipo: 'palco' as const, segmento: s, nome: f.nome })),
   ]);
 }
 
@@ -42,8 +43,8 @@ async function cenas(c: CapaParaGravar): Promise<Array<[Documento, number]>> {
     const d = temAnimacao(d0) ? d0 : coreografia(d0);
     return [[d, Math.min(6, duracaoDoVideo(d)) + 1.2]];
   }
-  const f = fundosDoSegmento(c.segmento).find((x) => `palco-${x.id}` === c.id)!;
-  return cesta.slice(0, 3).map((p) => [palcoDoProduto(p, '9:16', { fundo: f, textoBotao: f.botoes[0], segundos: 4 }), 3.6] as [Documento, number]);
+  const f = fundosDoSegmento(c.segmento).find((x) => chaveDaCapaDoPalco(x, c.segmento) === c.id)!;
+  return cesta.slice(0, 3).map((p) => [palcoDoProduto(p, '9:16', { fundo: f, textoBotao: f.botoes[0], segundos: 4 }), 2.6] as [Documento, number]);
 }
 
 /**
@@ -63,7 +64,7 @@ export async function quadrosDaCapa(id: string, largura = 540, fps = 25): Promis
   const todas = await Promise.all(lista.map(([doc]) => prepararDocumento(doc)));
   // F-376 (dono): no palco, a troca de um produto para o outro é a FITA diagonal na cor do segmento (igual ao vídeo);
   // a última troca volta ao 1º produto, para o loop da capa não cortar seco
-  const TR = 0.5, comFita = c.tipo === 'palco' && lista.length > 1;
+  const TR = 0.3, comFita = c.tipo === 'palco' && lista.length > 1;
   for (const [j, [doc, seg]] of lista.entries()) {
     const imgs = todas[j], k = W / TAMANHO_DOC[doc.formato].w;
     const prox = (j + 1) % lista.length, kp = W / TAMANHO_DOC[lista[prox][0].formato].w;

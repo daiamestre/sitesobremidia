@@ -52,7 +52,7 @@ try {
   const lista = await pag.evaluate(async () => (await import('/src/lib/studio/gravarCapas.ts')).listaDeCapas());
   const indice = fs.existsSync(INDICE) ? JSON.parse(fs.readFileSync(INDICE, 'utf8')) : {};
   for (const c of lista) {
-    if (so && !so.includes(c.id)) continue;
+    if (so && !so.some((p) => (p.endsWith('*') ? c.id.startsWith(p.slice(0, -1)) : p === c.id))) continue;
     const mp4 = path.join(SAIDA, `${c.id}.mp4`);
     if (!todas && !so && fs.existsSync(mp4) && indice[c.id]) { console.log('já existe:', c.id); continue; }
     const t0 = Date.now();

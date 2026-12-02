@@ -22,9 +22,9 @@ describe('balão de preço do palco', () => {
 
 describe('movimento e tempo do palco', () => {
   it('cada produto fica 8 s, no documento e no vídeo', () => {
-    expect(SEGUNDOS_POR_PRODUTO).toBe(8);
-    expect(palcoDoProduto(produto, '9:16', { fundo, movimento: { impacto: { desligado: true } } }).video?.duracao).toBe(8);
-    expect(projetoDoCarrossel([produto], '16:9', { fundo, movimento: { impacto: { desligado: true } } }).clipes[0].duracao).toBe(8); // P-34: sem o impacto (com ele, a 1ª cena é a abertura)
+    expect(SEGUNDOS_POR_PRODUTO).toBe(5);
+    expect(palcoDoProduto(produto, '9:16', { fundo, movimento: { impacto: { desligado: true } } }).video?.duracao).toBe(5);
+    expect(projetoDoCarrossel([produto], '16:9', { fundo, movimento: { impacto: { desligado: true } } }).clipes[0].duracao).toBe(5); // P-34: sem o impacto (com ele, a 1ª cena é a abertura)
   });
   it('o cliente escolhe de que lado entram o produto, o nome e o balão; sem escolha, fica o padrão', () => {
     const d = palcoDoProduto(produto, '16:9', { fundo, movimento: { produto: 'direita', nome: 'zoom', preco: 'descer' } });

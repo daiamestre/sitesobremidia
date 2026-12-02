@@ -15,8 +15,8 @@
   "poster": "/studio/capas/palco-saude-em-oferta.jpg",
   "largura": 540,
   "altura": 960,
-  "segundos": 10.8,
-  "kb": 960,
+  "segundos": 7.8,
+  "kb": 762,
   "nome": "Ofertas de Farmácia (verde)",
   "segmento": "farmacia",
   "tipo": "palco"
@@ -48,8 +48,8 @@
   "poster": "/studio/capas/palco-alerta-de-oferta.jpg",
   "largura": 540,
   "altura": 960,
-  "segundos": 10.8,
-  "kb": 1228,
+  "segundos": 7.8,
+  "kb": 877,
   "nome": "Alerta de Oferta (sirene)",
   "segmento": "mercado",
   "tipo": "palco"
@@ -64,17 +64,6 @@
   "nome": "Ofertas de Farmácia – vitrine clínica",
   "segmento": "farmacia",
   "tipo": "encarte"
- },
- "palco-saude-em-oferta-vitrine": {
-  "video": "/studio/capas/palco-saude-em-oferta-vitrine.mp4",
-  "poster": "/studio/capas/palco-saude-em-oferta-vitrine.jpg",
-  "largura": 540,
-  "altura": 960,
-  "segundos": 10.8,
-  "kb": 815,
-  "nome": "Ofertas de Farmácia (vitrine)",
-  "segmento": "farmacia",
-  "tipo": "palco"
  },
  "encarte-padaria-em-oferta": {
   "video": "/studio/capas/encarte-padaria-em-oferta.mp4",
@@ -98,28 +87,6 @@
   "segmento": "padaria",
   "tipo": "encarte"
  },
- "palco-padaria-em-oferta": {
-  "video": "/studio/capas/palco-padaria-em-oferta.mp4",
-  "poster": "/studio/capas/palco-padaria-em-oferta.jpg",
-  "largura": 540,
-  "altura": 960,
-  "segundos": 10.8,
-  "kb": 856,
-  "nome": "Ofertas – Padaria",
-  "segmento": "padaria",
-  "tipo": "palco"
- },
- "palco-padaria-em-oferta-tabua": {
-  "video": "/studio/capas/palco-padaria-em-oferta-tabua.mp4",
-  "poster": "/studio/capas/palco-padaria-em-oferta-tabua.jpg",
-  "largura": 540,
-  "altura": 960,
-  "segundos": 10.8,
-  "kb": 742,
-  "nome": "Ofertas – Padaria (modelo 2)",
-  "segmento": "padaria",
-  "tipo": "palco"
- },
  "encarte-adega-em-oferta": {
   "video": "/studio/capas/encarte-adega-em-oferta.mp4",
   "poster": "/studio/capas/encarte-adega-em-oferta.jpg",
@@ -141,28 +108,6 @@
   "nome": "Ofertas – Adega (modelo 2)",
   "segmento": "adega",
   "tipo": "encarte"
- },
- "palco-adega-em-oferta": {
-  "video": "/studio/capas/palco-adega-em-oferta.mp4",
-  "poster": "/studio/capas/palco-adega-em-oferta.jpg",
-  "largura": 540,
-  "altura": 960,
-  "segundos": 10.8,
-  "kb": 945,
-  "nome": "Ofertas – Adega",
-  "segmento": "adega",
-  "tipo": "palco"
- },
- "palco-adega-em-oferta-barril": {
-  "video": "/studio/capas/palco-adega-em-oferta-barril.mp4",
-  "poster": "/studio/capas/palco-adega-em-oferta-barril.jpg",
-  "largura": 540,
-  "altura": 960,
-  "segundos": 10.8,
-  "kb": 819,
-  "nome": "Ofertas – Adega (modelo 2)",
-  "segmento": "adega",
-  "tipo": "palco"
  },
  "encarte-acougue-em-oferta": {
   "video": "/studio/capas/encarte-acougue-em-oferta.mp4",
@@ -186,28 +131,6 @@
   "segmento": "acougue",
   "tipo": "encarte"
  },
- "palco-acougue-em-oferta": {
-  "video": "/studio/capas/palco-acougue-em-oferta.mp4",
-  "poster": "/studio/capas/palco-acougue-em-oferta.jpg",
-  "largura": 540,
-  "altura": 960,
-  "segundos": 10.8,
-  "kb": 894,
-  "nome": "Ofertas – Açougue",
-  "segmento": "acougue",
-  "tipo": "palco"
- },
- "palco-acougue-em-oferta-cepo": {
-  "video": "/studio/capas/palco-acougue-em-oferta-cepo.mp4",
-  "poster": "/studio/capas/palco-acougue-em-oferta-cepo.jpg",
-  "largura": 540,
-  "altura": 960,
-  "segundos": 10.8,
-  "kb": 710,
-  "nome": "Ofertas – Açougue (modelo 2)",
-  "segmento": "acougue",
-  "tipo": "palco"
- },
  "encarte-suplementos-em-oferta": {
   "video": "/studio/capas/encarte-suplementos-em-oferta.mp4",
   "poster": "/studio/capas/encarte-suplementos-em-oferta.jpg",
@@ -229,28 +152,6 @@
   "nome": "Ofertas – Suplementos (modelo 2)",
   "segmento": "suplementos",
   "tipo": "encarte"
- },
- "palco-suplementos-em-oferta": {
-  "video": "/studio/capas/palco-suplementos-em-oferta.mp4",
-  "poster": "/studio/capas/palco-suplementos-em-oferta.jpg",
-  "largura": 540,
-  "altura": 960,
-  "segundos": 10.8,
-  "kb": 958,
-  "nome": "Ofertas – Suplementos",
-  "segmento": "suplementos",
-  "tipo": "palco"
- },
- "palco-suplementos-em-oferta-hexagono": {
-  "video": "/studio/capas/palco-suplementos-em-oferta-hexagono.mp4",
-  "poster": "/studio/capas/palco-suplementos-em-oferta-hexagono.jpg",
-  "largura": 540,
-  "altura": 960,
-  "segundos": 10.8,
-  "kb": 861,
-  "nome": "Ofertas – Suplementos (modelo 2)",
-  "segmento": "suplementos",
-  "tipo": "palco"
  },
  "encarte-hortifruti-em-oferta": {
   "video": "/studio/capas/encarte-hortifruti-em-oferta.mp4",
@@ -274,28 +175,6 @@
   "segmento": "hortifruti",
   "tipo": "encarte"
  },
- "palco-hortifruti-em-oferta": {
-  "video": "/studio/capas/palco-hortifruti-em-oferta.mp4",
-  "poster": "/studio/capas/palco-hortifruti-em-oferta.jpg",
-  "largura": 540,
-  "altura": 960,
-  "segundos": 10.8,
-  "kb": 845,
-  "nome": "Ofertas – Quitanda e Hortifrúti",
-  "segmento": "hortifruti",
-  "tipo": "palco"
- },
- "palco-hortifruti-em-oferta-caixote": {
-  "video": "/studio/capas/palco-hortifruti-em-oferta-caixote.mp4",
-  "poster": "/studio/capas/palco-hortifruti-em-oferta-caixote.jpg",
-  "largura": 540,
-  "altura": 960,
-  "segundos": 10.8,
-  "kb": 708,
-  "nome": "Ofertas – Quitanda e Hortifrúti (modelo 2)",
-  "segmento": "hortifruti",
-  "tipo": "palco"
- },
  "encarte-pet-em-oferta": {
   "video": "/studio/capas/encarte-pet-em-oferta.mp4",
   "poster": "/studio/capas/encarte-pet-em-oferta.jpg",
@@ -317,28 +196,6 @@
   "nome": "Ofertas – Pet Shop (modelo 2)",
   "segmento": "pet",
   "tipo": "encarte"
- },
- "palco-pet-em-oferta": {
-  "video": "/studio/capas/palco-pet-em-oferta.mp4",
-  "poster": "/studio/capas/palco-pet-em-oferta.jpg",
-  "largura": 540,
-  "altura": 960,
-  "segundos": 10.8,
-  "kb": 956,
-  "nome": "Ofertas – Pet Shop",
-  "segmento": "pet",
-  "tipo": "palco"
- },
- "palco-pet-em-oferta-almofada": {
-  "video": "/studio/capas/palco-pet-em-oferta-almofada.mp4",
-  "poster": "/studio/capas/palco-pet-em-oferta-almofada.jpg",
-  "largura": 540,
-  "altura": 960,
-  "segundos": 10.8,
-  "kb": 844,
-  "nome": "Ofertas – Pet Shop (modelo 2)",
-  "segmento": "pet",
-  "tipo": "palco"
  },
  "encarte-beleza-em-oferta": {
   "video": "/studio/capas/encarte-beleza-em-oferta.mp4",
@@ -362,28 +219,6 @@
   "segmento": "beleza",
   "tipo": "encarte"
  },
- "palco-beleza-em-oferta": {
-  "video": "/studio/capas/palco-beleza-em-oferta.mp4",
-  "poster": "/studio/capas/palco-beleza-em-oferta.jpg",
-  "largura": 540,
-  "altura": 960,
-  "segundos": 10.8,
-  "kb": 875,
-  "nome": "Ofertas – Beleza e Perfumaria",
-  "segmento": "beleza",
-  "tipo": "palco"
- },
- "palco-beleza-em-oferta-coluna": {
-  "video": "/studio/capas/palco-beleza-em-oferta-coluna.mp4",
-  "poster": "/studio/capas/palco-beleza-em-oferta-coluna.jpg",
-  "largura": 540,
-  "altura": 960,
-  "segundos": 10.8,
-  "kb": 741,
-  "nome": "Ofertas – Beleza e Perfumaria (modelo 2)",
-  "segmento": "beleza",
-  "tipo": "palco"
- },
  "encarte-eletronicos-em-oferta": {
   "video": "/studio/capas/encarte-eletronicos-em-oferta.mp4",
   "poster": "/studio/capas/encarte-eletronicos-em-oferta.jpg",
@@ -405,28 +240,6 @@
   "nome": "Ofertas – Eletrônicos e Tecnologia (modelo 2)",
   "segmento": "eletronicos",
   "tipo": "encarte"
- },
- "palco-eletronicos-em-oferta": {
-  "video": "/studio/capas/palco-eletronicos-em-oferta.mp4",
-  "poster": "/studio/capas/palco-eletronicos-em-oferta.jpg",
-  "largura": 540,
-  "altura": 960,
-  "segundos": 10.8,
-  "kb": 937,
-  "nome": "Ofertas – Eletrônicos e Tecnologia",
-  "segmento": "eletronicos",
-  "tipo": "palco"
- },
- "palco-eletronicos-em-oferta-holograma": {
-  "video": "/studio/capas/palco-eletronicos-em-oferta-holograma.mp4",
-  "poster": "/studio/capas/palco-eletronicos-em-oferta-holograma.jpg",
-  "largura": 540,
-  "altura": 960,
-  "segundos": 10.8,
-  "kb": 863,
-  "nome": "Ofertas – Eletrônicos e Tecnologia (modelo 2)",
-  "segmento": "eletronicos",
-  "tipo": "palco"
  },
  "encarte-moda-em-oferta": {
   "video": "/studio/capas/encarte-moda-em-oferta.mp4",
@@ -450,35 +263,13 @@
   "segmento": "moda",
   "tipo": "encarte"
  },
- "palco-moda-em-oferta": {
-  "video": "/studio/capas/palco-moda-em-oferta.mp4",
-  "poster": "/studio/capas/palco-moda-em-oferta.jpg",
-  "largura": 540,
-  "altura": 960,
-  "segundos": 10.8,
-  "kb": 854,
-  "nome": "Ofertas – Moda",
-  "segmento": "moda",
-  "tipo": "palco"
- },
- "palco-moda-em-oferta-cubo": {
-  "video": "/studio/capas/palco-moda-em-oferta-cubo.mp4",
-  "poster": "/studio/capas/palco-moda-em-oferta-cubo.jpg",
-  "largura": 540,
-  "altura": 960,
-  "segundos": 10.8,
-  "kb": 650,
-  "nome": "Ofertas – Moda (modelo 2)",
-  "segmento": "moda",
-  "tipo": "palco"
- },
  "palco-black-friday-fita": {
   "video": "/studio/capas/palco-black-friday-fita.mp4",
   "poster": "/studio/capas/palco-black-friday-fita.jpg",
   "largura": 540,
   "altura": 960,
-  "segundos": 10.8,
-  "kb": 1074,
+  "segundos": 7.8,
+  "kb": 761,
   "nome": "Black Friday (fita amarela)",
   "segmento": "mercado",
   "tipo": "palco"
@@ -488,8 +279,8 @@
   "poster": "/studio/capas/palco-black-friday-fita-selos.jpg",
   "largura": 540,
   "altura": 960,
-  "segundos": 10.8,
-  "kb": 1146,
+  "segundos": 7.8,
+  "kb": 823,
   "nome": "Black Friday (fita e selos %)",
   "segmento": "mercado",
   "tipo": "palco"
@@ -499,10 +290,10 @@
   "poster": "/studio/capas/palco-natal-luzes-azul.jpg",
   "largura": 540,
   "altura": 960,
-  "segundos": 10.8,
-  "kb": 1148,
+  "segundos": 7.8,
+  "kb": 824,
   "nome": "Natal (luzes e rena)",
-  "segmento": "moda",
+  "segmento": "mercado",
   "tipo": "palco"
  },
  "palco-ofertas-fogo-vermelho": {
@@ -510,10 +301,10 @@
   "poster": "/studio/capas/palco-ofertas-fogo-vermelho.jpg",
   "largura": 540,
   "altura": 960,
-  "segundos": 10.8,
-  "kb": 1141,
+  "segundos": 7.8,
+  "kb": 821,
   "nome": "Ofertas (fogo vermelho)",
-  "segmento": "moda",
+  "segmento": "mercado",
   "tipo": "palco"
  },
  "palco-palco-neon-vermelho": {
@@ -521,10 +312,10 @@
   "poster": "/studio/capas/palco-palco-neon-vermelho.jpg",
   "largura": 540,
   "altura": 960,
-  "segundos": 10.8,
-  "kb": 1114,
+  "segundos": 7.8,
+  "kb": 810,
   "nome": "Palco Neon (vermelho)",
-  "segmento": "moda",
+  "segmento": "mercado",
   "tipo": "palco"
  },
  "palco-natal-verde-dourado": {
@@ -532,8 +323,448 @@
   "poster": "/studio/capas/palco-natal-verde-dourado.jpg",
   "largura": 540,
   "altura": 960,
-  "segundos": 10.8,
-  "kb": 1158,
+  "segundos": 7.8,
+  "kb": 842,
+  "nome": "Natal (verde e dourado)",
+  "segmento": "mercado",
+  "tipo": "palco"
+ },
+ "palco-natal-luzes-azul--farmacia": {
+  "video": "/studio/capas/palco-natal-luzes-azul--farmacia.mp4",
+  "poster": "/studio/capas/palco-natal-luzes-azul--farmacia.jpg",
+  "largura": 540,
+  "altura": 960,
+  "segundos": 7.8,
+  "kb": 838,
+  "nome": "Natal (luzes e rena)",
+  "segmento": "farmacia",
+  "tipo": "palco"
+ },
+ "palco-ofertas-fogo-vermelho--farmacia": {
+  "video": "/studio/capas/palco-ofertas-fogo-vermelho--farmacia.mp4",
+  "poster": "/studio/capas/palco-ofertas-fogo-vermelho--farmacia.jpg",
+  "largura": 540,
+  "altura": 960,
+  "segundos": 7.8,
+  "kb": 817,
+  "nome": "Ofertas (fogo vermelho)",
+  "segmento": "farmacia",
+  "tipo": "palco"
+ },
+ "palco-palco-neon-vermelho--farmacia": {
+  "video": "/studio/capas/palco-palco-neon-vermelho--farmacia.mp4",
+  "poster": "/studio/capas/palco-palco-neon-vermelho--farmacia.jpg",
+  "largura": 540,
+  "altura": 960,
+  "segundos": 7.8,
+  "kb": 815,
+  "nome": "Palco Neon (vermelho)",
+  "segmento": "farmacia",
+  "tipo": "palco"
+ },
+ "palco-natal-verde-dourado--farmacia": {
+  "video": "/studio/capas/palco-natal-verde-dourado--farmacia.mp4",
+  "poster": "/studio/capas/palco-natal-verde-dourado--farmacia.jpg",
+  "largura": 540,
+  "altura": 960,
+  "segundos": 7.8,
+  "kb": 848,
+  "nome": "Natal (verde e dourado)",
+  "segmento": "farmacia",
+  "tipo": "palco"
+ },
+ "palco-natal-luzes-azul--padaria": {
+  "video": "/studio/capas/palco-natal-luzes-azul--padaria.mp4",
+  "poster": "/studio/capas/palco-natal-luzes-azul--padaria.jpg",
+  "largura": 540,
+  "altura": 960,
+  "segundos": 7.8,
+  "kb": 823,
+  "nome": "Natal (luzes e rena)",
+  "segmento": "padaria",
+  "tipo": "palco"
+ },
+ "palco-ofertas-fogo-vermelho--padaria": {
+  "video": "/studio/capas/palco-ofertas-fogo-vermelho--padaria.mp4",
+  "poster": "/studio/capas/palco-ofertas-fogo-vermelho--padaria.jpg",
+  "largura": 540,
+  "altura": 960,
+  "segundos": 7.8,
+  "kb": 794,
+  "nome": "Ofertas (fogo vermelho)",
+  "segmento": "padaria",
+  "tipo": "palco"
+ },
+ "palco-palco-neon-vermelho--padaria": {
+  "video": "/studio/capas/palco-palco-neon-vermelho--padaria.mp4",
+  "poster": "/studio/capas/palco-palco-neon-vermelho--padaria.jpg",
+  "largura": 540,
+  "altura": 960,
+  "segundos": 7.8,
+  "kb": 793,
+  "nome": "Palco Neon (vermelho)",
+  "segmento": "padaria",
+  "tipo": "palco"
+ },
+ "palco-natal-verde-dourado--padaria": {
+  "video": "/studio/capas/palco-natal-verde-dourado--padaria.mp4",
+  "poster": "/studio/capas/palco-natal-verde-dourado--padaria.jpg",
+  "largura": 540,
+  "altura": 960,
+  "segundos": 7.8,
+  "kb": 847,
+  "nome": "Natal (verde e dourado)",
+  "segmento": "padaria",
+  "tipo": "palco"
+ },
+ "palco-natal-luzes-azul--adega": {
+  "video": "/studio/capas/palco-natal-luzes-azul--adega.mp4",
+  "poster": "/studio/capas/palco-natal-luzes-azul--adega.jpg",
+  "largura": 540,
+  "altura": 960,
+  "segundos": 7.8,
+  "kb": 825,
+  "nome": "Natal (luzes e rena)",
+  "segmento": "adega",
+  "tipo": "palco"
+ },
+ "palco-ofertas-fogo-vermelho--adega": {
+  "video": "/studio/capas/palco-ofertas-fogo-vermelho--adega.mp4",
+  "poster": "/studio/capas/palco-ofertas-fogo-vermelho--adega.jpg",
+  "largura": 540,
+  "altura": 960,
+  "segundos": 7.8,
+  "kb": 799,
+  "nome": "Ofertas (fogo vermelho)",
+  "segmento": "adega",
+  "tipo": "palco"
+ },
+ "palco-palco-neon-vermelho--adega": {
+  "video": "/studio/capas/palco-palco-neon-vermelho--adega.mp4",
+  "poster": "/studio/capas/palco-palco-neon-vermelho--adega.jpg",
+  "largura": 540,
+  "altura": 960,
+  "segundos": 7.8,
+  "kb": 779,
+  "nome": "Palco Neon (vermelho)",
+  "segmento": "adega",
+  "tipo": "palco"
+ },
+ "palco-natal-verde-dourado--adega": {
+  "video": "/studio/capas/palco-natal-verde-dourado--adega.mp4",
+  "poster": "/studio/capas/palco-natal-verde-dourado--adega.jpg",
+  "largura": 540,
+  "altura": 960,
+  "segundos": 7.8,
+  "kb": 833,
+  "nome": "Natal (verde e dourado)",
+  "segmento": "adega",
+  "tipo": "palco"
+ },
+ "palco-natal-luzes-azul--acougue": {
+  "video": "/studio/capas/palco-natal-luzes-azul--acougue.mp4",
+  "poster": "/studio/capas/palco-natal-luzes-azul--acougue.jpg",
+  "largura": 540,
+  "altura": 960,
+  "segundos": 7.8,
+  "kb": 824,
+  "nome": "Natal (luzes e rena)",
+  "segmento": "acougue",
+  "tipo": "palco"
+ },
+ "palco-ofertas-fogo-vermelho--acougue": {
+  "video": "/studio/capas/palco-ofertas-fogo-vermelho--acougue.mp4",
+  "poster": "/studio/capas/palco-ofertas-fogo-vermelho--acougue.jpg",
+  "largura": 540,
+  "altura": 960,
+  "segundos": 7.8,
+  "kb": 789,
+  "nome": "Ofertas (fogo vermelho)",
+  "segmento": "acougue",
+  "tipo": "palco"
+ },
+ "palco-palco-neon-vermelho--acougue": {
+  "video": "/studio/capas/palco-palco-neon-vermelho--acougue.mp4",
+  "poster": "/studio/capas/palco-palco-neon-vermelho--acougue.jpg",
+  "largura": 540,
+  "altura": 960,
+  "segundos": 7.8,
+  "kb": 781,
+  "nome": "Palco Neon (vermelho)",
+  "segmento": "acougue",
+  "tipo": "palco"
+ },
+ "palco-natal-verde-dourado--acougue": {
+  "video": "/studio/capas/palco-natal-verde-dourado--acougue.mp4",
+  "poster": "/studio/capas/palco-natal-verde-dourado--acougue.jpg",
+  "largura": 540,
+  "altura": 960,
+  "segundos": 7.8,
+  "kb": 852,
+  "nome": "Natal (verde e dourado)",
+  "segmento": "acougue",
+  "tipo": "palco"
+ },
+ "palco-natal-luzes-azul--suplementos": {
+  "video": "/studio/capas/palco-natal-luzes-azul--suplementos.mp4",
+  "poster": "/studio/capas/palco-natal-luzes-azul--suplementos.jpg",
+  "largura": 540,
+  "altura": 960,
+  "segundos": 7.8,
+  "kb": 828,
+  "nome": "Natal (luzes e rena)",
+  "segmento": "suplementos",
+  "tipo": "palco"
+ },
+ "palco-ofertas-fogo-vermelho--suplementos": {
+  "video": "/studio/capas/palco-ofertas-fogo-vermelho--suplementos.mp4",
+  "poster": "/studio/capas/palco-ofertas-fogo-vermelho--suplementos.jpg",
+  "largura": 540,
+  "altura": 960,
+  "segundos": 7.8,
+  "kb": 788,
+  "nome": "Ofertas (fogo vermelho)",
+  "segmento": "suplementos",
+  "tipo": "palco"
+ },
+ "palco-palco-neon-vermelho--suplementos": {
+  "video": "/studio/capas/palco-palco-neon-vermelho--suplementos.mp4",
+  "poster": "/studio/capas/palco-palco-neon-vermelho--suplementos.jpg",
+  "largura": 540,
+  "altura": 960,
+  "segundos": 7.8,
+  "kb": 798,
+  "nome": "Palco Neon (vermelho)",
+  "segmento": "suplementos",
+  "tipo": "palco"
+ },
+ "palco-natal-verde-dourado--suplementos": {
+  "video": "/studio/capas/palco-natal-verde-dourado--suplementos.mp4",
+  "poster": "/studio/capas/palco-natal-verde-dourado--suplementos.jpg",
+  "largura": 540,
+  "altura": 960,
+  "segundos": 7.8,
+  "kb": 849,
+  "nome": "Natal (verde e dourado)",
+  "segmento": "suplementos",
+  "tipo": "palco"
+ },
+ "palco-natal-luzes-azul--hortifruti": {
+  "video": "/studio/capas/palco-natal-luzes-azul--hortifruti.mp4",
+  "poster": "/studio/capas/palco-natal-luzes-azul--hortifruti.jpg",
+  "largura": 540,
+  "altura": 960,
+  "segundos": 7.8,
+  "kb": 830,
+  "nome": "Natal (luzes e rena)",
+  "segmento": "hortifruti",
+  "tipo": "palco"
+ },
+ "palco-ofertas-fogo-vermelho--hortifruti": {
+  "video": "/studio/capas/palco-ofertas-fogo-vermelho--hortifruti.mp4",
+  "poster": "/studio/capas/palco-ofertas-fogo-vermelho--hortifruti.jpg",
+  "largura": 540,
+  "altura": 960,
+  "segundos": 7.8,
+  "kb": 810,
+  "nome": "Ofertas (fogo vermelho)",
+  "segmento": "hortifruti",
+  "tipo": "palco"
+ },
+ "palco-palco-neon-vermelho--hortifruti": {
+  "video": "/studio/capas/palco-palco-neon-vermelho--hortifruti.mp4",
+  "poster": "/studio/capas/palco-palco-neon-vermelho--hortifruti.jpg",
+  "largura": 540,
+  "altura": 960,
+  "segundos": 7.8,
+  "kb": 797,
+  "nome": "Palco Neon (vermelho)",
+  "segmento": "hortifruti",
+  "tipo": "palco"
+ },
+ "palco-natal-verde-dourado--hortifruti": {
+  "video": "/studio/capas/palco-natal-verde-dourado--hortifruti.mp4",
+  "poster": "/studio/capas/palco-natal-verde-dourado--hortifruti.jpg",
+  "largura": 540,
+  "altura": 960,
+  "segundos": 7.8,
+  "kb": 840,
+  "nome": "Natal (verde e dourado)",
+  "segmento": "hortifruti",
+  "tipo": "palco"
+ },
+ "palco-natal-luzes-azul--pet": {
+  "video": "/studio/capas/palco-natal-luzes-azul--pet.mp4",
+  "poster": "/studio/capas/palco-natal-luzes-azul--pet.jpg",
+  "largura": 540,
+  "altura": 960,
+  "segundos": 7.8,
+  "kb": 820,
+  "nome": "Natal (luzes e rena)",
+  "segmento": "pet",
+  "tipo": "palco"
+ },
+ "palco-ofertas-fogo-vermelho--pet": {
+  "video": "/studio/capas/palco-ofertas-fogo-vermelho--pet.mp4",
+  "poster": "/studio/capas/palco-ofertas-fogo-vermelho--pet.jpg",
+  "largura": 540,
+  "altura": 960,
+  "segundos": 7.8,
+  "kb": 801,
+  "nome": "Ofertas (fogo vermelho)",
+  "segmento": "pet",
+  "tipo": "palco"
+ },
+ "palco-palco-neon-vermelho--pet": {
+  "video": "/studio/capas/palco-palco-neon-vermelho--pet.mp4",
+  "poster": "/studio/capas/palco-palco-neon-vermelho--pet.jpg",
+  "largura": 540,
+  "altura": 960,
+  "segundos": 7.8,
+  "kb": 796,
+  "nome": "Palco Neon (vermelho)",
+  "segmento": "pet",
+  "tipo": "palco"
+ },
+ "palco-natal-verde-dourado--pet": {
+  "video": "/studio/capas/palco-natal-verde-dourado--pet.mp4",
+  "poster": "/studio/capas/palco-natal-verde-dourado--pet.jpg",
+  "largura": 540,
+  "altura": 960,
+  "segundos": 7.8,
+  "kb": 844,
+  "nome": "Natal (verde e dourado)",
+  "segmento": "pet",
+  "tipo": "palco"
+ },
+ "palco-natal-luzes-azul--beleza": {
+  "video": "/studio/capas/palco-natal-luzes-azul--beleza.mp4",
+  "poster": "/studio/capas/palco-natal-luzes-azul--beleza.jpg",
+  "largura": 540,
+  "altura": 960,
+  "segundos": 7.8,
+  "kb": 826,
+  "nome": "Natal (luzes e rena)",
+  "segmento": "beleza",
+  "tipo": "palco"
+ },
+ "palco-ofertas-fogo-vermelho--beleza": {
+  "video": "/studio/capas/palco-ofertas-fogo-vermelho--beleza.mp4",
+  "poster": "/studio/capas/palco-ofertas-fogo-vermelho--beleza.jpg",
+  "largura": 540,
+  "altura": 960,
+  "segundos": 7.8,
+  "kb": 791,
+  "nome": "Ofertas (fogo vermelho)",
+  "segmento": "beleza",
+  "tipo": "palco"
+ },
+ "palco-palco-neon-vermelho--beleza": {
+  "video": "/studio/capas/palco-palco-neon-vermelho--beleza.mp4",
+  "poster": "/studio/capas/palco-palco-neon-vermelho--beleza.jpg",
+  "largura": 540,
+  "altura": 960,
+  "segundos": 7.8,
+  "kb": 792,
+  "nome": "Palco Neon (vermelho)",
+  "segmento": "beleza",
+  "tipo": "palco"
+ },
+ "palco-natal-verde-dourado--beleza": {
+  "video": "/studio/capas/palco-natal-verde-dourado--beleza.mp4",
+  "poster": "/studio/capas/palco-natal-verde-dourado--beleza.jpg",
+  "largura": 540,
+  "altura": 960,
+  "segundos": 7.8,
+  "kb": 829,
+  "nome": "Natal (verde e dourado)",
+  "segmento": "beleza",
+  "tipo": "palco"
+ },
+ "palco-natal-luzes-azul--eletronicos": {
+  "video": "/studio/capas/palco-natal-luzes-azul--eletronicos.mp4",
+  "poster": "/studio/capas/palco-natal-luzes-azul--eletronicos.jpg",
+  "largura": 540,
+  "altura": 960,
+  "segundos": 7.8,
+  "kb": 823,
+  "nome": "Natal (luzes e rena)",
+  "segmento": "eletronicos",
+  "tipo": "palco"
+ },
+ "palco-ofertas-fogo-vermelho--eletronicos": {
+  "video": "/studio/capas/palco-ofertas-fogo-vermelho--eletronicos.mp4",
+  "poster": "/studio/capas/palco-ofertas-fogo-vermelho--eletronicos.jpg",
+  "largura": 540,
+  "altura": 960,
+  "segundos": 7.8,
+  "kb": 761,
+  "nome": "Ofertas (fogo vermelho)",
+  "segmento": "eletronicos",
+  "tipo": "palco"
+ },
+ "palco-palco-neon-vermelho--eletronicos": {
+  "video": "/studio/capas/palco-palco-neon-vermelho--eletronicos.mp4",
+  "poster": "/studio/capas/palco-palco-neon-vermelho--eletronicos.jpg",
+  "largura": 540,
+  "altura": 960,
+  "segundos": 7.8,
+  "kb": 791,
+  "nome": "Palco Neon (vermelho)",
+  "segmento": "eletronicos",
+  "tipo": "palco"
+ },
+ "palco-natal-verde-dourado--eletronicos": {
+  "video": "/studio/capas/palco-natal-verde-dourado--eletronicos.mp4",
+  "poster": "/studio/capas/palco-natal-verde-dourado--eletronicos.jpg",
+  "largura": 540,
+  "altura": 960,
+  "segundos": 7.8,
+  "kb": 847,
+  "nome": "Natal (verde e dourado)",
+  "segmento": "eletronicos",
+  "tipo": "palco"
+ },
+ "palco-natal-luzes-azul--moda": {
+  "video": "/studio/capas/palco-natal-luzes-azul--moda.mp4",
+  "poster": "/studio/capas/palco-natal-luzes-azul--moda.jpg",
+  "largura": 540,
+  "altura": 960,
+  "segundos": 7.8,
+  "kb": 802,
+  "nome": "Natal (luzes e rena)",
+  "segmento": "moda",
+  "tipo": "palco"
+ },
+ "palco-ofertas-fogo-vermelho--moda": {
+  "video": "/studio/capas/palco-ofertas-fogo-vermelho--moda.mp4",
+  "poster": "/studio/capas/palco-ofertas-fogo-vermelho--moda.jpg",
+  "largura": 540,
+  "altura": 960,
+  "segundos": 7.8,
+  "kb": 762,
+  "nome": "Ofertas (fogo vermelho)",
+  "segmento": "moda",
+  "tipo": "palco"
+ },
+ "palco-palco-neon-vermelho--moda": {
+  "video": "/studio/capas/palco-palco-neon-vermelho--moda.mp4",
+  "poster": "/studio/capas/palco-palco-neon-vermelho--moda.jpg",
+  "largura": 540,
+  "altura": 960,
+  "segundos": 7.8,
+  "kb": 786,
+  "nome": "Palco Neon (vermelho)",
+  "segmento": "moda",
+  "tipo": "palco"
+ },
+ "palco-natal-verde-dourado--moda": {
+  "video": "/studio/capas/palco-natal-verde-dourado--moda.mp4",
+  "poster": "/studio/capas/palco-natal-verde-dourado--moda.jpg",
+  "largura": 540,
+  "altura": 960,
+  "segundos": 7.8,
+  "kb": 821,
   "nome": "Natal (verde e dourado)",
   "segmento": "moda",
   "tipo": "palco"

@@ -4,7 +4,7 @@
  * painel no editor de encartes e no palco de ofertas. Tocar no fundo da arte (fora dos elementos) abre este painel.
  */
 import { useRef, useState } from 'react';
-import { ImageOff, ImagePlus, Loader2, RotateCcw } from 'lucide-react';
+import { ImageOff, ImagePlus, Images, Loader2, RotateCcw } from 'lucide-react';
 import { toast } from 'sonner';
 import { useAuth } from '@/contexts/AuthContext';
 import { uploadToR2 } from '@/lib/r2Upload';
@@ -25,6 +25,9 @@ async function fotoLeve(arquivo: File): Promise<Blob> {
   const webp = await new Promise<Blob | null>((ok) => tela.toBlob(ok, 'image/webp', 0.86));
   return webp ?? (await new Promise<Blob>((ok, erro) => tela.toBlob((b) => (b ? ok(b) : erro(new Error('foto'))), 'image/jpeg', 0.88)));
 }
+
+/** F-378 (dono): o grupo com os fundos dos OUTROS segmentos fica fechado num botão com este nome, abaixo dos fundos do segmento */
+export const GALERIA_DE_FUNDOS = 'Galeria de Fundos';
 
 export function PainelDoFundo({ segmento, atual, semImagem, animacao, opcoes, deitado, aoTrocar, aoSoCor, aoMover, aoRestaurar, cor }: {
   /** F-310: o segmento da arte (o fundo enviado vai para o acervo dele) */ segmento?: string | null;
@@ -54,7 +57,8 @@ export function PainelDoFundo({ segmento, atual, semImagem, animacao, opcoes, de
     finally { setEnviando(false); }
   };
   const mov = (animacao?.tipo ?? null) as TipoDeAnimacao | null;
-  const grupos = [...new Set(opcoes.map((o) => o.grupo ?? ''))];
+  const grupos = [...new Set(opcoes.map((o) => o.grupo ?? ''))].sort((a, b) => Number(a === GALERIA_DE_FUNDOS) - Number(b === GALERIA_DE_FUNDOS));
+  const [galeriaAberta, setGaleriaAberta] = useState(false);
   return (
     <div className="space-y-3" data-testid="painel-do-fundo">
       <div className="grid grid-cols-2 gap-2">
@@ -82,7 +86,11 @@ export function PainelDoFundo({ segmento, atual, semImagem, animacao, opcoes, de
         </div>
       </div>
 
-      {grupos.map((g) => (
+      {grupos.map((g) => g === GALERIA_DE_FUNDOS && !galeriaAberta ? (
+        <button key={g} type="button" onClick={() => setGaleriaAberta(true)} data-testid="galeria-de-fundos" className="flex h-10 w-full items-center justify-center gap-1.5 rounded-xl border border-[#8A2EFF]/60 text-xs font-bold text-white hover:bg-[#8A2EFF]/15">
+          <Images className="h-4 w-4" />Galeria de Fundos
+        </button>
+      ) : (
         <div key={g || 'fundos'} className="space-y-1.5">
           <p className="text-xs font-semibold text-slate-200">{g || 'Outros fundos'}</p>
           <div className={cn('grid gap-1.5', deitado ? 'grid-cols-2' : 'grid-cols-3')}>
