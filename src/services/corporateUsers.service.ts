@@ -27,6 +27,8 @@ export interface CriarUsuarioResultado {
   email?: string;
   /** true quando o perfil é EXTERNO (ANUNCIANTE/PARCEIRO/CLIENTE): nasce PENDING e depende de aprovação na Central */
   requer_aprovacao?: boolean;
+  /** id do usuário criado (provision-user devolve userId) */
+  userId?: string;
 }
 
 export interface UsuarioCentral {
@@ -179,6 +181,7 @@ export class CorporateUsersService {
         senha_inicial: typeof body?.senha_inicial === 'string' ? body.senha_inicial : undefined,
         email: typeof body?.email === 'string' ? body.email : undefined,
         requer_aprovacao: body?.requer_aprovacao === true,
+        userId: typeof body?.userId === 'string' ? body.userId : undefined,
       };
     } catch (err) {
       console.error('[CorporateUsersService.criarUsuario]', err);

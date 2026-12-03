@@ -118,8 +118,6 @@ export class ProducaoService {
           descricao: payload.descricao || null,
           status: 'CRIADA',
           prioridade: payload.prioridade || 'MEDIA',
-          designer_responsavel_id: payload.designerResponsavelId || usuarioId || null,
-          operador_responsavel_id: payload.operadorResponsavelId || null,
           prazo: payload.prazo || null,
           created_by: usuarioId || null,
         })

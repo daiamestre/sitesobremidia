@@ -2765,13 +2765,15 @@ export async function criarEnvelopeInterno(contratoId: string, usuarioId?: strin
     if (contrato.tipo_contrato === 'PARCEIRO' && contrato.ponto_id && !signatarioNome) {
       const { data: pt } = await supabase
         .from('pontos')
-        .select('responsavel_nome, responsavel_email, cnpj')
+        .select('nome, dados_cadastro')
         .eq('id', contrato.ponto_id)
         .maybeSingle();
       if (pt) {
-        signatarioNome  = pt.responsavel_nome || null;
-        signatarioEmail = pt.responsavel_email || null;
-        signatarioCnpj  = pt.cnpj || null;
+        // pontos não tem colunas de responsável: os dados ficam em dados_cadastro (cadastro do parceiro)
+        const dc = ((pt as any).dados_cadastro || {}) as Record<string, any>;
+        signatarioNome  = dc.responsavelNome || dc.razaoSocial || pt.nome || null;
+        signatarioEmail = dc.email || signatarioEmail;
+        signatarioCnpj  = dc.cnpjCpf || signatarioCnpj;
       }
     }
 

@@ -897,6 +897,7 @@ export class FinanceiroService {
     metodosGateway?: string[];
     contratoId?: string;
     expansaoId?: string;
+    statusDocumento?: string;
     error?: string;
   }> {
     try {
@@ -934,10 +935,22 @@ export class FinanceiroService {
         vencimento: res.vencimento,
         metodosGateway: res.metodos_gateway,
         contratoId: res.contrato_id,
+        statusDocumento: await this.lerStatusDocumentoContrato(res.contrato_id),
       };
     } catch (err: any) {
       logger.error('[FinanceiroService.criarCobrancaJitExpansao] Exceção:', err);
       return { success: false, error: err?.message || 'Erro inesperado na cobrança JIT.' };
+    }
+  }
+
+  /** A RPC JIT não devolve o status do documento: lê do contrato (ASSINADO vai direto para a fatura). */
+  private async lerStatusDocumentoContrato(contratoId?: string): Promise<string | undefined> {
+    if (!contratoId) return undefined;
+    try {
+      const { data } = await supabase.from('contratos').select('status_documento').eq('id', contratoId).maybeSingle();
+      return (data as any)?.status_documento ?? undefined;
+    } catch {
+      return undefined; // sem status: segue o caminho normal (abre a assinatura)
     }
   }
 
