@@ -20,7 +20,7 @@
 | `openrouter-texto` | texto | modelo `:free` | grátis no limite diário | ✅ | Studio, `agente-ia` (3º) |
 | `cf-flux-schnell` | imagem | `@cf/black-forest-labs/flux-1-schnell` | ≈ 96 neurons por cenário | ✅ | cenários do Studio |
 | `cf-lucid-origin` | imagem paga | `@cf/leonardo/lucid-origin` | ≈ US$ 0,087 por imagem | ❌ desligado (`STUDIO_PERMITIR_IMAGEM_PAGA` + Workers Paid) | Studio AI "Cloudflare" |
-| OpenAI `gpt-image` | imagem paga | via `studio-ai` | crédito do cliente (R$ 4,99) | ❌ sem saldo (P-07) | "Criar com IA" |
+| OpenAI `gpt-image` | imagem paga | via `studio-ai` | crédito do cliente (R$ 4,99) | ❌ DESLIGADO (7.6, dono: só grátis). Religa só com o segredo `STUDIO_OPENAI_LIGADO=1` | — (o "Melhorar descrição" agora usa Groq → Gemini → OpenRouter) |
 | `gh-actions-ffmpeg` | montagem | FFmpeg + Playwright | R$ 0 (repositório público) | ✅ desde 08/11/2026 | montagem de vídeo |
 | `llama-3.2-3b` (Worker) | texto | `@cf/meta/llama-3.2-3b-instruct` | grátis na cota | ✅ | tradução do nome do produto (`cloudflare/tabloide-ia/worker.js`) |
 | vídeo por IA, voz, música, Canva | — | — | pago ou a definir | ❌ sem provedor ou decisão | — |

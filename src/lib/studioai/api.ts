@@ -97,7 +97,7 @@ export interface PedidoIA { motor?: 'openai' | 'cloudflare'; largura?: number; a
 export const gerarImagem = (p: PedidoIA) => chamarFuncao<{ job_id: string; conversa_id: string }>({
   acao: 'gerar', conversa_id: p.conversaId, prompt: p.prompt, prompt_original: p.promptOriginal, proporcao: p.proporcao, qualidade: p.qualidade,
   transparente: p.transparente, referencias: p.referencias, origem_imagem_id: p.origemImagemId, chave: crypto.randomUUID(),
-  motor: p.motor ?? 'openai', largura: p.largura, altura: p.altura, agente_versao: p.agenteVersao ?? null,
+  motor: p.motor ?? 'cloudflare', largura: p.largura, altura: p.altura, agente_versao: p.agenteVersao ?? null,
 });
 /** F-220: o Agente Analista de Referências (no banco da SOBRE MÍDIA, roda na Cloudflare) lê a imagem e escreve o prompt. */
 export interface AnaliseDoAgente { prompt: string; textos: string[]; observacoes: string; avisos: string[]; agente_versao: number; width: number; height: number; provedor?: string }

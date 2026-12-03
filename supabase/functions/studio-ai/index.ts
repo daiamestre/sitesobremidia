@@ -1,6 +1,6 @@
 // SOBRE MÍDIA STUDIO AI — criação de imagens com a OpenAI (GPT Image), cobrada por crédito do cliente.
 //   POST { acao: 'gerar', … }            → JWT obrigatório: reserva 1 crédito, cria a imagem em segundo plano e devolve o job
-//   POST { acao: 'melhorar_prompt', texto } → JWT: sugere um prompt publicitário (mostrado ao cliente, nunca trocado em silêncio)
+//   POST { acao: 'melhorar_prompt', texto } → JWT: sugere um prompt publicitário com IA grátis (Groq/Gemini/OpenRouter; nunca trocado em silêncio)
 //   POST { acao: 'analisar_referencia', referencia_url, largura, altura, pedido? } → JWT: o AGENTE ANALISTA DE REFERÊNCIAS
 //        (instruções no banco, studio_agentes; modelo de visão da Cloudflare) lê a imagem e escreve o prompt (F-220)
 //   POST { acao: 'gerar', motor: 'cloudflare', prompt, largura, altura, … } → cria pela Cloudflare (lucid-origin)
@@ -9,7 +9,7 @@
 import { serve } from 'https://deno.land/std@0.177.0/http/server.ts';
 import { createClient, type SupabaseClient } from 'https://esm.sh/@supabase/supabase-js@2.49.1';
 import { decode } from 'npm:fast-png@6.2.0';
-import { analisarAlfa, criarImagem, custoDaImagem, ErroOpenAI, faltando, melhorarPrompt, mensagemDoErro, type Proporcao, type Qualidade } from '../_shared/studio/openai.ts';
+import { analisarAlfa, criarImagem, custoDaImagem, ErroOpenAI, faltando, mensagemDoErro, type Proporcao, type Qualidade } from '../_shared/studio/openai.ts';
 import { configR2, enviarAoR2 } from '../_shared/studio/r2.ts';
 import {
   INSTRUCOES_PADRAO, MODELO_IMAGEM, MODELO_VISAO, SCHEMA_ANALISE, SLUG_AGENTE, custoDaGeracao, mensagensDoAgente, tamanhoDaImagem, validarAnalise,
@@ -109,6 +109,32 @@ async function visaoDoAgente(mensagens: Array<{ role: string; content: unknown }
     throw erroCf;
   }
 }
+
+/** 7.6: assistente de prompt GRÁTIS (Groq → Gemini → OpenRouter), sem OpenAI. O validador `faltando` garante textos e preços intactos. */
+const INSTRUCAO_PROMPT = 'Você é diretor de arte de uma agência de mídia indoor brasileira. Reescreva o pedido do cliente como um prompt de geração de imagem publicitária profissional, em português, detalhando composição, iluminação, materiais, cores e acabamento. Regras: copie EXATAMENTE, sem traduzir nem corrigir, todo texto entre aspas e todo número/preço; não invente marcas, lojas ou preços; não acrescente pessoas reais. Responda só com JSON {"prompt": string, "dicas": string[]} — em "dicas" até 3 sugestões curtas do que o cliente pode especificar.';
+async function melhorarPromptGratis(texto: string): Promise<{ prompt: string; dicas: string[]; provedor: string }> {
+  for (const r of RESERVAS) {
+    const chave = env(r.chave);
+    if (!chave) continue;
+    try {
+      const resp = await fetch(r.url, {
+        method: 'POST', headers: { Authorization: 'Bearer ' + chave, 'Content-Type': 'application/json' },
+        body: JSON.stringify({ model: r.modelo(), max_tokens: 700, temperature: 0.4, response_format: { type: 'json_object' },
+          messages: [{ role: 'system', content: INSTRUCAO_PROMPT }, { role: 'user', content: texto.slice(0, 2000) }] }),
+        signal: AbortSignal.timeout(60_000),
+      });
+      if (!resp.ok) { console.warn('assistente de prompt recusou', r.nome, resp.status); continue; }
+      const v = lerJson(await resp.json() as Record<string, unknown>) as { prompt?: unknown; dicas?: unknown };
+      const prompt = String(v?.prompt ?? '').trim();
+      if (!prompt) continue;
+      return { prompt, dicas: Array.isArray(v.dicas) ? v.dicas.slice(0, 3).map(String) : [], provedor: r.nome };
+    } catch (e) { console.warn('assistente de prompt falhou', r.nome, String((e as Error)?.message ?? e).slice(0, 120)); }
+  }
+  throw new Error('O assistente grátis está ocupado agora. Tente de novo em instantes.');
+}
+
+/** 7.6 (decisão do dono: só IA grátis): a OpenAI paga fica desligada, a menos que o segredo STUDIO_OPENAI_LIGADO=1 exista. */
+const openaiLigada = () => env('STUDIO_OPENAI_LIGADO') === '1' && !!env('OPENAI_API_KEY');
 
 /** O agente lê a imagem e escreve o prompt; até 2 tentativas, devolvendo os erros da validação ao modelo. */
 async function analisarReferencia(srv: SupabaseClient, imagem: string, pedido: string | null, largura: number, altura: number) {
@@ -240,14 +266,13 @@ serve(async (req) => {
   }
 
   if (acao === 'melhorar_prompt') {
-    if (!env('OPENAI_API_KEY')) return json(503, { error: 'IA não configurada no servidor.' });
     const texto = String(body.texto ?? '').trim();
     if (texto.length < 5) return json(400, { error: 'Descreva o que você quer criar.' });
     try {
-      const r = await melhorarPrompt(env('OPENAI_API_KEY'), texto);
+      const r = await melhorarPromptGratis(texto);
       const faltam = faltando(texto, r.prompt);
-      return json(200, { prompt: faltam.length ? null : r.prompt, dicas: r.dicas, aviso: faltam.length ? `A sugestão alterava textos que você pediu (${faltam.join(', ')}); mantivemos o seu texto.` : null });
-    } catch (err) { return json(502, { error: mensagemDoErro(err).replace(' Seu crédito foi devolvido.', '') }); }
+      return json(200, { prompt: faltam.length ? null : r.prompt, dicas: r.dicas, provedor: r.provedor, aviso: faltam.length ? `A sugestão alterava textos que você pediu (${faltam.join(', ')}); mantivemos o seu texto.` : null });
+    } catch (err) { return json(502, { error: String((err as Error)?.message ?? err).slice(0, 300) }); }
   }
 
   if (acao !== 'gerar') return json(400, { error: 'ação desconhecida' });
@@ -255,7 +280,7 @@ serve(async (req) => {
   const prompt = String(body.prompt ?? '').trim();
   const chave = String(body.chave ?? '');
   const motor = body.motor === 'cloudflare' ? 'cloudflare' : 'openai';
-  if (motor === 'openai' && !env('OPENAI_API_KEY')) return json(503, { error: 'IA não configurada no servidor.' });
+  if (motor === 'openai' && !openaiLigada()) return json(403, { error: 'A criação pelo ChatGPT está desligada. Use o Agente SOBRE MÍDIA (grátis).' });
   const tamanhoCf = tamanhoDaImagem(Number(body.largura) || 1024, Number(body.altura) || 1024);
   const proporcao = (['quadrado', 'horizontal', 'vertical'].includes(String(body.proporcao)) ? body.proporcao : 'quadrado') as Proporcao;
   const qualidade = (['low', 'medium', 'high'].includes(String(body.qualidade)) ? body.qualidade : cfg.qualidade_padrao) as Qualidade;

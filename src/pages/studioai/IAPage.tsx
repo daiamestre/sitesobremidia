@@ -65,7 +65,7 @@ export default function IAPage() {
   const [ocupado, setOcupado] = useState<string | null>(null);
   const [publicar, setPublicar] = useState<ImagemIA | null>(null);
   // F-220: motor da criação — o Agente SOBRE MÍDIA (Cloudflare, analisa a referência e escreve o prompt) ou o ChatGPT
-  const [motor, setMotor] = useState<'cloudflare' | 'openai'>('cloudflare');
+  const motor = 'cloudflare' as 'cloudflare' | 'openai';
   const [dims, setDims] = useState<Record<string, { largura: number; altura: number }>>({});
   const [analise, setAnalise] = useState<AnaliseDoAgente | null>(null);
   const [promptAgente, setPromptAgente] = useState('');
@@ -235,15 +235,8 @@ export default function IAPage() {
               </div>
             </div>
           )}
-          <div className="grid grid-cols-2 gap-1 rounded-xl bg-black/30 p-1" role="radiogroup" aria-label="Quem cria a imagem">
-            {([['cloudflare', 'Agente SOBRE MÍDIA', 'analisa a sua imagem e recria'], ['openai', 'ChatGPT', 'OpenAI GPT Image']] as const).map(([id, nome, dica]) => (
-              <button key={id} type="button" role="radio" aria-checked={motor === id} onClick={() => { setMotor(id); setAnalise(null); }}
-                className={cn('rounded-lg px-3 py-2 text-left text-xs transition', motor === id ? 'bg-[#5D1BFF] text-white' : 'text-slate-300 hover:bg-white/5')}>
-                <span className="flex items-center gap-1.5 font-bold">{id === 'cloudflare' ? <Bot className="h-3.5 w-3.5" /> : <Sparkles className="h-3.5 w-3.5" />}{nome}</span>
-                <span className="block text-[10px] opacity-75">{dica}</span>
-              </button>
-            ))}
-          </div>
+          {/* 7.6 (decisão do dono: só IA grátis): o ChatGPT pago saiu da tela; a criação é sempre pelo Agente SOBRE MÍDIA. */}
+          <p className="flex items-center gap-1.5 rounded-xl bg-black/30 px-3 py-2 text-xs font-bold text-white" data-testid="studio-motor"><Bot className="h-3.5 w-3.5" />Agente SOBRE MÍDIA<span className="font-normal opacity-75">· IA grátis, analisa a sua imagem e recria</span></p>
           {motor === 'cloudflare' && analise && (
             <div className="space-y-2 rounded-xl border border-[#25D366]/30 bg-[#25D366]/5 p-3 text-sm" data-testid="studio-analise">
               <p className="flex items-center gap-2 text-xs font-bold text-[#7dffb0]"><Bot className="h-4 w-4" />Prompt escrito pelo Agente SOBRE MÍDIA (versão {analise.agente_versao}{analise.provedor && analise.provedor !== 'Cloudflare' ? ` · reserva grátis: ${analise.provedor}` : ''}) · imagem {analise.width}×{analise.height}</p>
@@ -274,7 +267,7 @@ export default function IAPage() {
               <option value="low">Rascunho</option><option value="medium">Profissional</option><option value="high">Máxima</option>
             </select>}
             {motor === 'openai' && <label className="flex items-center gap-1.5 rounded-lg border border-white/15 px-3 py-2 text-xs text-white"><input type="checkbox" checked={transparente} onChange={(e) => setTransparente(e.target.checked)} className="accent-[#8A2EFF]" />Fundo transparente</label>}
-            {motor === 'openai' && <button type="button" onClick={melhorar} disabled={!!ocupado} className="flex items-center gap-1.5 rounded-lg border border-[#FFD400]/40 px-3 py-2 text-xs text-[#FFD400] hover:bg-[#FFD400]/10">
+            {refs.length === 0 && <button type="button" onClick={melhorar} disabled={!!ocupado} className="flex items-center gap-1.5 rounded-lg border border-[#FFD400]/40 px-3 py-2 text-xs text-[#FFD400] hover:bg-[#FFD400]/10">
               {ocupado === 'melhorar' ? <Loader2 className="h-4 w-4 animate-spin" /> : <Wand2 className="h-4 w-4" />}Melhorar descrição
             </button>}
             <button type="button" onClick={() => {
