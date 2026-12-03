@@ -40,11 +40,11 @@ coverage
 coverage/**
 dev-dist
 dev-dist/**
-CREDENCIAIS*
-RELATORIO*
-RELATORO*
-AUDITORIA_*
-FASE2_*
+/CREDENCIAIS*
+/RELATORIO*
+/RELATORO*
+/AUDITORIA_*
+/FASE2_*
 MASTER_ISSUE_LEDGER.md
 PLAYER_*.md
 window_dump.txt
