@@ -1,233 +1,190 @@
+// Alerta de tela off-line por e-mail e WhatsApp (o1).
+// Roda pelo cron "alerta-tela-offline" a cada 5 min (fn_disparar_check_offline, segredo no vault).
+// Um aviso por queda: o alerta fica aberto em alertas_tela_offline até a tela voltar; aí é resolvido.
+// Tela que já estava caída havia mais de 24 h na primeira vista é só registrada (sem e-mail em massa).
+// Corpo { "simular": true } mostra o que seria enviado sem gravar nem enviar.
 import { serve } from "https://deno.land/std@0.190.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.49.1";
-
-
+import { enviarWhatsAppModelo, whatsappLigado } from "../_shared/whatsapp.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
   "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
 };
 
-interface OfflineScreen {
-  id: string;
-  name: string;
-  location: string | null;
-  last_ping_at: string | null;
-  user_id: string;
-  user_email: string;
-  minutes_offline: number;
+const RESEND_API_KEY = Deno.env.get("RESEND_API_KEY");
+const EMAIL_FROM = Deno.env.get("EMAIL_FROM") || "cobranca@sobremidia.com.br";
+const PAINEL_URL = (Deno.env.get("PORTAL_URL") || "https://sitesobremidia.vercel.app").replace(/\/portal.*$/, "") + "/dashboard/screens";
+const MODELO_WHATSAPP = Deno.env.get("WHATSAPP_TEMPLATE_OFFLINE");
+const LIMITE_SILENCIOSO_MIN = 24 * 60;
+
+const json = (status: number, body: unknown) =>
+  new Response(JSON.stringify(body), { status, headers: { ...corsHeaders, "Content-Type": "application/json" } });
+
+const esc = (s: unknown) =>
+  String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]!));
+
+function tempo(min: number): string {
+  if (min >= 60) return `${Math.floor(min / 60)}h ${min % 60}min`;
+  return `${min} min`;
 }
 
-interface UserSettings {
-  email: string;
-  name: string;
-  notifications_enabled: boolean;
-  threshold_minutes: number;
-  empresa_operadora_id?: string;
+type Tela = { id: string; name: string; location: string | null; last_ping_at: string; user_id: string; minutos: number };
+
+function htmlAlerta(nome: string, telas: Tela[]): string {
+  const linhas = telas.map((t) =>
+    `<tr><td style="padding:8px;border-bottom:1px solid #eee">${esc(t.name)}</td><td style="padding:8px;border-bottom:1px solid #eee">${esc(t.location || "Não definido")}</td><td style="padding:8px;border-bottom:1px solid #eee;text-align:right">${tempo(t.minutos)}</td></tr>`
+  ).join("");
+  return `<div style="font-family:Arial,sans-serif;max-width:600px;margin:auto;color:#222">
+<h2 style="margin:0 0 8px">${telas.length === 1 ? "Uma tela ficou off-line" : `${telas.length} telas ficaram off-line`}</h2>
+<p style="margin:0 0 16px;color:#555">Olá, ${esc(nome || "tudo bem")}. ${telas.length === 1 ? "Esta tela parou" : "Estas telas pararam"} de dar sinal:</p>
+<table style="width:100%;border-collapse:collapse;font-size:14px"><tr><th style="text-align:left;padding:8px">Tela</th><th style="text-align:left;padding:8px">Local</th><th style="text-align:right;padding:8px">Sem sinal há</th></tr>${linhas}</table>
+<p style="margin:16px 0;color:#555">Confira se o aparelho está ligado e com internet. Você recebe um novo aviso só se a tela voltar e cair de novo.</p>
+<p style="margin:24px 0"><a href="${PAINEL_URL}" style="background:#111;color:#fff;padding:10px 16px;border-radius:6px;text-decoration:none">Ver minhas telas</a></p>
+<p style="font-size:12px;color:#888">SOBRE MÍDIA · desligue estes avisos em Configurações.</p></div>`;
+}
+
+async function enviarEmail(to: string, subject: string, html: string): Promise<{ ok: boolean; erro?: string }> {
+  if (!RESEND_API_KEY) return { ok: false, erro: "RESEND_API_KEY ausente" };
+  try {
+    const res = await fetch("https://api.resend.com/emails", {
+      method: "POST",
+      headers: { Authorization: `Bearer ${RESEND_API_KEY}`, "Content-Type": "application/json" },
+      body: JSON.stringify({ from: EMAIL_FROM, to: [to], subject, html }),
+    });
+    if (res.ok) return { ok: true };
+    return { ok: false, erro: `${res.status}: ${(await res.text()).slice(0, 200)}` };
+  } catch (e) {
+    return { ok: false, erro: String(e) };
+  }
 }
 
 serve(async (req: Request): Promise<Response> => {
-  // Handle CORS preflight
-  if (req.method === "OPTIONS") {
-    return new Response(null, { headers: corsHeaders });
-  }
+  if (req.method === "OPTIONS") return new Response(null, { headers: corsHeaders });
 
-  // [SECURITY HARDENING] Função de cron (envia e-mails em massa e lê todas
-  // as telas): somente chamadas internas com CRON_SECRET são aceitas.
-  const expectedSecret = Deno.env.get("CRON_SECRET");
-  if (!expectedSecret) {
-    return new Response(JSON.stringify({ error: "CRON_SECRET nao configurado." }), {
-      status: 500,
-      headers: { ...corsHeaders, "Content-Type": "application/json" },
-    });
-  }
-  const provided = (req.headers.get("authorization") || "").replace(/^Bearer\s+/i, "");
-  if (provided !== expectedSecret) {
-    return new Response(JSON.stringify({ error: "Acesso negado." }), {
-      status: 401,
-      headers: { ...corsHeaders, "Content-Type": "application/json" },
-    });
-  }
+  // Só o cron (ou a equipe com o segredo) chama: lê todas as telas e manda avisos.
+  const segredos = [Deno.env.get("CRON_SECRET"), Deno.env.get("CONTENT_ENGINE_SECRET")].filter((s): s is string => !!s);
+  const enviado = (req.headers.get("authorization") || "").replace(/^Bearer\s+/i, "");
+  if (!segredos.length) return json(500, { error: "segredo do cron não configurado" });
+  if (!enviado || !segredos.includes(enviado)) return json(401, { error: "Acesso negado." });
+
+  let body: { simular?: boolean } = {};
+  try { body = await req.json(); } catch { /* vazio */ }
+  const simular = body.simular === true;
 
   try {
-    console.log("Starting offline screen check...");
+    const sb = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
 
-    // Create Supabase client with service role
-    const supabaseUrl = Deno.env.get("SUPABASE_URL")!;
-    const supabaseServiceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
-    const supabase = createClient(supabaseUrl, supabaseServiceKey);
+    const { data: telas, error: e1 } = await sb.from("screens")
+      .select("id, name, location, last_ping_at, user_id")
+      .eq("is_active", true).not("last_ping_at", "is", null);
+    if (e1) throw e1;
+    if (!telas?.length) return json(200, { message: "nenhuma tela com sinal registrado", notified: 0 });
 
-    // Get all active screens with their last ping time
-    const { data: allScreens, error: screensError } = await supabase
-      .from("screens")
-      .select(`
-        id,
-        name,
-        location,
-        last_ping_at,
-        user_id
-      `)
-      .eq("is_active", true)
-      .not("last_ping_at", "is", null);
+    const userIds = [...new Set(telas.map((t) => t.user_id).filter(Boolean))];
+    const [{ data: perfis, error: e2 }, { data: usuarios, error: e3 }, { data: abertos, error: e4 }] = await Promise.all([
+      sb.from("profiles").select("user_id, email, full_name, offline_notification_enabled, offline_notification_threshold, alerta_whatsapp").in("user_id", userIds),
+      sb.from("usuarios").select("id, telefone").in("id", userIds),
+      sb.from("alertas_tela_offline").select("id, screen_id").is("resolvido_em", null),
+    ]);
+    if (e2) throw e2;
+    if (e3) throw e3;
+    if (e4) throw e4;
 
-    if (screensError) {
-      console.error("Error fetching screens:", screensError);
-      throw screensError;
-    }
+    const perfil = new Map((perfis || []).map((p: any) => [p.user_id, p]));
+    const telefone = new Map((usuarios || []).map((u: any) => [u.id, u.telefone]));
+    const aberto = new Map((abertos || []).map((a: any) => [a.screen_id, a.id]));
 
-    console.log(`Found ${allScreens?.length || 0} active screens with ping data`);
+    const agora = Date.now();
+    const voltaram: number[] = [];
+    const silenciosas: Tela[] = [];
+    const porUsuario = new Map<string, Tela[]>();
 
-    if (!allScreens || allScreens.length === 0) {
-      return new Response(
-        JSON.stringify({ message: "No screens with ping data found", notified: 0 }),
-        { status: 200, headers: { ...corsHeaders, "Content-Type": "application/json" } }
-      );
-    }
+    for (const t of telas as any[]) {
+      const p: any = perfil.get(t.user_id);
+      const limiteMin = Math.max(1, Number(p?.offline_notification_threshold ?? 5));
+      const minutos = Math.round((agora - new Date(t.last_ping_at).getTime()) / 60000);
+      const offline = minutos >= limiteMin;
 
-    // Get unique user IDs
-    const userIds = [...new Set(allScreens.map(s => s.user_id))];
-
-    // Fetch user profiles with notification settings
-    // [FIX 20261102] profiles NÃO possui empresa_operadora_id (nem nunca teve):
-    // o tenant oficial do usuário vive em public.usuarios. Buscar os dois
-    // mapas separadamente evita PGRST 400 no cron inteiro.
-    const { data: profiles, error: profilesError } = await supabase
-      .from("profiles")
-      .select("user_id, email, full_name, offline_notification_enabled, offline_notification_threshold")
-      .in("user_id", userIds);
-
-    if (profilesError) {
-      console.error("Error fetching profiles:", profilesError);
-      throw profilesError;
-    }
-
-    const { data: usuarioRows, error: usuariosError } = await supabase
-      .from("usuarios")
-      .select("id, empresa_operadora_id")
-      .in("id", userIds);
-
-    if (usuariosError) {
-      console.error("Error fetching usuarios:", usuariosError);
-      throw usuariosError;
-    }
-
-    const tenantMap = new Map<string, string | null>(
-      (usuarioRows || []).map((u: { id: string; empresa_operadora_id: string | null }) => [u.id, u.empresa_operadora_id])
-    );
-
-    // Create a map of user_id to settings
-    const userSettingsMap = new Map<string, UserSettings>(
-      profiles?.map(p => [
-        p.user_id, 
-        { 
-          email: p.email, 
-          name: p.full_name,
-          notifications_enabled: p.offline_notification_enabled ?? true,
-          threshold_minutes: p.offline_notification_threshold ?? 5,
-          empresa_operadora_id: tenantMap.get(p.user_id) ?? undefined
-        }
-      ]) || []
-    );
-
-    // Group screens by user and filter by their individual threshold
-    const screensByUser = new Map<string, OfflineScreen[]>();
-    
-    for (const screen of allScreens) {
-      const userSettings = userSettingsMap.get(screen.user_id);
-      if (!userSettings?.email || !userSettings.notifications_enabled) {
-        console.log(`Skipping user ${screen.user_id}: notifications disabled or no email`);
+      if (!offline) {
+        if (aberto.has(t.id)) voltaram.push(aberto.get(t.id));
         continue;
       }
-
-      // Calculate if screen is offline based on user's threshold
-      const thresholdMs = userSettings.threshold_minutes * 60 * 1000;
-      const lastPingTime = new Date(screen.last_ping_at!).getTime();
-      const timeSinceLastPing = Date.now() - lastPingTime;
-      
-      if (timeSinceLastPing < thresholdMs) {
-        // Screen is still within threshold, skip
-        continue;
-      }
-
-      const minutesOffline = Math.round(timeSinceLastPing / 60000);
-
-      const offlineScreen: OfflineScreen = {
-        ...screen,
-        user_email: userSettings.email,
-        minutes_offline: minutesOffline,
-      };
-
-      if (!screensByUser.has(screen.user_id)) {
-        screensByUser.set(screen.user_id, []);
-      }
-      screensByUser.get(screen.user_id)!.push(offlineScreen);
+      if (aberto.has(t.id)) continue; // já avisado nesta queda
+      if (p && p.offline_notification_enabled === false) continue;
+      const tela: Tela = { ...t, minutos };
+      if (minutos > LIMITE_SILENCIOSO_MIN || !p?.email) { silenciosas.push(tela); continue; }
+      if (!porUsuario.has(t.user_id)) porUsuario.set(t.user_id, []);
+      porUsuario.get(t.user_id)!.push(tela);
     }
 
-    console.log(`Found ${screensByUser.size} users with offline screens`);
+    const resumo = {
+      simulado: simular,
+      telas: telas.length,
+      voltaram: voltaram.length,
+      registradas_sem_aviso: silenciosas.length,
+      usuarios_avisados: 0,
+      emails: 0,
+      whatsapp: 0,
+      whatsapp_ligado: whatsappLigado(MODELO_WHATSAPP),
+      erros: [] as string[],
+      previa: simular ? [...porUsuario.entries()].map(([u, ts]) => ({ usuario: u, telas: ts.map((t) => `${t.name} (${tempo(t.minutos)})`) })) : undefined,
+    };
+    if (simular) { resumo.usuarios_avisados = porUsuario.size; return json(200, resumo); }
 
-    let notifiedCount = 0;
-    const errors: string[] = [];
-
-    // Send notification email to each user
-    for (const [userId, screens] of screensByUser) {
-      const userSettings = userSettingsMap.get(userId);
-      if (!userSettings?.email) continue;
-
-      const screenListHTML = screens
-        .map(s => `<tr><td style="padding: 8px; border-bottom: 1px solid #eee;">${s.name}</td><td style="padding: 8px; border-bottom: 1px solid #eee;">${s.location || "Não definida"}</td><td style="padding: 8px; border-bottom: 1px solid #eee;">${s.minutes_offline} minutos</td></tr>`)
-        .join("");
-
-      try {
-        const { error: jobError } = await supabase.rpc('enfileirar_job', {
-          p_empresa_operadora_id: userSettings.empresa_operadora_id || '00000000-0000-0000-0000-000000000000',
-          p_event_name: 'OFFLINE_SCREEN_ALERT',
-          p_payload: {
-            to: userSettings.email,
-            template_key: 'offline_screen_alert',
-            vars: {
-              nome_usuario: userSettings.name,
-              quantidade_telas: screens.length,
-              minutos_offline: userSettings.threshold_minutes,
-              screen_list_html: screenListHTML
-            }
-          }
-        });
-
-        if (jobError) {
-          throw new Error(`Job enqueuing error: ${jobError.message}`);
-        }
-
-        console.log(`Alert job enqueued for ${userSettings.email}`);
-        notifiedCount++;
-      } catch (jobError: any) {
-        console.error(`Error enqueuing job for ${userSettings.email}:`, jobError);
-        errors.push(`Failed to enqueue for ${userSettings.email}: ${jobError.message}`);
-      }
+    if (voltaram.length) {
+      const { error } = await sb.from("alertas_tela_offline").update({ resolvido_em: new Date().toISOString() }).in("id", voltaram);
+      if (error) resumo.erros.push(`resolver: ${error.message}`);
     }
 
-    console.log(`Notification complete. Sent: ${notifiedCount}, Errors: ${errors.length}`);
-
-    return new Response(
-      JSON.stringify({ 
-        message: "Offline check complete",
-        screensChecked: allScreens.length,
-        notified: notifiedCount,
-        errors: errors.length > 0 ? errors : undefined,
-      }),
-      { 
-        status: 200, 
-        headers: { ...corsHeaders, "Content-Type": "application/json" } 
+    // Grava o alerta ANTES de enviar: o índice único (1 aberto por tela) barra envio duplicado se dois crons cruzarem.
+    const registrar = async (t: Tela, canais: string): Promise<number | null> => {
+      const { data, error } = await sb.from("alertas_tela_offline")
+        .insert({ screen_id: t.id, user_id: t.user_id, caiu_em: t.last_ping_at, minutos_offline: t.minutos, canais })
+        .select("id").single();
+      if (error) {
+        if ((error as any).code !== "23505") resumo.erros.push(`${t.id}: ${error.message}`);
+        return null;
       }
-    );
+      return (data as any).id;
+    };
 
+    for (const t of silenciosas) await registrar(t, "silencioso");
+
+    for (const [userId, lista] of porUsuario) {
+      const ids: number[] = [];
+      const confirmadas: Tela[] = [];
+      for (const t of lista) {
+        const id = await registrar(t, "pendente");
+        if (id) { ids.push(id); confirmadas.push(t); }
+      }
+      if (!confirmadas.length) continue;
+
+      const p: any = perfil.get(userId);
+      const assunto = confirmadas.length === 1 ? `Tela off-line: ${confirmadas[0].name}` : `${confirmadas.length} telas off-line`;
+      const canais: string[] = [];
+      const erros: string[] = [];
+
+      const em = await enviarEmail(p.email, `${assunto} — SOBRE MÍDIA`, htmlAlerta(p.full_name, confirmadas));
+      if (em.ok) { canais.push("email"); resumo.emails++; } else erros.push(`email: ${em.erro}`);
+
+      const fone = p.alerta_whatsapp || telefone.get(userId);
+      if (whatsappLigado(MODELO_WHATSAPP) && fone) {
+        const nomes = confirmadas.slice(0, 5).map((t) => t.name).join(", ") + (confirmadas.length > 5 ? ` e mais ${confirmadas.length - 5}` : "");
+        const wa = await enviarWhatsAppModelo(fone, MODELO_WHATSAPP, [p.full_name || "cliente", String(confirmadas.length), nomes]);
+        if (wa.ok) { canais.push("whatsapp"); resumo.whatsapp++; } else erros.push(`whatsapp: ${wa.motivo}`);
+      }
+
+      if (canais.length) resumo.usuarios_avisados++;
+      if (erros.length) resumo.erros.push(`${userId}: ${erros.join(" | ")}`);
+      await sb.from("alertas_tela_offline")
+        .update({ canais: canais.join(",") || "falhou", erro: erros.join(" | ") || null })
+        .in("id", ids);
+    }
+
+    return json(200, resumo);
   } catch (error: any) {
-    console.error("Error in check-offline-screens:", error);
-    return new Response(
-      JSON.stringify({ error: error.message }),
-      { 
-        status: 500, 
-        headers: { ...corsHeaders, "Content-Type": "application/json" } 
-      }
-    );
+    console.error("check-offline-screens:", error);
+    return json(500, { error: error?.message || String(error) });
   }
 });

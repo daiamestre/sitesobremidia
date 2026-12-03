@@ -11627,6 +11627,7 @@ export type Database = {
       }
       profiles: {
         Row: {
+          alerta_whatsapp: string | null
           company_name: string
           created_at: string
           email: string
@@ -11645,6 +11646,7 @@ export type Database = {
           email: string
           full_name: string
           id?: string
+          alerta_whatsapp?: string | null
           offline_notification_enabled?: boolean
           offline_notification_threshold?: number
           status?: Database["public"]["Enums"]["approval_status"]
@@ -11657,6 +11659,7 @@ export type Database = {
           email?: string
           full_name?: string
           id?: string
+          alerta_whatsapp?: string | null
           offline_notification_enabled?: boolean
           offline_notification_threshold?: number
           status?: Database["public"]["Enums"]["approval_status"]

@@ -17,6 +17,7 @@ export default function Settings() {
   const isGestaoTopo = perfilNome === 'OWNER' || perfilNome === 'ADMIN';
   const [notificationsEnabled, setNotificationsEnabled] = useState(true);
   const [offlineThreshold, setOfflineThreshold] = useState(5);
+  const [alertaWhatsapp, setAlertaWhatsapp] = useState('');
   const [isSaving, setIsSaving] = useState(false);
   const [isSendingTest, setIsSendingTest] = useState(false);
   const [isLoading, setIsLoading] = useState(true);
@@ -28,7 +29,7 @@ export default function Settings() {
       try {
         const { data, error } = await supabase
           .from('profiles')
-          .select('offline_notification_enabled, offline_notification_threshold')
+          .select('offline_notification_enabled, offline_notification_threshold, alerta_whatsapp')
           .eq('user_id', user.id)
           .single();
 
@@ -37,6 +38,7 @@ export default function Settings() {
         if (data) {
           setNotificationsEnabled(data.offline_notification_enabled);
           setOfflineThreshold(data.offline_notification_threshold);
+          setAlertaWhatsapp(data.alerta_whatsapp || '');
         }
       } catch (error) {
         console.error('Error loading settings:', error);
@@ -58,6 +60,7 @@ export default function Settings() {
         .update({
           offline_notification_enabled: notificationsEnabled,
           offline_notification_threshold: offlineThreshold,
+          alerta_whatsapp: alertaWhatsapp.replace(/D/g, '') || null,
         })
         .eq('user_id', user.id);
 
@@ -178,6 +181,23 @@ export default function Settings() {
                   />
                   <span className="text-sm text-muted-foreground">minutos</span>
                 </div>
+              </div>
+
+              <div className="space-y-2">
+                <Label htmlFor="alerta-whatsapp">WhatsApp para avisos (opcional)</Label>
+                <p className="text-sm text-muted-foreground">
+                  O aviso de tela off-line chega por e-mail e também neste WhatsApp. Vazio = usa o telefone do cadastro.
+                </p>
+                <Input
+                  id="alerta-whatsapp"
+                  type="tel"
+                  inputMode="tel"
+                  placeholder="(11) 99999-9999"
+                  value={alertaWhatsapp}
+                  onChange={(e) => setAlertaWhatsapp(e.target.value.slice(0, 20))}
+                  className="w-56"
+                  disabled={!notificationsEnabled}
+                />
               </div>
 
               <div className="flex flex-wrap gap-3">
