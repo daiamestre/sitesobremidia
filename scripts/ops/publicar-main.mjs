@@ -12,8 +12,8 @@ import { pathToFileURL } from 'node:url';
 import { semEfeitoNoSite } from '../vercel-ignore-build.mjs';
 
 /** Teto de publicações por 24 h. O limite da Vercel é 100/dia; o nosso é bem menor por causa do armazenamento de funções. */
-export const LIMITE_POR_DIA = 12;
-export const AVISO_POR_DIA = 8;
+export const LIMITE_POR_DIA = 20; // dono pediu 20 em 03/12/2026 (antes 12); ele avisa quando baixar
+export const AVISO_POR_DIA = 16;
 
 /** Quantos dos commits (cada um com a lista de arquivos) mudam algo que entra no site. */
 export function contarPublicacoes(commits) {
