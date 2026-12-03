@@ -12,6 +12,7 @@ import { Link } from 'react-router-dom';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
 import { supabase } from '@/integrations/supabase/client';
+import { mensagemDoErroDaFuncao } from '@/lib/erroDaFuncao';
 import { Markdown } from '@/lib/markdownSimples';
 import { cn } from '@/lib/utils';
 import { situacaoDaProducao } from '../../../supabase/functions/_shared/agente/studio.ts';
@@ -72,11 +73,7 @@ function CartaoProducao({ inicial }: { inicial: ProducaoResumo }) {
 
 async function chamar<T>(corpo: Record<string, unknown>): Promise<T> {
   const { data, error } = await supabase.functions.invoke('agente-ia', { body: corpo });
-  if (error) {
-    let msg = error.message;
-    try { const ctx = (error as unknown as { context?: Response }).context; if (ctx) msg = (await ctx.json())?.error ?? msg; } catch { /* mantém a mensagem */ }
-    throw new Error(msg);
-  }
+  if (error) throw new Error(await mensagemDoErroDaFuncao(error, data, 'O assistente não respondeu agora. Tente de novo.'));
   return data as T;
 }
 

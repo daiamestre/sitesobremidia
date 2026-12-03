@@ -11,6 +11,7 @@ import {
   Square, Trash2, Undo2, Upload, Volume2, VolumeX, ZoomIn, ZoomOut, X, RotateCw, Wand2,
 } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
+import { mensagemDoErroDaFuncao } from '@/lib/erroDaFuncao';
 import { VOZES_PARA_CLONAR, MAX_SEGUNDOS_PARA_CLONAR, acabamentoDeRadio, deBase64, limparVoz, paraBase64, tratarVoz, type IdDaVozParaClonar, type PalavraNoTempo } from '@/lib/studio/audio/clonarVoz';
 import { toast as toastBase, type ExternalToast } from 'sonner';
 
@@ -551,11 +552,7 @@ export function EditorDeAudio() {
     if (!f) return null;
     return { faixa: f, de: Math.min(...f.clipes.map((x) => x.inicio)), ate: Math.max(...f.clipes.map(fimDoClipe)), nome: f.nome, oQue: `a faixa "${f.nome}"` };
   };
-  const erroDaFuncao = async (error: unknown, data: unknown, padrao: string) => {
-    let msg = (data as { error?: string } | null)?.error ?? padrao;
-    try { const ctx = (error as { context?: Response } | null)?.context; if (ctx) msg = (await ctx.json()).error ?? msg; } catch { /* sem detalhe */ }
-    return msg;
-  };
+  const erroDaFuncao = (error: unknown, data: unknown, padrao: string) => mensagemDoErroDaFuncao(error, data, padrao);
   const clonarVoz = async () => {
     const o = origemDoClone(); const voz = VOZES_PARA_CLONAR.find((v) => v.id === vozClonar) ?? VOZES_PARA_CLONAR[0];
     if (!o) { toast.message('Toque no clipe (ou na faixa) com a sua voz gravada.'); return; }

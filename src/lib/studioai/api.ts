@@ -3,6 +3,7 @@
 // cliente_assets + análise de conteúdo + playlists do portal (anunciante) e media + playlist_items (equipe).
 import SparkMD5 from 'spark-md5';
 import { supabase } from '@/integrations/supabase/client';
+import { lerErroDaFuncao } from '@/lib/erroDaFuncao';
 import { uploadToR2 } from '@/lib/r2Upload';
 import { playlistClienteService } from '@/modules/crm/services/playlistCliente.service';
 import type { ModeloDeArte } from '@/lib/studio/modelos';
@@ -83,10 +84,10 @@ export async function ultimasImagens(): Promise<ImagemIA[]> {
 async function chamarFuncao<T>(corpo: Record<string, unknown>): Promise<T> {
   const { data, error } = await supabase.functions.invoke('studio-ai', { body: corpo });
   if (error) {
-    // a função devolve { error } com status 4xx: o texto vem no corpo da resposta
-    let msg = error.message;
-    try { const ctx = (error as unknown as { context?: Response }).context; if (ctx) { const j = await ctx.json(); msg = j?.error ?? msg; if (j?.sem_creditos) throw new SemCreditos(msg); } } catch (e) { if (e instanceof SemCreditos) throw e; }
-    throw new Error(msg);
+    // a função devolve { error } com status 4xx: o texto vem no corpo da resposta (sem internet/5xx viram frase clara)
+    const e = await lerErroDaFuncao(error, data, 'Não foi possível falar com a IA agora. Tente de novo.');
+    if (e.corpo?.sem_creditos) throw new SemCreditos(e.mensagem);
+    throw new Error(e.mensagem);
   }
   return data as T;
 }

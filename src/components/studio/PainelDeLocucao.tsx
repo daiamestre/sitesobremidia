@@ -9,6 +9,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { Loader2, Mic, Pause, Play, RotateCcw, Store, Wand2 } from 'lucide-react';
 import { toast } from 'sonner';
 import { supabase } from '@/integrations/supabase/client';
+import { mensagemDoErroDaFuncao } from '@/lib/erroDaFuncao';
 import { cn } from '@/lib/utils';
 import { VOZES_DO_LOCUTOR, letrasDoRoteiro, roteiroDaLocucao, vozPadraoDo, type IdDaVoz, type ProdutoDaLocucao } from '@/lib/studio/locucao';
 import type { FalaGravada, LocucaoDoVideo, SegmentoDoStudio } from '@/lib/studio/palco';
@@ -97,11 +98,7 @@ export function PainelDeLocucao({ segmento, produtos, aoMudar, automatica = fals
     try {
       const { data, error } = await supabase.functions.invoke('studio-locucao', { body: { acao: 'falar', voz: e.voz, estilo: 'impacto', frases: faltam.map((f) => ({ chave: f.chave, texto: f.texto })) } });
       const resp = data as { frases?: Array<{ chave: string; url: string; nova: boolean }>; error?: string } | null;
-      if (error || !resp?.frases) {
-        let msg = resp?.error ?? 'Não foi possível gerar a locução.';
-        try { const ctx = (error as { context?: Response } | null)?.context; if (ctx) msg = (await ctx.json()).error ?? msg; } catch { /* sem detalhe */ }
-        throw new Error(msg);
-      }
+      if (error || !resp?.frases) throw new Error(await mensagemDoErroDaFuncao(error, resp, 'Não foi possível gerar a locução.'));
       const novas: Estado['falas'] = {};
       await Promise.all(resp.frases.map(async (r) => {
         const f = faltam.find((x) => x.chave === r.chave);
