@@ -52,6 +52,7 @@ export function ScreenDialog({ open, onOpenChange, screen, onSaved }: ScreenDial
   const [rotacao, setRotacao] = useState<Rotacao>(0);
   const [rotacaoEscolhida, setRotacaoEscolhida] = useState(false);
   const [capa, setCapa] = useState<string | null>(null);
+  const [telaoLed, setTelaoLed] = useState(false);
   const [playlistId, setPlaylistId] = useState<string | null>(null);
   const [isActive, setIsActive] = useState(true);
   const [playlists, setPlaylists] = useState<Playlist[]>([]);
@@ -91,10 +92,11 @@ export function ScreenDialog({ open, onOpenChange, screen, onSaved }: ScreenDial
       setCustomId(screen.custom_id || '');
       setPlaylistId(screen.playlist_id);
       setIsActive(screen.is_active);
-      const extra = screen as unknown as { rotacao_tela?: number | null; capa_url?: string | null };
+      const extra = screen as unknown as { rotacao_tela?: number | null; capa_url?: string | null; telao_led?: boolean | null };
       setRotacao(ehRotacao(extra.rotacao_tela) ? extra.rotacao_tela : rotacaoPadrao(screen.resolution, screen.orientation));
       setRotacaoEscolhida(true);
       setCapa(extra.capa_url ?? null);
+      setTelaoLed(extra.telao_led === true);
     } else {
       setName('');
       setDescription('');
@@ -106,6 +108,7 @@ export function ScreenDialog({ open, onOpenChange, screen, onSaved }: ScreenDial
       setRotacao(0);
       setRotacaoEscolhida(false);
       setCapa(null);
+      setTelaoLed(false);
     }
   }, [screen, open]);
 
@@ -154,6 +157,7 @@ export function ScreenDialog({ open, onOpenChange, screen, onSaved }: ScreenDial
             custom_id: customId.trim() || null,
             rotacao_tela: rotacao,
             capa_url: capa,
+            telao_led: telaoLed,
           } as never)
           .eq('id', screen.id);
         if (error) {
@@ -181,6 +185,7 @@ export function ScreenDialog({ open, onOpenChange, screen, onSaved }: ScreenDial
             custom_id: customId.trim() || null,
             rotacao_tela: rotacao,
             capa_url: capa,
+            telao_led: telaoLed,
           } as never);
         if (error) {
           if (error.code === '23505') {
@@ -313,6 +318,16 @@ export function ScreenDialog({ open, onOpenChange, screen, onSaved }: ScreenDial
           <div className="space-y-2">
             <Label>Rotação da tela</Label>
             <SeletorDeRotacao valor={rotacao} onMudar={(r) => { setRotacao(r); setRotacaoEscolhida(true); }} />
+          </div>
+
+          <div className="flex items-center justify-between border rounded-lg p-3">
+            <div className="space-y-0.5">
+              <Label>Telão de LED</Label>
+              <p className="text-sm text-muted-foreground">
+                Toca pelo endereço /led num computador ligado ao processador do telão
+              </p>
+            </div>
+            <Switch checked={telaoLed} onCheckedChange={setTelaoLed} data-testid="switch-telao-led" />
           </div>
 
           <div className="flex items-center justify-between border rounded-lg p-3">

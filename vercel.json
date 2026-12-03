@@ -1,6 +1,9 @@
 {
   "version": 2,
   "ignoreCommand": "node scripts/vercel-ignore-build.mjs",
+  "redirects": [
+    { "source": "/tv", "destination": "/tv/", "permanent": false }
+  ],
   "rewrites": [
     {
       "source": "/cobranca/:path*",
@@ -16,6 +19,10 @@
     {
       "source": "/logo.png",
       "destination": "/logo-3d.png"
+    },
+    {
+      "source": "/tv/",
+      "destination": "/tv/index.html"
     },
     {
       "source": "/((?!.*\\.).*)",

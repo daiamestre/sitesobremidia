@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>SOBRE MÍDIA Player TV</title>
+<style>
+  html, body { margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden; background: #000; cursor: none; }
+  #palco { position: absolute; left: 0; top: 0; width: 100%; height: 100%; overflow: hidden; background: #000;
+    -webkit-transform-origin: 50% 50%; transform-origin: 50% 50%; }
+  .midia { position: absolute; left: 0; top: 0; width: 100%; height: 100%; border: 0; opacity: 0; object-fit: contain; background: #000; }
+  .midia.visivel { opacity: 1; }
+  #aviso { display: none; position: absolute; left: 0; top: 0; width: 100%; height: 100%; background: #0f172a; color: #fff;
+    font-family: Arial, Helvetica, sans-serif; text-align: center; z-index: 10; }
+  #aviso-caixa { position: absolute; left: 5%; right: 5%; top: 50%; -webkit-transform: translateY(-50%); transform: translateY(-50%); }
+  #aviso-titulo { font-size: 4vh; font-weight: bold; margin-bottom: 3vh; }
+  #aviso-texto { font-size: 3vh; line-height: 1.4; color: #cbd5e1; }
+  .codigo { font-size: 16vh; font-weight: bold; letter-spacing: 2vh; color: #fff; margin: 2vh 0 4vh; }
+  .dica { font-size: 3vh; color: #94a3b8; }
+  .marca { position: absolute; bottom: 4vh; left: 0; right: 0; font-size: 2.2vh; color: #64748b; }
+  #status { position: absolute; right: 1vh; bottom: 1vh; font: 1.6vh Arial, sans-serif; color: rgba(255,255,255,.6); z-index: 11; }
+</style>
+</head>
+<body>
+<div id="palco"></div>
+<div id="aviso"><div id="aviso-caixa"><div id="aviso-titulo"></div><div id="aviso-texto"></div></div><div class="marca">SOBRE MÍDIA Player TV</div></div>
+<div id="status"></div>
+<script src="config.js"></script>
+<script src="player.js"></script>
+</body>
+</html>

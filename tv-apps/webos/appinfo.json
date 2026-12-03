@@ -1,0 +1,12 @@
+{
+  "id": "br.com.sobremidia.playertv",
+  "version": "{{VERSAO}}",
+  "vendor": "SOBRE MÍDIA",
+  "type": "web",
+  "main": "index.html",
+  "title": "SOBRE MÍDIA Player",
+  "icon": "icon.png",
+  "largeIcon": "largeIcon.png",
+  "resolution": "1920x1080",
+  "disableBackHistoryAPI": true
+}

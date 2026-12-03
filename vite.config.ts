@@ -13,6 +13,29 @@ function travarChavesNoSite(mode: string) {
   }
 }
 
+// Player leve das TVs (Samsung/LG antigas): public/tv/ é ES5 puro e lê o endereço e a chave pública em tv/config.js,
+// gerado aqui a partir do .env (a chave não fica no git).
+function configDoPlayerDaTv(mode: string) {
+  const env = { ...process.env, ...loadEnv(mode, process.cwd(), "VITE_") };
+  const fonte = () => "window.SM_TV_CONFIG=" + JSON.stringify({
+    url: env.VITE_SUPABASE_URL || "",
+    key: env.VITE_SUPABASE_PUBLISHABLE_KEY || env.VITE_SUPABASE_ANON_KEY || "",
+  }) + ";\n";
+  return {
+    name: "config-do-player-da-tv",
+    configureServer(server: { middlewares: { use: (rota: string, fn: (req: unknown, res: { setHeader: (a: string, b: string) => void; end: (t: string) => void }) => void) => void } }) {
+      server.middlewares.use("/tv/config.js", (_req, res) => {
+        res.setHeader("Content-Type", "application/javascript; charset=utf-8");
+        res.setHeader("Cache-Control", "no-store");
+        res.end(fonte());
+      });
+    },
+    generateBundle(this: { emitFile: (a: { type: "asset"; fileName: string; source: string }) => void }) {
+      this.emitFile({ type: "asset", fileName: "tv/config.js", source: fonte() });
+    },
+  };
+}
+
 // https://vitejs.dev/config/
 export default defineConfig(({ mode }) => (travarChavesNoSite(mode), {
   server: {
@@ -22,6 +45,7 @@ export default defineConfig(({ mode }) => (travarChavesNoSite(mode), {
   base: mode === "android" ? "./" : "/",
   plugins: [
     react(),
+    configDoPlayerDaTv(mode),
     mode === "development" && componentTagger(),
     VitePWA({
       strategies: 'injectManifest',

@@ -134,6 +134,7 @@ const FinancialAnalytics = lazyWithRetry(() => import("./modules/crm/pages/Finan
 const OperationalAnalytics = lazyWithRetry(() => import("./modules/crm/pages/OperationalAnalytics"));
 const OccupancyAnalytics = lazyWithRetry(() => import("./modules/crm/pages/OccupancyAnalytics"));
 const ExecutiveScorecard = lazyWithRetry(() => import("./modules/crm/pages/ExecutiveScorecard"));
+const ProgramaticaPage = lazyWithRetry(() => import("./modules/crm/pages/ProgramaticaPage"));
 const ContractsSignaturePage = lazyWithRetry(() => import("./modules/crm/pages/ContractsSignaturePage"));
 const ContratosAdminPage = lazyWithRetry(() => import("./modules/crm/pages/admin/ContratosAdminPage").then((m) => ({ default: m.ContratosAdminPage })));
 const CustomerPortalDashboard = lazyWithRetry(() => import("./modules/crm/pages/CustomerPortalDashboard"));
@@ -326,6 +327,7 @@ const App = () => {
                     <Route path="bi/operacional" element={<OperationalAnalytics />} />
                     <Route path="bi/ocupacao" element={<OccupancyAnalytics />} />
                     <Route path="bi/scorecard" element={<ExecutiveScorecard />} />
+                    <Route path="bi/programatica" element={<ProgramaticaPage />} />
                     <Route path="central" element={<CentralDashboard />} />
                     <Route path="configuracoes" element={<Settings />} />
                     <Route path="perfil" element={<MeuPerfilRepresentantePage />} />

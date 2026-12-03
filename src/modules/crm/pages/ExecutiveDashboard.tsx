@@ -5,7 +5,7 @@ import { useAuth } from '@/contexts/AuthContext';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
-import { BarChart3, TrendingUp, DollarSign, Users, FileCheck, Tv, Download, Loader2, ArrowLeft, Activity } from 'lucide-react';
+import { BarChart3, TrendingUp, DollarSign, Users, FileCheck, Tv, Download, Loader2, ArrowLeft, Activity, RadioTower } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 
 export default function ExecutiveDashboard() {
@@ -120,7 +120,7 @@ export default function ExecutiveDashboard() {
       </div>
 
       {/* Atalhos Rápidos para Dashboards Especializados */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
         <Button onClick={() => navigate('/representantes/analytics/comercial')} variant="outline" className="p-6 h-auto flex flex-col items-center justify-center border-white/10 bg-slate-900/80 hover:bg-white/5 rounded-2xl gap-2">
           <Users className="h-6 w-6 text-purple-400" />
           <span className="text-xs font-bold text-white">Dashboard Comercial</span>
@@ -139,6 +139,11 @@ export default function ExecutiveDashboard() {
         <Button onClick={() => navigate('/representantes/analytics/ocupacao')} variant="outline" className="p-6 h-auto flex flex-col items-center justify-center border-white/10 bg-slate-900/80 hover:bg-white/5 rounded-2xl gap-2">
           <Tv className="h-6 w-6 text-amber-400" />
           <span className="text-xs font-bold text-white">Ocupação de Rede</span>
+        </Button>
+
+        <Button onClick={() => navigate('/representantes/bi/programatica')} variant="outline" className="p-6 h-auto flex flex-col items-center justify-center border-white/10 bg-slate-900/80 hover:bg-white/5 rounded-2xl gap-2">
+          <RadioTower className="h-6 w-6 text-fuchsia-400" />
+          <span className="text-xs font-bold text-white">Programática DOOH</span>
         </Button>
       </div>
     </div>

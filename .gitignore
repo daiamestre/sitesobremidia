@@ -80,3 +80,6 @@ scratch/
 .agents/memory/
 *.env.local
 tokens.env
+
+# pacotes das TVs (levam a chave pública)
+tv-apps/saida/

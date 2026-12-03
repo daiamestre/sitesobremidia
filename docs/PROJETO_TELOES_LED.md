@@ -59,12 +59,12 @@ A grande maioria dos painéis de loja e outdoor no Brasil usa controladora **sí
 
 | Sistema | Como roda hoje | O que já existe | O que falta | Depende do dono |
 |---|---|---|---|---|
-| **LED síncrono** (Novastar, Colorlight, Linsn, Huidu via HDMI/DVI) | PC + Chrome em `/led` | Painéis no tamanho/posição exatos, vários painéis, link `?paineis=`, lançadores de quiosque em `scripts/led/` | Brilho por horário, rotação, prova de exibição do PC, tipo "Telão de LED" no cadastro da tela | Teste num processador real |
+| **LED síncrono** (Novastar, Colorlight, Linsn, Huidu via HDMI/DVI) | PC + Chrome em `/led` | Painéis no tamanho/posição exatos, vários painéis, link `?paineis=`, lançadores de quiosque em `scripts/led/` | **Feito em 03/12:** rotação (`?giro=90/180/270`), brilho por horário (`?brilho=`), marcação "Telão de LED" no cadastro (`screens.telao_led`), prova de exibição v2 do player web. Falta: só o teste num processador real | Teste num processador real |
 | **LED assíncrono** (placa com cartão/pendrive, ViPlex/HDPlayer) | Não roda | — | Exportar a playlist como MP4 no tamanho do painel (Fase 3) | Escolher a placa a integrar |
 | **Windows** | Chrome/Edge em quiosque (`/player/:screenId` ou `/led`) | `scripts/led/iniciar-led-windows.bat` (abre sozinho no `shell:startup` e reabre se fechar); `useDeviceDetection` reconhece Windows | App empacotado (Electron/Tauri) com cache das mídias em disco para ficar sem internet | Aprovar o app de PC |
 | **Linux** (Ubuntu, Mint, Raspberry Pi OS) | Chromium em quiosque | `scripts/led/iniciar-led-linux.sh` (`--instalar` cria o autostart; tira descanso de tela) | O mesmo do Windows | — |
-| **Samsung Tizen** | Navegador da TV abre o player web, mas não liga sozinho | `useDeviceDetection` reconhece `tizen` como Smart TV | App `.wgt` (Tizen Web App) que abre o player web ao ligar; para SSSP/Tizen Signage: URL Launcher | Conta Samsung Developer/Seller e TV para teste |
-| **LG webOS** | Navegador da TV abre o player web, mas não liga sozinho | `useDeviceDetection` reconhece `webos` | App `.ipk` (webOS TV) ou URL na tela de boot das TVs LG Signage (webOS Signage) | Conta LG Developer e TV para teste |
+| **Samsung Tizen** | Navegador da TV abre o player web, mas não liga sozinho | `useDeviceDetection` reconhece `tizen` como Smart TV | **Feito em 03/12:** player leve ES5 em `/tv/` (pareamento por código) e o `.wgt` gerado por `node scripts/tv/empacotar.mjs`. Falta: assinar o `.wgt` no Tizen Studio | Certificado Samsung e TV para teste |
+| **LG webOS** | Navegador da TV abre o player web, mas não liga sozinho | `useDeviceDetection` reconhece `webos` | **Feito em 03/12:** o mesmo `/tv/` e o `.ipk` gerado por `node scripts/tv/empacotar.mjs` (instala com `ares-install` no modo desenvolvedor) | TV para teste |
 
 Regras desta etapa: nada muda no Player Android 5.7.10 nem em `get_player_playlist_for_screen`; os PCs e TVs usam o player web
 de sempre (o mesmo contrato). O que foi feito sem risco: os dois lançadores de quiosque (só abrem o navegador no `/led`).
