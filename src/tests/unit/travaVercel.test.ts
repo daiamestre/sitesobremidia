@@ -102,7 +102,13 @@ describe('proteções que impedem o espaço de crescer sem querer', () => {
     // única exceção: a logo da marca em alta resolução (3064×1656, transparente), que só o owner/ADM baixa na pasta de
     // logos; já está recomprimida SEM PERDA (a regra da marca proíbe mexer nos pixels) e nenhum PNG entra no cache do app
     const EXCECOES: Record<string, number> = { [path.join('public', 'marca', 'logos-sobre-midia', 'logo-sobre-midia.png')]: 2.5 * 1024 * 1024 };
-    const varrer = (dir: string) => { for (const f of readdirSync(dir)) { const p = path.join(dir, f); const s = statSync(p); if (s.isDirectory()) varrer(p); else if (s.size > (EXCECOES[p] ?? 2 * 1024 * 1024)) grandes.push(`${p} (${(s.size / 1048576).toFixed(1)} MB)`); } };
+    // o motor do Studio e as logos de promoção só baixam quando alguém abre o Studio/escolhe a logo (fora da pré-carga
+    // offline, F-377); as logos já estão recomprimidas SEM PERDA (pixels idênticos). Teto próprio para não crescerem sem querer.
+    const tetoDe = (p: string) => EXCECOES[p]
+      ?? (p === path.join('public', 'studio', 'motor', 'sobremidia-motor.js') ? 3 * 1024 * 1024
+        : p.startsWith(path.join('public', 'studio', 'logos', 'promocao') + path.sep) && p.endsWith('.png') ? 3.5 * 1024 * 1024
+        : 2 * 1024 * 1024);
+    const varrer = (dir: string) => { for (const f of readdirSync(dir)) { const p = path.join(dir, f); const s = statSync(p); if (s.isDirectory()) varrer(p); else if (s.size > tetoDe(p)) grandes.push(`${p} (${(s.size / 1048576).toFixed(1)} MB)`); } };
     varrer('public');
     expect(grandes).toEqual([]);
     expect(readdirSync('public').filter((f) => /\.(apk|aab|mp4|mov|zip)$/i.test(f))).toEqual([]);

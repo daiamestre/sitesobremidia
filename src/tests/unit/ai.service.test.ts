@@ -1,97 +1,75 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { AIService, AIProvider } from '@/modules/crm/services/ai.service';
 
-// ─── Mock do módulo Supabase ─────────────────────────────────────────────────
-vi.mock('@/integrations/supabase/client', () => {
-  const mockFrom = vi.fn(() => ({
-    select: vi.fn().mockReturnThis(),
-    limit: vi.fn().mockResolvedValue({ data: [{ id: 'dw-row-01' }], error: null }),
-    insert: vi.fn().mockResolvedValue({ data: [{ id: 'audit-01' }], error: null }),
-  }));
-  return { supabase: { from: mockFrom } };
+// O Copilot Executivo pergunta ao assistente REAL (agente-ia, só IA grátis). Antes devolvia números fixos inventados
+// (MRR, ROI, uptime, 98.5); estes testes garantem que nada inventado volta e que a auditoria só grava com o tenant.
+const { invoke, from, insert } = vi.hoisted(() => {
+  const insert = vi.fn().mockResolvedValue({ data: null, error: null });
+  return { invoke: vi.fn(), insert, from: vi.fn(() => ({ insert })) };
 });
 
-// ─── Testes Unitários: AIService ─────────────────────────────────────────────
+vi.mock('@/integrations/supabase/client', () => ({
+  supabase: {
+    functions: { invoke },
+    from,
+    auth: { getUser: vi.fn().mockResolvedValue({ data: { user: { id: 'user-01' } } }) },
+  },
+}));
+
+const esperarAuditoria = () => new Promise((r) => setTimeout(r, 0));
+
 describe('AIService', () => {
   let service: AIService;
 
   beforeEach(() => {
+    vi.clearAllMocks();
+    invoke.mockResolvedValue({ data: { resposta: 'Você tem 3 contratos ativos.', provedor: 'groq' }, error: null });
     service = new AIService('GEMINI');
   });
 
-  it('deve ser instanciado com o provider padrão GEMINI', () => {
-    expect(service).toBeInstanceOf(AIService);
-  });
-
-  it('deve aceitar diferentes providers na construção', () => {
+  it('aceita qualquer provider na construção', () => {
     const providers: AIProvider[] = ['GEMINI', 'OPENAI', 'ANTHROPIC', 'AZURE_OPENAI', 'AWS_BEDROCK', 'OLLAMA'];
-    providers.forEach((provider) => {
-      const s = new AIService(provider);
-      expect(s).toBeInstanceOf(AIService);
-    });
+    providers.forEach((p) => expect(new AIService(p)).toBeInstanceOf(AIService));
   });
 
-  it('deve retornar uma AIResponse válida para consulta sobre MRR', async () => {
-    const response = await service.askExecutiveCopilot('Qual é o MRR projetado?');
-
-    expect(response).toHaveProperty('answer');
-    expect(response).toHaveProperty('confidenceScore');
-    expect(response).toHaveProperty('sources');
-    expect(response).toHaveProperty('executionTimeMs');
-    expect(typeof response.answer).toBe('string');
-    expect(response.answer.length).toBeGreaterThan(0);
+  it('pergunta ao agente-ia e devolve a resposta real', async () => {
+    const r = await service.askExecutiveCopilot('  Quantos contratos ativos?  ');
+    expect(invoke).toHaveBeenCalledWith('agente-ia', { body: { acao: 'perguntar', pergunta: 'Quantos contratos ativos?' } });
+    expect(r.answer).toBe('Você tem 3 contratos ativos.');
+    expect(r.sources).toEqual(['agente-ia', 'groq']);
+    expect(r.executionTimeMs).toBeGreaterThanOrEqual(0);
   });
 
-  it('deve incluir projeção de MRR na resposta quando perguntado sobre receita', async () => {
-    const response = await service.askExecutiveCopilot('Qual é a receita projetada?');
-    expect(response.answer).toContain('MRR');
+  it('não inventa números (sem MRR/ROI/uptime fixos nem confiança 98.5)', async () => {
+    const r = await service.askExecutiveCopilot('Qual é o MRR projetado?');
+    expect(r.confidenceScore).toBe(0);
+    expect(r.answer).not.toMatch(/Uptime|98\.5/);
   });
 
-  it('deve incluir análise de ROI quando perguntado sobre painel', async () => {
-    const response = await service.askExecutiveCopilot('Qual painel tem melhor ROI?');
-    expect(response.answer).toContain('ROI');
+  it('limita a pergunta a 2000 caracteres', async () => {
+    await service.askExecutiveCopilot('x'.repeat(5000));
+    expect(invoke.mock.calls[0][1].body.pergunta).toHaveLength(2000);
   });
 
-  it('deve incluir informação de uptime na resposta genérica', async () => {
-    const response = await service.askExecutiveCopilot('Como está a rede?');
-    expect(response.answer).toContain('Uptime');
+  it('avisa quando a IA não responde (erro ou resposta vazia)', async () => {
+    invoke.mockResolvedValueOnce({ data: { resposta: '   ' }, error: null });
+    await expect(service.askExecutiveCopilot('Oi')).rejects.toThrow('A IA não respondeu agora');
+    invoke.mockResolvedValueOnce({ data: null, error: new Error('falhou') });
+    await expect(service.askExecutiveCopilot('Oi')).rejects.toThrow();
   });
 
-  it('deve retornar confidenceScore igual a 98.5', async () => {
-    const response = await service.askExecutiveCopilot('Status?');
-    expect(response.confidenceScore).toBe(98.5);
-  });
-
-  it('deve retornar executionTimeMs >= 0', async () => {
-    const response = await service.askExecutiveCopilot('Teste');
-    expect(response.executionTimeMs).toBeGreaterThanOrEqual(0);
-  });
-
-  it('deve referenciar fontes do Data Warehouse nas sources', async () => {
-    const response = await service.askExecutiveCopilot('Análise financeira');
-    expect(response.sources).toContain('dw_receita');
-    expect(response.sources).toContain('dw_operacao');
-  });
-
-  it('deve gravar auditoria quando empresaOperadoraId for fornecido', async () => {
-    const { supabase } = await import('@/integrations/supabase/client');
+  it('grava auditoria quando empresaOperadoraId é fornecido', async () => {
     await service.askExecutiveCopilot('Consulta auditada', 'empresa-uuid-01');
-    expect(supabase.from).toHaveBeenCalledWith('ai_auditoria');
+    await esperarAuditoria();
+    expect(from).toHaveBeenCalledWith('ai_auditoria');
+    expect(insert).toHaveBeenCalledWith(expect.objectContaining({
+      empresa_operadora_id: 'empresa-uuid-01', usuario_id: 'user-01', prompt: 'Consulta auditada', resposta: 'Você tem 3 contratos ativos.',
+    }));
   });
 
-  it('NÃO deve gravar auditoria quando empresaOperadoraId for omitido', async () => {
-    const { supabase } = await import('@/integrations/supabase/client');
-    vi.clearAllMocks();
+  it('NÃO grava auditoria sem empresaOperadoraId', async () => {
     await service.askExecutiveCopilot('Consulta sem tenant');
-    // ai_auditoria não deve ser chamado sem o tenant ID
-    const fromCalls = (supabase.from as ReturnType<typeof vi.fn>).mock.calls.map((c: string[]) => c[0]);
-    expect(fromCalls).not.toContain('ai_auditoria');
-  });
-
-  it('deve consultar dw_receita como fonte de dados do Data Warehouse', async () => {
-    const { supabase } = await import('@/integrations/supabase/client');
-    vi.clearAllMocks();
-    await service.askExecutiveCopilot('MRR?');
-    expect(supabase.from).toHaveBeenCalledWith('dw_receita');
+    await esperarAuditoria();
+    expect(from).not.toHaveBeenCalled();
   });
 });

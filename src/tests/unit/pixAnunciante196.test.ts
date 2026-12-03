@@ -30,7 +30,8 @@ describe('F-196 · Pix do anunciante', () => {
     const ver = bloco.indexOf("await supabase.from('contas_receber').select('id').eq('id', cobranca_id).maybeSingle()");
     expect(ver).toBeGreaterThan(0);
     expect(bloco.indexOf('TENANT_DENIED')).toBeGreaterThan(ver);
-    expect(bloco.indexOf('await srv\n        .from(\'contas_receber\')')).toBeGreaterThan(ver);
+    // F-383: a trava e a gravação do Pix ficam em ensurePixIssued, chamada com a chave do servidor (srv) DEPOIS da conferência
+    expect(bloco.indexOf('ensurePixIssued({ id: cobranca_id }, srv)')).toBeGreaterThan(ver);
     expect(bloco).not.toContain("await supabase.from('contas_receber').update(");
     expect(existsSync('src/components/pagamento/PixDaCobranca.tsx')).toBe(true);
   });
