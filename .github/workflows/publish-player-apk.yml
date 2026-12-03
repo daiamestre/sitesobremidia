@@ -18,7 +18,48 @@ on:
         required: true
 
 jobs:
+  # 2.10: os testes JVM do Player rodam ANTES de publicar o APK. Se falharem, nada vai ao R2.
+  # Testa o código da própria tag da release (o mesmo que gerou o APK).
+  testes-jvm:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.tag }}
+
+      - name: Setup JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Setup Gradle (cache)
+        uses: gradle/actions/setup-gradle@v4
+
+      - name: Testes JVM do Player (gradle test)
+        working-directory: native-android-player
+        run: bash ./gradlew testDebugUnitTest --no-daemon --stacktrace
+
+      - name: Relatório dos testes JVM
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: player-jvm-tests
+          path: native-android-player/**/build/reports/tests/
+          retention-days: 14
+
+      # Isolamento entre empresas (MG-AUT-01): scripts/ops/teste-isolamento.sql é só leitura e desfaz tudo.
+      # PREPARADO, aguardando o script de job do agente A (runner seguro p/ CI). Quando existir, descomentar
+      # e trocar o comando. Requer o secret SUPABASE_ACCESS_TOKEN (já usado em deploy-functions.yml).
+      # - name: Teste de isolamento (somente leitura)
+      #   working-directory: .
+      #   env:
+      #     SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+      #   run: node scripts/ops/sql.mjs @scripts/ops/teste-isolamento.sql
+
   publish:
+    needs: testes-jvm
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:

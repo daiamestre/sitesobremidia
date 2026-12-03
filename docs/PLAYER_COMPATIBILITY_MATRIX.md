@@ -32,3 +32,14 @@
 | **Smart TV com Android TV / Google TV** | TCL, Sony, Philips | **TOTAL** | Device Owner ou App Padrão de Inicialização |
 | **Tablets de Balcão / Displays Totem** | Samsung Galaxy Tab A, Positivo | **TOTAL** | Kiosk Mode com Immersive Sticky e Screen Pinning |
 | **Emulador Android / Test Rig** | Android Virtual Device (AVD x86_64) | **HOMOLOGAÇÃO** | Canary Testing & Verificação de Pipeline de Build |
+
+### Outros sistemas (player web) — levantamento 2.13
+
+| Plataforma | Como roda | Status | Observações |
+|---|---|---|---|
+| **Windows 10/11** | Chrome/Edge em quiosque (`/player/:screenId` ou `/led`) | **COMPATIBLE** | `scripts/led/iniciar-led-windows.bat`; sem cache em disco (precisa de internet) |
+| **Linux (Ubuntu/Debian/Raspberry Pi OS)** | Chromium em quiosque | **COMPATIBLE** | `scripts/led/iniciar-led-linux.sh --instalar` |
+| **Telão de LED síncrono** | PC + `/led` na saída HDMI/DVI | **COMPATIBLE** | Falta teste em processador real (Novastar/Colorlight) |
+| **Samsung Tizen** | Navegador da TV | **PLANNED** | Falta app `.wgt` / URL Launcher (SSSP) para abrir sozinho |
+| **LG webOS** | Navegador da TV | **PLANNED** | Falta app `.ipk` / URL de boot (webOS Signage) |
+| **LED assíncrono (cartão/pendrive)** | — | **PLANNED** | Exportar playlist como MP4 no tamanho do painel |

@@ -1,5 +1,7 @@
 import { Page, expect } from '@playwright/test';
 import fs from 'fs';
+import os from 'os';
+import path from 'path';
 
 export const E2E_OWNER_EMAIL = process.env.TEST_USER_EMAIL || 'e2e-owner@sobremidia.com.br';
 export const E2E_OWNER_PASSWORD = process.env.TEST_USER_PASSWORD || '';
@@ -7,7 +9,8 @@ export const E2E_REP_EMAIL = process.env.TEST_REP_EMAIL || 'e2e-rep@sobremidia.c
 export const E2E_REP_PASSWORD = process.env.TEST_REP_PASSWORD || '';
 export const E2E_REP_ID = '34567890-1234-1234-1234-123456789012';
 
-const ARTIFACTS_DIR = 'C:/Users/JAIRAN~1/AppData/Local/Temp/opencode/e2e_artifacts';
+// Relatórios dos fluxos: pasta temporária do sistema (funciona no Windows e no CI Linux).
+const ARTIFACTS_DIR = process.env.E2E_ARTIFACTS_DIR || path.join(os.tmpdir(), 'e2e_artifacts');
 
 export function writeReport(file: string, data: unknown): void {
   fs.mkdirSync(ARTIFACTS_DIR, { recursive: true });

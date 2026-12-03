@@ -3,7 +3,7 @@ import { test, expect } from '@playwright/test';
 // Utilizando variáveis de ambiente para credenciais de teste para evitar hardcoding
 // Caso não existam, fallbacks apenas para o teste não quebrar na inicialização
 const TEST_EMAIL = process.env.TEST_USER_EMAIL || 'sobremidiadesigner@gmail.com';
-const TEST_PASSWORD = process.env.TEST_USER_PASSWORD || 'sua_senha_real_aqui';
+const TEST_PASSWORD = process.env.TEST_USER_PASSWORD || ''; // sem senha no código: vem do ambiente (CI: secret)
 
 /** Gera um CNPJ real e válido (com dígitos verificadores calculados). */
 function gerarCnpjValido(): string {

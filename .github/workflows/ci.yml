@@ -118,7 +118,10 @@ jobs:
     name: 🎭 E2E Tests (Playwright)
     runs-on: ubuntu-latest
     needs: build
-    if: github.ref == 'refs/heads/main' || github.ref == 'refs/heads/develop'
+    # 2.10: E2E roda em TODO PR para main/develop e nos pushes de main/develop,
+    # e é BLOQUEANTE (sem continue-on-error). Está no needs do quality-gate.
+    if: github.event_name == 'pull_request' || github.ref == 'refs/heads/main' || github.ref == 'refs/heads/develop'
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
 
@@ -140,21 +143,43 @@ jobs:
           name: production-build
           path: dist/
 
-      - name: Serve build & run Playwright E2E
-        # E2E autenticado depende de TEST_USER_PASSWORD (secret externo).
-        # Sem a credencial, o job registra SKIPPED em vez de bloquear o pipeline.
-        continue-on-error: true
+      - name: Conferir secrets do E2E
+        # Os secrets são criados pelo dono em Settings → Secrets and variables → Actions.
+        # Sem eles o job FALHA com mensagem clara (não pula em silêncio).
         run: |
-          if [ -z "${{ secrets.TEST_USER_PASSWORD }}" ]; then
-            echo "::notice::E2E SKIPPED — configure o secret TEST_USER_PASSWORD para habilitar"
-            exit 0
-          fi
-          npx serve dist -l 4173 &
-          sleep 3
+          FALTA=0
+          for v in TEST_USER_PASSWORD TEST_ANUNCIANTE_PASSWORD; do
+            if [ -z "${!v}" ]; then
+              echo "::error::Secret $v ausente — cadastre-o no GitHub para o E2E rodar."
+              FALTA=1
+            fi
+          done
+          exit $FALTA
+        env:
+          TEST_USER_PASSWORD: ${{ secrets.TEST_USER_PASSWORD }}
+          TEST_ANUNCIANTE_PASSWORD: ${{ secrets.TEST_ANUNCIANTE_PASSWORD }}
+
+      - name: Serve build & run Playwright E2E
+        run: |
+          npx serve -s dist -l 4173 > /tmp/serve.log 2>&1 &
+          for i in $(seq 1 30); do
+            curl -sf http://localhost:4173 > /dev/null && break
+            sleep 1
+          done
+          curl -sf http://localhost:4173 > /dev/null || { echo "::error::servidor estático não subiu"; cat /tmp/serve.log; exit 1; }
           npx playwright test --reporter=list
         env:
+          CI: 'true'
           PLAYWRIGHT_BASE_URL: http://localhost:4173
+          TEST_USER_EMAIL: ${{ secrets.TEST_USER_EMAIL }}
           TEST_USER_PASSWORD: ${{ secrets.TEST_USER_PASSWORD }}
+          TEST_REP_EMAIL: ${{ secrets.TEST_REP_EMAIL }}
+          TEST_REP_PASSWORD: ${{ secrets.TEST_REP_PASSWORD }}
+          TEST_ANUNCIANTE_EMAIL: ${{ secrets.TEST_ANUNCIANTE_EMAIL }}
+          TEST_ANUNCIANTE_PASSWORD: ${{ secrets.TEST_ANUNCIANTE_PASSWORD }}
+          # Opcional: código público de uma cobrança de TESTE (habilita a checagem PIX/boleto).
+          # As jornadas novas são só leitura: o E2E roda contra o Supabase de produção.
+          E2E_COBRANCA_CODIGO: ${{ secrets.E2E_COBRANCA_CODIGO }}
 
       - name: Upload Playwright report
         if: always()
@@ -183,7 +208,7 @@ jobs:
   quality-gate:
     name: ✅ Quality Gate (bloqueio de merge)
     runs-on: ubuntu-latest
-    needs: [lint-and-typecheck, unit-tests, coverage, build, security-audit]
+    needs: [lint-and-typecheck, unit-tests, coverage, build, security-audit, e2e]
     if: always()
     steps:
       - name: Verificar todos os checks obrigatórios
@@ -191,15 +216,19 @@ jobs:
           STATUS_LINT="${{ needs.lint-and-typecheck.result }}"
           STATUS_TEST="${{ needs.unit-tests.result }}"
           STATUS_BUILD="${{ needs.build.result }}"
+          STATUS_E2E="${{ needs.e2e.result }}"
 
           echo "Lint/TypeScript: $STATUS_LINT"
           echo "Testes:          $STATUS_TEST"
           echo "Build:           $STATUS_BUILD"
+          echo "E2E:             $STATUS_E2E"
 
           FAILED=0
           [ "$STATUS_LINT"  != "success" ] && echo "❌ Lint/TypeScript falhou" && FAILED=1
           [ "$STATUS_TEST"  != "success" ] && echo "❌ Testes falharam"        && FAILED=1
           [ "$STATUS_BUILD" != "success" ] && echo "❌ Build falhou"           && FAILED=1
+          # E2E só é pulado fora de PR/main/develop (ex.: release/**); falha/cancelado bloqueia.
+          if [ "$STATUS_E2E" != "success" ] && [ "$STATUS_E2E" != "skipped" ]; then echo "❌ E2E falhou"; FAILED=1; fi
 
           if [ $FAILED -eq 1 ]; then
             echo ""
@@ -209,4 +238,4 @@ jobs:
 
           echo ""
           echo "✅ Quality Gate APROVADO — todos os checks passaram."
-          echo "   Lint ✔  |  Testes ✔  |  Build ✔"
+          echo "   Lint ✔  |  Testes ✔  |  Build ✔  |  E2E ✔"

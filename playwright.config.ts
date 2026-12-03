@@ -1,9 +1,18 @@
 import { defineConfig, devices } from '@playwright/test';
 import dotenv from 'dotenv';
 import fs from 'fs';
+import os from 'os';
+import path from 'path';
 
 // Read from default ".env" file.
 dotenv.config();
+
+// Credenciais de teste locais ficam FORA do repo (C3/C8): ~/.sobremidia-secrets/tokens.env.
+// Não sobrescreve o que já veio do terminal/CI.
+const TOKENS_ENV = path.join(os.homedir(), '.sobremidia-secrets', 'tokens.env');
+if (fs.existsSync(TOKENS_ENV)) {
+  dotenv.config({ path: TOKENS_ENV });
+}
 
 // Override with E2E specific ephemeral credentials if generated
 if (fs.existsSync('.env.e2e.local')) {

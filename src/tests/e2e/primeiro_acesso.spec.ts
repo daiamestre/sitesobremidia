@@ -12,7 +12,14 @@ import { test, expect } from '@playwright/test';
 const SUPA = 'https://bhwsybgsyvvhqtkdqozb.supabase.co';
 const ANON =
   'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImJod3N5YmdzeXZ2aHF0a2Rxb3piIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NjgzNjk5NjgsImV4cCI6MjA4Mzk0NTk2OH0.ejbdSX6xeSC4Cg8unLFSUbN5BOW7dJw2CRcFJACcWfI';
-const PROVISIONADOR = { email: 'usuario1anunciante@sobremidia.com.br', senha: 'Anunciante@2026!' };
+// C8: credencial do provisionador vem do ambiente (nunca literal no repositório).
+const PROVISIONADOR = {
+  email: process.env.TEST_ANUNCIANTE_EMAIL || 'usuario1anunciante@sobremidia.com.br',
+  senha: process.env.TEST_ANUNCIANTE_PASSWORD || '',
+};
+const FALTA_ENV =
+  'TEST_ANUNCIANTE_PASSWORD ausente: defina a senha do usuário anunciante de teste ' +
+  '(local: ~/.sobremidia-secrets/tokens.env ou .env.e2e.local; CI: secret do GitHub).';
 const SENHA_NOVA_6 = 'abc123'; // exatamente 6 caracteres — caso do bug P0
 
 async function rest(pathname: string, opts: { method?: string; jwt?: string | null; body?: unknown } = {}) {
@@ -33,6 +40,11 @@ let EMAIL_UI = '';
 let SENHA_INICIAL = '';
 
 test.beforeAll(async () => {
+  // No CI a falta da credencial quebra o job com mensagem clara; local, pula.
+  if (!PROVISIONADOR.senha) {
+    if (process.env.CI) throw new Error(FALTA_ENV);
+    test.skip(true, FALTA_ENV);
+  }
   // Provisiona membro da equipe via edge oficial (perfil CLIENTE → /portal)
   const l = await rest('/auth/v1/token?grant_type=password', {
     method: 'POST', body: { email: PROVISIONADOR.email, password: PROVISIONADOR.senha },
