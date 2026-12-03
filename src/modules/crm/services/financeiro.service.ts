@@ -898,6 +898,7 @@ export class FinanceiroService {
     contratoId?: string;
     expansaoId?: string;
     statusDocumento?: string;
+    status?: string;
     error?: string;
   }> {
     try {
@@ -935,6 +936,7 @@ export class FinanceiroService {
         vencimento: res.vencimento,
         metodosGateway: res.metodos_gateway,
         contratoId: res.contrato_id,
+        status: res.status,
         statusDocumento: await this.lerStatusDocumentoContrato(res.contrato_id),
       };
     } catch (err: any) {

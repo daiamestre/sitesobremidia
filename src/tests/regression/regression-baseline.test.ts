@@ -389,7 +389,7 @@ describe('GATE 5.3.2 — BASELINE GLOBAL ANTI-REGRESSÃO (GOLDEN TEST SUITE)', (
   // ==========================================================================
   describe('DOMÍNIO 7: Multi-Tenant e Segurança Zero-Trust', () => {
     it('RLS-001: Usuário do Tenant A não tem permissão para gerenciar recursos do Tenant B', () => {
-      const userTenant = 'tenant-alfa-1111';
+      const userTenant: string = 'tenant-alfa-1111';
       const screenTenant = 'tenant-beta-2222';
       const isOwnerOrAdminGlobal = false;
 

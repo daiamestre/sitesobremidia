@@ -112,10 +112,10 @@ describe('MICRO-GATE 05.4 — Criação Segura de Modelos via RPC', () => {
     expect(supabase.rpc).toHaveBeenCalledTimes(1);
     const [rpcName, params] = vi.mocked(supabase.rpc).mock.calls[0];
     expect(rpcName).toBe('fn_criar_modelo_contrato_template');
-    expect(params.p_tipo_contrato).toBe('ANUNCIANTE');
-    expect(params.p_codigo_template).toBe('TPL-EMPTY');
-    expect(params.p_nome).toBe('Empty Test');
-    expect(params.p_conteudo_html).toContain('CLÁUSULA 01 - NOSSO SERVIÇO');
+    expect((params as any).p_tipo_contrato).toBe('ANUNCIANTE');
+    expect((params as any).p_codigo_template).toBe('TPL-EMPTY');
+    expect((params as any).p_nome).toBe('Empty Test');
+    expect((params as any).p_conteudo_html).toContain('CLÁUSULA 01 - NOSSO SERVIÇO');
     expect(res.success).toBe(true);
     expect(res.templateId).toBe('tpl-completo-id');
   });

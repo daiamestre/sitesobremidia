@@ -50,6 +50,7 @@ describe('MICRO-GATE P0.3 — Assinatura do Cliente + Reutilização de CNPJ ap�
       } as any);
 
       const res = await clienteService.create({
+        razaoSocial: 'Razão Teste LTDA',
         empresaOperadoraId: 'op-tenant-001',
         nomeFantasia: 'Empresa com CNPJ Existente',
         cnpj: '12.345.678/0001-90',
@@ -104,6 +105,7 @@ describe('MICRO-GATE P0.3 — Assinatura do Cliente + Reutilização de CNPJ ap�
       } as any);
 
       const res = await clienteService.update('cli-123', {
+        razaoSocial: 'Razão Teste LTDA',
         empresaOperadoraId: 'op-tenant-001',
         nomeFantasia: 'Empresa Atualizada',
         cnpj: '12.345.678/0001-90',
@@ -141,9 +143,9 @@ describe('MICRO-GATE P0.3 — Assinatura do Cliente + Reutilização de CNPJ ap�
         p_user_agent: 'Vitest/Node',
       });
 
-      expect(rpcRes.data.success).toBe(true);
-      expect(rpcRes.data.status_documento).toBe('ASSINADO');
-      expect(rpcRes.data.status_workflow).toBe('AGUARDANDO_PAGAMENTO');
+      expect((rpcRes.data as any).success).toBe(true);
+      expect((rpcRes.data as any).status_documento).toBe('ASSINADO');
+      expect((rpcRes.data as any).status_workflow).toBe('AGUARDANDO_PAGAMENTO');
     });
   });
 });

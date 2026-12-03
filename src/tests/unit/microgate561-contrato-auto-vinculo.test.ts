@@ -38,7 +38,7 @@ describe('MICRO-GATE 5.6.1 — Diagnóstico e Correção do Vínculo Automático
     expect(pdf?.tipoContrato).toBe('ANUNCIANTE');
     expect(pdf?.publicPath).toBe('/official-contracts/contrato-anunciante.pdf');
 
-    vi.mocked(supabase.rpc).mockImplementation((fnName: string, args: any) => {
+    (vi.mocked(supabase.rpc) as any).mockImplementation((fnName: string, args: any) => {
       if (fnName === 'fn_obter_template_padrao' && args?.p_tipo_contrato === 'ANUNCIANTE') {
         return Promise.resolve({
           data: [{ id: TEMPLATE_ANUNCIANTE_ID, nome: 'Contrato Anunciante Oficial', versao: 1, conteudo_html: '<p>Contrato Anunciante</p>' }],
@@ -103,7 +103,7 @@ describe('MICRO-GATE 5.6.1 — Diagnóstico e Correção do Vínculo Automático
     expect(pdf?.tipoContrato).toBe('PARCEIRO');
     expect(pdf?.publicPath).toBe('/official-contracts/contrato-parceria.pdf');
 
-    vi.mocked(supabase.rpc).mockImplementation((fnName: string, args: any) => {
+    (vi.mocked(supabase.rpc) as any).mockImplementation((fnName: string, args: any) => {
       if (fnName === 'fn_obter_template_padrao' && args?.p_tipo_contrato === 'PARCEIRO') {
         return Promise.resolve({
           data: [{ id: TEMPLATE_PARCEIRO_ID, nome: 'Contrato Parceria Oficial', versao: 1, conteudo_html: '<p>Contrato Parceria</p>' }],
@@ -165,7 +165,7 @@ describe('MICRO-GATE 5.6.1 — Diagnóstico e Correção do Vínculo Automático
     expect(pdf?.tipoContrato).toBe('GESTOR');
     expect(pdf?.publicPath).toBe('/official-contracts/contrato-gestor.pdf');
 
-    vi.mocked(supabase.rpc).mockImplementation((fnName: string, args: any) => {
+    (vi.mocked(supabase.rpc) as any).mockImplementation((fnName: string, args: any) => {
       if (fnName === 'fn_obter_template_padrao' && args?.p_tipo_contrato === 'GESTOR') {
         return Promise.resolve({
           data: [{ id: TEMPLATE_GESTOR_ID, nome: 'Contrato Gestão Oficial', versao: 1, conteudo_html: '<p>Contrato Gestor</p>' }],
@@ -283,7 +283,7 @@ describe('MICRO-GATE 5.6.1 — Diagnóstico e Correção do Vínculo Automático
       { id: 'tpl-tenant-b', empresa_operadora_id: TENANT_B, tipo_contrato: 'ANUNCIANTE', is_default: true, ativo: true },
     ];
 
-    vi.mocked(supabase.rpc).mockImplementation((fnName: string, args: any) => {
+    (vi.mocked(supabase.rpc) as any).mockImplementation((fnName: string, args: any) => {
       if (fnName === 'fn_obter_template_padrao') {
         const found = templatesBanco.filter(
           (t) => t.empresa_operadora_id === args?.p_empresa_operadora_id && t.tipo_contrato === args?.p_tipo_contrato

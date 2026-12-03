@@ -10,7 +10,7 @@ const pontos = [
   { id: 'p1', nome: 'Farmácia Capital', categoria: 'Farmácia', foto_url: 'https://x/f.jpg', bairro: 'Centro', cidade: 'Caruaru', quantidade_telas: 2, valor_anuncio: 149.9, disponibilidade: 'DISPONIVEL', ativo: true },
   { id: 'p2', nome: 'Padaria Grátis', categoria: 'Padaria', foto_url: null, bairro: 'Centro', cidade: 'Caruaru', quantidade_telas: 1, valor_anuncio: 0, disponibilidade: 'DISPONIVEL', ativo: true },
 ];
-const rpc = vi.fn(async () => ({ data: { status: 'OK' }, error: null }));
+const rpc = vi.fn(async (_fn?: string, _a?: unknown) => ({ data: { status: 'OK' }, error: null }));
 vi.mock('@/integrations/supabase/client', () => ({
   supabase: {
     rpc: (fn: string, a: unknown) => rpc(fn, a),

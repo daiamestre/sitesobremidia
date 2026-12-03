@@ -41,7 +41,7 @@ vi.mock('@/integrations/supabase/client', () => ({
 }));
 
 describe('Gate 3 — Assinatura Digital + Documento Contratual (ANUNCIANTE)', () => {
-  const defaultProps = {
+  const defaultProps: any = {
     open: true,
     onOpenChange: vi.fn(),
     contratoId: 'ctr-gate3-test-123',

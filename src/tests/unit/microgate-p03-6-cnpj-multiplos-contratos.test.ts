@@ -209,6 +209,7 @@ describe('MICRO-GATE P0.3.6 — Remoção Definitiva da Trava "CNPJ já cadastra
     } as any);
 
     const resA = await clienteService.create({
+      razaoSocial: 'Razão Teste LTDA',
       empresaOperadoraId: 'tenant-pe',
       nomeFantasia: 'Shopping Difusora',
       cnpj: '33.444.555/0001-66',
@@ -232,6 +233,7 @@ describe('MICRO-GATE P0.3.6 — Remoção Definitiva da Trava "CNPJ já cadastra
     } as any);
 
     const resB = await clienteService.create({
+      razaoSocial: 'Razão Teste LTDA',
       empresaOperadoraId: 'tenant-pe',
       nomeFantasia: 'Shopping Difusora - Ponto Parceiro',
       cnpj: '33.444.555/0001-66',
@@ -264,6 +266,7 @@ describe('MICRO-GATE P0.3.6 — Remoção Definitiva da Trava "CNPJ já cadastra
     } as any);
 
     const res = await clienteService.create({
+      razaoSocial: 'Razão Teste LTDA',
       empresaOperadoraId: 'tenant-pe',
       nomeFantasia: 'Empresa Única',
       cnpj: '44.555.666/0001-77',
@@ -296,6 +299,7 @@ describe('MICRO-GATE P0.3.6 — Remoção Definitiva da Trava "CNPJ já cadastra
     } as any);
 
     const res = await clienteService.create({
+      razaoSocial: 'Razão Teste LTDA',
       empresaOperadoraId: 'tenant-pe',
       nomeFantasia: 'Empresa com Histórico',
       cnpj: '55.666.777/0001-88',
@@ -326,6 +330,7 @@ describe('MICRO-GATE P0.3.6 — Remoção Definitiva da Trava "CNPJ já cadastra
     } as any);
 
     const res = await clienteService.create({
+      razaoSocial: 'Razão Teste LTDA',
       empresaOperadoraId: 'tenant-pe',
       nomeFantasia: 'Empresa com Contrato Assinado Vigente',
       cnpj: '66.777.888/0001-99',
@@ -347,6 +352,7 @@ describe('MICRO-GATE P0.3.6 — Remoção Definitiva da Trava "CNPJ já cadastra
     } as any);
 
     const res = await clienteService.create({
+      razaoSocial: 'Razão Teste LTDA',
       empresaOperadoraId: 'tenant-pe',
       nomeFantasia: 'Empresa RLS Test',
       cnpj: '77.888.999/0001-00',
@@ -371,6 +377,7 @@ describe('MICRO-GATE P0.3.6 — Remoção Definitiva da Trava "CNPJ já cadastra
     } as any);
 
     const res = await clienteService.create({
+      razaoSocial: 'Razão Teste LTDA',
       empresaOperadoraId: 'tenant-b',
       nomeFantasia: 'Empresa Tentativa Tenant B',
       cnpj: '88.999.000/0001-11',
@@ -400,6 +407,7 @@ describe('MICRO-GATE P0.3.6 — Remoção Definitiva da Trava "CNPJ já cadastra
     } as any);
 
     const res = await clienteService.create({
+      razaoSocial: 'Razão Teste LTDA',
       empresaOperadoraId: 'tenant-pe',
       nomeFantasia: 'Empresa Qualquer',
       cnpj: '18.236.120/0001-58',

@@ -3,7 +3,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { render, screen, waitFor, fireEvent } from '@testing-library/react';
 
 const PIX = '00020101021226930014BR.GOV.BCB.PIX2571spi-qrcode.bancointer.com.br/teste5204000053039865802BR6304ABCD';
-const emitir = vi.fn(async () => PIX);
+const emitir = vi.fn(async (_id?: string) => PIX);
 vi.mock('@/modules/gestor/telaPago.service', () => ({ emitirPixDaCobranca: (id: string) => emitir(id) }));
 vi.mock('qrcode', () => ({ default: { toDataURL: vi.fn(async () => 'data:image/png;base64,QR') } }));
 vi.mock('sonner', () => ({ toast: { success: vi.fn(), error: vi.fn() } }));

@@ -200,7 +200,7 @@ describe('P-34: vídeo com impacto', () => {
     const longo = nomesDe({ textoCapsula: 'promoção de aniversário' }).find((c) => c.nome === 'Botão') as { w: number; texto: string };
     expect(longo.texto).toBe('PROMOÇÃO DE ANIVERSÁRIO');
     expect(longo.w).toBeGreaterThan(curto.w);
-    expect(impactoResolvido({ corTexto1: '#00ff00', bordaTexto2: 'vermelho' }).corTexto1).toBe('#00ff00');
-    expect(impactoResolvido({ bordaTexto2: 'vermelho' }).bordaTexto2).toBeNull();
+    expect(impactoResolvido({ corTexto1: '#00ff00', bordaTexto2: 'vermelho' }, undefined).corTexto1).toBe('#00ff00');
+    expect(impactoResolvido({ bordaTexto2: 'vermelho' }, undefined).bordaTexto2).toBeNull();
   });
 });

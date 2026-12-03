@@ -204,7 +204,7 @@ describe('MICRO-GATE 05.4.1 — Correção Definitiva do Nascimento e Editor Vis
         quantidadeTelas: 5,
       };
 
-      const mapaDados = montarDadosTemplate(dadosMock, 'ANUNCIANTE');
+      const mapaDados = montarDadosTemplate(dadosMock);
       const htmlFinal = preencherTemplate(templateCanonical, mapaDados, 'ANUNCIANTE');
 
       // Todos os campos resolvidos

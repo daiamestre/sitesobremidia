@@ -210,7 +210,7 @@ describe('MICRO-GATE 5.6 — Consumo e Resolução Automática de Templates no O
   });
 
   it('CT-56-04: template_id e template_versao são persistidos na criação do contrato', async () => {
-    vi.mocked(supabase.rpc).mockImplementation(async (fn: string) => {
+    (vi.mocked(supabase.rpc) as any).mockImplementation(async (fn: string) => {
       if (fn === 'fn_cadastrar_cliente_com_contrato') {
         return {
           data: {

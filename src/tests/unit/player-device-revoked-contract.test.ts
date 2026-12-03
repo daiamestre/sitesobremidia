@@ -27,8 +27,8 @@ describe('Player Security & Contract Parity Gate', () => {
 
       const result = mapRpcPayload(payload, 'https://storage.sobremidia.com');
       expect(result.ok).toBe(false);
-      expect(result.code).toBe('DEVICE_REVOKED');
-      expect(result.message).toContain('revogado');
+      expect((result as any).code).toBe('DEVICE_REVOKED');
+      expect((result as any).message).toContain('revogado');
     });
 
     it('deve validar que DEVICE_REVOKED é aceito pelo PlayerContractValidator canônico', () => {
@@ -139,8 +139,8 @@ describe('Player Security & Contract Parity Gate', () => {
 
       const result = mapRpcPayload(payload, 'https://storage.sobremidia.com');
       expect(result.ok).toBe(false);
-      expect(result.code).toBe('PLAYLIST_EMPTY');
-      expect(result.message).toBe('Playlist vazia.');
+      expect((result as any).code).toBe('PLAYLIST_EMPTY');
+      expect((result as any).message).toBe('Playlist vazia.');
     });
   });
 

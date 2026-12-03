@@ -32,6 +32,7 @@ describe('GATE 4 — Cadastro Atômico com Contrato Obrigatório', () => {
       vi.mocked(supabase.rpc).mockResolvedValue(mockRpcResponse as any);
 
       const res = await clienteService.create({
+        razaoSocial: 'Razão Teste LTDA',
         empresaOperadoraId: 'op-tenant-001',
         nomeFantasia: 'Anunciante Gate4 Ltda',
         email: 'contato@anunciantegate4.com.br',
@@ -57,6 +58,7 @@ describe('GATE 4 — Cadastro Atômico com Contrato Obrigatório', () => {
 
     it('deve falhar se o tenant (empresaOperadoraId) estiver ausente no payload', async () => {
       const res = await clienteService.create({
+        razaoSocial: 'Razão Teste LTDA',
         empresaOperadoraId: '',
         nomeFantasia: 'Sem Tenant',
         email: 'sem@tenant.com',
@@ -80,6 +82,7 @@ describe('GATE 4 — Cadastro Atômico com Contrato Obrigatório', () => {
       } as any);
 
       const res = await clienteService.create({
+        razaoSocial: 'Razão Teste LTDA',
         empresaOperadoraId: 'op-tenant-001',
         nomeFantasia: 'Anunciante Erro',
         email: 'erro@anunciante.com',
@@ -150,7 +153,8 @@ describe('GATE 4 — Cadastro Atômico com Contrato Obrigatório', () => {
           nome: 'Ponto Erro',
           cidade: 'Recife',
           estado: 'PE',
-          modeloComercial: 'LOCACAO',
+          modeloComercial: 'LOCACAO' as any,
+          quantidadeTelas: 1,
         })
       ).rejects.toThrow('Falha ao criar o contrato atômico do ponto parceiro.');
     });

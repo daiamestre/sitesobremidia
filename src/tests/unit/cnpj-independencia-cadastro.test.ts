@@ -164,6 +164,8 @@ describe('CORREÇÃO FORENSE DO CNPJ NO NOVO CADASTRO DE ANUNCIANTE — INDEPEND
     } as any);
 
     const resA = await clienteService.create({
+      cidade: 'Recife',
+      estado: 'PE',
       empresaOperadoraId: 'tenant-1',
       nomeFantasia: 'Empresa A',
       razaoSocial: 'Empresa A Razão',
@@ -185,6 +187,8 @@ describe('CORREÇÃO FORENSE DO CNPJ NO NOVO CADASTRO DE ANUNCIANTE — INDEPEND
     } as any);
 
     const resB = await clienteService.create({
+      cidade: 'Recife',
+      estado: 'PE',
       empresaOperadoraId: 'tenant-1',
       nomeFantasia: 'Empresa B',
       razaoSocial: 'Empresa B Razão',
@@ -214,6 +218,8 @@ describe('CORREÇÃO FORENSE DO CNPJ NO NOVO CADASTRO DE ANUNCIANTE — INDEPEND
     } as any);
 
     const res = await clienteService.create({
+      cidade: 'Recife',
+      estado: 'PE',
       empresaOperadoraId: 'tenant-1',
       nomeFantasia: 'Nova Empresa Independente',
       razaoSocial: 'Nova Empresa Independente LTDA',
@@ -258,6 +264,8 @@ describe('CORREÇÃO FORENSE DO CNPJ NO NOVO CADASTRO DE ANUNCIANTE — INDEPEND
     } as any);
 
     await clienteService.create({
+      cidade: 'Recife',
+      estado: 'PE',
       empresaOperadoraId: 'tenant-1',
       nomeFantasia: 'Empresa Sem Update',
       razaoSocial: 'Empresa Sem Update LTDA',
@@ -316,6 +324,8 @@ describe('CORREÇÃO FORENSE DO CNPJ NO NOVO CADASTRO DE ANUNCIANTE — INDEPEND
     } as any);
 
     const res = await clienteService.create({
+      cidade: 'Recife',
+      estado: 'PE',
       empresaOperadoraId: 'tenant-1',
       nomeFantasia: 'Empresa Sucesso',
       razaoSocial: 'Empresa Sucesso LTDA',
