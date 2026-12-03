@@ -13,6 +13,7 @@ import { describe, it, expect, vi } from 'vitest';
 // ─── Mock Supabase ────────────────────────────────────────────────────────────
 vi.mock('@/integrations/supabase/client', () => ({
   supabase: {
+    functions: { invoke: vi.fn(async () => ({ data: { resposta: 'Resposta da IA', provedor: 'teste' }, error: null })) },
     from: vi.fn(() => ({
       select: vi.fn().mockReturnThis(),
       insert: vi.fn().mockReturnThis(),

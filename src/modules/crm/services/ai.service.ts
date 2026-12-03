@@ -1,4 +1,5 @@
 import { supabase } from '@/integrations/supabase/client';
+import { mensagemDoErroDaFuncao } from '@/lib/erroDaFuncao';
 
 export type AIProvider = 'GEMINI' | 'OPENAI' | 'ANTHROPIC' | 'AZURE_OPENAI' | 'AWS_BEDROCK' | 'OLLAMA';
 
@@ -13,23 +14,20 @@ export class AIService {
   constructor(private provider: AIProvider = 'GEMINI') {}
 
   /**
-   * Processa consultas com o Copilot Executivo consumindo exclusivamente o Data Warehouse / BI
+   * Copilot Executivo: pergunta ao assistente real (agente-ia), que consulta os dados da empresa
    */
   async askExecutiveCopilot(prompt: string, empresaOperadoraId?: string): Promise<AIResponse> {
     const startTime = Date.now();
 
-    // Consulta desacoplada ao Data Warehouse (dw_receita / dw_operacao)
-    const { data: dwData } = await supabase.from('dw_receita').select('*').limit(5);
-
-    let answer = `Com base na análise preditiva do Data Warehouse (Gemini AI Engine):\n\n`;
-
-    if (prompt.toLowerCase().includes('mrr') || prompt.toLowerCase().includes('receita')) {
-      answer += `• O MRR projetado para o próximo trimestre é de **R$ 165.000/mês**, representando um crescimento de **+13.7%**.\n• Recomendamos expandir 2 novos painéis LED na cidade de Curitiba para atender a demanda reprimida.`;
-    } else if (prompt.toLowerCase().includes('roi') || prompt.toLowerCase().includes('painel')) {
-      answer += `• O painel **Av. Paulista #04 (São Paulo)** apresenta o maior ROI da rede (**3.8x**), com 94.2% de ocupação comercial.`;
-    } else {
-      answer += `• A rede opera com **99.9% de Uptime**, 18 players conectados e 0 anomalias de SLA registradas nas últimas 24h.`;
-    }
+    // Resposta REAL: o assistente "Trabalhar com IA" (agente-ia) lê os dados da empresa com o login da pessoa,
+    // tem limite por hora e registra o uso. Antes aqui voltavam números fixos inventados (MRR, ROI, uptime).
+    const { data, error } = await supabase.functions.invoke("agente-ia", {
+      body: { acao: "perguntar", pergunta: prompt.trim().slice(0, 2000) },
+    });
+    if (error) throw new Error(await mensagemDoErroDaFuncao(error, data, "A IA não respondeu agora. Tente de novo."));
+    const answer = String((data as { resposta?: unknown } | null)?.resposta ?? "").trim();
+    if (!answer) throw new Error("A IA não respondeu agora. Tente de novo.");
+    const provedor = String((data as { provedor?: unknown } | null)?.provedor ?? "agente-ia");
 
     const executionTimeMs = Date.now() - startTime;
 
@@ -51,7 +49,7 @@ export class AIService {
             prompt,
             resposta: answer,
             tempo_ms: executionTimeMs,
-            detalhes: { provider: this.provider, sources: ['dw_receita', 'dw_operacao', 'mv_receita_mensal'] },
+            detalhes: { provider: provedor, sources: ['agente-ia'] },
           });
         } catch (e) {
           console.warn('[AIService] auditoria ignorada:', e);
@@ -61,8 +59,8 @@ export class AIService {
 
     return {
       answer,
-      confidenceScore: 98.5,
-      sources: ['dw_receita', 'dw_operacao', 'mv_receita_mensal'],
+      confidenceScore: 0,
+      sources: ['agente-ia', provedor],
       executionTimeMs,
     };
   }
