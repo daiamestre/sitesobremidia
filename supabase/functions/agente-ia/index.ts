@@ -20,7 +20,14 @@ interface Escopo { empresa: string; papel: string; admin: boolean; pode_cobrar: 
 type Msg = { role: string; content?: string | null; tool_calls?: Array<{ id: string; function: { name: string; arguments: string } }>; tool_call_id?: string };
 // falas = tudo o que a PESSOA escreveu (trava de preço inventado); auth = o login dela (repassado ao orquestrador)
 interface Link { rotulo: string; url: string }
-interface Ctx { usuario: SupabaseClient; srv: SupabaseClient; uid: string; e: Escopo; hoje: string; acoes: string[]; producoes: string[]; falas: string; auth: string; links: Link[]; criadas: number }
+interface Ctx { usuario: SupabaseClient; srv: SupabaseClient; uid: string; e: Escopo; hoje: string; acoes: string[]; producoes: string[]; falas: string; auth: string; links: Link[]; criadas: number; cliente: string | null }
+// t1 (IA por conta): login de ANUNCIANTE (usuarios.cliente_id preenchido) só usa o Studio e a própria conta.
+// A regra do banco deixa o anunciante ver telas/empresas da operadora; por isso a trava fica aqui, além da RLS.
+const SO_DO_ANUNCIANTE = new Set(['criar_producao', 'montar_encarte', 'listar_minhas_artes', 'animar_arte', 'listar_producoes', 'situacao_da_producao',
+  'estilo_do_cliente', 'guardar_estilo', 'apagar_estilo', 'listar_cobrancas']);
+const permitida = (c: Ctx, nome: string) => !c.cliente || SO_DO_ANUNCIANTE.has(nome);
+/** Anunciante: o cliente é sempre o da própria conta (ignora o que o modelo mandar). */
+const clienteDaConta = (c: Ctx, pedido?: string | null) => c.cliente ?? (pedido && UUID.test(pedido) ? pedido : null);
 // MG-AUT-09 (F-269): trava contra laço/abuso — por PERGUNTA no máximo 2 produções e 2 encartes (além das 6 rodadas e 60 perguntas/hora)
 const MAX_CRIACOES_POR_PERGUNTA = 2;
 
@@ -68,7 +75,8 @@ async function resumoFinanceiro(c: Ctx, a: { mes?: string }) {
 
 async function listarCobrancas(c: Ctx, a: { situacao?: string; cliente_id?: string; limite?: number }) {
   let q = c.usuario.from('contas_receber').select('codigo_operacional, valor, data_vencimento, status, cliente_id, notes').order('data_vencimento', { ascending: false }).limit(1000);
-  if (a.cliente_id) q = q.eq('cliente_id', a.cliente_id);
+  const cli = clienteDaConta(c, a.cliente_id);
+  if (cli) q = q.eq('cliente_id', cli);
   const { data, error } = await q;
   if (error) return { erro: error.message };
   const alvo = { abertas: 'aberta', vencidas: 'vencida', pagas: 'paga' }[a.situacao ?? ''] ?? null;
@@ -151,7 +159,7 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 /** Estilo guardado do cliente (lido COM O LOGIN da pessoa: a regra studio_conhecimento_ver decide quem vê). */
 async function lerEstilo(c: Ctx, clienteId?: string | null): Promise<{ cliente: string | null; estilo: EstiloDoCliente | null; consentimento?: unknown }> {
-  let cliente = clienteId && UUID.test(clienteId) ? clienteId : null;
+  let cliente = clienteDaConta(c, clienteId);
   if (!cliente) { const { data } = await c.usuario.rpc('studio_ai_escopo'); cliente = (data as Array<{ cliente: string | null }> | null)?.[0]?.cliente ?? null; }
   if (!cliente) return { cliente: null, estilo: null };
   const { data } = await c.usuario.from('studio_conhecimento').select('conteudo').eq('escopo', 'cliente').eq('tipo', 'preferencia').eq('chave', 'estilo')
@@ -182,8 +190,10 @@ async function criarProducao(c: Ctx, entrada: ArgsCriarProducao & { cliente_id?:
 }
 
 async function listarProducoes(c: Ctx, a: { limite?: number }) {
-  const { data, error } = await c.usuario.from('studio_producoes').select(COLUNAS_PRODUCAO).order('criado_em', { ascending: false })
+  let q = c.usuario.from('studio_producoes').select(COLUNAS_PRODUCAO).order('criado_em', { ascending: false })
     .limit(Math.min(20, Math.max(1, Number(a.limite) || 10)));
+  if (c.cliente) q = q.or(`user_id.eq.${c.uid},cliente_id.eq.${c.cliente}`);
+  const { data, error } = await q;
   if (error) return { erro: error.message };
   for (const p of data ?? []) if (!c.producoes.includes(p.id as string)) c.producoes.push(p.id as string);
   return { producoes: (data ?? []).map((p) => situacaoDaProducao(p as Parameters<typeof situacaoDaProducao>[0])) };
@@ -191,7 +201,9 @@ async function listarProducoes(c: Ctx, a: { limite?: number }) {
 
 async function situacaoDeUma(c: Ctx, a: { id?: string }) {
   if (!UUID.test(String(a.id ?? ''))) return { erro: 'Informe o id da produção (use listar_producoes).' };
-  const { data: p } = await c.usuario.from('studio_producoes').select(COLUNAS_PRODUCAO).eq('id', String(a.id)).maybeSingle();
+  let q = c.usuario.from('studio_producoes').select(COLUNAS_PRODUCAO).eq('id', String(a.id));
+  if (c.cliente) q = q.or(`user_id.eq.${c.uid},cliente_id.eq.${c.cliente}`);
+  const { data: p } = await q.maybeSingle();
   if (!p) return { erro: 'Produção não encontrada (ou você não tem acesso a ela).' };
   if (!c.producoes.includes(p.id as string)) c.producoes.push(p.id as string);
   return situacaoDaProducao(p as Parameters<typeof situacaoDaProducao>[0]);
@@ -210,8 +222,10 @@ async function montarEncarte(c: Ctx, a: ArgsEncarte) {
 }
 
 async function listarMinhasArtes(c: Ctx, a: { limite?: number }) {
-  const { data, error } = await c.usuario.from('media').select('id, name, file_type, mime_type, created_at')
+  let q = c.usuario.from('media').select('id, name, file_type, mime_type, created_at')
     .or('file_type.ilike.image%,mime_type.ilike.image%').order('created_at', { ascending: false }).limit(Math.min(20, Math.max(1, Number(a.limite) || 10)));
+  if (c.cliente) q = q.eq('user_id', c.uid);
+  const { data, error } = await q;
   if (error) return { erro: error.message };
   return { artes: (data ?? []).map((m) => ({ id: m.id, nome: m.name, criada_em: dataBR(String(m.created_at).slice(0, 10)) })) };
 }
@@ -219,7 +233,9 @@ async function listarMinhasArtes(c: Ctx, a: { limite?: number }) {
 async function animarArte(c: Ctx, a: { midia_id?: string; duracao_s?: number }) {
   const r = linkArteParaVideo(String(a.midia_id ?? ''), a.duracao_s);
   if (!r.link) return { erro: r.erro };
-  const { data: m } = await c.usuario.from('media').select('id, name, file_type, mime_type').eq('id', String(a.midia_id)).maybeSingle();
+  let qm = c.usuario.from('media').select('id, name, file_type, mime_type').eq('id', String(a.midia_id));
+  if (c.cliente) qm = qm.eq('user_id', c.uid);
+  const { data: m } = await qm.maybeSingle();
   if (!m) return { erro: 'Arte não encontrada (ou você não tem acesso a ela).' };
   if (!/^image/i.test(String(m.mime_type ?? m.file_type ?? ''))) return { erro: 'Essa mídia não é uma imagem.' };
   c.links.push({ rotulo: `Abrir "${m.name}" no editor de vídeo`, url: r.link });
@@ -235,12 +251,12 @@ async function estiloDoCliente(c: Ctx, a: { cliente_id?: string }) {
 async function guardarEstilo(c: Ctx, a: EstiloDoCliente & { cliente_id?: string; consentimento_explicito?: boolean }) {
   if (a.consentimento_explicito !== true) return { erro: 'Preciso que a pessoa autorize guardar o estilo. Pergunte antes.', nada_foi_guardado: true };
   const { cliente_id, consentimento_explicito, ...estilo } = a;
-  const { data, error } = await c.usuario.rpc('studio_preferencia_salvar', { p_estilo: estilo, p_consentimento: consentimento_explicito, p_cliente: cliente_id && UUID.test(cliente_id) ? cliente_id : null });
+  const { data, error } = await c.usuario.rpc('studio_preferencia_salvar', { p_estilo: estilo, p_consentimento: consentimento_explicito, p_cliente: clienteDaConta(c, cliente_id) });
   if (error) return { erro: error.message, nada_foi_guardado: true };
   return { guardado: true, versao_id: data, aviso: 'Guardado com o seu consentimento. Pode apagar quando quiser.' };
 }
 async function apagarEstilo(c: Ctx, a: { cliente_id?: string; apagar_de_vez?: boolean }) {
-  const { data, error } = await c.usuario.rpc('studio_preferencia_revogar', { p_cliente: a.cliente_id && UUID.test(a.cliente_id) ? a.cliente_id : null, p_apagar: a.apagar_de_vez === true });
+  const { data, error } = await c.usuario.rpc('studio_preferencia_revogar', { p_cliente: clienteDaConta(c, a.cliente_id), p_apagar: a.apagar_de_vez === true });
   if (error) return { erro: error.message };
   return { ok: true, versoes: data, efeito: a.apagar_de_vez ? 'apagado de vez' : 'revogado (não será mais usado)' };
 }
@@ -277,11 +293,11 @@ async function chamarModelo(mensagens: Msg[], tools: unknown[], inicio: number):
 
 async function perguntar(c: Ctx, pergunta: string, historico: Array<{ role: string; content: string }>, nome: string) {
   const mensagens: Msg[] = [
-    { role: 'system', content: instrucoes({ hoje: c.hoje, papel: c.e.papel, podeCobrar: c.e.pode_cobrar, nome }) },
+    { role: 'system', content: instrucoes({ hoje: c.hoje, papel: c.e.papel, podeCobrar: c.e.pode_cobrar && !c.cliente, nome, anunciante: !!c.cliente }) },
     ...historico.filter((m) => (m.role === 'user' || m.role === 'assistant') && m.content).slice(-10).map((m) => ({ role: m.role, content: String(m.content).slice(0, 4000) })),
     { role: 'user', content: pergunta },
   ];
-  const tools = ferramentas(c.e.pode_cobrar);
+  const tools = (ferramentas(c.e.pode_cobrar && !c.cliente) as Array<{ function: { name: string } }>).filter((t) => permitida(c, t.function.name));
   const usadas: string[] = [];
   let indice = 0, provedor = '', modelo = '';
   for (let passo = 0; passo < 6; passo++) {
@@ -291,7 +307,7 @@ async function perguntar(c: Ctx, pergunta: string, historico: Array<{ role: stri
     if (!chamadas.length) return { resposta: String(r.msg.content ?? '').trim(), provedor, modelo, usadas };
     mensagens.push({ role: 'assistant', content: r.msg.content ?? '', tool_calls: chamadas });
     for (const ch of chamadas) {
-      const fn = EXECUTAR[ch.function.name];
+      const fn = permitida(c, ch.function.name) ? EXECUTAR[ch.function.name] : undefined;
       let args: Record<string, unknown> = {};
       try { args = JSON.parse(ch.function.arguments || '{}'); } catch { /* argumentos inválidos: a ferramenta responde o erro */ }
       const saida = fn ? await fn(c, args).catch((e) => ({ erro: String((e as Error)?.message ?? e) })) : { erro: 'ferramenta desconhecida' };
@@ -311,7 +327,7 @@ async function executarAcao(c: Ctx, id: string) {
     await c.srv.from('agente_ia_acoes').update({ status: 'EXPIRADA', decidido_em: new Date().toISOString() }).eq('id', id);
     return json(410, { error: 'A proposta expirou (30 minutos). Peça de novo ao agente.' });
   }
-  if (!c.e.pode_cobrar) return json(403, { error: 'Só owner, ADM e financeiro podem criar cobranças.' });
+  if (!c.e.pode_cobrar || c.cliente) return json(403, { error: 'Só owner, ADM e financeiro podem criar cobranças.' });
   const p = a.parametros as { cliente_id: string; valor: number; vencimento: string; descricao: string; empresa_operadora_id: string };
   const erros = validarCobranca(p, c.hoje);
   if (erros.length) return json(400, { error: erros.join(' ') });
@@ -343,7 +359,10 @@ serve(async (req) => {
   try { body = await req.json(); } catch { /* vazio */ }
   const historicoBruto = Array.isArray(body.historico) ? body.historico as Array<{ role: string; content: string }> : [];
   const falas = [...historicoBruto.filter((m) => m?.role === 'user').map((m) => String(m.content ?? '')), String(body.pergunta ?? '')].join('\n').slice(-12000);
-  const c: Ctx = { usuario, srv, uid: u.user.id, e, hoje: hojeSP(), acoes: [], producoes: [], falas, auth: req.headers.get('authorization') ?? '', links: [], criadas: 0 };
+  // t1: lido pelo servidor (não pela regra do banco) para a pessoa não conseguir "se tirar" do modo anunciante
+  const { data: conta } = await srv.from('usuarios').select('cliente_id').eq('id', u.user.id).is('deleted_at', null).maybeSingle();
+  const c: Ctx = { usuario, srv, uid: u.user.id, e, hoje: hojeSP(), acoes: [], producoes: [], falas, auth: req.headers.get('authorization') ?? '', links: [], criadas: 0,
+    cliente: (conta?.cliente_id as string | null) ?? null };
   const acao = String(body.acao ?? '');
 
   if (acao === 'confirmar') return executarAcao(c, String(body.id ?? ''));
