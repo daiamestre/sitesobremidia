@@ -6,7 +6,7 @@ export interface PerfilPayload {
 }
 
 export interface HistoricoItem {
-  id: string;
+  id: string | number;
   acao: string;
   created_at: string;
   status_novo?: string | null;
@@ -186,7 +186,6 @@ export const perfilService = {
   async encerrarOutrasSessoes(): Promise<{ error: string | null }> {
     // Supabase goTrue permite signOut escopo global
     try {
-      // @ts-expect-error - scope others may not be typed in older client
       const { error } = await supabase.auth.signOut({ scope: 'others' } as any);
       if (error) return { error: error.message };
       return { error: null };

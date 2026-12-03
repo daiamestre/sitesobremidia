@@ -32,6 +32,7 @@ import type { ContratoEstabelecimentoInsert } from '@/types/customerPortalDb';
 import {
   pontoPrecosService,
   type PeriodicidadeComercial,
+  type ResolucaoPrecoNaoEncontrado,
 } from './pontoPrecos.service';
 
 // ── Tipos do resultado de composição ────────────────────────────────────────
@@ -96,7 +97,7 @@ class ComposicaoComercialService {
 
     if (!resolucao.encontrado) {
       console.warn(
-        `[ComposicaoComercialService.montarItem] ${resolucao.motivo}`
+        `[ComposicaoComercialService.montarItem] ${(resolucao as ResolucaoPrecoNaoEncontrado).motivo}`
       );
       return null;
     }

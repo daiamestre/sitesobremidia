@@ -183,7 +183,7 @@ export class ContratoModelosAdminService {
           .select('tipo_contrato, conteudo_html')
           .eq('id', templateId)
           .single();
-        const tipo = currentTpl?.tipo_contrato || 'ANUNCIANTE';
+        const tipo = (currentTpl?.tipo_contrato || 'ANUNCIANTE') as TipoContrato;
         conteudoHtmlFinal =
           currentTpl?.conteudo_html && isTemplateCompleto(currentTpl.conteudo_html, tipo)
             ? currentTpl.conteudo_html

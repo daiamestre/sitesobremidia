@@ -1707,7 +1707,7 @@ async function renderizarHtmlParaPdfNavegador(
         logging: false,
         backgroundColor: '#ffffff',
         windowWidth: 794,
-      });
+      } as Parameters<typeof html2canvas>[1]);
 
       const imgData = canvas.toDataURL('image/jpeg', 0.98);
       const pdfHeight = (canvas.height / canvas.width) * usableWidth;
@@ -1882,7 +1882,7 @@ export async function gerarPdfDoHtml(
 
 /** Hash SHA-256 real do documento (hex). */
 export async function sha256Hex(bytes: Uint8Array): Promise<string> {
-  const hashBuffer = await crypto.subtle.digest('SHA-256', bytes);
+  const hashBuffer = await crypto.subtle.digest('SHA-256', bytes as BufferSource);
   return Array.from(new Uint8Array(hashBuffer)).map((b) => b.toString(16).padStart(2, '0')).join('');
 }
 
@@ -2469,7 +2469,7 @@ export async function gerarPreviewPdfContrato(
 export async function visualizarDocumentoContrato(contratoId: string): Promise<string> {
   const { bytes, fileName } = await gerarPreviewPdfContrato(contratoId);
   if (typeof window !== 'undefined' && typeof URL !== 'undefined') {
-    const blob = new Blob([bytes], { type: 'application/pdf' });
+    const blob = new Blob([bytes as BlobPart], { type: 'application/pdf' });
     const objectUrl = URL.createObjectURL(blob);
     window.open(objectUrl, '_blank', 'noopener,noreferrer');
     // Libera o object URL após 60s para não vazar memória
@@ -2488,7 +2488,7 @@ export async function baixarDocumentoContrato(
   usuarioId?: string
 ): Promise<{ blob: Blob; fileName: string; downloadUrl: string; doc: DocumentoContratoResolvido }> {
   const { bytes, fileName, tipoContrato } = await gerarPreviewPdfContrato(contratoId);
-  const blob = new Blob([bytes], { type: 'application/pdf' });
+  const blob = new Blob([bytes as BlobPart], { type: 'application/pdf' });
   if (typeof document !== 'undefined' && typeof URL !== 'undefined') {
     const objectUrl = URL.createObjectURL(blob);
     const link = document.createElement('a');
@@ -2623,7 +2623,7 @@ export async function gerarDocumentoContrato(contratoId: string, usuarioId: stri
     const novaVersao = contrato.versao_atual || 1;
     const objectKey = `tenants/${contrato.empresa_operadora_id}/contratos/${contrato.id}/v${novaVersao}/contrato_${contrato.numero_contrato}.pdf`;
 
-    await uploadToR2(new Blob([pdfBytes], { type: 'application/pdf' }), objectKey, 'application/pdf', usuarioId);
+    await uploadToR2(new Blob([pdfBytes as BlobPart], { type: 'application/pdf' }), objectKey, 'application/pdf', usuarioId);
 
     await supabase.from('contrato_versoes').insert({
       contrato_id: contrato.id,

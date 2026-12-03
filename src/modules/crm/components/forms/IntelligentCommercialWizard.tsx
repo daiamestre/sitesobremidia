@@ -260,7 +260,7 @@ export function IntelligentCommercialWizard() {
       // O status do contrato é obtido somente de assinaturas.status = 'ASSINADO' (fonte canônica).
       // Entrega de documentos vai exclusivamente por visualizarDocumentoContrato/baixarDocumentoContrato.
       if (contratoIdSalvo) {
-        supabase
+        Promise.resolve(supabase
           .from('assinaturas')
           .select('signatario_nome, signatario_cpf_cnpj, assinado_em, document_hash, status')
           .eq('contrato_id', contratoIdSalvo)
@@ -287,7 +287,7 @@ export function IntelligentCommercialWizard() {
                 metodo: prev?.metodo || 'DRAWN',
               }));
             }
-          })
+          }))
           .catch((err) => {
             console.warn('[IntelligentCommercialWizard] Erro ao verificar assinatura canônica:', err);
           });

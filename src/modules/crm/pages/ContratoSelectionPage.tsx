@@ -235,7 +235,7 @@ export default function ContratoSelectionPage() {
       const { gerarPdfDoHtml, preencherTemplate } = await import('../services/contratoDocumento.service');
       const htmlRenderizado = preencherTemplate(tpl.conteudo_html, {}, tipo as 'ANUNCIANTE' | 'PARCEIRO' | 'GESTOR');
       const bytes = await gerarPdfDoHtml(htmlRenderizado, `MODELO-${tipo}`, tipo, tpl.versao || 1);
-      const blob = new Blob([bytes], { type: 'application/pdf' });
+      const blob = new Blob([bytes as BlobPart], { type: 'application/pdf' });
       const objectUrl = URL.createObjectURL(blob);
       window.open(objectUrl, '_blank', 'noopener,noreferrer');
       setTimeout(() => URL.revokeObjectURL(objectUrl), 60000);
@@ -255,7 +255,7 @@ export default function ContratoSelectionPage() {
       const { gerarPdfDoHtml, preencherTemplate } = await import('../services/contratoDocumento.service');
       const htmlRenderizado = preencherTemplate(tpl.conteudo_html, {}, tipo as 'ANUNCIANTE' | 'PARCEIRO' | 'GESTOR');
       const bytes = await gerarPdfDoHtml(htmlRenderizado, `MODELO-${tipo}`, tipo, tpl.versao || 1);
-      const blob = new Blob([bytes], { type: 'application/pdf' });
+      const blob = new Blob([bytes as BlobPart], { type: 'application/pdf' });
       const objectUrl = URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = objectUrl;

@@ -10,6 +10,7 @@ export interface ContratoTemplateRecord {
   descricao: string;
   versao: number;
   conteudo_html: string;
+  is_default?: boolean;
 }
 
 export interface ContratoCompleto {
@@ -495,13 +496,15 @@ export class ContratoService {
         return { success: false, error: error.message || 'Falha ao executar exclusão do contrato.' };
       }
 
-      if (!data || data.success === false) {
-        return { success: false, error: data?.error || 'Erro na exclusão do contrato.' };
+      const resultado = data as { success?: boolean; error?: string; mode?: 'HARD_DELETE' | 'SOFT_DELETE'; r2_keys_to_delete?: string[]; already_deleted?: boolean } | null;
+
+      if (!resultado || resultado.success === false) {
+        return { success: false, error: resultado?.error || 'Erro na exclusão do contrato.' };
       }
 
       // Se for Hard Delete e houver chaves de storage para expurgar, aciona limpeza server-side
-      if (data.mode === 'HARD_DELETE' && Array.isArray(data.r2_keys_to_delete) && data.r2_keys_to_delete.length > 0) {
-        const uniqueKeys = Array.from(new Set<string>(data.r2_keys_to_delete.filter(Boolean)));
+      if (resultado.mode === 'HARD_DELETE' && Array.isArray(resultado.r2_keys_to_delete) && resultado.r2_keys_to_delete.length > 0) {
+        const uniqueKeys = Array.from(new Set<string>(resultado.r2_keys_to_delete.filter(Boolean)));
         for (const objectKey of uniqueKeys) {
           try {
             await supabase.functions.invoke('delete-media-object', {
@@ -515,8 +518,8 @@ export class ContratoService {
 
       return {
         success: true,
-        mode: data.mode,
-        already_deleted: data.already_deleted,
+        mode: resultado.mode,
+        already_deleted: resultado.already_deleted,
       };
     } catch (err: any) {
       console.error('[ContratoService.excluirContrato] Exceção:', err);

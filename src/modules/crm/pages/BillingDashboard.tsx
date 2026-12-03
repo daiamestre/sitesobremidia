@@ -283,7 +283,7 @@ export default function BillingDashboard() {
   const handleCancelarCobranca = async () => {
     if (!cobrancaParaCancelar) return;
     try {
-      const res = await financeiroService.cancelarCobranca(cobrancaParaCancelar.id, { origin: 'DASHBOARD_MANUAL' });
+      const res = await financeiroService.cancelarCobranca(cobrancaParaCancelar.id);
       if (res.success) {
         toast({ title: 'Cancelada', description: 'A cobrança foi cancelada com sucesso.' });
         setCancelarAberto(false);

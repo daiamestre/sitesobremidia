@@ -30,7 +30,7 @@ export function SignedContracts({ assinados, onAssinaturaEvent }: { assinados: A
     setDownloadingId(a.id);
     try {
       const { bytes, fileName } = await contratoDocumentoService.gerarPreviewPdfContrato(contratoId);
-      const blob = new Blob([bytes], { type: 'application/pdf' });
+      const blob = new Blob([bytes as BlobPart], { type: 'application/pdf' });
       const objectUrl = URL.createObjectURL(blob);
       const link = document.createElement('a');
       link.href = objectUrl;
@@ -56,7 +56,7 @@ export function SignedContracts({ assinados, onAssinaturaEvent }: { assinados: A
 
     try {
       const { bytes } = await contratoDocumentoService.gerarPreviewPdfContrato(contratoId);
-      const blob = new Blob([bytes], { type: 'application/pdf' });
+      const blob = new Blob([bytes as BlobPart], { type: 'application/pdf' });
       const objectUrl = URL.createObjectURL(blob);
       window.open(objectUrl, '_blank', 'noopener,noreferrer');
       setTimeout(() => URL.revokeObjectURL(objectUrl), 60000);

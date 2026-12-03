@@ -37,6 +37,9 @@ export interface ClienteCompleto {
     representante_legal?: string;
     cargo_representante?: string;
     observacoes?: string;
+    instagram?: string;
+    website?: string;
+    site?: string;
     contatos?: Array<{
       id: string;
       nome: string;

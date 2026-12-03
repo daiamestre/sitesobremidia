@@ -28,6 +28,7 @@ import {
   PERIODICIDADES_COMERCIAIS,
   type PeriodicidadeComercial,
   type ResolucaoPreco,
+  type ResolucaoPrecoNaoEncontrado,
 } from '@/modules/crm/services/pontoPrecos.service';
 import {
   composicaoComercialService,
@@ -299,7 +300,7 @@ export function SelecaoComercialDialog({
                   <AlertTriangle className="h-4 w-4 shrink-0" />
                   <span>Preço Indisponível</span>
                 </div>
-                <p className="text-slate-300">{resolucaoPreco.motivo}</p>
+                <p className="text-slate-300">{(resolucaoPreco as ResolucaoPrecoNaoEncontrado).motivo}</p>
               </div>
             )}
 

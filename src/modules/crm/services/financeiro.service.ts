@@ -62,6 +62,13 @@ export interface ContaReceberCompleta {
   contrato?: any;
   parcelas?: any[];
   pagamentos?: any[];
+  // Campos opcionais lidos pelas telas (legado/visões)
+  codigo_operacional?: string;
+  notes?: string | null;
+  nomeCliente?: string;
+  competencia_date?: string;
+  valor?: number;
+  data_vencimento?: string;
 }
 
 export interface ComissaoRecord {

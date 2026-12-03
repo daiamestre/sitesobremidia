@@ -9,6 +9,7 @@ import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Upload, X, Image, Video, Music, FileIcon, CheckCircle2, Clock, CalendarIcon, Monitor, Smartphone, ListPlus } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
+import type { TablesUpdate } from '@/integrations/supabase/types';
 import { useAuth } from '@/contexts/AuthContext';
 import { toast } from 'sonner';
 import { nomeDoArquivo, nomeFinalDoArquivo, nomeParaEnvio } from '@/lib/nomeUpload';
@@ -730,7 +731,7 @@ export function MediaUploadDialog({ open, onOpenChange, onUploadComplete, editMe
       // Update database
       const { error: dbError } = await supabase
         .from('media')
-        .update(updateData)
+        .update(updateData as TablesUpdate<'media'>)
         .eq('id', editMedia.id);
 
       if (dbError) throw dbError;
