@@ -86,12 +86,26 @@ serve(async (req) => {
   let body: Record<string, unknown> = {};
   try { body = await req.json(); } catch { /* vazio */ }
 
-  const usuario = createClient(env('SUPABASE_URL'), env('SUPABASE_ANON_KEY'), { global: { headers: { Authorization: req.headers.get('authorization') ?? '' } } });
-  const { data: u } = await usuario.auth.getUser();
-  if (!u?.user) return json(401, { error: 'Entre na sua conta.' });
-  const { data: esc } = await usuario.rpc('studio_ai_escopo');
-  const e = (esc as Escopo[] | null)?.[0];
-  if (!e?.pode) return json(403, { error: 'Seu perfil não tem acesso ao Studio.' });
+  // t7: o orquestrador do Studio (servidor) pede a narração do vídeo com o segredo interno, em nome de quem criou a
+  // produção. Só 'falar', nunca como admin: o teto diário da pessoa e a reserva de créditos continuam valendo.
+  const segredo = Deno.env.get('STUDIO_SEGREDO');
+  const interno = !!segredo && req.headers.get('x-studio-segredo') === segredo;
+  const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+  let e: Escopo | undefined;
+  let userId: string;
+  if (interno) {
+    if (body.acao !== 'falar' || !UUID.test(String(body.empresa ?? '')) || !UUID.test(String(body.usuario ?? ''))) return json(400, { error: 'pedido interno inválido' });
+    e = { empresa: String(body.empresa), admin: false, pode: true } as Escopo;
+    userId = String(body.usuario);
+  } else {
+    const usuario = createClient(env('SUPABASE_URL'), env('SUPABASE_ANON_KEY'), { global: { headers: { Authorization: req.headers.get('authorization') ?? '' } } });
+    const { data: u } = await usuario.auth.getUser();
+    if (!u?.user) return json(401, { error: 'Entre na sua conta.' });
+    const { data: esc } = await usuario.rpc('studio_ai_escopo');
+    e = (esc as Escopo[] | null)?.[0];
+    if (!e?.pode) return json(403, { error: 'Seu perfil não tem acesso ao Studio.' });
+    userId = u.user.id;
+  }
   const srv = createClient(env('SUPABASE_URL'), env('SUPABASE_SERVICE_ROLE_KEY'));
 
   if (body.acao === 'saldo') {
@@ -128,7 +142,7 @@ serve(async (req) => {
     const c = await fetch(`https://api.elevenlabs.io/v1/speech-to-speech/${alvo}?output_format=mp3_44100_128`, { method: 'POST', headers: { 'xi-api-key': k }, body: fd });
     if (!c.ok) return json(502, { error: 'O serviço de voz recusou a conversão. Tente de novo.', detalhe: (await c.text()).slice(0, 200) });
     const saida = new Uint8Array(await c.arrayBuffer());
-    await srv.from('studio_locucoes').insert({ empresa_operadora_id: e.empresa, usuario_id: u.user.id, voz: `clonar:${body.voz}`, modelo: 'eleven_multilingual_sts_v2', caracteres: custo, url: '' });
+    await srv.from('studio_locucoes').insert({ empresa_operadora_id: e.empresa, usuario_id: userId, voz: `clonar:${body.voz}`, modelo: 'eleven_multilingual_sts_v2', caracteres: custo, url: '' });
     return json(200, { audio: paraBase64(saida), creditos: custo, restam: resta - custo });
   }
   if (body.acao !== 'falar') return json(400, { error: 'ação desconhecida' });
@@ -162,7 +176,7 @@ serve(async (req) => {
   if (novas.length) {
     if (!e.admin) {
       const desde = new Date(Date.now() - 24 * 3600_000).toISOString();
-      const { data: hoje } = await srv.from('studio_locucoes').select('caracteres').eq('usuario_id', u.user.id).gte('criado_em', desde);
+      const { data: hoje } = await srv.from('studio_locucoes').select('caracteres').eq('usuario_id', userId).gte('criado_em', desde);
       const usado = (hoje ?? []).reduce((s, x) => s + Number(x.caracteres), 0);
       if (usado + custo > TETO_DIA_LETRAS) return json(429, { error: `Limite diário de locução atingido (${TETO_DIA_LETRAS} letras em 24 h). Tente amanhã ou fale com a SOBRE MÍDIA.` });
     }
@@ -177,7 +191,7 @@ serve(async (req) => {
       const res = await falarPorConversao(voz, i.texto);
       if (typeof res === 'string') return json(502, { error: `O serviço de voz recusou a frase “${i.texto.slice(0, 40)}…”. Tente de novo.`, detalhe: res });
       await enviarAoR2(r2, i.caminho, res as Uint8Array<ArrayBuffer>, 'audio/mpeg');
-      await srv.from('studio_locucoes').insert({ empresa_operadora_id: e.empresa, usuario_id: u.user.id, voz: vozId, modelo: 'eleven_v3+sts', caracteres: i.texto.length * PESO, url: i.url });
+      await srv.from('studio_locucoes').insert({ empresa_operadora_id: e.empresa, usuario_id: userId, voz: vozId, modelo: 'eleven_v3+sts', caracteres: i.texto.length * PESO, url: i.url });
       continue;
     }
     const r = await fetch(`https://api.elevenlabs.io/v1/text-to-speech/${voz.id}?output_format=mp3_44100_128`, {
@@ -187,7 +201,7 @@ serve(async (req) => {
     if (!r.ok) return json(502, { error: `O serviço de voz recusou a frase “${i.texto.slice(0, 40)}…”. Tente de novo.`, detalhe: (await r.text()).slice(0, 200) });
     const mp3 = new Uint8Array(await r.arrayBuffer());
     await enviarAoR2(r2, i.caminho, mp3 as Uint8Array<ArrayBuffer>, 'audio/mpeg');
-    await srv.from('studio_locucoes').insert({ empresa_operadora_id: e.empresa, usuario_id: u.user.id, voz: vozId, modelo: MODELO, caracteres: i.texto.length, url: i.url });
+    await srv.from('studio_locucoes').insert({ empresa_operadora_id: e.empresa, usuario_id: userId, voz: vozId, modelo: MODELO, caracteres: i.texto.length, url: i.url });
   }
   return json(200, { frases: itens.map((i) => ({ chave: i.chave, url: i.url, nova: !i.existe })), letras_novas: letras });
 });

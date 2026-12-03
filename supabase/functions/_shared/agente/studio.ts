@@ -2,13 +2,14 @@
 // transformar um pedido em conversa numa produção REAL do Studio (studio_criar_producao, com o login de quem pediu) e para
 // mostrar o estado real. Nada aqui inventa dado: produto e preço só entram se a PESSOA os escreveu na conversa.
 import {
-  CATEGORIAS, FORMATOS, OBJETIVOS, TONS, LIMITES, precoEmCentavos, validarPedido,
-  type Formato, type PedidoStudio, type ProdutoPedido, type TipoProducao,
+  CATEGORIAS, FORMATOS, OBJETIVOS, TONS, LIMITES, VOZES_NARRACAO, precoEmCentavos, validarPedido,
+  type Formato, type Narracao, type PedidoStudio, type ProdutoPedido, type TipoProducao,
 } from '../studio/contrato.ts';
 
 export interface ArgsCriarProducao {
   titulo?: string; ideia?: string; categoria?: string; objetivo?: string; tom?: string; formato?: string;
   tipo?: string; duracao_s?: number; cenas?: number; estabelecimento?: string; publico?: string;
+  narracao_voz?: string; narracao_estilo?: string;
   produtos?: Array<{ nome?: string; marca?: string; preco?: string | number; preco_promocional?: string | number; unidade?: string }>;
 }
 
@@ -60,11 +61,16 @@ export function pedidoDaConversa(a: ArgsCriarProducao, falasDaPessoa: string): {
       preco_promo_centavos: promo != null && preco != null ? promo : null, unidade: texto(p?.unidade, 20) || null, fotos: [] });
   }
   if (perguntar.length) return { pedido: null, erros, perguntar };
+  // t7: narração só em vídeo e só com voz conhecida (o modelo de IA não inventa voz).
+  const voz = VOZES_NARRACAO.find((v) => igual(v, String(a.narracao_voz ?? '')));
+  const narracao: Narracao | null = voz && tipo === 'video_montado'
+    ? { voz, estilo: a.narracao_estilo === 'impacto' ? 'impacto' : 'simples' } : null;
   const pedido: PedidoStudio = {
     briefing: {
       titulo, ideia, categoria, objetivo: escolher(OBJETIVOS, a.objetivo, produtos.length ? 'Divulgar ofertas' : 'Fortalecer a marca'),
       tom: escolher(TONS, a.tom, TONS[0]), estabelecimento: texto(a.estabelecimento, 120) || null, publico: texto(a.publico, 120) || null,
       segmento: null, marca: null, condicoes: null, periodo: null, texto_publicitario: null,
+      ...(narracao ? { narracao } : {}),
     },
     produtos, formato, duracao_s: duracao, cenas: Math.max(1, Math.min(cenas, Math.floor(duracao / 2))), tipo,
   };

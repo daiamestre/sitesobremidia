@@ -27,7 +27,21 @@ try {
   const d = await chamar({ acao: 'dados_montagem', ...base });
   const saida = fs.mkdtempSync(path.join(os.tmpdir(), 'studio-'));
   const video = d.tipo === 'video_montado';
-  const res = await montar({ pedido: d.pedido, plano: d.plano, edicoes: d.edicoes, fundos: d.fundos, rotulo: d.rotulo, saida, ffmpeg: process.env.FFMPEG ?? 'ffmpeg', gerarVideo: video });
+  // t7: baixa as frases da narração (geradas pelo orquestrador); se alguma falhar, o vídeo sai sem voz.
+  const narracao = [];
+  if (video && Array.isArray(d.narracao)) {
+    try {
+      for (const [j, url] of d.narracao.entries()) {
+        if (!/^https:\/\//.test(String(url))) throw new Error('url da narração inválida');
+        const r = await fetch(url);
+        if (!r.ok) throw new Error(`narração ${r.status}`);
+        const arq = path.join(saida, `narracao-${j}.mp3`);
+        fs.writeFileSync(arq, Buffer.from(await r.arrayBuffer()));
+        narracao.push(arq);
+      }
+    } catch (e) { console.log(`narração ignorada: ${e.message}`); narracao.length = 0; }
+  }
+  const res = await montar({ pedido: d.pedido, plano: d.plano, edicoes: d.edicoes, fundos: d.fundos, rotulo: d.rotulo, saida, ffmpeg: process.env.FFMPEG ?? 'ffmpeg', gerarVideo: video, narracao });
 
   const s3 = new S3Client({ region: 'auto', endpoint: `https://${env('R2_ACCOUNT_ID')}.r2.cloudflarestorage.com`, credentials: { accessKeyId: env('R2_ACCESS_KEY_ID'), secretAccessKey: env('R2_SECRET_ACCESS_KEY') } });
   const enviar = async (arquivo, chave, tipo) => {

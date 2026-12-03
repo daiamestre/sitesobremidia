@@ -114,7 +114,7 @@ export const SSIM_MINIMO = 0.9;
  *  pedido, plano, edicoes (por número da cena), fundos (url por número da cena), rotulo, pasta de saída, caminho do ffmpeg.
  * Devolve { video, imagens[], quadros[], miniatura, qc }.
  */
-export async function montar({ pedido, plano, edicoes, fundos, rotulo, saida, ffmpeg, gerarVideo = true, log = console.log }) {
+export async function montar({ pedido, plano, edicoes, fundos, rotulo, saida, ffmpeg, gerarVideo = true, narracao = [], log = console.log }) {
   fs.mkdirSync(saida, { recursive: true });
   const { w, h } = RESOLUCAO[pedido.formato];
   const navegador = await chromium.launch(process.env.STUDIO_CHROMIUM ? { executablePath: process.env.STUDIO_CHROMIUM } : {});
@@ -200,7 +200,16 @@ export async function montar({ pedido, plano, edicoes, fundos, rotulo, saida, ff
       acumulado += clipes[i].duracao;
     }
     filtro += `${atual}format=yuv420p,trim=duration=${totalPedido},setpts=PTS-STARTPTS[v]`;
-    args.push('-filter_complex', filtro, '-map', '[v]', '-map', `${clipes.length}:a`,
+    // t7: narração (frases em mp3, na ordem do roteiro) com respiro entre elas; sem narração, o áudio é silêncio.
+    let audio = `${clipes.length}:a`;
+    if (narracao.length) {
+      narracao.forEach((arq) => args.push('-i', arq));
+      const base = clipes.length + 2;
+      narracao.forEach((_, j) => { filtro += `;[${base + j}:a]aresample=48000,aformat=sample_fmts=fltp:channel_layouts=stereo,apad=pad_len=16800[n${j}]`; });
+      filtro += `;${narracao.map((_, j) => `[n${j}]`).join('')}concat=n=${narracao.length}:v=0:a=1,adelay=400|400,apad,atrim=0:${totalPedido}[a]`;
+      audio = '[a]';
+    }
+    args.push('-filter_complex', filtro, '-map', '[v]', '-map', audio,
       '-c:v', 'libx264', '-preset', 'slow', '-profile:v', 'high', '-level:v', '4.1', '-pix_fmt', 'yuv420p', '-crf', '19', '-maxrate', '8000k', '-bufsize', '16000k',
       '-g', '60', '-keyint_min', '60', '-r', String(FPS), '-c:a', 'aac', '-b:a', '128k', '-shortest', '-movflags', '+faststart', video);
     await rodar(ffmpeg, args);

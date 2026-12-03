@@ -3,7 +3,7 @@
 
 import { provedoresDeTextoGratis } from '../ia/provedores.ts';
 import { resumoDoLivro } from '../studio/core/solucoes.ts';
-import { CATEGORIAS, OBJETIVOS, TONS } from '../studio/contrato.ts';
+import { CATEGORIAS, OBJETIVOS, TONS, VOZES_NARRACAO } from '../studio/contrato.ts';
 
 /**
  * Provedores GRÁTIS, todos no formato da OpenAI; o primeiro com chave configurada que responder é usado.
@@ -83,6 +83,8 @@ export function ferramentas(podeCobrar: boolean): Ferramenta[] {
         estabelecimento: { type: 'string', description: 'nome da loja, se a pessoa disse' },
         cliente_id: { type: 'string', description: 'opcional (de buscar_cliente): usa o estilo GUARDADO desse cliente' },
         ignorar_estilo: { type: 'boolean', description: 'true se a pessoa pediu para NÃO usar o estilo guardado' },
+        narracao_voz: { type: 'string', enum: [...VOZES_NARRACAO], description: 'só em vídeo e só se a pessoa pediu narração/locução: voz do locutor (dono = voz do dono da empresa)' },
+        narracao_estilo: { type: 'string', enum: ['simples', 'impacto'], description: 'impacto = locução de varejo animada; padrão simples' },
         produtos: { type: 'array', description: 'até 6, só os que a pessoa citou', items: { type: 'object', properties: {
           nome: { type: 'string' }, marca: { type: 'string' }, preco: { type: 'string', description: 'exatamente como a pessoa escreveu, ex.: 19,90; omita se ela não disse' },
           preco_promocional: { type: 'string' }, unidade: { type: 'string' } }, required: ['nome'] } },

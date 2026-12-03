@@ -9,7 +9,8 @@ import { serve } from 'https://deno.land/std@0.177.0/http/server.ts';
 import { createClient, type SupabaseClient } from 'https://esm.sh/@supabase/supabase-js@2.49.1';
 import { ajustarPrompt, FalhaDoAgente, type RegistroAgente } from '../_shared/studio/agentes.ts';
 import { planejarProducao } from '../_shared/studio/pipeline.ts';
-import { edicaoInicial, validarEdicao, validarPedido, type EdicaoCena, type PedidoStudio, type PlanoCriativo, type VersaoImagem, usdDosNeurons } from '../_shared/studio/contrato.ts';
+import { edicaoInicial, precoDeVenda, validarEdicao, validarPedido, type EdicaoCena, type PedidoStudio, type PlanoCriativo, type VersaoImagem, usdDosNeurons } from '../_shared/studio/contrato.ts';
+import { roteiroDaLocucao } from '../_shared/studio/locucao.ts';
 import { executorCloudflare, gerarCenario, statusDosProvedores, textoGratis } from '../_shared/studio/provedores.ts';
 import type { Segmento } from '../_shared/studio/core/segmentos.ts';
 import { configR2, enviarAoR2 } from '../_shared/studio/r2.ts';
@@ -169,8 +170,36 @@ async function gerarImagens(srv: SupabaseClient, p: Producao, inicio: number) {
   if (!pendentes.length) await mudar(srv, p, 'aguardando_aprovacao_imagens', { cenas, neurons, erro: null });
 }
 
+/** t7: narração do vídeo (ElevenLabs pelo studio-locucao, com teto e créditos da conta). Falhou → segue em silêncio, com aviso. */
+async function gerarNarracao(p: Producao): Promise<{ urls: string[] } | { aviso: string }> {
+  const n = p.briefing.narracao;
+  if (!n) return { aviso: 'sem narração' };
+  const b = p.briefing;
+  const frases = roteiroDaLocucao({
+    segmento: b.segmento || 'mercado', loja: b.estabelecimento || b.marca || '', estilo: n.estilo,
+    produtos: p.produtos.map((x) => {
+      const venda = precoDeVenda(x);
+      const de = x.preco_promo_centavos != null && x.preco_centavos != null && x.preco_centavos > x.preco_promo_centavos ? x.preco_centavos / 100 : null;
+      return { nome: x.nome, preco: venda == null ? null : venda / 100, precoDe: de, unidade: x.unidade ?? null };
+    }),
+  }).slice(0, 40);
+  try {
+    const r = await fetch(`${env('SUPABASE_URL')}/functions/v1/studio-locucao`, {
+      method: 'POST', headers: { 'Content-Type': 'application/json', 'x-studio-segredo': env('STUDIO_SEGREDO') ?? '' },
+      body: JSON.stringify({ acao: 'falar', empresa: p.empresa_operadora_id, usuario: p.user_id, voz: n.voz, estilo: n.estilo ?? 'simples', frases: frases.map((f) => ({ chave: f.chave, texto: f.texto })) }),
+    });
+    const d = await r.json().catch(() => ({})) as { frases?: { chave: string; url: string }[]; error?: string };
+    if (!r.ok || !d.frases?.length) return { aviso: `Narração não gerada (${d.error ?? r.status}); o vídeo sai sem voz.` };
+    const url = new Map(d.frases.map((f) => [f.chave, f.url]));
+    const urls = frases.map((f) => url.get(f.chave)).filter((u): u is string => !!u);
+    return urls.length ? { urls } : { aviso: 'Narração voltou vazia; o vídeo sai sem voz.' };
+  } catch (e) {
+    return { aviso: `Narração não gerada (${String((e as Error)?.message ?? e).slice(0, 120)}); o vídeo sai sem voz.` };
+  }
+}
+
 async function dispararMontagem(srv: SupabaseClient, p: Producao) {
-  const m = p.montagem ?? {};
+  let m = p.montagem ?? {};
   if (m.disparada) {
     const desde = Date.parse(String(m.disparada_em ?? 0));
     if (Date.now() - desde > 40 * 60_000) await falhar(srv, p, 'A montagem não respondeu em 40 minutos.');
@@ -182,6 +211,11 @@ async function dispararMontagem(srv: SupabaseClient, p: Producao) {
   }
   const token = env('GITHUB_TOKEN'), repo = env('GITHUB_REPO');
   if (!token || !repo || !env('STUDIO_SEGREDO')) return falhar(srv, p, 'Montagem não configurada no servidor (GITHUB_TOKEN/GITHUB_REPO/STUDIO_SEGREDO).');
+  if (p.briefing.narracao && p.tipo === 'video_montado' && !m.narracao && !m.narracao_aviso) {
+    const nar = await gerarNarracao(p);
+    m = 'urls' in nar ? { ...m, narracao: { urls: nar.urls } } : { ...m, narracao_aviso: nar.aviso };
+    await srv.from('studio_producoes').update({ montagem: m }).eq('id', p.id).eq('estado', 'montando');
+  }
   const gh = await fetch(`https://api.github.com/repos/${repo}/dispatches`, {
     method: 'POST', headers: { Authorization: `Bearer ${token}`, Accept: 'application/vnd.github+json', 'Content-Type': 'application/json' },
     body: JSON.stringify({ event_type: 'studio_montar', client_payload: { producao_id: p.id, chave: m.chave } }),
@@ -258,6 +292,7 @@ serve(async (req) => {
     return json(200, {
       producao_id: p.id, empresa_operadora_id: p.empresa_operadora_id, tipo: p.tipo, rotulo: p.rotulo,
       pedido: pedidoDa(p), plano: { ...p.plano, cenas }, edicoes: p.edicoes, fundos,
+      narracao: ((p.montagem as { narracao?: { urls?: string[] } }).narracao?.urls) ?? null,
       destino_prefixo: `tenants/${p.empresa_operadora_id}/studio/${p.id}/final-${String(p.montagem.chave).slice(0, 8)}`,
       publico: (env('R2_PUBLIC_DOMAIN') ?? '').replace(/\/$/, ''),
     });

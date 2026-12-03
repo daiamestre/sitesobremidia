@@ -104,7 +104,14 @@ export interface Briefing {
   publico?: string | null;
   tom: string;
   ideia: string;
+  /** t7: narração do locutor no vídeo montado (voz da ElevenLabs já cadastrada; o roteiro sai dos produtos e preços). */
+  narracao?: Narracao | null;
 }
+
+/** t7: vozes que o vídeo montado pode usar (as mesmas do Locutor do Studio). */
+export const VOZES_NARRACAO = ['dono', 'leonardo', 'carlos', 'aline', 'diego', 'eletro'] as const;
+export type VozNarracao = typeof VOZES_NARRACAO[number];
+export interface Narracao { voz: VozNarracao; estilo?: 'simples' | 'impacto' }
 
 export interface PedidoStudio {
   briefing: Briefing;
@@ -153,6 +160,12 @@ export function validarPedido(p: PedidoStudio): string[] {
   if (!curto(b.ideia, LIMITES.ideia)) erros.push(`A ideia pode ter até ${LIMITES.ideia} caracteres.`);
   for (const k of ['estabelecimento', 'marca', 'condicoes', 'periodo', 'texto_publicitario', 'publico', 'segmento'] as const) {
     if (!curto(b[k] ?? '', LIMITES.texto)) erros.push(`O campo ${k} passou de ${LIMITES.texto} caracteres.`);
+  }
+  if (b.narracao != null) {
+    const n = b.narracao;
+    if (typeof n !== 'object' || !(VOZES_NARRACAO as readonly string[]).includes(n.voz)) erros.push('Voz da narração inválida.');
+    else if (n.estilo != null && n.estilo !== 'simples' && n.estilo !== 'impacto') erros.push('Estilo da narração inválido.');
+    if (p.tipo !== 'video_montado') erros.push('A narração só vale para vídeo montado.');
   }
   if (!FORMATOS.some((f) => f.id === p.formato)) erros.push('Formato inválido.');
   if (!Number.isInteger(p.duracao_s) || p.duracao_s < LIMITES.duracaoMin || p.duracao_s > LIMITES.duracaoMax) erros.push(`A duração vai de ${LIMITES.duracaoMin} a ${LIMITES.duracaoMax} segundos.`);
