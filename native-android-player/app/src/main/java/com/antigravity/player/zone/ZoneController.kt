@@ -237,7 +237,11 @@ class ZoneController(
 
     // ------------------------------------------------------------------------------------------ ciclo de uma zona
     private suspend fun tocarZona(zona: Zone, l: ZoneLayout) {
-        val quadro = zoneViews[zona.id] ?: return
+        val zonaView = zoneViews[zona.id] ?: return
+        // F-154: com giro, a mídia vai num quadro interno girado (largura/altura trocadas em 90/270); sem giro, direto na zona
+        val quadro: FrameLayout = if (zona.rotacao == 0) zonaView else QuadroGirado(activity, zona.rotacao).also {
+            zonaView.addView(it, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
+        }
         val imagem = ImageView(activity).apply {
             scaleType = when (zona.fit) { ZoneFit.COVER -> ImageView.ScaleType.CENTER_CROP; ZoneFit.STRETCH -> ImageView.ScaleType.FIT_XY; ZoneFit.CONTAIN -> ImageView.ScaleType.FIT_CENTER }
             visibility = View.INVISIBLE
@@ -258,6 +262,15 @@ class ZoneController(
             indice = prox
             val item = zona.items[prox]
             if (falhasSeguidas >= zona.items.size) { falhasSeguidas = 0; delay(5000) } // nada tocável agora: respira antes de tentar de novo
+            if (!ZoneSchedule.permiteAgora(item)) {
+                // fora do dia/horário agendado: pula; se nenhum item da zona pode tocar agora, a zona fica preta e espera
+                if (zona.items.none { ZoneSchedule.permiteAgora(it) }) {
+                    inUse.remove(zona.id); imagem.visibility = View.INVISIBLE; telaDeVideo?.visibility = View.INVISIBLE
+                    reprodutor?.pause(); areaWidget.removeAllViews(); areaWidget.visibility = View.GONE
+                    delay(30_000)
+                }
+                continue
+            }
 
             val interromper = CompletableDeferred<Unit>()
             interruptores[zona.id] = interromper
@@ -290,7 +303,9 @@ class ZoneController(
                                 val novoReprodutor = ExoPlayer.Builder(activity).build()
                                 players += novoReprodutor
                                 reprodutor = novoReprodutor
-                                telaDeVideo = PlayerView(activity).apply {
+                                val novaTela = if (zona.rotacao == 0) PlayerView(activity)
+                                    else android.view.LayoutInflater.from(activity).inflate(com.antigravity.player.R.layout.player_view_zona_girada, quadro, false) as PlayerView
+                                telaDeVideo = novaTela.apply {
                                     useController = false
                                     setShutterBackgroundColor(corDeFundo(l))
                                     resizeMode = when (zona.fit) { ZoneFit.COVER -> AspectRatioFrameLayout.RESIZE_MODE_ZOOM; ZoneFit.STRETCH -> AspectRatioFrameLayout.RESIZE_MODE_FILL; ZoneFit.CONTAIN -> AspectRatioFrameLayout.RESIZE_MODE_FIT }
@@ -407,5 +422,30 @@ class ZoneController(
         private const val NOVA_TENTATIVA_MS = 10_000L
         private const val CHAVE_PROVAS = "provas_pendentes"
         private const val LIMITE_DE_PROVAS = 5000
+    }
+}
+
+/** F-154 — mede os filhos com largura/altura trocadas (90/270), centraliza e gira; a zona continua com o tamanho dela. */
+private class QuadroGirado(ctx: Context, private val graus: Int) : FrameLayout(ctx) {
+    init { clipChildren = true; clipToPadding = true }
+
+    override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
+        val w = MeasureSpec.getSize(widthMeasureSpec)
+        val h = MeasureSpec.getSize(heightMeasureSpec)
+        setMeasuredDimension(w, h)
+        val r = ZoneTurn.quadroInterno(w, h, graus)
+        for (i in 0 until childCount) getChildAt(i).measure(
+            MeasureSpec.makeMeasureSpec(r.width, MeasureSpec.EXACTLY), MeasureSpec.makeMeasureSpec(r.height, MeasureSpec.EXACTLY)
+        )
+    }
+
+    override fun onLayout(changed: Boolean, left: Int, top: Int, right: Int, bottom: Int) {
+        val r = ZoneTurn.quadroInterno(right - left, bottom - top, graus)
+        for (i in 0 until childCount) {
+            val c = getChildAt(i)
+            c.layout(r.left, r.top, r.left + r.width, r.top + r.height)
+            c.pivotX = r.width / 2f; c.pivotY = r.height / 2f
+            c.rotation = graus.toFloat()
+        }
     }
 }

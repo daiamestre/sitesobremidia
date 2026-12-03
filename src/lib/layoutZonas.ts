@@ -343,12 +343,29 @@ export const AJUSTE_CSS: Record<ModoEncaixe, 'contain' | 'cover' | 'fill'> = { C
  * Devolve o índice do próximo item da zona cuja mídia não está em uso por outra zona; -1 quando todos estão em uso
  * (a zona espera e tenta de novo, sem repetir o que a outra está mostrando).
  */
-export function proximoItemLivre(itens: Array<{ mediaId: string }>, atual: number, emUsoPorOutras: ReadonlySet<string>): number {
+export function proximoItemLivre<T extends { mediaId: string }>(itens: T[], atual: number, emUsoPorOutras: ReadonlySet<string>, podeTocar: (item: T) => boolean = () => true): number {
   const total = itens.length;
   if (total === 0) return -1;
   for (let passo = 1; passo <= total; passo++) {
     const i = (((atual + passo) % total) + total) % total;
-    if (!emUsoPorOutras.has(itens[i].mediaId)) return i;
+    if (!emUsoPorOutras.has(itens[i].mediaId) && podeTocar(itens[i])) return i;
   }
   return -1;
+}
+
+const minutosDe = (v?: string | null): number | null => {
+  if (!v || v === 'null') return null;
+  const [h, m] = v.split(':').map((x) => Number(x));
+  return Number.isFinite(h) ? h * 60 + (Number.isFinite(m) ? m : 0) : null;
+};
+
+/** Agenda por item nas zonas — a mesma regra do Player Android (dias 0=Dom..6=Sáb, fim inclusivo, virada da noite). */
+export function itemNoHorario(item: { startTime?: string | null; endTime?: string | null; daysOfWeek?: number[] | null }, agora: Date = new Date()): boolean {
+  if (item.daysOfWeek?.length && !item.daysOfWeek.includes(agora.getDay())) return false;
+  const ini = minutosDe(item.startTime), fim = minutosDe(item.endTime);
+  const min = agora.getHours() * 60 + agora.getMinutes();
+  if (ini !== null && fim !== null) return fim > ini ? min >= ini && min <= fim : min >= ini || min <= fim;
+  if (ini !== null) return min >= ini;
+  if (fim !== null) return min <= fim;
+  return true;
 }

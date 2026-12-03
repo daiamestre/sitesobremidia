@@ -8,6 +8,8 @@ import com.antigravity.player.zone.ZoneItemKind
 import com.antigravity.player.zone.ZoneLayoutParser
 import com.antigravity.player.zone.ZoneLayoutResult
 import com.antigravity.player.zone.ZoneRotation
+import com.antigravity.player.zone.ZoneSchedule
+import com.antigravity.player.zone.ZoneTurn
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotEquals
@@ -121,5 +123,34 @@ class ZoneLayoutTest {
         val semPrincipal = (ZoneLayoutParser.parse(resposta.replace("\"principal\":true", "\"principal\":false")) as ZoneLayoutResult.Ok).layout
         assertNull(semPrincipal.principal)
         assertFalse(semPrincipal.secundarias.isEmpty())
+    }
+
+    @Test fun `F-154 giro da zona - le, normaliza e muda a assinatura`() {
+        val girada = (ZoneLayoutParser.parse(resposta.replace("\"ordem_z\":1,", "\"ordem_z\":1,\"rotacao\":90,")) as ZoneLayoutResult.Ok).layout
+        assertEquals(90, girada.secundarias.single().rotacao)
+        assertEquals("sem rotacao = 0", 0, layout().secundarias.single().rotacao)
+        val torta = (ZoneLayoutParser.parse(resposta.replace("\"ordem_z\":1,", "\"ordem_z\":1,\"rotacao\":45,")) as ZoneLayoutResult.Ok).layout
+        assertEquals("ângulo fora de 0/90/180/270 vira 0", 0, torta.secundarias.single().rotacao)
+        assertNotEquals("girar a zona remonta a tela", layout().signature(), girada.signature())
+        assertEquals("90° troca largura e altura, centrado", RectPx(-300, 300, 1080, 480), ZoneTurn.quadroInterno(480, 1080, 90))
+        assertEquals(RectPx(0, 0, 480, 1080), ZoneTurn.quadroInterno(480, 1080, 180))
+    }
+
+    @Test fun `agenda por item - dias e horario como a playlist principal`() {
+        val comAgenda = resposta.replace("\"id\":\"i1\",\"position\":0,", "\"id\":\"i1\",\"position\":0,\"start_time\":\"08:00\",\"end_time\":\"12:00\",\"days_of_week\":[1,2,3,4,5],")
+            .replace("\"id\":\"i3\",\"position\":2,", "\"id\":\"i3\",\"position\":2,\"start_time\":\"22:00\",\"end_time\":\"06:00\",\"days_of_week\":null,")
+        val z = (ZoneLayoutParser.parse(comAgenda) as ZoneLayoutResult.Ok).layout.secundarias.single()
+        val (oferta, filme, relogio) = z.items
+        assertEquals(listOf("08:00", "12:00", "1,2,3,4,5"), listOf(oferta.startTime, oferta.endTime, oferta.daysOfWeek))
+        assertTrue("seg 10h", ZoneSchedule.permite(oferta, 1, 600))
+        assertTrue("fim inclusivo", ZoneSchedule.permite(oferta, 1, 720))
+        assertFalse("seg 13h", ZoneSchedule.permite(oferta, 1, 780))
+        assertFalse("domingo", ZoneSchedule.permite(oferta, 0, 600))
+        assertTrue("sem agenda toca sempre", ZoneSchedule.permite(filme, 0, 0))
+        assertTrue("virada da noite 23h", ZoneSchedule.permite(relogio, 3, 23 * 60))
+        assertTrue("virada da noite 5h", ZoneSchedule.permite(relogio, 3, 5 * 60))
+        assertFalse("virada da noite 12h", ZoneSchedule.permite(relogio, 3, 12 * 60))
+        assertTrue("dias como texto também", ZoneSchedule.permite(item("x").copy(daysOfWeek = "[0, 6]"), 6, 0))
+        assertTrue("\"null\" literal = sem regra", ZoneSchedule.permite(item("x").copy(startTime = "null"), 2, 0))
     }
 }

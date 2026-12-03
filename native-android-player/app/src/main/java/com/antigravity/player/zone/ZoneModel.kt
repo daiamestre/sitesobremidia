@@ -30,7 +30,11 @@ data class ZoneItem(
     val kind: ZoneItemKind,
     /** URL do arquivo, ou "native_widget://tipo/id?config=..." quando é widget. */
     val url: String,
-    val durationSeconds: Long
+    val durationSeconds: Long,
+    /** Agenda do item na playlist (mesma regra da playlist principal): "HH:mm" e dias "0=Dom..6=Sáb". null = sempre. */
+    val startTime: String? = null,
+    val endTime: String? = null,
+    val daysOfWeek: String? = null
 )
 
 data class Zone(
@@ -46,7 +50,9 @@ data class Zone(
     val audio: Boolean,
     val items: List<ZoneItem>,
     /** Só na principal: mídias de anúncios vendidos para OUTRA zona (não tocam na principal). */
-    val excluirMidias: Set<String>
+    val excluirMidias: Set<String>,
+    /** F-154 — giro da mídia dentro da zona (0/90/180/270), igual ao Player web: TV deitada mostrando arte em pé. */
+    val rotacao: Int = 0
 )
 
 data class ZoneLayout(
@@ -67,8 +73,8 @@ data class ZoneLayout(
         for (z in zonas) {
             append("|z").append(z.id).append(':').append(z.x).append(',').append(z.y).append(',').append(z.largura).append(',').append(z.altura)
             append(',').append(z.ordemZ).append(',').append(z.fit).append(',').append(z.principal).append(',').append(z.audio)
-            append(',').append(z.excluirMidias.sorted().joinToString("+"))
-            for (i in z.items) append(';').append(i.id).append('~').append(i.mediaId).append('~').append(i.url.hashCode()).append('~').append(i.durationSeconds)
+            append(',').append(z.excluirMidias.sorted().joinToString("+")).append(",r").append(z.rotacao)
+            for (i in z.items) append(';').append(i.id).append('~').append(i.mediaId).append('~').append(i.url.hashCode()).append('~').append(i.durationSeconds).append('~').append(i.startTime).append('-').append(i.endTime).append('@').append(i.daysOfWeek)
         }
     }
 }
@@ -98,6 +104,50 @@ object ZoneGeometry {
         val direita = ((x + largura) * fx).roundToInt().coerceIn(esquerda, canvas.width)
         val base = ((y + altura) * fy).roundToInt().coerceIn(topo, canvas.height)
         return RectPx(canvas.left + esquerda, canvas.top + topo, direita - esquerda, base - topo)
+    }
+}
+
+object ZoneTurn {
+    /** Só 0, 90, 180 ou 270 (qualquer outro valor vira 0, como no Player web). */
+    fun normalizar(graus: Int): Int = if (graus == 90 || graus == 180 || graus == 270) graus else 0
+
+    /**
+     * Retângulo (relativo à zona) onde a mídia é desenhada ANTES de girar: em 90/270 a largura e a altura trocam e o
+     * quadro fica centralizado, para que depois de girado ocupe exatamente a zona.
+     */
+    fun quadroInterno(largura: Int, altura: Int, graus: Int): RectPx {
+        val girada = graus == 90 || graus == 270
+        val w = if (girada) altura else largura
+        val h = if (girada) largura else altura
+        return RectPx((largura - w) / 2, (altura - h) / 2, w, h)
+    }
+}
+
+/** Agenda por item nas zonas — a mesma regra do SchedulingEngine da playlist principal (dias 0=Dom..6=Sáb, fim inclusivo, virada da noite). */
+object ZoneSchedule {
+    private fun limpo(v: String?): String? = if (v.isNullOrBlank() || v == "null") null else v.trim()
+    private fun minutos(v: String?): Int? = limpo(v)?.let { t ->
+        val p = t.split(":"); val h = p[0].toIntOrNull() ?: return null
+        h * 60 + (p.getOrNull(1)?.toIntOrNull() ?: 0)
+    }
+    /** diaJs: 0=Dom..6=Sáb; minutoDoDia: 0..1439. */
+    fun permite(item: ZoneItem, diaJs: Int, minutoDoDia: Int): Boolean {
+        limpo(item.daysOfWeek)?.let { d ->
+            val dias = d.replace("[", "").replace("]", "").split(",").mapNotNull { it.trim().trim('"').toIntOrNull() }
+            if (dias.isNotEmpty() && diaJs !in dias) return false
+        }
+        val ini = minutos(item.startTime); val fim = minutos(item.endTime)
+        return when {
+            ini != null && fim != null -> if (fim > ini) minutoDoDia in ini..fim else (minutoDoDia >= ini || minutoDoDia <= fim)
+            ini != null -> minutoDoDia >= ini
+            fim != null -> minutoDoDia <= fim
+            else -> true
+        }
+    }
+    fun permiteAgora(item: ZoneItem): Boolean {
+        if (item.startTime == null && item.endTime == null && item.daysOfWeek == null) return true
+        val agora = com.antigravity.core.util.TimeManager.getSyncedCalendar()
+        return permite(item, agora.get(java.util.Calendar.DAY_OF_WEEK) - 1, agora.get(java.util.Calendar.HOUR_OF_DAY) * 60 + agora.get(java.util.Calendar.MINUTE))
     }
 }
 
@@ -176,11 +226,13 @@ object ZoneLayoutParser {
         val fit = when (z.str("modo_encaixe")?.uppercase()) { "COBRIR" -> ZoneFit.COVER; "ESTICAR" -> ZoneFit.STRETCH; else -> ZoneFit.CONTAIN }
         val itens = if (principal) emptyList() else (z.obj("playlist")?.arr("playlist_items") ?: JsonArray(emptyList())).mapNotNull { (it as? JsonObject)?.let(::item) }
         val excluir = (z.arr("excluir_midias") ?: JsonArray(emptyList())).mapNotNull { (it as? JsonPrimitive)?.contentOrNull }.toSet()
-        return Zone(id, z.int("numero", 1), z.int("x").coerceAtLeast(0), z.int("y").coerceAtLeast(0), w, h, z.int("ordem_z"), fit, principal, z.bool("audio"), itens, excluir)
+        return Zone(id, z.int("numero", 1), z.int("x").coerceAtLeast(0), z.int("y").coerceAtLeast(0), w, h, z.int("ordem_z"), fit, principal, z.bool("audio"), itens, excluir, ZoneTurn.normalizar(z.int("rotacao")))
     }
 
     private fun item(i: JsonObject): ZoneItem? {
         val duracao = ((i["duration"] as? JsonPrimitive)?.longOrNull ?: 0L).let { if (it > 0) it else 10L }
+        val ini = i.str("start_time"); val fim = i.str("end_time")
+        val dias = (i["days_of_week"] as? JsonArray)?.joinToString(",") { (it as? JsonPrimitive)?.contentOrNull ?: "" } ?: i.str("days_of_week")
         val midia = i.obj("media")
         val widget = i.obj("widget")
         val idMidia = midia?.str("id")
@@ -188,7 +240,7 @@ object ZoneLayoutParser {
         if (idMidia != null && !url.isNullOrBlank()) {
             val tipo = midia.str("file_type")?.lowercase()
             if (tipo != "image" && tipo != "video") return null
-            return ZoneItem(i.str("id") ?: idMidia, idMidia, if (tipo == "video") ZoneItemKind.VIDEO else ZoneItemKind.IMAGE, url, duracao)
+            return ZoneItem(i.str("id") ?: idMidia, idMidia, if (tipo == "video") ZoneItemKind.VIDEO else ZoneItemKind.IMAGE, url, duracao, ini, fim, dias)
         }
         val idWidget = widget?.str("id")
         val tipoWidget = widget?.str("widget_type")
@@ -197,7 +249,7 @@ object ZoneLayoutParser {
             val base = "native_widget://${tipoWidget.lowercase()}/$idWidget"
             val config = widget.obj("config")?.toString()
             val urlWidget = if (!config.isNullOrBlank()) "$base?config=${java.net.URLEncoder.encode(config, "UTF-8")}" else base
-            return ZoneItem(i.str("id") ?: "w:$idWidget", "widget:$idWidget", ZoneItemKind.WIDGET, urlWidget, duracao)
+            return ZoneItem(i.str("id") ?: "w:$idWidget", "widget:$idWidget", ZoneItemKind.WIDGET, urlWidget, duracao, ini, fim, dias)
         }
         return null
     }

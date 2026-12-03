@@ -10,6 +10,10 @@ export interface ItemDaZona extends Omit<MediaItem, 'type'> {
   type: MediaItem['type'] | 'widget';
   widgetType?: string;
   widgetConfig?: Record<string, unknown> | null;
+  /** agenda do item (mesma regra do Player Android): "HH:mm" e dias 0=Dom..6=Sáb; ausente = sempre */
+  startTime?: string | null;
+  endTime?: string | null;
+  daysOfWeek?: number[] | null;
 }
 
 export interface ZonaDoPlayer {
@@ -49,6 +53,7 @@ interface ZonaBruta {
 
 interface ItemBruto {
   id?: string; position?: number; duration?: number;
+  start_time?: string | null; end_time?: string | null; days_of_week?: Array<number | string> | string | null;
   media?: { id?: string; file_url?: string | null; file_type?: string | null } | null;
   widget?: { id?: string; widget_type?: string; config?: Record<string, unknown> | null } | null;
 }
@@ -59,12 +64,15 @@ export function itensDaZona(brutos: ItemBruto[] | undefined, storageBaseUrl: str
   for (const it of Array.isArray(brutos) ? brutos : []) {
     const duracao = Number(it.duration) > 0 ? Number(it.duration) : 10;
     const url = resolveMediaUrl(it.media?.file_url, storageBaseUrl);
+    const diasBrutos = Array.isArray(it.days_of_week) ? it.days_of_week : typeof it.days_of_week === 'string' ? it.days_of_week.replace(/[[\]"]/g, '').split(',') : [];
+    const dias = diasBrutos.map((d) => String(d).trim()).filter((d) => d !== '').map(Number).filter((d) => Number.isInteger(d) && d >= 0 && d <= 6);
+    const agenda = { startTime: it.start_time ?? null, endTime: it.end_time ?? null, daysOfWeek: dias.length ? dias : null };
     if (it.media?.id && url) {
       const t = String(it.media.file_type ?? 'image').toLowerCase();
-      itens.push({ id: it.id ?? `${it.media.id}:${it.position ?? itens.length}`, mediaId: it.media.id, url, type: t === 'video' ? 'video' : 'image', duration: duracao });
+      itens.push({ id: it.id ?? `${it.media.id}:${it.position ?? itens.length}`, mediaId: it.media.id, url, type: t === 'video' ? 'video' : 'image', duration: duracao, ...agenda });
     } else if (it.widget?.id && it.widget.widget_type && widgetAceito(it.widget.widget_type)) {
       itens.push({ id: it.id ?? `w:${it.widget.id}:${it.position ?? itens.length}`, mediaId: `widget:${it.widget.id}`, url: '', type: 'widget', duration: duracao,
-                   widgetType: it.widget.widget_type, widgetConfig: it.widget.config ?? null });
+                   widgetType: it.widget.widget_type, widgetConfig: it.widget.config ?? null, ...agenda });
     }
   }
   return itens;

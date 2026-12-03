@@ -5,7 +5,7 @@ import { describe, it, expect } from 'vitest';
 import { readFileSync } from 'node:fs';
 import {
   arrastoVale, dividir, estiloDaZona, limitarZona, marcarUnica, naGrade, novaZona, paraSalvar, paresSobrepostos, percentual,
-  proximoItemLivre, proximoNumero, redimensionarLayout, telaLogicaPadrao, validarLayout, zonaDoArrasto, zonasDaDivisao, type Zona,
+  itemNoHorario, proximoItemLivre, proximoNumero, redimensionarLayout, telaLogicaPadrao, validarLayout, zonaDoArrasto, zonasDaDivisao, type Zona,
 } from '@/lib/layoutZonas';
 import { assinaturaDoLayout, mapLayoutPayload } from '@/components/player/playerLayout';
 import type { MediaItem } from '@/components/player/playerPlaylist';
@@ -106,6 +106,27 @@ describe('regras das zonas', () => {
     expect(enviado[0]).toMatchObject({ numero: 1, principal: true, playlist_id: null, x: 0, largura: 1440 });
     expect(enviado[1]).toMatchObject({ numero: 2, principal: false, playlist_id: 'pl-1' });
     expect(enviado[0]).not.toHaveProperty('chave');
+  });
+});
+
+describe('Player: agenda por item nas zonas (igual ao Android)', () => {
+  const seg10h = new Date(2026, 11, 7, 10, 0); // segunda
+  it('dias e horário', () => {
+    const oferta = { startTime: '08:00', endTime: '12:00', daysOfWeek: [1, 2, 3, 4, 5] };
+    expect(itemNoHorario(oferta, seg10h)).toBe(true);
+    expect(itemNoHorario(oferta, new Date(2026, 11, 7, 12, 0))).toBe(true);
+    expect(itemNoHorario(oferta, new Date(2026, 11, 7, 13, 0))).toBe(false);
+    expect(itemNoHorario(oferta, new Date(2026, 11, 6, 10, 0))).toBe(false);
+    expect(itemNoHorario({}, new Date(2026, 11, 6, 3, 0))).toBe(true);
+  });
+  it('virada da noite e fora do horário pula na rodada', () => {
+    const noite = { startTime: '22:00', endTime: '06:00' };
+    expect(itemNoHorario(noite, new Date(2026, 11, 7, 23, 0))).toBe(true);
+    expect(itemNoHorario(noite, new Date(2026, 11, 7, 5, 0))).toBe(true);
+    expect(itemNoHorario(noite, seg10h)).toBe(false);
+    const itens: Array<{ mediaId: string; startTime?: string; endTime?: string }> = [{ mediaId: 'a', ...noite }, { mediaId: 'b' }];
+    expect(proximoItemLivre(itens, 1, new Set(), (i) => itemNoHorario(i, seg10h))).toBe(1);
+    expect(proximoItemLivre([{ mediaId: 'a', ...noite }], 0, new Set(), (i) => itemNoHorario(i, seg10h))).toBe(-1);
   });
 });
 

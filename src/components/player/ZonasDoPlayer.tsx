@@ -5,7 +5,7 @@
  */
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { offlineLogger } from '@/utils/offlineLogger';
-import { AJUSTE_CSS, estiloDaZona, proximoItemLivre } from '@/lib/layoutZonas';
+import { AJUSTE_CSS, estiloDaZona, itemNoHorario, proximoItemLivre } from '@/lib/layoutZonas';
 import type { LayoutDoPlayer, ZonaDoPlayer } from './playerLayout';
 import { WidgetNaTela } from './WidgetNaTela';
 
@@ -37,7 +37,7 @@ function Zona({ zona, layout, emUso, screenId, somLiberado }: {
 
   const avancar = useCallback(() => {
     const itens = itensRef.current;
-    const prox = proximoItemLivre(itens, indiceRef.current, outras());
+    const prox = proximoItemLivre(itens, indiceRef.current, outras(), (it) => itemNoHorario(it)); // fora do horário agendado: pula
     if (prox < 0) { emUso.current.delete(zona.id); setIndice(-1); setVolta((v) => v + 1); return; }
     emUso.current.set(zona.id, itens[prox].mediaId);
     setIndice(prox);
@@ -45,7 +45,7 @@ function Zona({ zona, layout, emUso, screenId, somLiberado }: {
   }, [emUso, outras, zona.id]);
 
   // conteúdo novo (ou primeira vez): recomeça o ciclo da zona
-  const assinatura = zona.itens.map((i) => `${i.id}:${i.duration}`).join('|');
+  const assinatura = zona.itens.map((i) => `${i.id}:${i.duration}:${i.startTime ?? ''}-${i.endTime ?? ''}@${i.daysOfWeek?.join(',') ?? ''}`).join('|');
   useEffect(() => {
     indiceRef.current = -1;
     avancar();
