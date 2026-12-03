@@ -13,6 +13,7 @@
 
 import { serve } from "https://deno.land/std@0.190.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.39.0";
+import { enviarWhatsAppModelo, whatsappLigado } from "../_shared/whatsapp.ts";
 
 const SUPABASE_URL = Deno.env.get("SUPABASE_URL")!;
 const SUPABASE_SERVICE_ROLE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
@@ -281,18 +282,18 @@ function tempoNoAr(seg: number): string {
   return `${s}s`;
 }
 
-function htmlRelatorio(d: any, mesRef: string): string {
+function htmlRelatorio(d: any, mesRef: string, periodo = "Últimos 30 dias", rodape = "você recebe este e-mail uma vez por mês por ser anunciante."): string {
   const top = (d.por_anuncio || []).slice(0, 5)
     .map((a: any) => `<tr><td style="padding:6px 8px;border-bottom:1px solid #eee">${esc(a.nome)}</td><td style="padding:6px 8px;border-bottom:1px solid #eee;text-align:right">${Number(a.total).toLocaleString("pt-BR")}</td><td style="padding:6px 8px;border-bottom:1px solid #eee;text-align:right">${tempoNoAr(a.segundos)}</td></tr>`)
     .join("");
   const card = (rotulo: string, valor: string) => `<td style="padding:12px;background:#f5f7fb;border-radius:8px;text-align:center"><div style="font-size:22px;font-weight:700;color:#111">${valor}</div><div style="font-size:12px;color:#555">${rotulo}</div></td>`;
   return `<div style="font-family:Arial,sans-serif;max-width:600px;margin:auto;color:#222">
 <h2 style="margin:0 0 4px">Seu relatório de exibições</h2>
-<p style="margin:0 0 16px;color:#555">Últimos 30 dias (até ${esc(mesRef)})</p>
+<p style="margin:0 0 16px;color:#555">${esc(periodo)} (até ${esc(mesRef)})</p>
 <table style="width:100%;border-spacing:8px"><tr>${card("exibições", Number(d.total).toLocaleString("pt-BR"))}${card("tempo no ar", tempoNoAr(d.segundos))}${card("telas", String(d.telas))}${card("locais", String(d.locais))}</tr></table>
 ${top ? `<h3 style="margin:20px 0 8px">Anúncios que mais passaram</h3><table style="width:100%;border-collapse:collapse;font-size:14px"><tr><th style="text-align:left;padding:6px 8px">Anúncio</th><th style="text-align:right;padding:6px 8px">Exibições</th><th style="text-align:right;padding:6px 8px">Tempo</th></tr>${top}</table>` : ""}
 <p style="margin:24px 0"><a href="${PORTAL_URL}" style="background:#111;color:#fff;padding:10px 16px;border-radius:6px;text-decoration:none">Ver relatório completo e baixar PDF</a></p>
-<p style="font-size:12px;color:#888">SOBRE MÍDIA · você recebe este e-mail uma vez por mês por ser anunciante.</p></div>`;
+<p style="font-size:12px;color:#888">SOBRE MÍDIA · ${esc(rodape)}</p></div>`;
 }
 
 async function enviarRelatoriosMensais(simular: boolean): Promise<object> {
@@ -322,6 +323,167 @@ async function enviarRelatoriosMensais(simular: boolean): Promise<object> {
     const env = await enviarEmailDe(RELATORIO_FROM, [...emails], "Seu relatório mensal de exibições — SOBRE MÍDIA", htmlRelatorio(d, new Date().toLocaleDateString("pt-BR")));
     await admin.from("relatorio_mensal_envios").update({ ok: env.ok, erro: env.erro ?? null, total_exibicoes: Number((d as any).total) }).eq("cliente_id", clienteId).eq("mes", mes);
     if (env.ok) resumo.enviados++; else { resumo.falhas++; resumo.erros.push(`${clienteId}: ${env.erro}`); }
+  }
+  return { ok: true, ...resumo };
+}
+
+// ── Relatório semanal (r3) ───────────────────────────────────────────────────
+// Toda segunda às 09:00 (Brasília), por e-mail e WhatsApp, para:
+//   anunciante (o próprio cliente), representante (soma dos clientes dele) e dono/adm (soma da empresa).
+// Um envio por destino e semana (relatorio_semanal_envios). WhatsApp só sai com WHATSAPP_TEMPLATE_RELATORIO
+// aprovado na Meta: {{1}} nome, {{2}} exibições, {{3}} tempo no ar, {{4}} link.
+const MODELO_WA_RELATORIO = Deno.env.get("WHATSAPP_TEMPLATE_RELATORIO");
+const SITE_URL = (Deno.env.get("PORTAL_URL") || "https://sitesobremidia.vercel.app").replace(/\/portal.*$/, "");
+
+function inicioDaSemana(): string {
+  const d = new Date();
+  const dia = (d.getUTCDay() + 6) % 7; // segunda = 0
+  d.setUTCDate(d.getUTCDate() - dia);
+  return d.toISOString().substring(0, 10);
+}
+
+function htmlConsolidado(nome: string, linhas: { nome: string; total: number; segundos: number }[], ate: string, rodape: string): string {
+  const total = linhas.reduce((a, l) => a + l.total, 0);
+  const seg = linhas.reduce((a, l) => a + l.segundos, 0);
+  const card = (rotulo: string, valor: string) => `<td style="padding:12px;background:#f5f7fb;border-radius:8px;text-align:center"><div style="font-size:22px;font-weight:700;color:#111">${valor}</div><div style="font-size:12px;color:#555">${rotulo}</div></td>`;
+  const tab = [...linhas].sort((a, b) => b.total - a.total).slice(0, 15)
+    .map((l) => `<tr><td style="padding:6px 8px;border-bottom:1px solid #eee">${esc(l.nome)}</td><td style="padding:6px 8px;border-bottom:1px solid #eee;text-align:right">${l.total.toLocaleString("pt-BR")}</td><td style="padding:6px 8px;border-bottom:1px solid #eee;text-align:right">${tempoNoAr(l.segundos)}</td></tr>`).join("");
+  return `<div style="font-family:Arial,sans-serif;max-width:600px;margin:auto;color:#222">
+<h2 style="margin:0 0 4px">Resumo da semana</h2>
+<p style="margin:0 0 16px;color:#555">Olá, ${esc(nome || "tudo bem")}. Últimos 7 dias (até ${esc(ate)})</p>
+<table style="width:100%;border-spacing:8px"><tr>${card("exibições", total.toLocaleString("pt-BR"))}${card("tempo no ar", tempoNoAr(seg))}${card("anunciantes no ar", String(linhas.length))}</tr></table>
+${tab ? `<h3 style="margin:20px 0 8px">Anunciantes que mais passaram</h3><table style="width:100%;border-collapse:collapse;font-size:14px"><tr><th style="text-align:left;padding:6px 8px">Anunciante</th><th style="text-align:right;padding:6px 8px">Exibições</th><th style="text-align:right;padding:6px 8px">Tempo</th></tr>${tab}</table>` : ""}
+<p style="margin:24px 0"><a href="${SITE_URL}/dashboard" style="background:#111;color:#fff;padding:10px 16px;border-radius:6px;text-decoration:none">Abrir o painel</a></p>
+<p style="font-size:12px;color:#888">SOBRE MÍDIA · ${esc(rodape)}</p></div>`;
+}
+
+async function emLotes<T, R>(itens: T[], tamanho: number, fn: (t: T) => Promise<R>): Promise<R[]> {
+  const out: R[] = [];
+  for (let i = 0; i < itens.length; i += tamanho) out.push(...await Promise.all(itens.slice(i, i + tamanho).map(fn)));
+  return out;
+}
+
+async function enviarRelatoriosSemanais(simular: boolean, dias = 7): Promise<object> {
+  const semana = inicioDaSemana();
+  const ate = new Date().toLocaleDateString("pt-BR", { timeZone: "America/Sao_Paulo" });
+  const [rU, rP, rR, rC] = await Promise.all([
+    admin.from("usuarios").select("id, nome, email, telefone, cliente_id, empresa_operadora_id, is_owner, perfil_id").eq("ativo", true).is("deleted_at", null),
+    admin.from("perfis").select("id, nome"),
+    admin.from("representantes").select("id, usuario_id, razao_social").eq("ativo", true).is("deleted_at", null),
+    admin.from("clientes").select("id, empresa_operadora_id, representante_id, codigo_cliente").is("deleted_at", null),
+  ]);
+  const erroCarga = rU.error || rP.error || rR.error || rC.error;
+  if (erroCarga) return { ok: false, erro: erroCarga.message };
+  const usuarios = (rU.data || []) as any[];
+  const perfilNome = new Map((rP.data || []).map((p: any) => [p.id, String(p.nome || "").toUpperCase()]));
+  const ids = usuarios.map((u) => u.id);
+  const { data: profs } = ids.length ? await admin.from("profiles").select("user_id, alerta_whatsapp").in("user_id", ids) : { data: [] as any[] };
+  const zap = new Map((profs || []).map((p: any) => [p.user_id, p.alerta_whatsapp]));
+  const userPorId = new Map(usuarios.map((u) => [u.id, u]));
+  const emailOk = (u: any) => String(u?.email || "").trim().toLowerCase();
+  const foneDe = (u: any) => zap.get(u.id) || u.telefone || null;
+
+  // Dados da semana de cada cliente (uma consulta por cliente, 8 por vez).
+  const clientes = (rC.data || []) as any[];
+  const dados = new Map<string, any>();
+  await emLotes(clientes, 8, async (c) => {
+    const { data } = await admin.rpc("fn_anunciante_insercoes_json" as any, { p_cliente: c.id, p_dias: dias });
+    if (data && (data as any).status === "OK" && Number((data as any).total) > 0) dados.set(c.id, data);
+  });
+  const nomeCliente = new Map<string, string>();
+  for (const u of usuarios) if (u.cliente_id && u.nome && !nomeCliente.has(u.cliente_id)) nomeCliente.set(u.cliente_id, u.nome);
+  const linhaDe = (c: any) => {
+    const d = dados.get(c.id);
+    return { nome: nomeCliente.get(c.id) || c.codigo_cliente || "Anunciante", total: Number(d.total) || 0, segundos: Number(d.segundos) || 0 };
+  };
+
+  type Envio = { chave: string; tipo: string; nome: string; emails: string[]; fones: string[]; total: number; segundos: number; assunto: string; html: string; link: string };
+  const envios: Envio[] = [];
+
+  // 1) Anunciante: o relatório do próprio cliente.
+  const porCliente = new Map<string, any[]>();
+  for (const u of usuarios) if (u.cliente_id) { if (!porCliente.has(u.cliente_id)) porCliente.set(u.cliente_id, []); porCliente.get(u.cliente_id)!.push(u); }
+  for (const [cid, us] of porCliente) {
+    const d = dados.get(cid);
+    if (!d) continue;
+    envios.push({
+      chave: `cliente:${cid}`, tipo: "anunciante", nome: us[0].nome || "",
+      emails: [...new Set(us.map(emailOk).filter((e) => e.includes("@")))], fones: us.map(foneDe).filter(Boolean),
+      total: Number(d.total) || 0, segundos: Number(d.segundos) || 0,
+      assunto: "Seu resumo semanal de exibições — SOBRE MÍDIA",
+      html: htmlRelatorio(d, ate, "Últimos 7 dias", "você recebe este resumo toda segunda-feira por ser anunciante."),
+      link: PORTAL_URL,
+    });
+  }
+
+  // 2) Representante: soma dos clientes dele.
+  for (const r of (rR.data || []) as any[]) {
+    const u = userPorId.get(r.usuario_id);
+    if (!u) continue;
+    const linhas = clientes.filter((c) => c.representante_id === r.id && dados.has(c.id)).map(linhaDe);
+    if (!linhas.length) continue;
+    const nome = u.nome || r.razao_social || "";
+    envios.push({
+      chave: `rep:${r.id}`, tipo: "representante", nome,
+      emails: [emailOk(u)].filter((e) => e.includes("@")), fones: [foneDe(u)].filter(Boolean),
+      total: linhas.reduce((a, l) => a + l.total, 0), segundos: linhas.reduce((a, l) => a + l.segundos, 0),
+      assunto: "Resumo semanal dos seus anunciantes — SOBRE MÍDIA",
+      html: htmlConsolidado(nome, linhas, ate, "você recebe este resumo toda segunda-feira por ser representante."),
+      link: `${SITE_URL}/dashboard`,
+    });
+  }
+
+  // 3) Dono e administradores: soma da empresa inteira (um e-mail por empresa, para todos eles).
+  const donosPorEmpresa = new Map<string, any[]>();
+  for (const u of usuarios) {
+    const p = perfilNome.get(u.perfil_id) || "";
+    if (!u.empresa_operadora_id || u.cliente_id || !(u.is_owner || p === "OWNER" || p === "ADMIN")) continue;
+    if (!donosPorEmpresa.has(u.empresa_operadora_id)) donosPorEmpresa.set(u.empresa_operadora_id, []);
+    donosPorEmpresa.get(u.empresa_operadora_id)!.push(u);
+  }
+  for (const [eid, us] of donosPorEmpresa) {
+    const linhas = clientes.filter((c) => c.empresa_operadora_id === eid && dados.has(c.id)).map(linhaDe);
+    if (!linhas.length) continue;
+    envios.push({
+      chave: `empresa:${eid}`, tipo: "dono_adm", nome: us.length === 1 ? (us[0].nome || "") : "equipe",
+      emails: [...new Set(us.map(emailOk).filter((e) => e.includes("@")))], fones: us.map(foneDe).filter(Boolean),
+      total: linhas.reduce((a, l) => a + l.total, 0), segundos: linhas.reduce((a, l) => a + l.segundos, 0),
+      assunto: "Resumo semanal da operação — SOBRE MÍDIA",
+      html: htmlConsolidado(us.length === 1 ? us[0].nome : "equipe", linhas, ate, "você recebe este resumo toda segunda-feira por ser dono ou administrador."),
+      link: `${SITE_URL}/dashboard`,
+    });
+  }
+
+  const resumo = {
+    simulado: simular, semana, dias, clientes_com_exibicao: dados.size,
+    anunciante: envios.filter((e) => e.tipo === "anunciante").length,
+    representante: envios.filter((e) => e.tipo === "representante").length,
+    dono_adm: envios.filter((e) => e.tipo === "dono_adm").length,
+    sem_contato: 0, ja_enviado: 0, emails: 0, whatsapp: 0, whatsapp_ligado: whatsappLigado(MODELO_WA_RELATORIO), falhas: 0, erros: [] as string[],
+  };
+  for (const e of envios) if (!e.emails.length && !e.fones.length) resumo.sem_contato++;
+  if (simular) return { ok: true, ...resumo };
+
+  for (const e of envios) {
+    if (!e.emails.length && !(whatsappLigado(MODELO_WA_RELATORIO) && e.fones.length)) continue;
+    const { data: marcado, error } = await admin.from("relatorio_semanal_envios")
+      .upsert({ chave: e.chave, semana, tipo: e.tipo, destinatarios: e.emails.length + e.fones.length, total_exibicoes: e.total }, { onConflict: "chave,semana", ignoreDuplicates: true })
+      .select("chave");
+    if (error) { resumo.falhas++; resumo.erros.push(`${e.chave}: ${error.message}`); continue; }
+    if (!marcado || marcado.length === 0) { resumo.ja_enviado++; continue; }
+    const canais: string[] = [], erros: string[] = [];
+    if (e.emails.length) {
+      const r = await enviarEmailDe(RELATORIO_FROM, e.emails, e.assunto, e.html);
+      if (r.ok) { canais.push("email"); resumo.emails++; } else erros.push(`email: ${r.erro}`);
+    }
+    if (whatsappLigado(MODELO_WA_RELATORIO)) {
+      for (const f of [...new Set(e.fones)]) {
+        const w = await enviarWhatsAppModelo(f, MODELO_WA_RELATORIO, [e.nome || "cliente", e.total.toLocaleString("pt-BR"), tempoNoAr(e.segundos), e.link]);
+        if (w.ok) { if (!canais.includes("whatsapp")) canais.push("whatsapp"); resumo.whatsapp++; } else erros.push(`whatsapp: ${w.motivo}`);
+      }
+    }
+    if (erros.length) { resumo.falhas++; resumo.erros.push(`${e.chave}: ${erros.join(" | ")}`); }
+    await admin.from("relatorio_semanal_envios").update({ ok: canais.length > 0, canais: canais.join(","), erro: erros.join(" | ") || null }).eq("chave", e.chave).eq("semana", semana);
   }
   return { ok: true, ...resumo };
 }
@@ -371,6 +533,13 @@ serve(async (req: Request) => {
   if (body.action === "relatorio_mensal") {
     if (auth.userId) return json(403, { erro: "somente o agendador" });
     return json(200, await enviarRelatoriosMensais(body.simular === true));
+  }
+
+  if (body.action === "relatorio_semanal") {
+    if (auth.userId) return json(403, { erro: "somente o agendador" });
+    // "dias" só vale na simulação (para conferir a montagem com um período maior).
+    const sim = body.simular === true;
+    return json(200, await enviarRelatoriosSemanais(sim, sim ? Math.min(Math.max(Number(body.dias) || 7, 1), 365) : 7));
   }
 
   if (body.action === "generate_monthly_billing") {
