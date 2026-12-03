@@ -100,17 +100,18 @@ async function run() {
   // 7. Vercel site public
   await testUrl('Site Vercel (app.sobremidia.com.br)', 'https://app.sobremidia.com.br');
 
-  // 8. GitHub repo public API
+  // 8. GitHub (o repositório pode ser privado: com GH_TOKEN/GITHUB_TOKEN a consulta autentica; sem token, 404 é esperado)
   try {
-    const ghRes = await fetch('https://api.github.com/repos/daiamestre/sitesobremidiadesigner', {
-      headers: { Accept: 'application/vnd.github+json' },
+    const ghToken = process.env.GH_TOKEN || process.env.GITHUB_TOKEN;
+    const ghRes = await fetch('https://api.github.com/repos/daiamestre/sitesobremidia', {
+      headers: { Accept: 'application/vnd.github+json', ...(ghToken ? { Authorization: `Bearer ${ghToken}` } : {}) },
       signal: AbortSignal.timeout(8000)
     });
     if (ghRes.status === 200) {
       const d = await ghRes.json();
       log('OK', 'GitHub Repository', `${d.full_name} (${d.default_branch})`);
     } else {
-      log('WARN', 'GitHub Repository', `HTTP ${ghRes.status} — repositório privado ou nome errado`);
+      log(ghToken ? 'WARN' : 'OK', 'GitHub Repository', ghToken ? `HTTP ${ghRes.status} — token sem acesso ou nome errado` : `HTTP ${ghRes.status} — repositório privado (defina GH_TOKEN para conferir)`);
     }
   } catch(e) { log('FAIL', 'GitHub Repository', e.message); }
 

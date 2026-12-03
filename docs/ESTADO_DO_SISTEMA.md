@@ -247,7 +247,10 @@ Situação: 🟥 depende do dono · 🟧 dá para fazer já · 🟨 melhoria pla
 - **P-14 🟧 Fluidez no totem:** a playlist de teste de fluidez (1080p × 720p) ainda não foi medida no aparelho real. Apague a playlist temporária depois.
 
 ### Segurança e conta (decisões do dono)
-- **P-15 🟥 Repositório público:** tornar privado é decisão do dono (o robô de conteúdo usa GitHub Actions).
+- **P-15 🟨 Repositório público → privado (dono decidiu: privado).** Conferido em 03/12/2026: nada quebra ao trocar.
+  - TVs baixam o APK do R2 (nenhuma linha de app_releases aponta para o GitHub); o workflow do APK usa `github.token`; Studio e mídias disparam Actions com GITHUB_TOKEN; o Android não usa GitHub.
+  - Actions em privado: ~754 min/mês medidos (limite grátis 2.000). `scripts/systemAudit.mjs` aceita GH_TOKEN e trata 404 como esperado.
+  - Falta só o dono: GitHub → Settings → Danger Zone → Change visibility → Private.
 - **P-16 🟥 Perfil GESTOR** é tratado como equipe em 28 regras de acesso. Se o "Gestor de Mídias" for cliente pagante, precisa virar perfil externo.
 - **P-17 🟥 Vercel:** reduzir a retenção de publicações no painel da Vercel. Gerar chave nova do Supabase direto no cofre.
 
