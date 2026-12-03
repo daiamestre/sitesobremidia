@@ -47,7 +47,7 @@ describe('pedido', () => {
   it('narração (t7): só em vídeo montado e com voz conhecida', () => {
     const v = pedido(); v.tipo = 'video_montado'; v.briefing.narracao = { voz: 'leonardo', estilo: 'impacto' };
     expect(validarPedido(v).join(' ')).not.toMatch(/narração/i);
-    const i = pedido(); i.tipo = 'imagem'; i.briefing.narracao = { voz: 'leonardo' };
+    const i = pedido(); i.tipo = 'imagens'; i.briefing.narracao = { voz: 'leonardo' };
     expect(validarPedido(i).join(' ')).toMatch(/só vale para vídeo montado/);
     const x = pedido(); x.tipo = 'video_montado'; x.briefing.narracao = { voz: 'robo' as never };
     expect(validarPedido(x).join(' ')).toMatch(/Voz da narração inválida/);

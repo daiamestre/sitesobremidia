@@ -53,19 +53,27 @@ export function RssWidget({ feedUrl, maxItems = 5, scrollSpeed = 8, variant = 'f
         const url = (feedUrl || '').trim();
         if (!/^https:\/\//i.test(url)) { setItems([]); setState('idle'); return; }
         let cancelled = false;
+        let temDados = false;
+        let timer: ReturnType<typeof setTimeout>;
         setState('loading');
-        const timer = setTimeout(async () => {
+        // A tela fica ligada o dia todo: relê o feed a cada 30 min; se falhar, tenta em 5 min mantendo as últimas notícias.
+        const carregar = async () => {
             try {
                 const { data, error } = await supabase.functions.invoke('fetch-rss', { body: { feedUrl: url, maxItems: Math.min(Math.max(maxItems || 5, 1), 20) } });
                 if (cancelled) return;
                 if (error || !Array.isArray(data?.items)) throw new Error(error?.message || 'feed inválido');
+                temDados = true;
                 setItems(data.items as RssItem[]);
                 setIndex(0);
                 setState('idle');
+                timer = setTimeout(carregar, 30 * 60_000);
             } catch {
-                if (!cancelled) { setItems([]); setState('error'); }
+                if (cancelled) return;
+                if (!temDados) { setItems([]); setState('error'); }
+                timer = setTimeout(carregar, 5 * 60_000);
             }
-        }, 400); // debounce enquanto o usuário digita a URL
+        };
+        timer = setTimeout(carregar, 400); // debounce enquanto o usuário digita a URL
         return () => { cancelled = true; clearTimeout(timer); };
     }, [automatico, feedUrl, maxItems]);
 
@@ -121,7 +129,7 @@ export function RssWidget({ feedUrl, maxItems = 5, scrollSpeed = 8, variant = 'f
                     </>
                 ) : (
                     <p className="text-sm opacity-80">
-                        {!automatico && !/^https:\/\//i.test((feedUrl || '').trim()) ? 'Informe a URL do feed RSS (https://)' : state === 'loading' ? 'Carregando notícias…' : 'Sem notícias no momento'}
+                        {state === 'loading' ? 'Carregando notícias…' : 'Sem notícias no momento'}
                     </p>
                 )}
             </div>

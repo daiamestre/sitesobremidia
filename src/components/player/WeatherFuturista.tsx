@@ -9,6 +9,8 @@ const ICONES: Record<IconeClima, LucideIcon> = {
 };
 
 type Estado = 'LOADING' | 'READY' | 'UNAVAILABLE';
+const ATUALIZA_MS = 30 * 60_000;
+const REPETE_MS = 5 * 60_000;
 
 /**
  * Modelo "Clima Futurista" (identidade SOBRE MÍDIA). Apenas APRESENTAÇÃO: os dados vêm de weatherData.ts.
@@ -26,13 +28,30 @@ export function WeatherFuturista({ latitude, longitude, locationName, background
   const lat = Number.isFinite(latitude) ? (latitude as number) : -23.5505;
   const lon = Number.isFinite(longitude) ? (longitude as number) : -46.6333;
 
+  // A tela fica ligada o dia todo: atualiza a cada 30 min e, se falhar, tenta de novo em 5 min.
+  // Na atualização mantém o último clima bom na tela (sem piscar "Buscando...").
   useEffect(() => {
     const ctrl = new AbortController();
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    let temDados = false;
     setEstado('LOADING');
-    Promise.all([buscarClima(lat, lon, ctrl.signal), locationName ? Promise.resolve(locationName) : nomeDoLocal(lat, lon, ctrl.signal)])
-      .then(([d, l]) => { setDados(d); setLocal(l); setEstado(d ? 'READY' : 'UNAVAILABLE'); })
-      .catch(() => { if (!ctrl.signal.aborted) setEstado('UNAVAILABLE'); });
-    return () => ctrl.abort();
+    setDados(null);
+    const carregar = () => {
+      Promise.all([buscarClima(lat, lon, ctrl.signal), locationName ? Promise.resolve(locationName) : nomeDoLocal(lat, lon, ctrl.signal)])
+        .then(([d, l]) => {
+          if (ctrl.signal.aborted) return;
+          if (d) { temDados = true; setDados(d); setLocal(l); setEstado('READY'); }
+          else if (!temDados) setEstado('UNAVAILABLE');
+          timer = setTimeout(carregar, d ? ATUALIZA_MS : REPETE_MS);
+        })
+        .catch(() => {
+          if (ctrl.signal.aborted) return;
+          if (!temDados) setEstado('UNAVAILABLE');
+          timer = setTimeout(carregar, REPETE_MS);
+        });
+    };
+    carregar();
+    return () => { ctrl.abort(); if (timer) clearTimeout(timer); };
   }, [lat, lon, locationName]);
 
   const desc = dados ? descreverClima(dados.code, dados.isDay) : null;
