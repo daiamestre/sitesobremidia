@@ -12,6 +12,7 @@
  */
 import { useEffect, useMemo, useState } from 'react';
 import { MonitorPlay, Plus, Trash2, Maximize } from 'lucide-react';
+import { CAMINHOS, CalculadoraGabinetes, CaminhoAndroid, CaminhoPendrive, CaminhoWeb, type CaminhoLed } from '@/components/led/CaminhosLed';
 
 export type GiroLed = 0 | 90 | 180 | 270;
 export interface PainelLed { tela: string; x: number; y: number; w: number; h: number; r?: GiroLed }
@@ -57,6 +58,7 @@ export default function LedPage() {
   const doLink = useMemo(() => lerPaineis(new URLSearchParams(window.location.search).get('paineis') ?? ''), []);
   const [paineis, setPaineis] = useState<PainelLed[]>(() => (doLink.length ? doLink : lerGuardados().length ? lerGuardados() : [{ tela: '', x: 0, y: 0, w: 448, h: 256 }]));
   const [tocando, setTocando] = useState(doLink.length > 0);
+  const [caminho, setCaminho] = useState<CaminhoLed>('hdmi');
   const [brilhoTexto, setBrilhoTexto] = useState(() => new URLSearchParams(window.location.search).get('brilho') ?? lerBrilhoGuardado());
   const faixas = useMemo(() => lerBrilho(brilhoTexto), [brilhoTexto]);
   const [hora, setHora] = useState(() => new Date().getHours());
@@ -98,6 +100,22 @@ export default function LedPage() {
     <div className="min-h-dvh bg-[#0b0420] p-4 text-white" data-testid="led-config">
       <div className="mx-auto max-w-3xl space-y-4">
         <h1 className="flex items-center gap-2 text-xl font-black"><MonitorPlay className="h-6 w-6 text-[#FFD400]" />SOBRE MÍDIA – Telão de LED</h1>
+        <div data-testid="led-caminhos">
+          <p className="mb-1 text-sm font-bold">Como seu telão recebe o vídeo?</p>
+          <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+            {CAMINHOS.map((c) => (
+              <button key={c.id} type="button" onClick={() => setCaminho(c.id)} data-testid={`led-caminho-${c.id}-aba`}
+                className={`rounded-lg border p-2 text-left text-xs ${caminho === c.id ? 'border-[#FFD400] bg-[#FFD400]/10' : 'border-white/10 bg-white/5 hover:bg-white/10'}`}>
+                <span className="block text-sm font-bold text-white">{c.titulo}</span>
+                <span className="text-slate-400">{c.quando}</span>
+              </button>
+            ))}
+          </div>
+        </div>
+        {caminho === 'android' && <CaminhoAndroid codigo={paineis[0]?.tela ?? ''} />}
+        {caminho === 'web' && <CaminhoWeb codigo={paineis[0]?.tela ?? ''} />}
+        {caminho === 'pendrive' && <CaminhoPendrive codigoInicial={paineis[0]?.tela ?? ''} />}
+        {caminho === 'hdmi' && <>
         <p className="text-sm text-slate-300">
           Ligue a saída HDMI/DVI deste computador no processador de vídeo do telão (Novastar, Colorlight, Linsn, Huidu…). Para cada painel,
           informe o código da tela (o mesmo do painel SOBRE MÍDIA) e a área, em pixels, que a placa lê da saída do computador. A mesma tela pode
@@ -134,6 +152,8 @@ export default function LedPage() {
           Dica: deixe o Chrome abrindo sozinho com <code className="rounded bg-black/40 px-1">chrome --kiosk {window.location.origin}/led?paineis={escreverPaineis(validos) || 'CODIGO@0,0,448,256'}{faixas.length ? `&brilho=${escreverBrilho(faixas)}` : ''}</code>.
           Dois cliques na tela voltam para esta configuração.
         </p>
+        <CalculadoraGabinetes aoUsar={(w, h) => mudar(paineis.length - 1, { w, h })} />
+        </>}
       </div>
     </div>
   );

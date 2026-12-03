@@ -121,7 +121,8 @@ export default function Screens() {
   const isScreenOnline = (screen: Screen) => telaOnlineAgora(screen as unknown as Parameters<typeof telaOnlineAgora>[0]);
 
   const handleCopyUrl = (screen: Screen) => {
-    const displayId = screen.codigo_operacional || screen.custom_id || screen.id;
+    // a RPC do Player acha a tela pelo id (ou custom_id), nunca pelo código operacional (TEL-...)
+    const displayId = screen.id;
     const url = `${window.location.origin}/player/${displayId}`;
     navigator.clipboard.writeText(url);
     toast.success('URL copiada para a área de transferência');
@@ -318,7 +319,8 @@ export default function Screens() {
 
             // Use operational code (custom_id or codigo_operacional) for navigation URL
             // UUID remains internal identifier
-            const displayId = screen.codigo_operacional || screen.custom_id || screen.id;
+            // a RPC do Player acha a tela pelo id (ou custom_id), nunca pelo código operacional (TEL-...)
+    const displayId = screen.id;
 
             return (
               <CartaoDaTela
@@ -348,7 +350,7 @@ export default function Screens() {
                           <Copy className="h-4 w-4 mr-2" />
                           Copiar URL
                         </DropdownMenuItem>
-                        <DropdownMenuItem onClick={(e) => { e.stopPropagation(); window.open(`/player/${screen.codigo_operacional || screen.custom_id || screen.id}`, '_blank'); }}>
+                        <DropdownMenuItem onClick={(e) => { e.stopPropagation(); window.open(`/player/${screen.id}`, '_blank'); }}>
                           <ExternalLink className="h-4 w-4 mr-2" />
                           Abrir Player
                         </DropdownMenuItem>

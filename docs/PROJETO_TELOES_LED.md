@@ -33,7 +33,8 @@ A grande maioria dos painéis de loja e outdoor no Brasil usa controladora **sí
 - **Videowall**: um vídeo grande dividido em pedaços (cada PC ou saída mostra a sua parte).
 
 ### Fase 3: Controladoras assíncronas e monitoramento
-- Exportar a playlist como MP4 no tamanho exato do painel, para enviar pelo software da placa (ViPlex, LEDVISION, HDPlayer).
+- **FEITO (local, sem publicar): /led universal com 4 caminhos** — Cabo HDMI/DVI (modo antigo + calculadora de gabinetes), Placa com Android (Player ou URL no navegador da placa), Página web na placa (URL /player/<código> + tamanho da área) e Pendrive/MP4.
+- **FEITO: MP4 no tamanho exato** (src/lib/led/exportarLed.ts): H.264 Baseline primeiro, sem som, 30 fps, quadro-chave a cada 1 s, tamanho par, ajuste preencher/caber/esticar; páginas e widgets ficam de fora (aviso na tela). Lê a playlist com identidade própria LED-EXPORT- (não solta a tela do PC). Testes: src/tests/unit/ledUniversal.test.ts.
 - Estudar as integrações abertas (SDK/LAN) de Novastar, Colorlight e Huidu, para enviar sem passar pelo software deles.
 - Monitoramento: captura da tela do PC (prova de exibição), temperatura e brilho quando a placa informar.
 

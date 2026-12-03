@@ -26,10 +26,18 @@ async function nukeStaleSwCaches() {
         await caches.delete('player-media-v2');
         const reg = await navigator.serviceWorker?.getRegistration();
         if (reg) {
-            await reg.update();
-            if (reg.waiting) reg.waiting.postMessage({ type: 'SKIP_WAITING' });
+            // a atualização do SW roda em segundo plano: nunca segura a primeira busca da playlist
+            reg.update().then(() => { if (reg.waiting) reg.waiting.postMessage({ type: 'SKIP_WAITING' }); }).catch(() => { /* ignore */ });
         }
     } catch { /* ignore */ }
+}
+
+// Limite de tempo: o Player nunca fica preso em "Sincronizando" se a rede/servidor não responder.
+function comLimite<T>(p: PromiseLike<T>, ms = 15000): Promise<T> {
+    return new Promise<T>((ok, falha) => {
+        const t = setTimeout(() => falha(new Error('o servidor demorou para responder')), ms);
+        Promise.resolve(p).then((v) => { clearTimeout(t); ok(v); }, (e) => { clearTimeout(t); falha(e); });
+    });
 }
 
 // Códigos que representam estado "sem conteúdo" (não são erros de rede)
@@ -89,10 +97,10 @@ export const PlayerEngine = () => {
                 (globalThis as Record<string, unknown>).NativePlayer as { getDeviceId?: () => string } | undefined
             );
 
-            const { data, error: rpcError } = await supabase.rpc(
+            const { data, error: rpcError } = await comLimite(supabase.rpc(
                 'get_player_playlist_for_screen',
                 { p_identifier: screenId, p_device_id: deviceId },
-            );
+            ));
 
             if (rpcError) {
                 if (!isBackgroundUpdate) setError(`Falha de comunicação com o servidor (${rpcError.message}).`);
@@ -110,10 +118,10 @@ export const PlayerEngine = () => {
                 if (NO_CONTENT_CODES.has(result.code)) {
                     setTelaSoRadio(screenId);
                     try {
-                        const { data: bruto, error: erroLayout } = await supabase.rpc(
+                        const { data: bruto, error: erroLayout } = await comLimite(supabase.rpc(
                             'get_player_layout_for_screen' as never,
                             { p_identifier: screenId, p_device_id: deviceId } as never,
-                        );
+                        ));
                         const layout = erroLayout ? null : mapLayoutPayload(bruto, [], supabaseConfig.url, widgetDesenhavel);
                         if (layout && layout.zonas.some(z => z.itens.length > 0)) {
                             if (assinaturaDoLayout(layoutRef.current) !== assinaturaDoLayout(layout)) {
@@ -172,10 +180,10 @@ export const PlayerEngine = () => {
                 let layout: LayoutDoPlayer | null = null;
                 let falhou = false;
                 try {
-                    const { data: bruto, error: erroLayout } = await supabase.rpc(
+                    const { data: bruto, error: erroLayout } = await comLimite(supabase.rpc(
                         'get_player_layout_for_screen' as never,
                         { p_identifier: screenId, p_device_id: deviceId } as never,
-                    );
+                    ));
                     if (erroLayout) falhou = true;
                     else layout = mapLayoutPayload(bruto, result.items, supabaseConfig.url, widgetDesenhavel);
                 } catch { falhou = true; }
