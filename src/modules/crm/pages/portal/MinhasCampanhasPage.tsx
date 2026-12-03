@@ -4,7 +4,8 @@ import { useAuth } from '@/contexts/AuthContext';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs';
-import { Loader2, Tv, Clock, CheckCircle2, XCircle, PauseCircle, FileText, Eye, BarChart2, Calendar } from 'lucide-react';
+import { Loader2, Tv, Clock, CheckCircle2, XCircle, PauseCircle, FileText, Eye, BarChart2, Calendar, CreditCard, AlertTriangle } from 'lucide-react';
+import { statusCampanhaPortal, type EtapaCampanha } from '../../services/statusCampanhaPortal';
 import { useToast } from '@/hooks/use-toast';
 import { customerPortalDataService } from '../../services/customerPortalData.service';
 import { CampanhaComInsercoes } from '../../types/portal.types';
@@ -14,25 +15,15 @@ import { PlusCircle, MoreHorizontal } from 'lucide-react';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { useNavigate } from 'react-router-dom';
 
-const getStatusConfig = (status: string) => {
-  switch (status) {
-    case 'ACTIVE':
-    case 'VEICULANDO':
-      return { icon: CheckCircle2, color: 'bg-emerald-500/20 text-emerald-400 border-emerald-500/30', label: 'Ativa' };
-    case 'APPROVED':
-      return { icon: CheckCircle2, color: 'bg-blue-500/20 text-blue-400 border-blue-500/30', label: 'Aprovada' };
-    case 'PAUSED':
-      return { icon: PauseCircle, color: 'bg-amber-500/20 text-amber-400 border-amber-500/30', label: 'Pausada' };
-    case 'FINISHED':
-    case 'CONCLUIDA':
-      return { icon: XCircle, color: 'bg-slate-500/20 text-slate-400 border-slate-500/30', label: 'Finalizada' };
-    case 'DRAFT':
-    case 'RASCUNHO':
-      return { icon: FileText, color: 'bg-purple-500/20 text-purple-400 border-purple-500/30', label: 'Rascunho' };
-    default:
-      return { icon: Clock, color: 'bg-slate-500/20 text-slate-400 border-slate-500/30', label: status };
-  }
+const ICONE: Record<EtapaCampanha, typeof Clock> = {
+  RASCUNHO: FileText, EM_ANALISE: Clock, RECUSADA: XCircle, AGUARDANDO_CONTRATO: FileText,
+  AGUARDANDO_PAGAMENTO: CreditCard, SUSPENSA: AlertTriangle, AGENDADA: Calendar, APROVADA: CheckCircle2,
+  NO_AR: CheckCircle2, PAUSADA: PauseCircle, ENCERRADA: XCircle, CANCELADA: XCircle, DESCONHECIDA: Clock,
 };
+
+const statusDa = (c: CampanhaComInsercoes) => statusCampanhaPortal({
+  status: c.status, inicio: c.inicio, fim: c.fim, contratoStatus: c.contrato_status, fatura: c.fatura_aberta,
+});
 
 export default function MinhasCampanhasPage() {
   const { usuario } = useAuth();
@@ -61,8 +52,9 @@ export default function MinhasCampanhasPage() {
     }
   };
 
-  const campanhasAtivas = campanhas.filter(c => ['ACTIVE', 'APPROVED', 'VEICULANDO', 'PAUSED'].includes(c.status));
-  const campanhasHistorico = campanhas.filter(c => ['FINISHED', 'CONCLUIDA', 'CANCELADA'].includes(c.status));
+  // Toda campanha aparece em uma aba (antes rascunho/em análise sumiam): status real do banco.
+  const campanhasAtivas = campanhas.filter(c => !statusDa(c).historico);
+  const campanhasHistorico = campanhas.filter(c => statusDa(c).historico);
 
   if (loading) {
     return (
@@ -79,9 +71,9 @@ export default function MinhasCampanhasPage() {
   }
 
   const renderCampanhaCard = (campanha: CampanhaComInsercoes) => {
-    const statusConfig = getStatusConfig(campanha.status);
-    const StatusIcon = statusConfig.icon;
-    const isAtiva = ['ACTIVE', 'APPROVED', 'VEICULANDO'].includes(campanha.status);
+    const st = statusDa(campanha);
+    const StatusIcon = ICONE[st.etapa];
+    const isAtiva = st.etapa === 'NO_AR';
 
     return (
       <Card key={campanha.id} className="border border-white/10 bg-slate-900/80 hover:border-primary/30 transition-colors">
@@ -93,8 +85,8 @@ export default function MinhasCampanhasPage() {
                 <p className="text-xs text-slate-400 mt-1 truncate">{campanha.objetivo}</p>
               )}
             </div>
-            <Badge className={`${statusConfig.color} whitespace-nowrap flex items-center gap-1`}>
-              <StatusIcon className="h-3 w-3" /> {statusConfig.label}
+            <Badge data-testid="status-campanha" className={`${st.cor} whitespace-nowrap flex items-center gap-1`}>
+              <StatusIcon className="h-3 w-3" /> {st.texto}
             </Badge>
             <BotaoExcluir tipo="CAMPANHA" id={campanha.id} nome={campanha.titulo} onExcluido={() => window.location.reload()} />
           </div>
@@ -108,6 +100,16 @@ export default function MinhasCampanhasPage() {
           </div>
         </CardHeader>
         <CardContent className="pt-2 space-y-3">
+          {(st.detalhe || st.linkPagamento) && (
+            <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-amber-500/30 bg-amber-500/10 px-3 py-2 text-xs text-amber-200">
+              <span>{st.detalhe ?? 'Há uma fatura em aberto.'}</span>
+              {st.linkPagamento && (
+                <a href={st.linkPagamento} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 rounded-md bg-amber-500 px-2.5 py-1 font-semibold text-slate-950 hover:bg-amber-400">
+                  <CreditCard className="h-3.5 w-3.5" /> Pagar fatura
+                </a>
+              )}
+            </div>
+          )}
           {campanha.insercoes.length > 0 && (
             <div className="border-t border-white/10 pt-3">
               <p className="text-xs font-medium text-slate-400 mb-2">Próximas inserções:</p>
@@ -148,16 +150,6 @@ export default function MinhasCampanhasPage() {
                 <DropdownMenuItem className="focus:bg-white/10 focus:text-white cursor-pointer gap-2" onClick={() => navigate(`/portal/campanhas/${campanha.id}`)}>
                   <Eye className="h-4 w-4" /> Ver Detalhes
                 </DropdownMenuItem>
-                {campanha.status === 'DRAFT' && (
-                  <DropdownMenuItem className="focus:bg-white/10 focus:text-white cursor-pointer gap-2">
-                    <FileText className="h-4 w-4" /> Editar Rascunho
-                  </DropdownMenuItem>
-                )}
-                {campanha.status === 'ACTIVE' && (
-                  <DropdownMenuItem className="focus:bg-amber-500/20 focus:text-amber-400 cursor-pointer gap-2 text-amber-400">
-                    <PauseCircle className="h-4 w-4" /> Pausar Campanha
-                  </DropdownMenuItem>
-                )}
               </DropdownMenuContent>
             </DropdownMenu>
 
@@ -199,7 +191,7 @@ export default function MinhasCampanhasPage() {
           <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-4 text-sm w-full md:w-auto">
             <div className="flex gap-2">
               <Badge className="bg-emerald-500/20 text-emerald-400 border-emerald-500/30">
-                {campanhasAtivas.length} Ativas
+                {campanhasAtivas.length} em andamento
               </Badge>
               <Badge className="bg-slate-500/20 text-slate-400 border-slate-500/30">
                 {campanhasHistorico.length} no Histórico
@@ -219,7 +211,7 @@ export default function MinhasCampanhasPage() {
       <Tabs value={activeTab} onValueChange={(v) => setActiveTab(v as 'ativas' | 'historico')} className="bg-slate-900/50 border border-white/10 rounded-xl p-1">
         <TabsList className="grid grid-cols-2 bg-transparent">
           <TabsTrigger value="ativas" className="data-[state=active]:bg-white/10 data-[state=active]:text-white">
-            <Tv className="h-4 w-4 mr-2" /> Campanhas Ativas ({campanhasAtivas.length})
+            <Tv className="h-4 w-4 mr-2" /> Em andamento ({campanhasAtivas.length})
           </TabsTrigger>
           <TabsTrigger value="historico" className="data-[state=active]:bg-white/10 data-[state=active]:text-white">
             <Clock className="h-4 w-4 mr-2" /> Histórico ({campanhasHistorico.length})
@@ -230,8 +222,8 @@ export default function MinhasCampanhasPage() {
           {campanhasAtivas.length === 0 ? (
             <div className="text-center py-12 text-slate-400 bg-slate-900/50 rounded-xl border border-white/10">
               <Tv className="h-12 w-12 mx-auto text-slate-600 mb-4" />
-              <p className="text-lg font-medium">Nenhuma campanha ativa no momento</p>
-              <p className="text-sm mt-2">Campanhas aprovadas e em veiculação aparecerão aqui.</p>
+              <p className="text-lg font-medium">Nenhuma campanha em andamento</p>
+              <p className="text-sm mt-2">Rascunhos, campanhas em análise, aguardando pagamento e no ar aparecem aqui.</p>
             </div>
           ) : (
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
@@ -245,7 +237,7 @@ export default function MinhasCampanhasPage() {
             <div className="text-center py-12 text-slate-400 bg-slate-900/50 rounded-xl border border-white/10">
               <Clock className="h-12 w-12 mx-auto text-slate-600 mb-4" />
               <p className="text-lg font-medium">Histórico vazio</p>
-              <p className="text-sm mt-2">Campanhas finalizadas aparecerão aqui.</p>
+              <p className="text-sm mt-2">Campanhas encerradas ou canceladas aparecerão aqui.</p>
             </div>
           ) : (
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">

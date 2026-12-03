@@ -103,6 +103,10 @@ export interface CampanhaComInsercoes {
   total_insercoes: number;
   created_at: string;
   updated_at: string;
+  /** contratos.status_workflow do contrato da campanha (ex.: AGUARDANDO_PAGAMENTO, SUSPENSO_FINANCEIRO) */
+  contrato_status?: string | null;
+  /** fatura em aberto mais antiga do contrato (contas_receber), para o link real de pagamento */
+  fatura_aberta?: { codigo: string | null; identificador: string | null; status: string; vencimento: string | null } | null;
 }
 
 export interface OcupacaoRede {

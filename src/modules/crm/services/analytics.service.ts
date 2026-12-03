@@ -1,4 +1,5 @@
 import { supabase } from '@/integrations/supabase/client';
+import { dreService } from './dre.service';
 
 export interface ExecutiveKPIs {
   receitaTotal: number;
@@ -65,7 +66,8 @@ export class AnalyticsService {
       // Zero Mock: MRR calculado apenas sobre dados reais — nunca 145000 fictício
       const mrr = receitaTotal > 0 ? receitaTotal / 12 : 0;
       const arr = mrr * 12;
-      const ebitda = mrr * 0.42;
+      // EBITDA real da view do DRE (v_dre_consolidado); sem custos lançados = 0. Nunca % fixa sobre o MRR.
+      const { ebitda } = await dreService.calculateDRE(empresaOperadoraId);
 
       let queryClientes = supabase.from('clientes').select('id', { count: 'exact' });
       if (empresaOperadoraId) queryClientes = queryClientes.eq('empresa_operadora_id', empresaOperadoraId);
@@ -83,6 +85,17 @@ export class AnalyticsService {
       const playersOnline = (players || []).filter((p) => p.status_online).length;
       const playersOffline = (players || []).filter((p) => !p.status_online).length;
 
+      // Campanhas no ar: status oficial do CRM (mesmo critério do portal), por empresa.
+      let queryCampanhas = supabase.from('campanhas').select('id', { count: 'exact', head: true }).eq('status', 'ACTIVE');
+      if (empresaOperadoraId) queryCampanhas = queryCampanhas.eq('empresa_operadora_id', empresaOperadoraId);
+      const { count: campanhasAtivas } = await queryCampanhas;
+
+      // Comissões reais lançadas (tabela comissoes), sem as canceladas. Nunca % fixa sobre a receita.
+      let queryComissoes = supabase.from('comissoes').select('valor_comissao').not('status', 'in', '(CANCELADA,CANCELADO)');
+      if (empresaOperadoraId) queryComissoes = queryComissoes.eq('empresa_operadora_id', empresaOperadoraId);
+      const { data: listaComissoes } = await queryComissoes;
+      const comissoes = (listaComissoes || []).reduce((a, c) => a + (Number(c.valor_comissao) || 0), 0);
+
       return {
         receitaTotal,
         receitaMensal: mrr,
@@ -92,10 +105,10 @@ export class AnalyticsService {
         ebitda,
         qtdClientes: qtdClientes || 0,
         qtdContratos: qtdContratos || 0,
-        campanhasAtivas: 0, // TODO-FASE8.4: buscar de campanhas_ativas quando disponível
+        campanhasAtivas: campanhasAtivas || 0,
         recebimentos,
         saldoDevedor,
-        comissoes: receitaTotal * 0.05,
+        comissoes,
         playersOnline,
         playersOffline,
         alertasAtivos: 0,

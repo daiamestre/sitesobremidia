@@ -155,7 +155,7 @@ export default function NocDashboardPage() {
             <span className="text-xs text-blue-400 font-medium">Disponibilidade</span>
             <Activity className="h-4 w-4 text-blue-400" />
           </div>
-          <div className="text-2xl font-extrabold text-blue-400 mt-2">{kpis.disponibilidadePct}%</div>
+          <div className="text-2xl font-extrabold text-blue-400 mt-2">{kpis.indisponivel || kpis.totalPlayers === 0 ? '—' : `${kpis.disponibilidadePct}%`}</div>
           <span className="text-[11px] text-blue-500/80">SLA da Rede</span>
         </Card>
 
@@ -173,7 +173,7 @@ export default function NocDashboardPage() {
             <span className="text-xs text-purple-400 font-medium">Exibições 24h</span>
             <PlayCircle className="h-4 w-4 text-purple-400" />
           </div>
-          <div className="text-2xl font-extrabold text-purple-400 mt-2">{kpis.exibicoes24h}</div>
+          <div className="text-2xl font-extrabold text-purple-400 mt-2">{kpis.indisponivel ? '—' : kpis.exibicoes24h.toLocaleString('pt-BR')}</div>
           <span className="text-[11px] text-purple-500/80">As-Delivered Proof</span>
         </Card>
       </div>

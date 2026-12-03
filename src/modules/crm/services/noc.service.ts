@@ -56,6 +56,8 @@ export interface NocKpis {
   disponibilidadePct: number;
   alertasCriticos: number;
   exibicoes24h: number;
+  /** true quando a consulta falhou: os zeros NÃO são medição (a tela mostra "—"). */
+  indisponivel?: boolean;
   falhas24h: number;
 }
 
@@ -71,7 +73,8 @@ export class NocService {
       const totalPlayers = players.length;
       const onlinePlayers = players.filter((p) => p.status_online).length;
       const offlinePlayers = totalPlayers - onlinePlayers;
-      const disponibilidadePct = totalPlayers > 0 ? Number(((onlinePlayers / totalPlayers) * 100).toFixed(1)) : 100;
+      // Sem player cadastrado não há disponibilidade a medir: 0, nunca 100% de enfeite.
+      const disponibilidadePct = totalPlayers > 0 ? Number(((onlinePlayers / totalPlayers) * 100).toFixed(1)) : 0;
 
       let alertQuery = supabase.from('noc_alerts').select('id', { count: 'exact' }).eq('resolvido', false).eq('nivel', 'CRITICAL');
       if (empresaOperadoraId) alertQuery = alertQuery.eq('empresa_operadora_id', empresaOperadoraId);
@@ -80,10 +83,12 @@ export class NocService {
       // F-124: contagem feita no banco, só das últimas 24 h. As exibições não gravam a empresa — quem limita o que
       // cada usuário enxerga é a regra de acesso da tela (RLS), então não se filtra por empresa aqui.
       const desde = new Date(Date.now() - 24 * 3600 * 1000).toISOString();
-      const [{ count: totalExibicoes }, { count: totalFalhas }] = await Promise.all([
+      // Falha de exibição: o Player web grava status 'failed'; registros antigos usam resultado 'ERROR'.
+      const [{ count: totalExibicoes, error: erroTotal }, { count: totalFalhas, error: erroFalhas }] = await Promise.all([
         supabase.from('playback_logs').select('id', { count: 'exact', head: true }).gte('started_at', desde),
-        supabase.from('playback_logs').select('id', { count: 'exact', head: true }).gte('started_at', desde).eq('resultado', 'ERROR'),
+        supabase.from('playback_logs').select('id', { count: 'exact', head: true }).gte('started_at', desde).or('resultado.eq.ERROR,status.in.(failed,error)'),
       ]);
+      if (erroTotal || erroFalhas) throw erroTotal || erroFalhas;
       const exibicoes24h = totalExibicoes || 0;
       const falhas24h = totalFalhas || 0;
 
@@ -98,7 +103,8 @@ export class NocService {
       };
     } catch (err) {
       // F-124: falha de consulta não vira número inventado
-      return { totalPlayers: 0, onlinePlayers: 0, offlinePlayers: 0, disponibilidadePct: 0, alertasCriticos: 0, exibicoes24h: 0, falhas24h: 0 };
+      console.error('[NocService] Falha ao calcular KPIs:', err);
+      return { totalPlayers: 0, onlinePlayers: 0, offlinePlayers: 0, disponibilidadePct: 0, alertasCriticos: 0, exibicoes24h: 0, falhas24h: 0, indisponivel: true };
     }
   }
 

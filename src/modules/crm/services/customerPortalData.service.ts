@@ -401,7 +401,7 @@ pontos = (locais || []).map(local => {
           status,
           created_at,
           updated_at,
-          contrato:contratos(id, numero_contrato, data_inicio, data_fim),
+          contrato:contratos(id, numero_contrato, data_inicio, data_fim, status_workflow),
           artes:artes(id, titulo, tipo_midia, url_arquivo, duracao_segundos)
         `)
         .eq('cliente_id', clienteId)
@@ -411,8 +411,12 @@ pontos = (locais || []).map(local => {
 
       const reais = await this.getInsercoesDoAnunciante(365);
       const porCampanha = new Map(reais.por_campanha.map(c => [c.id, c]));
+      const contratoDe = (c: any) => (Array.isArray(c.contrato) ? c.contrato[0] : c.contrato) ?? null;
+      const faturas = await this.getFaturasAbertasPorContrato(
+        campanhas.map((c: any) => contratoDe(c)?.id).filter(Boolean) as string[],
+      );
 
-      return campanhas.map((c) => {
+      return campanhas.map((c: any) => {
         const real = porCampanha.get(c.id);
         const insercoes: InsercaoPorDia[] = (real?.por_dia ?? []).map(d => ({ data: d.data, quantidade: Number(d.quantidade), campanhas: [] }));
         return {
@@ -427,11 +431,71 @@ pontos = (locais || []).map(local => {
           total_insercoes: Number(real?.total ?? 0),
           created_at: c.created_at,
           updated_at: c.updated_at,
+          contrato_status: contratoDe(c)?.status_workflow ?? null,
+          fatura_aberta: faturas.get(contratoDe(c)?.id) ?? null,
         };
       });
     } catch (err) {
       console.error('[CustomerPortalDataService.getCampanhasComInsercoes] Erro:', err);
       return [];
+    }
+  }
+
+  /**
+   * Fatura em aberto mais antiga de cada contrato (contas_receber, a fonte canônica de cobrança).
+   * Falha aqui nunca derruba a lista de campanhas: devolve mapa vazio.
+   */
+  async getFaturasAbertasPorContrato(contratoIds: string[]): Promise<Map<string, { codigo: string | null; identificador: string | null; status: string; vencimento: string | null }>> {
+    const mapa = new Map<string, { codigo: string | null; identificador: string | null; status: string; vencimento: string | null }>();
+    const ids = [...new Set(contratoIds)];
+    if (ids.length === 0) return mapa;
+    try {
+      const { data, error } = await (supabase.from('contas_receber') as any)
+        .select('contrato_id, codigo_operacional, public_identifier, status, data_vencimento')
+        .in('contrato_id', ids)
+        .not('status', 'in', '(PAGO,PAGA,CONCILIADA,CANCELADO,CANCELADA)')
+        .order('data_vencimento', { ascending: true });
+      if (error) throw error;
+      for (const f of (data ?? []) as any[]) {
+        if (!f.contrato_id || mapa.has(f.contrato_id)) continue;
+        mapa.set(f.contrato_id, {
+          codigo: f.codigo_operacional ?? null,
+          identificador: f.public_identifier ?? null,
+          status: f.status,
+          vencimento: f.data_vencimento ?? null,
+        });
+      }
+    } catch (err) {
+      console.warn('[CustomerPortalDataService.getFaturasAbertasPorContrato] sem faturas:', err);
+    }
+    return mapa;
+  }
+
+  /**
+   * Fatura em aberto mais antiga do cliente (qualquer contrato), para o passo de pagamento da Nova Campanha.
+   */
+  async getFaturaEmAberto(clienteId: string): Promise<{ codigo: string | null; identificador: string | null; status: string; vencimento: string | null; valor: number | null } | null> {
+    if (!clienteId) return null;
+    try {
+      const { data, error } = await (supabase.from('contas_receber') as any)
+        .select('codigo_operacional, public_identifier, status, data_vencimento, valor')
+        .eq('cliente_id', clienteId)
+        .not('status', 'in', '(PAGO,PAGA,CONCILIADA,CANCELADO,CANCELADA)')
+        .order('data_vencimento', { ascending: true })
+        .limit(1);
+      if (error) throw error;
+      const f = (data ?? [])[0];
+      if (!f) return null;
+      return {
+        codigo: f.codigo_operacional ?? null,
+        identificador: f.public_identifier ?? null,
+        status: f.status,
+        vencimento: f.data_vencimento ?? null,
+        valor: f.valor != null ? Number(f.valor) : null,
+      };
+    } catch (err) {
+      console.warn('[CustomerPortalDataService.getFaturaEmAberto] sem fatura:', err);
+      return null;
     }
   }
 

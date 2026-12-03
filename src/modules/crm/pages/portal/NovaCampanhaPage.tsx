@@ -10,6 +10,8 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Checkbox } from '@/components/ui/checkbox';
 import { useToast } from '@/hooks/use-toast';
 import { customerCommerceService } from '../../services/customerCommerce.service';
+import { customerPortalDataService } from '../../services/customerPortalData.service';
+import { linkDaFatura, situacaoCobranca } from '@/lib/situacaoCobranca';
 import { ArrowLeft, ArrowRight, CheckCircle2, Megaphone, Calendar, Image as ImageIcon, MapPin, CreditCard, UploadCloud, Monitor } from 'lucide-react';
 
 const STEPS = [
@@ -42,6 +44,17 @@ export default function NovaCampanhaPage() {
     fim: '',
     duracao_segundos: '10'
   });
+
+  // Cobrança REAL (contas_receber): nunca um PIX inventado. Sem fatura → estado honesto.
+  const [fatura, setFatura] = useState<Awaited<ReturnType<typeof customerPortalDataService.getFaturaEmAberto>>>(null);
+  const [faturaCarregada, setFaturaCarregada] = useState(false);
+  useEffect(() => {
+    if (currentStep !== 4 || faturaCarregada || !usuario?.cliente_id) return;
+    customerPortalDataService.getFaturaEmAberto(usuario.cliente_id)
+      .then(setFatura)
+      .finally(() => setFaturaCarregada(true));
+  }, [currentStep, faturaCarregada, usuario?.cliente_id]);
+  const linkFatura = fatura ? linkDaFatura(fatura.codigo, fatura.identificador) : null;
 
   useEffect(() => {
     if (empresaOperadoraId) {
@@ -145,7 +158,7 @@ export default function NovaCampanhaPage() {
           <h2 className="text-2xl font-bold text-white flex items-center gap-2">
             Nova Campanha
           </h2>
-          <p className="text-slate-400 text-sm">Configure sua campanha, pague e envie para revisão.</p>
+          <p className="text-slate-400 text-sm">Configure sua campanha e envie para revisão. A cobrança é gerada pela equipe na aprovação.</p>
         </div>
       </div>
 
@@ -324,32 +337,38 @@ export default function NovaCampanhaPage() {
             </div>
           )}
 
-          {/* STEP 4: Pagamento / Billing (PIX Mock) */}
+          {/* STEP 4: Pagamento — só cobrança real (contas_receber + /cobranca), nunca QR/valor inventado */}
           {currentStep === 4 && (
-            <div className="space-y-6 animate-fade-in py-6">
-              <div className="flex flex-col md:flex-row gap-8 items-center justify-center">
-                <div className="bg-white p-4 rounded-2xl w-48 h-48 flex items-center justify-center shrink-0">
-                  <div className="text-center">
-                    {/* Placeholder para QR Code PIX Asaas */}
-                    <img src="https://api.qrserver.com/v1/create-qr-code/?size=150x150&data=00020126580014br.gov.bcb.pix013600000000-0000-0000-0000-0000000000005204000053039865802BR5910SOBRE MIDIA6009SAO PAULO62070503***6304" alt="QR Code PIX" className="w-full h-full opacity-80" />
-                  </div>
-                </div>
-                <div className="flex-1 space-y-4 text-center md:text-left">
-                  <h3 className="text-xl font-bold text-emerald-400">Pagamento Expresso via PIX</h3>
-                  <p className="text-slate-300">
-                    Sua campanha engloba <strong className="text-white">{telasSelecionadas.length}</strong> telas durante o período selecionado.
-                  </p>
-                  <div className="bg-slate-900 border border-white/10 p-4 rounded-xl inline-block text-left w-full max-w-sm">
-                    <div className="flex justify-between mb-2">
-                      <span className="text-slate-400">Total a pagar</span>
-                      <strong className="text-white">R$ {(telasSelecionadas.length * 150.00).toFixed(2).replace('.', ',')}</strong>
-                    </div>
-                    <p className="text-xs text-slate-500 leading-relaxed">
-                      * O QR Code PIX (via Asaas) confirma imediatamente seu faturamento sem precisar de aprovação financeira manual.
-                    </p>
-                  </div>
-                </div>
+            <div className="space-y-4 animate-fade-in py-6" data-testid="passo-pagamento">
+              <div className="bg-slate-900 border border-white/10 p-5 rounded-xl space-y-2">
+                <h3 className="text-lg font-bold text-white flex items-center gap-2">
+                  <CreditCard className="h-5 w-5 text-primary" /> Como funciona o pagamento
+                </h3>
+                <p className="text-sm text-slate-300">
+                  Sua campanha com <strong className="text-white">{telasSelecionadas.length}</strong> tela(s) vai para análise da equipe.
+                  O valor é definido no seu contrato e a cobrança PIX/boleto real é gerada na aprovação.
+                </p>
+                <p className="text-sm text-slate-400">
+                  Quando a cobrança existir, ela aparece em <strong className="text-white">Contratos e Faturas</strong> e no card da campanha em <strong className="text-white">Minhas Campanhas</strong>, com o botão "Pagar fatura".
+                </p>
               </div>
+              {!faturaCarregada ? (
+                <p className="text-xs text-slate-500">Consultando suas faturas…</p>
+              ) : fatura && linkFatura ? (
+                <div className="bg-amber-500/10 border border-amber-500/30 p-4 rounded-xl flex flex-wrap items-center justify-between gap-3">
+                  <div className="text-sm text-amber-100">
+                    Você já tem uma fatura em aberto
+                    {fatura.valor != null && <> de <strong>R$ {fatura.valor.toFixed(2).replace('.', ',')}</strong></>}
+                    {' '}({situacaoCobranca(fatura.status, fatura.vencimento).texto}).
+                  </div>
+                  <a href={linkFatura} target="_blank" rel="noreferrer" data-testid="link-fatura-real"
+                    className="inline-flex items-center gap-1 rounded-md bg-amber-500 px-3 py-1.5 text-sm font-semibold text-slate-950 hover:bg-amber-400">
+                    <CreditCard className="h-4 w-4" /> Abrir fatura (PIX/boleto)
+                  </a>
+                </div>
+              ) : (
+                <p className="text-xs text-slate-500" data-testid="sem-cobranca">Nenhuma cobrança em aberto agora. Nada a pagar antes da aprovação.</p>
+              )}
             </div>
           )}
 
