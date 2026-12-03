@@ -142,7 +142,8 @@ export class FinanceiroService {
           valor: saldo,
           status: 'PENDENTE',
           notes: null,
-        })
+          // public_identifier: preenchido pelo gatilho trg_public_id_ins no banco
+        } as any)
         .select('id')
         .single();
 
@@ -252,16 +253,7 @@ export class FinanceiroService {
 
       if (pagErr || !pag) return { success: false, error: pagErr?.message };
 
-      // 2. Registra conciliação (tabela com schema próprio)
-      await this.reconcilePayment({
-        pagamentoId: pag.id,
-        gateway: payload.gateway || 'GATEWAY_PADRAO',
-        txid: payload.txid || `TX-${Date.now()}`,
-        nsu: payload.nsu || `NSU-${Date.now()}`,
-        codigoBancario: payload.codigoBancario || '341',
-        comprovanteKey: payload.comprovanteObjectKey,
-        usuarioId,
-      });
+      // 2. A conciliação é feita pelo banco (gatilho trg_concilia_pagamento em pagamentos)
 
       // 3. Estado consolidado da conta após o trigger de conciliação
       const { data: contaAtualizada } = await supabase
@@ -302,29 +294,6 @@ export class FinanceiroService {
       logger.error('registerPayment falhou', err);
       return { success: false, error: err?.message };
     }
-  }
-
-  /**
-   * Registra a conciliação bancária do pagamento
-   */
-  async reconcilePayment(payload: {
-    pagamentoId: string;
-    gateway?: string;
-    txid?: string;
-    nsu?: string;
-    codigoBancario?: string;
-    comprovanteKey?: string;
-    usuarioId?: string;
-  }): Promise<void> {
-    await (supabase.from('conciliacoes') as any).insert({
-      pagamento_id: payload.pagamentoId,
-      gateway: payload.gateway || 'INTERNO',
-      txid: payload.txid || null,
-      nsu: payload.nsu || null,
-      codigo_bancario: payload.codigoBancario || null,
-      comprovante_key: payload.comprovanteKey || null,
-      usuario_conciliador_id: payload.usuarioId || null,
-    });
   }
 
   /**
@@ -509,10 +478,10 @@ export class FinanceiroService {
 
   /** Gera o codigo_operacional obrigatório de contas_receber via RPC oficial */
   private async gerarCodigoOperacional(empresaOperadoraId: string): Promise<string> {
-    const { data } = await supabase.rpc('fn_gerar_numero_recebivel_atomo', {
+    const { data } = await (supabase.rpc as any)('fn_gerar_numero_recebivel_atomo', {
       p_empresa_operadora_id: empresaOperadoraId,
     });
-    return data || `REC-${new Date().getFullYear()}-${Math.floor(Math.random() * 1000000).toString().padStart(6, '0')}`;
+    return data ? String(data) : `REC-${new Date().getFullYear()}-${Math.floor(Math.random() * 1000000).toString().padStart(6, '0')}`;
   }
 
   async createCobranca(payload: CreateCobrancaPayload): Promise<{ success: boolean; cobrancaId?: string; error?: string }> {
