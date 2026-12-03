@@ -12,12 +12,15 @@ const PROJETO = process.cwd();
 const MIG_DIR = path.join(PROJETO, 'supabase', 'migrations');
 const ler = (rel: string) => fs.readFileSync(path.join(PROJETO, rel), 'utf8');
 
+/** Migração que só mexe em permissão (ex.: F-385, REVOKE em lote) cita nomes de função sem defini-los: não conta. */
+const soPermissoes = (sql: string) => !/CREATE\s+(OR\s+REPLACE\s+)?(FUNCTION|TRIGGER|TABLE|POLICY|VIEW)/i.test(sql);
+
 function ultimaMigrationContendo(termo: string): string {
   const arquivos = fs.readdirSync(MIG_DIR).filter((f) => f.endsWith('.sql')).sort();
   let ultima = '';
   for (const f of arquivos) {
     const sql = fs.readFileSync(path.join(MIG_DIR, f), 'utf8');
-    if (sql.includes(termo)) ultima = sql;
+    if (sql.includes(termo) && !soPermissoes(sql)) ultima = sql;
   }
   return ultima;
 }

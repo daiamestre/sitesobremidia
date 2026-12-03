@@ -14,12 +14,15 @@ import path from 'node:path';
 const MIGRATIONS_DIR = path.resolve(process.cwd(), 'supabase', 'migrations');
 const FUNCTIONS_DIR = path.resolve(process.cwd(), 'supabase', 'functions');
 
+/** Migração que só mexe em permissão (ex.: F-385, REVOKE em lote) cita nomes de função sem defini-los: não conta. */
+const soPermissoes = (sql: string) => !/CREATE\s+(OR\s+REPLACE\s+)?(FUNCTION|TRIGGER|TABLE|POLICY|VIEW)/i.test(sql);
+
 function lerUltimaMigrationContendo(termo: string): { arquivo: string; sql: string } | null {
   const arquivos = readdirSync(MIGRATIONS_DIR).filter((f) => f.endsWith('.sql')).sort();
   let ultima: { arquivo: string; sql: string } | null = null;
   for (const f of arquivos) {
     const sql = readFileSync(path.join(MIGRATIONS_DIR, f), 'utf8');
-    if (sql.includes(termo)) ultima = { arquivo: f, sql };
+    if (sql.includes(termo) && !soPermissoes(sql)) ultima = { arquivo: f, sql };
   }
   return ultima;
 }
