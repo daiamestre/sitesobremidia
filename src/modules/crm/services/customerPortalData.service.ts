@@ -355,14 +355,23 @@ pontos = (locais || []).map(local => {
    * Mesma fonte do KPI do início, do card "Onde seu anúncio passa" e das campanhas.
    */
   async getInsercoesDoAnunciante(dias = 30): Promise<InsercoesDoAnunciante> {
+    return this.lerInsercoes('fn_portal_anunciante_insercoes', { p_dias: dias }, dias, 'getInsercoesDoAnunciante');
+  }
+
+  /** 7.4 — o mesmo relatório visto pela equipe interna (mesma empresa operadora ou OWNER; checado no banco). */
+  async getInsercoesDoAnuncianteEquipe(clienteId: string, dias = 30): Promise<InsercoesDoAnunciante> {
+    return this.lerInsercoes('fn_equipe_anunciante_insercoes', { p_cliente: clienteId, p_dias: dias }, dias, 'getInsercoesDoAnuncianteEquipe');
+  }
+
+  private async lerInsercoes(rpc: string, args: Record<string, unknown>, dias: number, origem: string): Promise<InsercoesDoAnunciante> {
     const vazio: InsercoesDoAnunciante = {
-      periodo_dias: dias, total: 0, hoje: 0, ultimos_7_dias: 0, ultima_exibicao: null,
+      periodo_dias: dias, total: 0, hoje: 0, ultimos_7_dias: 0, ultima_exibicao: null, segundos: 0, telas: 0, locais: 0,
       por_dia: [], por_anuncio: [], por_local: [], por_campanha: [],
     };
     try {
-      const { data, error } = await supabase.rpc('fn_portal_anunciante_insercoes' as never, { p_dias: dias } as never);
+      const { data, error } = await supabase.rpc(rpc as never, args as never);
       if (error) {
-        console.error('[CustomerPortalDataService.getInsercoesDoAnunciante] Erro:', error);
+        console.error(`[CustomerPortalDataService.${origem}] Erro:`, error);
         return vazio;
       }
       const r = data as unknown as (Partial<InsercoesDoAnunciante> & { status?: string }) | null;
@@ -373,13 +382,16 @@ pontos = (locais || []).map(local => {
         hoje: Number(r.hoje ?? 0),
         ultimos_7_dias: Number(r.ultimos_7_dias ?? 0),
         ultima_exibicao: r.ultima_exibicao ?? null,
+        segundos: Number(r.segundos ?? 0),
+        telas: Number(r.telas ?? 0),
+        locais: Number(r.locais ?? 0),
         por_dia: r.por_dia ?? [],
         por_anuncio: r.por_anuncio ?? [],
         por_local: r.por_local ?? [],
         por_campanha: r.por_campanha ?? [],
       };
     } catch (err) {
-      console.error('[CustomerPortalDataService.getInsercoesDoAnunciante] Erro:', err);
+      console.error(`[CustomerPortalDataService.${origem}] Erro:`, err);
       return vazio;
     }
   }

@@ -1,7 +1,8 @@
 import { useState, useEffect, Fragment } from 'react';
 import { Card, CardContent } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
-import { Loader2, Calendar, BarChart2, ChevronDown, ChevronUp, Eye, MapPin, Monitor, Building2, Clock, PlayCircle } from 'lucide-react';
+import { Loader2, Calendar, BarChart2, ChevronDown, ChevronUp, Eye, MapPin, Monitor, Building2, Clock, PlayCircle, Download, Timer } from 'lucide-react';
+import { formatarTempoNoAr, baixarRelatorioInsercoesPdf } from '../../utils/relatorioInsercoes';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { customerPortalDataService } from '../../services/customerPortalData.service';
 import { InsercoesDoAnunciante, TipoDeLocalDeExibicao } from '../../types/portal.types';
@@ -37,20 +38,38 @@ function EtiquetaDoLocal({ tipo }: { tipo: TipoDeLocalDeExibicao }) {
   return <Badge className={`${COR_DO_LOCAL[tipo]} text-[10px] px-2 py-0.5`}>{ROTULO_DO_LOCAL[tipo]}</Badge>;
 }
 
-export default function InsercoesPorDiaPage() {
+interface Props {
+  /** 7.4 — visão da equipe: relatório de um anunciante específico (checado no banco). Sem isso, é o portal do anunciante. */
+  clienteId?: string;
+  nomeCliente?: string | null;
+}
+
+export default function InsercoesPorDiaPage({ clienteId, nomeCliente }: Props = {}) {
   const [dias, setDias] = useState<number>(30);
   const [dados, setDados] = useState<InsercoesDoAnunciante | null>(null);
   const [loading, setLoading] = useState(true);
   const [expandedRows, setExpandedRows] = useState<Set<string>>(new Set());
+  const [gerandoPdf, setGerandoPdf] = useState(false);
 
   useEffect(() => {
     let vivo = true;
     setLoading(true);
-    customerPortalDataService.getInsercoesDoAnunciante(dias).then(r => {
+    const carregar = clienteId
+      ? customerPortalDataService.getInsercoesDoAnuncianteEquipe(clienteId, dias)
+      : customerPortalDataService.getInsercoesDoAnunciante(dias);
+    carregar.then(r => {
       if (vivo) { setDados(r); setLoading(false); }
     });
     return () => { vivo = false; };
-  }, [dias]);
+  }, [dias, clienteId]);
+
+  const baixarPdf = async () => {
+    if (!dados) return;
+    setGerandoPdf(true);
+    try { await baixarRelatorioInsercoesPdf(dados, nomeCliente); }
+    catch (e) { console.error('[InsercoesPorDiaPage] PDF:', e); }
+    finally { setGerandoPdf(false); }
+  };
 
   const toggleRow = (data: string) => {
     setExpandedRows(prev => {
@@ -66,11 +85,15 @@ export default function InsercoesPorDiaPage() {
       <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
         <div>
           <h2 className="text-2xl font-bold text-white flex items-center gap-2">
-            <Calendar className="h-6 w-6 text-primary" /> Inserções por Dia
+            <Calendar className="h-6 w-6 text-primary" /> {clienteId ? 'Relatório de exibições' : 'Inserções por Dia'}
           </h2>
-          <p className="text-slate-400 text-sm mt-1">Quantas vezes o seu anúncio passou de verdade, nas telas parceiras e na sua própria tela.</p>
+          <p className="text-slate-400 text-sm mt-1">
+            {clienteId
+              ? `Exibições reais${nomeCliente ? ` de ${nomeCliente}` : ''}: quantas vezes, quanto tempo e em quantas telas.`
+              : 'Quantas vezes o seu anúncio passou de verdade, nas telas parceiras e na sua própria tela.'}
+          </p>
         </div>
-        <div className="flex items-center gap-1" role="group" aria-label="Período">
+        <div className="flex flex-wrap items-center gap-1" role="group" aria-label="Período">
           {PERIODOS.map(p => (
             <button
               key={p}
@@ -82,6 +105,15 @@ export default function InsercoesPorDiaPage() {
               {p} dias
             </button>
           ))}
+          <button
+            type="button"
+            data-testid="baixar-pdf"
+            onClick={baixarPdf}
+            disabled={!dados || loading || gerandoPdf || dados.total === 0}
+            className="ml-1 px-3 py-1.5 rounded-lg text-xs font-semibold border border-white/10 text-slate-200 hover:bg-white/5 disabled:opacity-40 inline-flex items-center gap-1.5"
+          >
+            {gerandoPdf ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Download className="h-3.5 w-3.5" />} Baixar PDF
+          </button>
         </div>
       </div>
     </div>
@@ -103,9 +135,11 @@ export default function InsercoesPorDiaPage() {
       {cabecalho}
 
       {/* Resumo */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+      <div className="grid grid-cols-2 lg:grid-cols-3 xl:grid-cols-6 gap-3">
         {[
           { rotulo: `Inserções em ${dados.periodo_dias} dias`, valor: formatNumber(dados.total), icone: BarChart2, id: 'total' },
+          { rotulo: 'Tempo no ar', valor: formatarTempoNoAr(dados.segundos), icone: Timer, id: 'tempo' },
+          { rotulo: 'Telas', valor: formatNumber(dados.telas), icone: Monitor, id: 'telas' },
           { rotulo: 'Hoje', valor: formatNumber(dados.hoje), icone: PlayCircle, id: 'hoje' },
           { rotulo: 'Últimos 7 dias', valor: formatNumber(dados.ultimos_7_dias), icone: Calendar, id: '7dias' },
           { rotulo: 'Última exibição', valor: quando(dados.ultima_exibicao), icone: Clock, id: 'ultima' },
@@ -138,7 +172,7 @@ export default function InsercoesPorDiaPage() {
                     <div className="flex items-center justify-between gap-3">
                       <div className="min-w-0">
                         <p className="font-medium text-white truncate">{a.nome}</p>
-                        <p className="text-xs text-slate-400">{formatNumber(a.hoje)} hoje · {formatNumber(a.ultimos_7_dias)} em 7 dias · última {quando(a.ultima)}</p>
+                        <p className="text-xs text-slate-400">{formatNumber(a.hoje)} hoje · {formatNumber(a.ultimos_7_dias)} em 7 dias · {formatarTempoNoAr(a.segundos)} no ar · {formatNumber(a.telas ?? 0)} {(a.telas ?? 0) === 1 ? 'tela' : 'telas'} · última {quando(a.ultima)}</p>
                       </div>
                       <div className="text-right shrink-0">
                         <div className="text-lg font-bold text-primary tabular-nums">{formatNumber(a.total)}</div>
@@ -170,7 +204,7 @@ export default function InsercoesPorDiaPage() {
                   <div key={l.chave} className="p-3 rounded-lg border border-white/10 bg-slate-950/50 flex items-center justify-between gap-3">
                     <div className="min-w-0">
                       <p className="font-medium text-white truncate">{l.nome}</p>
-                      <p className="text-xs text-slate-400 truncate">{l.cidade ? `${l.cidade} · ` : ''}{formatNumber(l.hoje)} hoje · {formatNumber(l.ultimos_7_dias)} em 7 dias</p>
+                      <p className="text-xs text-slate-400 truncate">{l.cidade ? `${l.cidade} · ` : ''}{formatNumber(l.hoje)} hoje · {formatNumber(l.ultimos_7_dias)} em 7 dias · {formatarTempoNoAr(l.segundos)} no ar</p>
                       <div className="mt-1"><EtiquetaDoLocal tipo={l.tipo} /></div>
                     </div>
                     <div className="text-right shrink-0">
@@ -196,6 +230,7 @@ export default function InsercoesPorDiaPage() {
                       <TableHead className="text-slate-300 w-12"></TableHead>
                       <TableHead className="text-slate-300">Data</TableHead>
                       <TableHead className="text-slate-300 text-center">Inserções</TableHead>
+                      <TableHead className="text-slate-300 text-center">Tempo no ar</TableHead>
                       <TableHead className="text-slate-300">Anúncios</TableHead>
                     </TableRow>
                   </TableHeader>
@@ -208,6 +243,7 @@ export default function InsercoesPorDiaPage() {
                           </TableCell>
                           <TableCell className="font-medium text-white">{formatDate(dia.data)}</TableCell>
                           <TableCell className="text-center font-bold text-lg text-primary">{formatNumber(dia.quantidade)}</TableCell>
+                          <TableCell className="text-center text-slate-300 tabular-nums">{formatarTempoNoAr(dia.segundos)}</TableCell>
                           <TableCell>
                             <div className="flex flex-wrap gap-1">
                               {dia.midias.slice(0, 3).map(m => (
@@ -221,7 +257,7 @@ export default function InsercoesPorDiaPage() {
                         </TableRow>
                         {expandedRows.has(dia.data) && (
                           <TableRow className="bg-slate-950/50 border-white/5">
-                            <TableCell colSpan={4} className="p-4">
+                            <TableCell colSpan={5} className="p-4">
                               <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 text-sm">
                                 <div className="space-y-1.5">
                                   <p className="text-xs uppercase tracking-wide text-slate-400">Anúncios</p>

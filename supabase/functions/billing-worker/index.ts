@@ -264,6 +264,83 @@ async function processarJob(jobId: string): Promise<object> {
   }
 }
 
+// ── Relatório mensal de exibições (7.4) ──────────────────────────────────────
+// Só pelo segredo (cron). Um e-mail por anunciante/mês (idempotência no jobs).
+const PORTAL_URL = (Deno.env.get("PORTAL_URL") || "https://sitesobremidia.vercel.app") + "/portal/insercoes";
+const RELATORIO_FROM = Deno.env.get("EMAIL_FROM") || EMAIL_FROM;
+
+function esc(v: unknown): string {
+  return String(v ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c] as string));
+}
+
+function tempoNoAr(seg: number): string {
+  const s = Math.max(0, Math.round(Number(seg) || 0));
+  const h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60);
+  if (h > 0) return `${h}h ${m}min`;
+  if (m > 0) return `${m}min ${s % 60}s`;
+  return `${s}s`;
+}
+
+function htmlRelatorio(d: any, mesRef: string): string {
+  const top = (d.por_anuncio || []).slice(0, 5)
+    .map((a: any) => `<tr><td style="padding:6px 8px;border-bottom:1px solid #eee">${esc(a.nome)}</td><td style="padding:6px 8px;border-bottom:1px solid #eee;text-align:right">${Number(a.total).toLocaleString("pt-BR")}</td><td style="padding:6px 8px;border-bottom:1px solid #eee;text-align:right">${tempoNoAr(a.segundos)}</td></tr>`)
+    .join("");
+  const card = (rotulo: string, valor: string) => `<td style="padding:12px;background:#f5f7fb;border-radius:8px;text-align:center"><div style="font-size:22px;font-weight:700;color:#111">${valor}</div><div style="font-size:12px;color:#555">${rotulo}</div></td>`;
+  return `<div style="font-family:Arial,sans-serif;max-width:600px;margin:auto;color:#222">
+<h2 style="margin:0 0 4px">Seu relatório de exibições</h2>
+<p style="margin:0 0 16px;color:#555">Últimos 30 dias (até ${esc(mesRef)})</p>
+<table style="width:100%;border-spacing:8px"><tr>${card("exibições", Number(d.total).toLocaleString("pt-BR"))}${card("tempo no ar", tempoNoAr(d.segundos))}${card("telas", String(d.telas))}${card("locais", String(d.locais))}</tr></table>
+${top ? `<h3 style="margin:20px 0 8px">Anúncios que mais passaram</h3><table style="width:100%;border-collapse:collapse;font-size:14px"><tr><th style="text-align:left;padding:6px 8px">Anúncio</th><th style="text-align:right;padding:6px 8px">Exibições</th><th style="text-align:right;padding:6px 8px">Tempo</th></tr>${top}</table>` : ""}
+<p style="margin:24px 0"><a href="${PORTAL_URL}" style="background:#111;color:#fff;padding:10px 16px;border-radius:6px;text-decoration:none">Ver relatório completo e baixar PDF</a></p>
+<p style="font-size:12px;color:#888">SOBRE MÍDIA · você recebe este e-mail uma vez por mês por ser anunciante.</p></div>`;
+}
+
+async function enviarRelatoriosMensais(simular: boolean): Promise<object> {
+  const mes = new Date().toISOString().substring(0, 7);
+  const { data: usuarios, error } = await admin.from("usuarios")
+    .select("email, cliente_id").not("cliente_id", "is", null).eq("ativo", true).is("deleted_at", null);
+  if (error) return { ok: false, erro: error.message };
+  const porCliente = new Map<string, Set<string>>();
+  for (const u of usuarios || []) {
+    const email = String((u as any).email || "").trim().toLowerCase();
+    if (!email.includes("@")) continue;
+    const c = String((u as any).cliente_id);
+    if (!porCliente.has(c)) porCliente.set(c, new Set());
+    porCliente.get(c)!.add(email);
+  }
+  const resumo = { clientes: porCliente.size, sem_exibicao: 0, ja_enviado: 0, enviados: 0, falhas: 0, simulado: simular, erros: [] as string[] };
+  for (const [clienteId, emails] of porCliente) {
+    const { data: d, error: e1 } = await admin.rpc("fn_anunciante_insercoes_json" as any, { p_cliente: clienteId, p_dias: 30 });
+    if (e1 || !d || (d as any).status !== "OK") { resumo.falhas++; resumo.erros.push(`${clienteId}: ${e1?.message || "sem dados"}`); continue; }
+    if (!Number((d as any).total)) { resumo.sem_exibicao++; continue; }
+    if (simular) { resumo.enviados++; continue; }
+    const { data: marcado, error: e2 } = await admin.from("relatorio_mensal_envios")
+      .upsert({ cliente_id: clienteId, mes, destinatarios: emails.size }, { onConflict: "cliente_id,mes", ignoreDuplicates: true })
+      .select("cliente_id");
+    if (e2) { resumo.falhas++; resumo.erros.push(`${clienteId}: ${e2.message}`); continue; }
+    if (!marcado || marcado.length === 0) { resumo.ja_enviado++; continue; }
+    const env = await enviarEmailDe(RELATORIO_FROM, [...emails], "Seu relatório mensal de exibições — SOBRE MÍDIA", htmlRelatorio(d, new Date().toLocaleDateString("pt-BR")));
+    await admin.from("relatorio_mensal_envios").update({ ok: env.ok, erro: env.erro ?? null, total_exibicoes: Number((d as any).total) }).eq("cliente_id", clienteId).eq("mes", mes);
+    if (env.ok) resumo.enviados++; else { resumo.falhas++; resumo.erros.push(`${clienteId}: ${env.erro}`); }
+  }
+  return { ok: true, ...resumo };
+}
+
+async function enviarEmailDe(from: string, to: string[], subject: string, html: string): Promise<{ ok: boolean; erro?: string }> {
+  if (!RESEND_API_KEY) return { ok: false, erro: "RESEND_API_KEY ausente" };
+  try {
+    const res = await fetch("https://api.resend.com/emails", {
+      method: "POST",
+      headers: { Authorization: `Bearer ${RESEND_API_KEY}`, "Content-Type": "application/json" },
+      body: JSON.stringify({ from, to, subject, html }),
+    });
+    const t = await res.text();
+    return res.ok ? { ok: true } : { ok: false, erro: `${res.status}: ${t.slice(0, 200)}` };
+  } catch (e) {
+    return { ok: false, erro: String(e) };
+  }
+}
+
 serve(async (req: Request) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
   if (req.method !== "POST") return json(405, { erro: "metodo não permitido" });
@@ -289,6 +366,11 @@ serve(async (req: Request) => {
       resultados.push(await processarJob(row.id));
     }
     return json(200, { processados: resultados.length, resultados });
+  }
+
+  if (body.action === "relatorio_mensal") {
+    if (auth.userId) return json(403, { erro: "somente o agendador" });
+    return json(200, await enviarRelatoriosMensais(body.simular === true));
   }
 
   if (body.action === "generate_monthly_billing") {

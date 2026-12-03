@@ -53,6 +53,8 @@ export type TipoDeLocalDeExibicao = 'PARCEIRO' | 'PROPRIA' | 'REDE';
 export interface InsercaoDoDiaDetalhada {
   data: string;
   quantidade: number;
+  /** 7.4 — tempo no ar somado no dia (segundos) */
+  segundos?: number;
   midias: Array<{ media_id: string; nome: string; quantidade: number }>;
   locais: Array<{ chave: string; nome: string; tipo: TipoDeLocalDeExibicao; cidade?: string | null; quantidade: number }>;
 }
@@ -64,6 +66,9 @@ export interface InsercaoDoAnuncio {
   hoje: number;
   ultimos_7_dias: number;
   ultima: string | null;
+  /** 7.4 — tempo no ar (segundos) e telas distintas */
+  segundos?: number;
+  telas?: number;
   locais: Array<{ chave: string; nome: string; tipo: TipoDeLocalDeExibicao; quantidade: number }>;
 }
 
@@ -76,6 +81,9 @@ export interface InsercaoDoLocal {
   hoje: number;
   ultimos_7_dias: number;
   ultima: string | null;
+  /** 7.4 — tempo no ar (segundos) e telas distintas */
+  segundos?: number;
+  telas?: number;
 }
 
 export interface InsercoesDoAnunciante {
@@ -84,6 +92,10 @@ export interface InsercoesDoAnunciante {
   hoje: number;
   ultimos_7_dias: number;
   ultima_exibicao: string | null;
+  /** 7.4 — tempo total no ar (segundos), telas e locais distintos no período */
+  segundos: number;
+  telas: number;
+  locais: number;
   por_dia: InsercaoDoDiaDetalhada[];
   por_anuncio: InsercaoDoAnuncio[];
   por_local: InsercaoDoLocal[];

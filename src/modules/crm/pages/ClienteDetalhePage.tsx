@@ -27,7 +27,8 @@ import {
   SelectValue,
 } from '@/components/ui/select';
 import { useToast } from '@/hooks/use-toast';
-import { ArrowLeft, Building2, Mail, MapPin, Pencil, Phone, Trash2, User, Loader2, FileCheck, UserCog, RefreshCw, Tag } from 'lucide-react';
+import { ArrowLeft, Building2, Mail, MapPin, Pencil, Phone, Trash2, User, Loader2, FileCheck, UserCog, RefreshCw, Tag, BarChart2 } from 'lucide-react';
+import InsercoesPorDiaPage from './portal/InsercoesPorDiaPage';
 
 export default function ClienteDetalhePage() {
   const [repCodigo, setRepCodigo] = useState<string | null>(null);
@@ -41,6 +42,8 @@ export default function ClienteDetalhePage() {
   const [cliente, setCliente] = useState<ClienteCompleto | null>(null);
   const [loading, setLoading] = useState(true);
   const [inactivating, setInactivating] = useState(false);
+  // 7.4 — relatório de exibições do anunciante visto pela equipe
+  const [verRelatorio, setVerRelatorio] = useState(false);
 
   // Reatribuição de representante (auditada pela RPC reassinar_cliente_representante)
   const [dialogReassignAberto, setDialogReassignAberto] = useState(false);
@@ -220,6 +223,14 @@ useEffect(() => {
               </Button>
             )}
             <Button
+              variant="outline"
+              onClick={() => setVerRelatorio(v => !v)}
+              className="border-white/10 text-slate-300 hover:text-white rounded-xl gap-2"
+              data-testid="atalho-relatorio-exibicoes"
+            >
+              <BarChart2 className="h-4 w-4" /> {verRelatorio ? 'Fechar relatório' : 'Relatório de exibições'}
+            </Button>
+            <Button
               onClick={() => navigate(`/representantes/clientes/editar/${cliente.codigo_cliente ?? cliente.id}`)}
               className="gradient-primary glow-primary font-bold rounded-xl gap-2 shadow-xl hover:scale-105 transition-all"
             >
@@ -228,6 +239,8 @@ useEffect(() => {
           </div>
         </div>
       </div>
+
+      {verRelatorio && <InsercoesPorDiaPage clienteId={cliente.id} nomeCliente={emp?.nome_fantasia || emp?.razao_social} />}
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
         {/* Dados Cadastrais */}
