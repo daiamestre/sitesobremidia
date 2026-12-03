@@ -23,11 +23,13 @@ import {
   PeriodicidadeInvalidaError,
   type PeriodicidadeComercial,
   type ResolucaoPreco,
+  type ResolucaoPrecoNaoEncontrado,
 } from '@/modules/crm/services/pontoPrecos.service';
 
 import {
   composicaoComercialService,
   type ComposicaoItemResult,
+  type PersistenciaItemErro,
 } from '@/modules/crm/services/composicaoComercial.service';
 
 import type { PontoPreco } from '@/types/customerPortal';
@@ -176,11 +178,11 @@ describe('GATE 1B — PontoPrecosService + ComposicaoComercialService', () => {
       const r = await pontoPrecosService.resolverPreco(PONTO_ID, 'TRIMESTRAL');
       expect(r.encontrado).toBe(false);
       if (!r.encontrado) {
-        expect(r.motivo).toContain('indisponível');
-        expect(r.motivo).toContain('TRIMESTRAL');
+        expect((r as ResolucaoPrecoNaoEncontrado).motivo).toContain('indisponível');
+        expect((r as ResolucaoPrecoNaoEncontrado).motivo).toContain('TRIMESTRAL');
         // O motivo apenas informa a ausência de preço — não deve sugerir
         // nenhum preço alternativo calculado ou inferido
-        expect(r.motivo).not.toMatch(/preço alternativo disponível|use .* como substituto|convertemos|rateamos/i);
+        expect((r as ResolucaoPrecoNaoEncontrado).motivo).not.toMatch(/preço alternativo disponível|use .* como substituto|convertemos|rateamos/i);
       }
     });
 
@@ -387,7 +389,7 @@ describe('GATE 1B — PontoPrecosService + ComposicaoComercialService', () => {
 
       expect(resultado.sucesso).toBe(false);
       if (!resultado.sucesso) {
-        expect(resultado.motivo).toContain('cross-tenant');
+        expect((resultado as PersistenciaItemErro).motivo).toContain('cross-tenant');
       }
     });
   });

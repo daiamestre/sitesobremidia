@@ -10,7 +10,7 @@
  * 2. Valida conteúdo dos arquivos fonte para garantir ausência de links proibidos
  */
 
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, beforeAll } from 'vitest';
 import { readFileSync } from 'fs';
 import { podeAbrirRota } from '@/lib/portalAccess';
 import { resolve } from 'path';

@@ -3,6 +3,16 @@ import { supabase } from '@/integrations/supabase/client';
 import { financeiroService } from '@/modules/crm/services/financeiro.service';
 import { customerCommerceService } from '@/modules/crm/services/customerCommerce.service';
 
+// Corpo JSON devolvido pelas RPCs simuladas nestes testes
+type RespostaRpc = {
+  status?: string;
+  message?: string;
+  success?: boolean;
+  idempotente?: boolean;
+  data?: { playlists: { playlist_items: unknown[] } };
+};
+const corpo = (r: { data: unknown }) => r.data as RespostaRpc;
+
 // Mock Supabase client
 vi.mock('@/integrations/supabase/client', () => {
   const mockRpc = vi.fn();
@@ -41,8 +51,8 @@ describe('MICRO-GATE 5.3.2.2 & 5.3.2.2-H1 — Liberação Operacional Pós-Pagam
     });
 
     expect(res.error).toBeNull();
-    expect(res.data.status).toBe('SCREEN_SUSPENDED');
-    expect(res.data.message).toContain('Aguardando confirmação de pagamento da expansão');
+    expect(corpo(res).status).toBe('SCREEN_SUSPENDED');
+    expect(corpo(res).message).toContain('Aguardando confirmação de pagamento da expansão');
   });
 
   it('2. Pagamento Real Libera: Após confirmação PIX/Boleto e conciliação (contas_receber = PAGO), RPC entrega playlist SUCCESS', async () => {
@@ -78,8 +88,8 @@ describe('MICRO-GATE 5.3.2.2 & 5.3.2.2-H1 — Liberação Operacional Pós-Pagam
     });
 
     expect(res.error).toBeNull();
-    expect(res.data.status).toBe('SUCCESS');
-    expect(res.data.data.playlists.playlist_items.length).toBeGreaterThan(0);
+    expect(corpo(res).status).toBe('SUCCESS');
+    expect(corpo(res).data.playlists.playlist_items.length).toBeGreaterThan(0);
   });
 
   it('3. Regra de Isolamento entre Expansões: Pagamento da Expansão A (PAGO) não libera os pontos da Expansão B (PENDENTE)', async () => {
@@ -109,9 +119,9 @@ describe('MICRO-GATE 5.3.2.2 & 5.3.2.2-H1 — Liberação Operacional Pós-Pagam
       p_device_id: 'DEVICE-HASH-B',
     });
 
-    expect(resScreenA.data.status).toBe('SUCCESS');
-    expect(resScreenB.data.status).toBe('SCREEN_SUSPENDED');
-    expect(resScreenB.data.message).toContain('Aguardando confirmação de pagamento da expansão');
+    expect(corpo(resScreenA).status).toBe('SUCCESS');
+    expect(corpo(resScreenB).status).toBe('SCREEN_SUSPENDED');
+    expect(corpo(resScreenB).message).toContain('Aguardando confirmação de pagamento da expansão');
   });
 
   it('4. Trava na Publicação de Playlist pelo Anunciante: Rejeita publicação em ponto de expansão com pagamento pendente', async () => {
@@ -147,9 +157,9 @@ describe('MICRO-GATE 5.3.2.2 & 5.3.2.2-H1 — Liberação Operacional Pós-Pagam
       p_itens: [{ ponto_id: mockPontoExpansaoA, periodicidade: 'MENSAL' }],
     });
 
-    expect(res1.data.success).toBe(true);
-    expect(res1.data.idempotente).toBe(true);
-    expect(res1.data.status).toBe('PAGO');
+    expect(corpo(res1).success).toBe(true);
+    expect(corpo(res1).idempotente).toBe(true);
+    expect(corpo(res1).status).toBe('PAGO');
   });
 
   it('6. Multi-Tenant Isolation: Garante que liquidação no Tenant A não libere telas do Tenant B', async () => {
@@ -173,8 +183,8 @@ describe('MICRO-GATE 5.3.2.2 & 5.3.2.2-H1 — Liberação Operacional Pós-Pagam
       p_device_id: 'DEVICE-TENANT-B',
     });
 
-    expect(resA.data.status).toBe('SUCCESS');
-    expect(resB.data.status).toBe('SCREEN_ACCESS_DENIED');
+    expect(corpo(resA).status).toBe('SUCCESS');
+    expect(corpo(resB).status).toBe('SCREEN_ACCESS_DENIED');
   });
 
   it('7. Preservação da Suspensão por Inadimplência Futura: Contrato suspenso (SUSPENSO_FINANCEIRO) continua bloqueando todas as telas', async () => {
@@ -191,8 +201,8 @@ describe('MICRO-GATE 5.3.2.2 & 5.3.2.2-H1 — Liberação Operacional Pós-Pagam
       p_device_id: 'DEVICE-OVERDUE-001',
     });
 
-    expect(res.data.status).toBe('SCREEN_SUSPENDED');
-    expect(res.data.message).toContain('Suspensão Financeira');
+    expect(corpo(res).status).toBe('SCREEN_SUSPENDED');
+    expect(corpo(res).message).toContain('Suspensão Financeira');
   });
 
   it('8. Regressão Gate 5.3.1 Onboarding Financeiro: Preservado 100%', async () => {
@@ -259,8 +269,8 @@ describe('MICRO-GATE 5.3.2.2 & 5.3.2.2-H1 — Liberação Operacional Pós-Pagam
       p_device_id: 'DEVICE-HASH-P2',
     });
 
-    expect(resP1.data.status).toBe('SUCCESS');
-    expect(resP2.data.status).toBe('SCREEN_SUSPENDED');
+    expect(corpo(resP1).status).toBe('SUCCESS');
+    expect(corpo(resP2).status).toBe('SCREEN_SUSPENDED');
   });
 
   it('11. Hardening P2.2 — Semântica de CANCELADO: Fatura com status CANCELADO não bloqueia a tela do ponto', async () => {
@@ -277,6 +287,6 @@ describe('MICRO-GATE 5.3.2.2 & 5.3.2.2-H1 — Liberação Operacional Pós-Pagam
       p_device_id: 'DEVICE-HASH-CANCELED',
     });
 
-    expect(res.data.status).toBe('SUCCESS');
+    expect(corpo(res).status).toBe('SUCCESS');
   });
 });
