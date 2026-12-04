@@ -131,7 +131,8 @@ async function enviarEmail(to: string, subject: string, html: string): Promise<{
       body: JSON.stringify({ from: EMAIL_FROM, to: [to], subject, html }),
     });
     if (res.ok) return { ok: true };
-    return { ok: false, erro: `${res.status}` };
+    const msg = await res.text().catch(() => "");
+    return { ok: false, erro: `${res.status} ${msg.replace(/[w.+-]+@[w.-]+/g, "[e-mail]").slice(0, 160)}` };
   } catch (e) {
     return { ok: false, erro: String(e).slice(0, 120) };
   }
