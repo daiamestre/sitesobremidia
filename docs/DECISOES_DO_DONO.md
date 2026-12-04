@@ -176,3 +176,16 @@ Padrão completo em `docs/studio/PADRAO_DE_ENCARTES_E_PALCOS.md`. Em resumo:
 - Apostas: só os jogos da rodada, nunca odds. Vídeos de esporte: encerrados.
 
 - **Fundos de palco do dono (23/11/2026, F-357):** entram inteiros, sem recorte, com a logo como camada; o usuário escolhe o fundo na criação de vídeo (trocar fundo). Se o dono só manda a versão em pé, a deitada é a mesma arte no centro com as laterais desfocadas, até ele mandar a deitada.
+
+## 8. Clientes reais, comparação com concorrentes e segurança (dono, 04/12/2026)
+
+- **Cliente real hoje: 1 só — Hotel Maxsuel**, com **contrato ativo** e **3 telas de divulgação exclusivas**. É cliente verdadeiro: tratar com cuidado de produção (nada que derrube, troque ou apague o que roda nas telas dele).
+- **As outras 16 telas cadastradas são de TESTE.** Não contam como telas do negócio, nem em relatório, nem em página de evolução.
+- **Nunca comparar o sistema com concorrentes por número de telas, de clientes ou de contratos.** O projeto está começando; isso não mede qualidade.
+- **Comparar só em funcionamento:** estrutura, funções, funcionalidades, ecossistema (Player, painel, portal, Studio, integrações), **segurança** e **plano contra ataques de hackers**. A meta é subir de patamar nesses pontos.
+- **Segurança é prioridade permanente.** Sempre que qualquer IA observar uma falha ou brecha de segurança: (1) anotar no `docs/engineering/FINDINGS_LEDGER.md` com número F-NN; (2) colocar no plano de ação; (3) corrigir (banco pela receita `migracao-segura`); (4) mostrar na página de evolução (Mapa do projeto, cartão Segurança). Não deixar falha só "anotada".
+- No banco o cadastro do Hotel Maxsuel ainda não reflete isso (sem cliente nem contrato ativo ligado às telas, em 04/12/2026): ajustar o cadastro só com o OK do dono, porque contrato ativo pode disparar cobrança e automações.
+
+## MAPA DO SISTEMA SEMPRE ATUALIZADO (04/12/2026)
+
+Ordem do dono: tudo o que for mexido no sistema — correções, melhorias, novas implementações e novas estruturas — é publicado na página do mapa do sistema (https://claude.ai/artifact/DF1QsY3LL47ce8WaWf7cHh) na mesma entrega. Cada estrutura no mapa explica: o que é, como funciona, pontos fortes, pontos críticos a melhorar e o que já foi feito. A entrega fecha com "de N objetivos, X feitos, faltam Y". O agente de segurança (tarefas agendadas diária 03:00 e domingo 04:00) também atualiza a seção de segurança do mapa. O mapa também fica no site, só para o dono: menu lateral → Mapa Sobre Mídia (abaixo de Configurações), em /workspace/mapa; atualizar com node scripts/ops/publicar-mapa.mjs <arquivo.html>.

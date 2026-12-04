@@ -5,6 +5,7 @@ import { Button } from '@/components/ui/button';
 import { useCrmSession } from '../contexts/CrmSessionContext';
 import { useCentralUnread } from '@/hooks/useCentral';
 import { useRbac } from '@/hooks/useRbac';
+import { useAuth } from '@/contexts/AuthContext';
 import { corporateUsersService } from '@/services/corporateUsers.service';
 import { 
   Home, 
@@ -32,7 +33,7 @@ import {
   PenLine,
   Eye,
   Smartphone,
-  Clapperboard, Bot } from 'lucide-react';
+  Clapperboard, Bot, Map as MapIcon } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { areaDoCrm } from '@/lib/areaDoCrm';
 
@@ -41,6 +42,8 @@ export function CrmSidebar({ onNavigate, collapsed = false }: { onNavigate?: () 
   const { userName, userEmail, userInitials, userCargo, handleCrmLogout, isLoggingOut } = useCrmSession();
   const { total: totalNaoLidas } = useCentralUnread();
   const { isOwner, isAdmin } = useRbac();
+  // Dono de verdade (usuarios.is_owner), mesmo se o perfil for ADMIN.
+  const ehDono = !!useAuth().isOwner;
   const [minhasPermissoes, setMinhasPermissoes] = useState<string[]>([]);
 
   // Central de Acessos é delegada: visível apenas para OWNER ou quem possui
@@ -121,6 +124,7 @@ export function CrmSidebar({ onNavigate, collapsed = false }: { onNavigate?: () 
     // MENSAGENS: entra logo abaixo de BI & Relatórios em todos os painéis
     { label: 'Mensagens', icon: Bell, path: `${basePath}/central`, badge: totalNaoLidas },
     { label: 'Configurações', icon: Settings, path: `${basePath}/configuracoes` },
+    ...(isWorkspace && ehDono ? [{ label: 'Mapa Sobre Mídia', icon: MapIcon, path: '/workspace/mapa' }] : []),
     { label: 'Meu Perfil', icon: User, path: `${basePath}/perfil` },
   ];
 
