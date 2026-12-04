@@ -213,6 +213,7 @@ const Settings = lazyWithRetry(() => import("./pages/dashboard/Settings"));
 const AdminUsers = lazyWithRetry(() => import("./pages/dashboard/AdminUsers"));
 const MeuPerfilOwnerPage = lazyWithRetry(() => import("./pages/perfil/MeuPerfilOwnerPage"));
 const MapaSobreMidiaPage = lazyWithRetry(() => import("./pages/workspace/MapaSobreMidiaPage"));
+const AgenteSegurancaPage = lazyWithRetry(() => import("./pages/workspace/AgenteSegurancaPage"));
 const MeuPerfilRepresentantePage = lazyWithRetry(() => import("./pages/perfil/MeuPerfilRepresentantePage"));
 const MeuPerfilGestorPage = lazyWithRetry(() => import("./pages/perfil/MeuPerfilGestorPage"));
 const MeuPerfilAnunciantePage = lazyWithRetry(() => import("./pages/perfil/MeuPerfilAnunciantePage"));
@@ -500,6 +501,7 @@ const App = () => {
                     <Route path="pontos-parceiros/:id" element={<PontoParceiroEdicaoPage />} />
                     <Route path="configuracoes" element={<Settings />} />
                     <Route path="mapa" element={<MapaSobreMidiaPage />} />
+                    <Route path="seguranca" element={<AgenteSegurancaPage />} />
                     <Route path="perfil" element={<MeuPerfilOwnerPage />} />
                     <Route path="marketing" element={<CommercialDashboard />} />
                     <Route path="operations" element={<OperationDashboard />} />

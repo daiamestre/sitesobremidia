@@ -33,7 +33,7 @@ import {
   PenLine,
   Eye,
   Smartphone,
-  Clapperboard, Bot, Map as MapIcon } from 'lucide-react';
+  Clapperboard, Bot, Map as MapIcon, ShieldAlert } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { areaDoCrm } from '@/lib/areaDoCrm';
 
@@ -125,6 +125,7 @@ export function CrmSidebar({ onNavigate, collapsed = false }: { onNavigate?: () 
     { label: 'Mensagens', icon: Bell, path: `${basePath}/central`, badge: totalNaoLidas },
     { label: 'Configurações', icon: Settings, path: `${basePath}/configuracoes` },
     ...(isWorkspace && ehDono ? [{ label: 'Mapa Sobre Mídia', icon: MapIcon, path: '/workspace/mapa' }] : []),
+    ...(isWorkspace && ehDono ? [{ label: 'Agente de Segurança', icon: ShieldAlert, path: '/workspace/seguranca' }] : []),
     { label: 'Meu Perfil', icon: User, path: `${basePath}/perfil` },
   ];
 

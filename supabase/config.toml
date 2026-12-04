@@ -24,3 +24,7 @@ verify_jwt = false
 
 [functions.check-offline-screens]
 verify_jwt = false
+
+[functions.agente-seguranca]
+# F-394 agente de segurança nativo: só o cron/RPC chama, com o segredo do vault (conferido dentro da função).
+verify_jwt = false

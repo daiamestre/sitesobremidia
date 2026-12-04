@@ -4255,3 +4255,11 @@ Cadeia auditada: `ScreenDetails` (Lista de Reprodução) e `PlaylistItemsDialog`
 - **Feito:** conta de cliente criada (perfil ANUNCIANTE, cliente a00bb678, empresa 7d62aaec, mesmo nome e mesma senha do gestor; login = e-mail do gestor com +cliente). As 4 telas receberam cliente_id a00bb678. Antes salvo em evidence/F-393_maxsuel_cliente/antes.json; comparar-telas idêntico e contrato do Player 5.7.10 ÍNTEGRO.
 - **Pendente (OK do dono):** migração 20261391_cliente_ve_telas_vinculadas.sql (aditiva: fn_tela_e_do_meu_cliente + OR na política). Rollback em evidence/F-393_maxsuel_cliente/policy_antes.sql.
 - **Gestor:** continua vendo as 2 telas que são dele; as outras 2 pertencem à conta ADM.
+
+### F-394 — Agente de segurança nativo, dentro do SOBRE MÍDIA (04/12/2026)
+- **Causa:** o agente de segurança só rodava com o Claude aberto (script local `scripts/ops/agente-seguranca.mjs`).
+- **Feito:** agente próprio do sistema, no mesmo modelo dos robôs que já rodam (pg_cron → edge function, como check-offline-screens e o motor de conteúdo). Migração `20261392_agente_seguranca_nativo.sql` (aditiva: 2 tabelas novas só do service_role, funções `fn_agente_seguranca_*`, 2 crons). Edge function `agente-seguranca` (confere cabeçalhos do site e arquivos vazados, manda o alerta por e-mail e WhatsApp). Página do dono `/workspace/seguranca` (menu abaixo do Mapa): nota, falhas com "como corrigir", "Verificar agora", agenda (dia e hora) e histórico.
+- **Agenda:** semanal (padrão segunda 03h de Brasília, o dono muda na página) + vigia a cada 6 h que só avisa se surgir falha grave nova.
+- **Teste:** simulação numa transação desfeita: 9 conferências, 2 crons, 2 altos (pastas públicas, 2FA) e 1 médio. Testes do menu verdes.
+- **Pendente (OK do dono):** aplicar a migração 20261392 e publicar a função `agente-seguranca`. Segredo opcional `WHATSAPP_TEMPLATE_SEGURANCA`.
+- **Fica só no agente local:** npm audit, segredos no git, OTA, chave do APK e contrato do Player.
