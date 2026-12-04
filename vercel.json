@@ -2,7 +2,11 @@
   "version": 2,
   "ignoreCommand": "node scripts/vercel-ignore-build.mjs",
   "redirects": [
-    { "source": "/tv", "destination": "/tv/", "permanent": false }
+    {
+      "source": "/tv",
+      "destination": "/tv/",
+      "permanent": false
+    }
   ],
   "rewrites": [
     {
@@ -48,6 +52,10 @@
         {
           "key": "Strict-Transport-Security",
           "value": "max-age=31536000"
+        },
+        {
+          "key": "Content-Security-Policy",
+          "value": "frame-ancestors 'self'; object-src 'none'; base-uri 'self'; form-action 'self' https:"
         },
         {
           "key": "X-Content-Type-Options",
