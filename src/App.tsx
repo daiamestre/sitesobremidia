@@ -103,6 +103,7 @@ const ContratosListPage = lazyWithRetry(() => import("./modules/crm/pages/Contra
 const PedidoInsercaoPage = lazyWithRetry(() => import("./modules/crm/pages/PedidoInsercaoPage"));
 const PedidoInsercaoListPage = lazyWithRetry(() => import("./modules/crm/pages/PedidoInsercaoListPage"));
 const ProductionListPage = lazyWithRetry(() => import("./modules/crm/pages/ProductionListPage"));
+const RevisaoCampanhasPage = lazyWithRetry(() => import("./modules/crm/pages/RevisaoCampanhasPage"));
 const ProductionDetailsPage = lazyWithRetry(() => import("./modules/crm/pages/ProductionDetailsPage"));
 const ScheduleListPage = lazyWithRetry(() => import("./modules/crm/pages/ScheduleListPage"));
 const ScheduleDetailsPage = lazyWithRetry(() => import("./modules/crm/pages/ScheduleDetailsPage"));
@@ -146,6 +147,7 @@ const AIDashboard = lazyWithRetry(() => import("./modules/crm/pages/AIDashboard"
 const CustomerPortalLayout = lazyWithRetry(() => import("./modules/crm/layout/CustomerPortalLayout"));
 const MeusPontosPage = lazyWithRetry(() => import("./modules/crm/pages/portal/MeusPontosPage"));
 const MinhasCampanhasPage = lazyWithRetry(() => import("./modules/crm/pages/portal/MinhasCampanhasPage"));
+const DetalheCampanhaPortalPage = lazyWithRetry(() => import("./modules/crm/pages/portal/DetalheCampanhaPortalPage"));
 const NovaCampanhaPage = lazyWithRetry(() => import("./modules/crm/pages/portal/NovaCampanhaPage"));
 const MinhaRedePage = lazyWithRetry(() => import("./modules/crm/pages/portal/MinhaRedePage"));
 const ReceitaHostPage = lazyWithRetry(() => import("./modules/crm/pages/portal/ReceitaHostPage"));
@@ -345,6 +347,7 @@ const App = () => {
                     <Route path="pontos" element={<MeusPontosPage />} />
                     <Route path="minha-rede" element={<MinhaRedePage />} />
                     <Route path="campanhas" element={<MinhasCampanhasPage />} />
+                    <Route path="campanhas/:campanhaId" element={<DetalheCampanhaPortalPage />} />
                     <Route path="nova-campanha" element={<NovaCampanhaPage />} />
                     <Route path="insercoes" element={<InsercoesPorDiaPage />} />
                     <Route path="ocupacao" element={<OcupacaoRedePage />} />
@@ -462,6 +465,8 @@ const App = () => {
                     <Route path="pi/novo/:contratoId" element={<PedidoInsercaoPage />} />
                     <Route path="pi/:piId" element={<PedidoInsercaoPage />} />
                     <Route path="campanhas" element={<ProductionListPage />} />
+                    <Route path="campanhas/revisao" element={<RequireRole roles={['OWNER', 'ADMIN', 'GESTOR']}><RevisaoCampanhasPage /></RequireRole>} />
+                    <Route path="campanhas/revisao/:campanhaId" element={<RequireRole roles={['OWNER', 'ADMIN', 'GESTOR']}><RevisaoCampanhasPage /></RequireRole>} />
                     <Route path="campanhas/:producaoId" element={<ProductionDetailsPage />} />
                     <Route path="screens" element={<Screens />} />
                     <Route path="screens/:id" element={<ScreenDetails />} />

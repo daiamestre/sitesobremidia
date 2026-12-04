@@ -33,6 +33,8 @@ export interface EntradaStatusCampanha {
   fim?: string | null;
   contratoStatus?: string | null;
   fatura?: FaturaAbertaCampanha | null;
+  /** F-386: motivo da recusa; rascunho com motivo = recusada, aguardando correção */
+  motivoRevisao?: string | null;
   hoje?: string;
 }
 
@@ -101,6 +103,9 @@ export function statusCampanhaPortal(e: EntradaStatusCampanha): StatusCampanhaPo
   });
 
   if (['CANCELADA', 'CANCELADO', 'CANCELLED', 'CANCELED'].includes(s) || k === 'CANCELADO') return montar('CANCELADA');
+  if (['DRAFT', 'RASCUNHO'].includes(s) && e.motivoRevisao?.trim()) {
+    return montar('RECUSADA', { detalhe: `Motivo: ${e.motivoRevisao.trim()} — corrija e envie de novo.` });
+  }
   if (['DRAFT', 'RASCUNHO'].includes(s)) return montar('RASCUNHO');
   if (['REVIEW', 'EM_ANALISE', 'PENDING_REVIEW', 'EM_REVISAO'].includes(s)) return montar('EM_ANALISE');
   if (['REJECTED', 'RECUSADA', 'REPROVADA'].includes(s)) return montar('RECUSADA');

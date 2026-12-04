@@ -413,6 +413,8 @@ pontos = (locais || []).map(local => {
           status,
           created_at,
           updated_at,
+          motivo_revisao,
+          revisado_em,
           contrato:contratos(id, numero_contrato, data_inicio, data_fim, status_workflow),
           artes:artes(id, titulo, tipo_midia, url_arquivo, duracao_segundos)
         `)
@@ -443,6 +445,8 @@ pontos = (locais || []).map(local => {
           total_insercoes: Number(real?.total ?? 0),
           created_at: c.created_at,
           updated_at: c.updated_at,
+          motivo_revisao: c.motivo_revisao ?? null,
+          revisado_em: c.revisado_em ?? null,
           contrato_status: contratoDe(c)?.status_workflow ?? null,
           fatura_aberta: faturas.get(contratoDe(c)?.id) ?? null,
         };

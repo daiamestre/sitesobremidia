@@ -119,6 +119,9 @@ export interface CampanhaComInsercoes {
   contrato_status?: string | null;
   /** fatura em aberto mais antiga do contrato (contas_receber), para o link real de pagamento */
   fatura_aberta?: { codigo: string | null; identificador: string | null; status: string; vencimento: string | null } | null;
+  /** F-386: motivo da recusa do operador (campanha volta a rascunho com ele) */
+  motivo_revisao?: string | null;
+  revisado_em?: string | null;
 }
 
 export interface OcupacaoRede {

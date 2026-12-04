@@ -22,7 +22,7 @@ const ICONE: Record<EtapaCampanha, typeof Clock> = {
 };
 
 const statusDa = (c: CampanhaComInsercoes) => statusCampanhaPortal({
-  status: c.status, inicio: c.inicio, fim: c.fim, contratoStatus: c.contrato_status, fatura: c.fatura_aberta,
+  status: c.status, inicio: c.inicio, fim: c.fim, contratoStatus: c.contrato_status, fatura: c.fatura_aberta, motivoRevisao: c.motivo_revisao,
 });
 
 export default function MinhasCampanhasPage() {
