@@ -1,0 +1,65 @@
+[
+ {
+  "b": {
+   "empresa": {
+    "id": "2b8b64ad-63be-448c-81b4-33b8588b8372",
+    "cliente_id": "a00bb678-d1d2-429d-a9da-06aa374af1ec",
+    "razao_social": "Hotel Maxsuel",
+    "nome_fantasia": "Hotel Maxsuel ",
+    "cnpj": "48715298000142",
+    "segmento": "Hotelaria ",
+    "telefone": "81999863200",
+    "whatsapp": "81999863200",
+    "email": "Mychael@gmail.com",
+    "cep": "55380000",
+    "logradouro": "Av. BR 423",
+    "numero": "370A",
+    "complemento": "Hotel Maxsuel",
+    "bairro": "Centro ",
+    "cidade": "Cachoeirinha ",
+    "estado": "PE",
+    "representante_legal": "Mychael ",
+    "cargo_representante": "Proprietário",
+    "observacoes": "Hotel Maxsuel",
+    "created_at": "2026-09-15T07:35:29.599308+00:00",
+    "updated_at": "2026-09-15T16:39:50.207861+00:00",
+    "created_by": null,
+    "updated_by": null,
+    "version": 3,
+    "deleted_at": null,
+    "deleted_by": null,
+    "delete_reason": null
+   },
+   "screens": [
+    {
+     "id": "5183a3a3-3a10-4825-9695-d9936b2f8019",
+     "user_id": "f6fe7c99-efb9-47d7-8788-585568ba1086",
+     "cliente_id": null,
+     "ponto_id": null,
+     "name": "Recepção Hotel Maxsuel"
+    },
+    {
+     "id": "44867dac-f8ba-4fb5-9283-fdd14d540288",
+     "user_id": "4164f657-8896-4e32-9bd4-2c253a1245fe",
+     "cliente_id": null,
+     "ponto_id": null,
+     "name": "Recepção Hotel Maxsuel"
+    },
+    {
+     "id": "9f47ddae-93ec-4aeb-921c-72e26c8098f2",
+     "user_id": "4164f657-8896-4e32-9bd4-2c253a1245fe",
+     "cliente_id": null,
+     "ponto_id": null,
+     "name": "TOTEM HOTEL MAXSUEL "
+    },
+    {
+     "id": "95fcffb7-b357-4cb8-951c-e7af8235d228",
+     "user_id": "f6fe7c99-efb9-47d7-8788-585568ba1086",
+     "cliente_id": null,
+     "ponto_id": null,
+     "name": "TOTEM HOTEL MAXSUEL "
+    }
+   ]
+  }
+ }
+]

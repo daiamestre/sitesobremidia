@@ -4224,3 +4224,34 @@ Cadeia auditada: `ScreenDetails` (Lista de Reprodução) e `PlaylistItemsDialog`
 - **Modelo:** `montar-modelo-de-letras.mjs` cria acentos/pontuação no mesmo estilo e a folha `public/studio/letras/oferta-amarela/folha.webp`; medidas em `src/lib/studio/letras/oferta-amarela.json`. M, G e D igualados na altura.
 - **Studio:** `letrasDeImagem.ts` (`montarBloco`: altura 1,55, letras coladas, linhas encaixadas, subindo para a direita e crescendo na ponta; `quebrarParaBloco` não separa "R$" do valor). Entra como primeiro modelo de `ESTILOS_TEXTO_3D` (`texto3d.ts`), que também publica o texto 3D da outra conversa.
 - **Teste:** `letrasDeImagem372.test.ts`.
+
+### F-388 — Visitante e usuário logado tinham TRUNCATE em todas as tabelas (04/12/2026)
+- **Causa:** permissão padrão antiga do Supabase: anon tinha TRUNCATE/TRIGGER/REFERENCES em 123 tabelas e authenticated em 190. TRUNCATE ignora RLS.
+- **Correção:** migração `20261390_seguranca_endurecimento.sql` retira essas três permissões (e as padrão de tabelas novas). Rollback em `docs/engineering/evidence/F-388_endurecimento_banco/ROLLBACK.sql`.
+- **Teste:** contagem de TRUNCATE para anon e authenticated = 0; TRUNCATE como anon numa transação desfeita é recusado; comparar-telas idêntico; contrato do Player 5.7.10 íntegro.
+
+### F-389 — Registro de segurança aceitava lixo e user_id forjado (04/12/2026)
+- **Causa:** política `p_security_logs_insert` com WITH CHECK (true) para anon e authenticated.
+- **Correção:** a política exige user_id vazio ou igual ao do próprio login, event_type de 1 a 64 letras, e-mail até 320, navegador até 1000, ip vazio, detalhes até 8000 bytes e data de hoje (±1 dia).
+- **Teste:** como anon, inserção normal aceita; detalhes de 20 mil letras recusados; user_id de outra pessoa recusado.
+
+### F-390 — report_error gravava textos de qualquer tamanho sem login (04/12/2026)
+- **Causa:** a função aberta ao Player gravava em system_errors sem limite.
+- **Correção:** corta tela/tipo em 100, mensagem em 4000, pilha em 16000 e descarta hardware_stats acima de 8000 bytes. Continua devolvendo {"success":true}.
+- **Teste:** chamada com 10 mil/30 mil letras numa transação desfeita devolve success.
+
+### F-391 — Site sem HSTS (04/12/2026)
+- **Causa:** `vercel.json` não manda Strict-Transport-Security; um ataque na rede (Wi-Fi público) pode tentar forçar http.
+- **Correção:** cabeçalho `Strict-Transport-Security: max-age=31536000` preparado no `vercel.json`. Publicado em 04/12/2026 (commit 5645974d, OK do dono). CSP fica como próximo passo, em modo só-relatório antes de valer.
+- **Teste:** conferir o cabeçalho no ar depois de publicar.
+
+### F-392 — Bibliotecas com falhas conhecidas (04/12/2026)
+- **Causa:** `npm audit --omit=dev` acusa 23 falhas: 1 crítica (cross-spawn) e 9 altas (react-router, dompurify, vite, tar, sharp, zod, brace-expansion, source-map-js, @huggingface/transformers).
+- **Correção:** PENDENTE. Plano: `npm audit fix` sem --force numa branch, rodar testes e build, conferir o painel; só então publicar.
+- **Teste:** npm audit sem críticas e altas; testes e build verdes.
+
+### F-393 — Hotel Maxsuel cadastrado só como gestor; cliente não via as telas (04/12/2026)
+- **Causa:** o Hotel Maxsuel (cliente real) existia só como GESTOR. As 4 telas não tinham cliente_id, e a RLS de screens (externo_so_o_permitido) não considera cliente_id para perfil externo.
+- **Feito:** conta de cliente criada (perfil ANUNCIANTE, cliente a00bb678, empresa 7d62aaec, mesmo nome e mesma senha do gestor; login = e-mail do gestor com +cliente). As 4 telas receberam cliente_id a00bb678. Antes salvo em evidence/F-393_maxsuel_cliente/antes.json; comparar-telas idêntico e contrato do Player 5.7.10 ÍNTEGRO.
+- **Pendente (OK do dono):** migração 20261391_cliente_ve_telas_vinculadas.sql (aditiva: fn_tela_e_do_meu_cliente + OR na política). Rollback em evidence/F-393_maxsuel_cliente/policy_antes.sql.
+- **Gestor:** continua vendo as 2 telas que são dele; as outras 2 pertencem à conta ADM.
