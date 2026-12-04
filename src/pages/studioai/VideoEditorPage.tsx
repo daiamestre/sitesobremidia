@@ -51,6 +51,7 @@ import { baixar, nomeDoArquivo } from '@/lib/studioai/exportar';
 import type { PastaDaGaleria } from '@/lib/galeria';
 import { CHAVE_PROJETO_DO_CORE } from '@/lib/studio/video/doCore';
 import { cn } from '@/lib/utils';
+import { useIsMobile } from '@/hooks/use-mobile';
 
 const PASTA_VIDEOS: PastaDaGaleria = { chave: 'studio-videos', nome: 'Vídeos do Studio', segmento: null };
 const FIGURINHAS = ['🔥', '⭐', '💥', '🎉', '✅', '❤️', '👉', '🛒', '🍔', '🍕', '💪', '⚡', '🎁', '📢', '😍', '🤩', '💰', '🏷️', '🚚', '🆕'];
@@ -142,6 +143,9 @@ export function EditorDeVideo({ embutido = false, projetoInicial = null, nomeIni
   const [qualidade, setQualidade] = useState<Qualidade>(() => { try { const q = localStorage.getItem(CHAVE_QUALIDADE) as Qualidade | null; return q && QUALIDADES.some((x) => x.id === q) ? q : 'maxima'; } catch { return 'maxima'; } });
   useEffect(() => { try { localStorage.setItem(CHAVE_QUALIDADE, qualidade); } catch { /* sem armazenamento */ } }, [qualidade]);
   const [publicando, setPublicando] = useState(false);
+  // P-33: no celular o "vídeo pronto" abre numa janela de largura inteira (a lateral da mesa é estreita demais)
+  const celular = useIsMobile();
+  const [prontoAberto, setProntoAberto] = useState(false);
   const [escolher, setEscolher] = useState<null | 'galeria' | 'arte' | 'elementos'>(null);
   const [carregado, setCarregado] = useState(!projetoId);
   const tela = useRef<HTMLCanvasElement | null>(null);
@@ -474,6 +478,7 @@ export function EditorDeVideo({ embutido = false, projetoInicial = null, nomeIni
         v = await motor.current!.exportar((f) => setExportando(f), { preferirWebm: true });
       }
       setExportado({ v, url: URL.createObjectURL(v.video) });
+      setProntoAberto(true);
       toast.success('Vídeo pronto! Salve na galeria, publique ou baixe.');
     } finally { setExportando(null); setTempo(motor.current?.tempo ?? 0); }
   });
@@ -501,6 +506,7 @@ export function EditorDeVideo({ embutido = false, projetoInicial = null, nomeIni
     if (publicar) {
       if (total > maxGaleria) { toast.success('Vídeo salvo em Meus Projetos.'); toast.error(`Para as telas, o vídeo pode ter até ${maxGaleria} s (este tem ${Math.round(total)} s). Corte para publicar.`); return; }
       toast.success('Vídeo salvo em Meus Projetos. Agora escolha a tela para publicar.');
+      setProntoAberto(false);
       setPublicando(true);
     } else toast.success('Vídeo salvo em Meus Projetos.');
   });
@@ -596,6 +602,19 @@ export function EditorDeVideo({ embutido = false, projetoInicial = null, nomeIni
       ferramenta={ferramenta} ima={ima} onFerramenta={setFerramenta} onIma={setIma} onDividir={dividirNoCursor} onCortarEm={cortarComLamina} onMoverClipe={moverClipeNaFaixa}
       onTransicao={(id) => { setSel({ tipo: 'clipe', id }); setTimeout(() => setAba('transicao'), 0); }} />
   );
+  const painelPronto = exportado && (
+        <div className="space-y-2 rounded-xl border border-[#25D366]/40 bg-[#25D366]/5 p-3" data-testid="video-pronto">
+          <p className="text-sm font-bold text-[#7dffb0]">Vídeo pronto</p>
+          <video src={exportado.url} controls playsInline className={cn('mx-auto rounded-md bg-black', vertical ? 'max-h-80' : 'w-full')} />
+          <p className="text-[11px] text-slate-400">{exportado.v.ext.toUpperCase()} · {exportado.v.largura}×{exportado.v.altura} · {(exportado.v.duracaoMs / 1000).toFixed(1)} s · {(exportado.v.video.size / 1024 / 1024).toFixed(1)} MB</p>
+          <div className={cn('grid grid-cols-1 gap-1.5', !mesa && 'sm:grid-cols-3 lg:grid-cols-1')}>
+            {/* F-304 (dono): o usuário decide — só Meus Projetos, Meus Projetos + publicar numa tela, ou baixar no aparelho */}
+            <button type="button" onClick={() => salvarEmMeusProjetos(false)} disabled={!!ocupado} className="flex h-11 items-center justify-center gap-1.5 rounded-lg bg-[#5D1BFF] text-sm font-semibold text-white" data-testid="video-salvar-projetos">{ocupado === 'salvar-projeto' ? <Loader2 className="h-4 w-4 animate-spin" /> : <FolderOpen className="h-4 w-4" />}Salvar em Meus Projetos</button>
+            <button type="button" onClick={() => salvarEmMeusProjetos(true)} disabled={!!ocupado} className="flex h-11 items-center justify-center gap-1.5 rounded-lg bg-[#25D366] text-sm font-bold text-[#0b2a17]" data-testid="video-salvar-publicar">{ocupado === 'salvar-publicar' ? <Loader2 className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4" />}Salvar e publicar numa tela</button>
+            <button type="button" onClick={() => baixar(exportado.v.video, nomeDoArquivo(nome).replace(/\.png$/i, '') + '.' + exportado.v.ext)} className="flex h-11 items-center justify-center gap-1.5 rounded-lg border border-white/15 text-sm text-white" data-testid="video-baixar"><Download className="h-4 w-4" />Baixar no aparelho</button>
+          </div>
+        </div>
+  );
   // ── ferramentas do escolhido (no editor sozinho: ao lado; na mesa: no topo da lateral da outra tela)
   const ferramentasDoEscolhido = (
     <>
@@ -639,19 +658,7 @@ export function EditorDeVideo({ embutido = false, projetoInicial = null, nomeIni
         </div>
       )}
 
-      {exportado && (
-        <div className="space-y-2 rounded-xl border border-[#25D366]/40 bg-[#25D366]/5 p-3" data-testid="video-pronto">
-          <p className="text-sm font-bold text-[#7dffb0]">Vídeo pronto</p>
-          <video src={exportado.url} controls playsInline className={cn('mx-auto rounded-md bg-black', vertical ? 'max-h-80' : 'w-full')} />
-          <p className="text-[11px] text-slate-400">{exportado.v.ext.toUpperCase()} · {exportado.v.largura}×{exportado.v.altura} · {(exportado.v.duracaoMs / 1000).toFixed(1)} s · {(exportado.v.video.size / 1024 / 1024).toFixed(1)} MB</p>
-          <div className={cn('grid grid-cols-1 gap-1.5', !mesa && 'sm:grid-cols-3 lg:grid-cols-1')}>
-            {/* F-304 (dono): o usuário decide — só Meus Projetos, Meus Projetos + publicar numa tela, ou baixar no aparelho */}
-            <button type="button" onClick={() => salvarEmMeusProjetos(false)} disabled={!!ocupado} className="flex h-11 items-center justify-center gap-1.5 rounded-lg bg-[#5D1BFF] text-sm font-semibold text-white" data-testid="video-salvar-projetos">{ocupado === 'salvar-projeto' ? <Loader2 className="h-4 w-4 animate-spin" /> : <FolderOpen className="h-4 w-4" />}Salvar em Meus Projetos</button>
-            <button type="button" onClick={() => salvarEmMeusProjetos(true)} disabled={!!ocupado} className="flex h-11 items-center justify-center gap-1.5 rounded-lg bg-[#25D366] text-sm font-bold text-[#0b2a17]" data-testid="video-salvar-publicar">{ocupado === 'salvar-publicar' ? <Loader2 className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4" />}Salvar e publicar numa tela</button>
-            <button type="button" onClick={() => baixar(exportado.v.video, nomeDoArquivo(nome).replace(/\.png$/i, '') + '.' + exportado.v.ext)} className="flex h-11 items-center justify-center gap-1.5 rounded-lg border border-white/15 text-sm text-white" data-testid="video-baixar"><Download className="h-4 w-4" />Baixar no aparelho</button>
-          </div>
-        </div>
-      )}
+      {!(mesa && celular) && painelPronto}
     </>
   );
   const janelas = (
@@ -702,7 +709,18 @@ export function EditorDeVideo({ embutido = false, projetoInicial = null, nomeIni
         {adicionar}
         {linhaDoTempo}
         {mesa.previa && createPortal(previa, mesa.previa)}
-        {mesa.ferramentas && ((sel && mesa.visivel) || exportado) && createPortal(<div className="space-y-2" data-testid="video-ferramentas-na-lateral">{ferramentasDoEscolhido}</div>, mesa.ferramentas)}
+        {mesa.ferramentas && ((sel && mesa.visivel) || (exportado && !celular)) && createPortal(<div className="space-y-2" data-testid="video-ferramentas-na-lateral">{ferramentasDoEscolhido}</div>, mesa.ferramentas)}
+        {celular && exportado && !prontoAberto && (
+          <button type="button" onClick={() => setProntoAberto(true)} className="flex h-11 items-center justify-center gap-1.5 rounded-lg bg-[#25D366] text-sm font-bold text-[#0b2a17]" data-testid="video-ver-pronto"><Film className="h-4 w-4" />Ver vídeo pronto</button>
+        )}
+        {celular && (
+          <Dialog open={!!exportado && prontoAberto} onOpenChange={setProntoAberto}>
+            <DialogContent className="max-h-[92dvh] w-[calc(100vw-1rem)] max-w-lg overflow-y-auto border-[#25D366]/40 bg-[#140632] p-3 text-white" data-testid="video-pronto-janela">
+              <DialogHeader><DialogTitle>Vídeo pronto</DialogTitle><DialogDescription className="text-slate-400">Salve em Meus Projetos, publique numa tela ou baixe no aparelho.</DialogDescription></DialogHeader>
+              {painelPronto}
+            </DialogContent>
+          </Dialog>
+        )}
         {janelas}
       </div>
     );
