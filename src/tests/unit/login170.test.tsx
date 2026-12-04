@@ -9,6 +9,7 @@ const ler = (rel: string) => readFileSync(path.join(process.cwd(), rel), 'utf8')
 
 const rbac = vi.hoisted(() => ({ isOwner: true, isAdmin: false }));
 vi.mock('@/hooks/useRbac', () => ({ useRbac: () => ({ ...rbac }) }));
+vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ isOwner: rbac.isOwner, loading: false }) }));
 vi.mock('@/hooks/useCentral', () => ({ useCentralUnread: () => ({ total: 0 }) }));
 vi.mock('@/services/corporateUsers.service', () => ({ corporateUsersService: { getMyPermissions: () => Promise.resolve([]) } }));
 vi.mock('@/modules/crm/contexts/CrmSessionContext', () => ({
