@@ -189,3 +189,7 @@ Padrão completo em `docs/studio/PADRAO_DE_ENCARTES_E_PALCOS.md`. Em resumo:
 ## MAPA DO SISTEMA SEMPRE ATUALIZADO (04/12/2026)
 
 Ordem do dono: tudo o que for mexido no sistema — correções, melhorias, novas implementações e novas estruturas — é publicado na página do mapa do sistema (https://claude.ai/artifact/DF1QsY3LL47ce8WaWf7cHh) na mesma entrega. Cada estrutura no mapa explica: o que é, como funciona, pontos fortes, pontos críticos a melhorar e o que já foi feito. A entrega fecha com "de N objetivos, X feitos, faltam Y". O agente de segurança (tarefas agendadas diária 03:00 e domingo 04:00) também atualiza a seção de segurança do mapa. O mapa também fica no site, só para o dono: menu lateral → Mapa Sobre Mídia (abaixo de Configurações), em /workspace/mapa; atualizar com node scripts/ops/publicar-mapa.mjs <arquivo.html>.
+
+## 2FA NÃO É META (05/12/2026)
+
+Ordem do dono: a verificação em duas etapas (2FA) sai das metas do mapa, do gráfico de evolução e da lista do que falta fazer. O cartão em Configurações continua no site só como opção (quem quiser liga; quem não ligou entra só com senha). Não cobrar o dono por isso nem contar como pendência. Itens 8.11 (agora "Limite de tentativas no login e backup testado") e 9.9 (removido) ajustados.
