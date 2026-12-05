@@ -4,7 +4,6 @@ Lista guardada para quando você perguntar "o que ainda tenho que fazer". O Clau
 
 ## Pendentes
 
-- [ ] **Webhook Inter**: no Financeiro, clicar em **Cadastrar webhook Inter**.
 - [ ] **Senha da conta de teste**: trocar a senha antiga.
 - [ ] **Testar o APK de teste 5.8.23 (593)** numa TV (zonas v2, giro por zona, agenda por item). Se estiver bom, mandar: `node scripts/ops/publicar-player.mjs --promover 593`. Até lá, o comercial continua o 5.7.10.
 - [ ] **Telas e contratos (7.9)** (conferido em 05/12): das 19 telas só 1 esteve online nos últimos 10 min e 7 nunca mandaram a versão do app: ligar as TVs. Contratos: nenhum ativo no sistema (17 aguardando assinatura, 6 aguardando pagamento, 1 cancelado; não há contrato suspenso). Falta também registrar o contrato do Hotel Maxsuel.
@@ -26,5 +25,6 @@ Lista guardada para quando você perguntar "o que ainda tenho que fazer". O Clau
 
 ## Já feitas
 
+- [x] Webhook Inter: conferido em 05/12, botão verde (endereço e token certos).
 - [x] Repositório privado (s1), conferido no commit ac55e7e6.
 - [x] Clones do ElevenLabs: decidido manter (t6).
