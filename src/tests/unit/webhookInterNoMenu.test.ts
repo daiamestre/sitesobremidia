@@ -16,3 +16,16 @@ describe('Botão do webhook Inter no Financeiro do dono', () => {
     expect(readFileSync('src/modules/crm/pages/FinanceDashboard.tsx', 'utf8')).toContain('<WebhookInterBotao />');
   });
 });
+
+import { estadoDoWebhook } from '@/modules/crm/components/financeiro/WebhookInterBotao';
+
+describe('Botão do webhook Inter só fica verde com o token certo', () => {
+  it('verde só se o servidor confirma endereço e token', () => {
+    const url = 'https://x.supabase.co/functions/v1/inter-billing-engine?token=***';
+    expect(estadoDoWebhook({ webhook: { webhookUrl: url }, tokenConfere: true, enderecoConfere: true })).toBe('ok');
+    expect(estadoDoWebhook({ webhook: { webhookUrl: url }, tokenConfere: false, enderecoConfere: true })).toBe('diferente');
+    expect(estadoDoWebhook({ webhook: { webhookUrl: url } })).toBe('diferente');
+    expect(estadoDoWebhook({ webhook: {} })).toBe('falta');
+    expect(estadoDoWebhook(null)).toBe('falta');
+  });
+});

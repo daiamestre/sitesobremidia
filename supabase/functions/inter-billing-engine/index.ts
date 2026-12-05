@@ -569,16 +569,8 @@ serve(async (req) => {
       global: { headers: { Authorization: authHeader } },
     });
     const token = authHeader.replace('Bearer ', '').trim();
-    const { data: { user }, error: userError } = await supabase.auth.getUser(token);
-    if (userError || !user) {
-      return new Response(JSON.stringify({ error: 'Unauthorized JWT', code: 'JWT_INVALID', details: sanitizeError(userError?.message || 'no user') }), { status: 401, headers: corsHeaders });
-    }
-    // C8: webhook só admin — cadastrar/consultar o webhook no Inter muda para onde o banco avisa os pagamentos
-    if (['webhook_get', 'webhook_status', 'webhook_put', 'webhook_register'].includes(String(action))) {
-      const { data: ehAdmin } = await supabase.rpc('has_role', { _user_id: user.id, _role: 'admin' });
-      if (ehAdmin !== true) return new Response(JSON.stringify({ error: 'Só administrador', code: 'FORBIDDEN' }), { status: 403, headers: corsHeaders });
-    }
-    if (action === 'webhook_get' || action === 'webhook_status') {
+    // Consulta do webhook no Inter (só leitura). Também aceita a chave de serviço, para a conferência automática.
+    const consultarWebhookInter = async (): Promise<Response> => {
       try {
         const httpClient = await getInterClient();
         const oauthToken = await getOAuthToken(httpClient);
@@ -599,12 +591,38 @@ serve(async (req) => {
         if (!reqInter.ok) {
           return new Response(JSON.stringify({ error: 'Falha ao consultar webhook', code: 'WEBHOOK_GET_FAIL', status: reqInter.status, details: sanitizeError(txt) }), { status: reqInter.status, headers: corsHeaders });
         }
-        return new Response(esconderTokenWh(JSON.stringify({ success: true, status: reqInter.status, webhook: data })), { headers: { ...corsHeaders, "Content-Type": "application/json" } });
+        // Confere no servidor se o endereço cadastrado no Inter é o nosso e se o token é o do cofre (o token nunca sai daqui)
+        const urlCad = String(data?.webhookUrl || '');
+        let tokenConfere = false;
+        let enderecoConfere = false;
+        try {
+          const u = new URL(urlCad);
+          enderecoConfere = urlCad.startsWith(`${supabaseUrl}/functions/v1/inter-billing-engine`);
+          const esperado = Deno.env.get('INTER_WEBHOOK_TOKEN') || '';
+          tokenConfere = !!esperado && await tokensIguais(u.searchParams.get('token') || '', esperado);
+        } catch { /* sem URL cadastrada */ }
+        return new Response(esconderTokenWh(JSON.stringify({ success: true, status: reqInter.status, webhook: data, tokenConfere, enderecoConfere })), { headers: { ...corsHeaders, "Content-Type": "application/json" } });
       } catch (e: any) {
         const msg = sanitizeError(e.message || '');
         if (e.name === 'AbortError' || msg.includes('Timeout')) return new Response(JSON.stringify({ error: 'Timeout webhook_get', code: 'TIMEOUT', details: msg }), { status: 504, headers: corsHeaders });
         return new Response(JSON.stringify({ error: msg, code: 'INTERNAL' }), { status: 500, headers: corsHeaders });
       }
+    };
+    const chaveServico = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') || '';
+    if ((action === 'webhook_get' || action === 'webhook_status') && chaveServico && token && await tokensIguais(token, chaveServico)) {
+      return await consultarWebhookInter();
+    }
+    const { data: { user }, error: userError } = await supabase.auth.getUser(token);
+    if (userError || !user) {
+      return new Response(JSON.stringify({ error: 'Unauthorized JWT', code: 'JWT_INVALID', details: sanitizeError(userError?.message || 'no user') }), { status: 401, headers: corsHeaders });
+    }
+    // C8: webhook só admin — cadastrar/consultar o webhook no Inter muda para onde o banco avisa os pagamentos
+    if (['webhook_get', 'webhook_status', 'webhook_put', 'webhook_register'].includes(String(action))) {
+      const { data: ehAdmin } = await supabase.rpc('has_role', { _user_id: user.id, _role: 'admin' });
+      if (ehAdmin !== true) return new Response(JSON.stringify({ error: 'Só administrador', code: 'FORBIDDEN' }), { status: 403, headers: corsHeaders });
+    }
+    if (action === 'webhook_get' || action === 'webhook_status') {
+      return await consultarWebhookInter();
     }
 
     if (action === 'webhook_put' || action === 'webhook_register') {
