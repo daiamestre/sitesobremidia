@@ -75,7 +75,7 @@ O histórico completo de F-01 a F-259 está em `docs/engineering/FINDINGS_LEDGER
 
 ## 4. Pendências numeradas (o que falta para ficar 100% comercializável)
 
-> **P-37 (04/12/2026): 🟥 SEGURANÇA E CLIENTE REAL.** Cliente real: só o Hotel Maxsuel (contrato ativo, 3 telas exclusivas); as outras 16 telas são teste (regra em `docs/DECISOES_DO_DONO.md` seção 8). Varredura de segurança de 04/12 e correções: F-388 em diante no FINDINGS_LEDGER. Falta (🟥 dono): dizer quais 3 telas são as do contrato e autorizar o cadastro do cliente/contrato no banco.
+> **P-37 (04/12/2026): 🟥 SEGURANÇA E CLIENTE REAL.** Cliente real: só o Hotel Maxsuel (contrato ativo, 3 telas exclusivas); as outras 16 telas são teste (regra em `docs/DECISOES_DO_DONO.md` seção 8). Varredura de segurança de 04/12 e correções: F-388 em diante no FINDINGS_LEDGER. 05/12: o cliente e o contrato já estavam no banco (CTR-2026-10013, anunciante, aguardando pagamento, sem telas ligadas); não foi duplicado. Falta (🟥 dono): dizer quais 3 das 4 telas do hotel são as do contrato, para ligar em contrato_estabelecimentos.
 
 > **P-36 (23/11/2026): 🟢 LOGOS E FUNDOS DO DONO (F-355/F-357/F-358).** Manual em `docs/studio/LOGOS_E_FUNDOS_DO_DONO.md`. Situação: **as 43 logos da fila foram PUBLICADAS em 23/11** (push para o main; a Vercel publica do main) — **111 logos no ar**, conferidas byte a byte contra o local (`lista.json` e PNGs com o mesmo SHA-256). Fila vazia. O dono continua mandando: cada logo nova entra na fila (`_fila-para-publicar.txt` + `fila/<id>.png`), passa pela receita, é commitada e espera o próximo "publique". Meta: 15 logos por pasta; 10 de 22 completas, próxima pasta Dia das Mães. Quando todas baterem a meta: lembrar o dono de mandar os FUNDOS.
 

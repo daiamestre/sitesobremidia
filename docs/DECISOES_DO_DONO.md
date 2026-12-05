@@ -185,6 +185,7 @@ Padrão completo em `docs/studio/PADRAO_DE_ENCARTES_E_PALCOS.md`. Em resumo:
 - **Comparar só em funcionamento:** estrutura, funções, funcionalidades, ecossistema (Player, painel, portal, Studio, integrações), **segurança** e **plano contra ataques de hackers**. A meta é subir de patamar nesses pontos.
 - **Segurança é prioridade permanente.** Sempre que qualquer IA observar uma falha ou brecha de segurança: (1) anotar no `docs/engineering/FINDINGS_LEDGER.md` com número F-NN; (2) colocar no plano de ação; (3) corrigir (banco pela receita `migracao-segura`); (4) mostrar na página de evolução (Mapa do projeto, cartão Segurança). Não deixar falha só "anotada".
 - No banco o cadastro do Hotel Maxsuel ainda não reflete isso (sem cliente nem contrato ativo ligado às telas, em 04/12/2026): ajustar o cadastro só com o OK do dono, porque contrato ativo pode disparar cobrança e automações.
+- **Conferido em 05/12/2026:** o contrato já existe, **CTR-2026-10013** (id c2a4cb7f…), anunciante, modelo oficial v2, R$ 522/mês PIX, permuta, 15/09/2026 a 15/09/2027, cliente 909114 (ativo). Está "aguardando pagamento", documento em rascunho, sem a assinatura da empresa e **sem telas ligadas**. Não foi criado outro, para não duplicar. O hotel tem 2 fichas de empresa com o mesmo CNPJ (3e92bc89 e 2b8b64ad; o contrato está na segunda) e 4 telas no banco (2 "Recepção" e 2 "TOTEM"). Falta o dono dizer quais 3 telas entram no contrato.
 
 ## MAPA DO SISTEMA SEMPRE ATUALIZADO (04/12/2026)
 
