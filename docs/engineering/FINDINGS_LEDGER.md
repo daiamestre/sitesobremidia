@@ -4268,7 +4268,7 @@ Cadeia auditada: `ScreenDetails` (Lista de Reprodução) e `PlaylistItemsDialog`
 - **Causa:** o gatilho `trg_screens_parceira_protegida` só barrava UPDATE; um INSERT com `tipo_tela='PARCEIRA'` passava.
 - **Feito:** migração `20261393_parceira_so_dono_cria.sql` (aditiva: gatilho BEFORE INSERT, só dono/ADM cria tela PARCEIRA; não mexe nas telas atuais nem no Player). Definição anterior guardada em `docs/engineering/evidence/F-395_parceira_insert/`.
 - **Teste:** simulação numa transação desfeita: gestor recusado, dono aceito.
-- **Pendente (OK do dono):** aplicar a migração 20261393.
+- **Aplicada em 05/12:** migração 20261393 no ar. Prova: comparar-telas idêntica, contrato do Player 5.7.10 íntegro; simulação desfeita: anunciante → PARCEIRA bloqueada (F-395), gestor → bloqueada, dono → criou; tela própria do anunciante e do dono continua criando.
 
 ### F-396 — Painel do dono misturava as telas de teste com as do cliente (05/12/2026)
 - **Causa:** o dono via numa lista só as telas que ele cadastrou (teste) e as que o Hotel Maxsuel cadastrou na conta de gestor.

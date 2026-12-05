@@ -12,7 +12,7 @@ Lista guardada para quando você perguntar "o que ainda tenho que fazer". O Clau
 - [ ] **Chave service_role: NÃO trocar agora.** Trocar a chave antiga muda também a chave que o Player 5.7.10 usa e derrubaria todas as telas. Só depois que o Player novo (que vai usar a chave nova) estiver em todas as telas.
 - [ ] **Backup do banco** (conferido em 05/12): o Supabase mostra 0 backups e PITR desligado, então não há backup para restaurar. Decisão sua: assinar o plano Pro do Supabase (backup diário, cerca de US$ 25/mês). Independente disso, eu construo um backup diário próprio para o R2.
 - [ ] **E-mail de alerta do Agente (Resend 403)**: no painel do Resend, confirmar o domínio sobremidia.com.br (ou trocar o remetente). O motivo exato aparece na página Agente de Segurança.
-- [ ] **OK para 3 migrações prontas**: 20261391 (visibilidade do Hotel Maxsuel), 20261362 (preferências do cliente) e 20261393 (só dono/ADM cria tela parceira). Basta dizer "aplique".
+- [ ] **OK para 2 migrações prontas**: 20261391 (visibilidade do Hotel Maxsuel) e 20261362 (preferências do cliente). Basta dizer "aplique".
 - [ ] **Fechar os 6 buckets públicos**: decisão sua, porque o Player 5.7.10 usa links públicos. Recomendo só depois de promover o Player novo.
 - [ ] **Atualizações grandes de pacotes** (react-router 7, vite 8, zod 4): restam 6 falhas altas que só saem com essas versões novas. Decidir quando fazer (mexe no site todo, precisa de teste completo).
 - [ ] **Orçamento do R2**: definir o limite de gasto mensal.
@@ -24,6 +24,7 @@ Lista guardada para quando você perguntar "o que ainda tenho que fazer". O Clau
 
 ## Já feitas
 
+- [x] Migração 20261393 aplicada em 05/12 (só o dono cria tela parceira; anunciante e gestor bloqueados no banco).
 - [x] Webhook Inter: conferido em 05/12, botão verde (endereço e token certos).
 - [x] Senha da conta de teste: conferida em 05/12. A senha antiga que ficou no histórico do código não entra mais na conta; a atual (só no tokens.env) nunca foi exposta. Não precisa trocar.
 - [x] Repositório privado (s1), conferido no commit ac55e7e6.
