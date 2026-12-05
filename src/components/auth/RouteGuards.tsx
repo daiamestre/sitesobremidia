@@ -7,6 +7,7 @@ import { Loader2 } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
 import { securityAuditService } from '@/services/securityAudit.service';
 import { areaDaRota, podeAbrirRota } from '@/lib/portalAccess';
+import { PortaoDoisFatores } from '@/components/auth/PortaoDoisFatores';
 
 interface GuardProps {
   children: ReactNode;
@@ -161,7 +162,8 @@ export function RequireApproval({ children }: GuardProps) {
     return <Navigate to={`/auth?error=role&redirect=${encodeURIComponent(location.pathname)}`} replace />;
   }
 
-  return <>{children}</>;
+  // P-34: conta com 2FA ligado só entra depois do código de 6 dígitos
+  return <PortaoDoisFatores>{children}</PortaoDoisFatores>;
 }
 
 /**
