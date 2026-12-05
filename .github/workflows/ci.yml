@@ -11,6 +11,20 @@ env:
 
 jobs:
   # ─── ETAPA 1: Qualidade de Código ─────────────────────────────────────────
+  barrar-segredos:
+    name: 🔐 Nenhuma chave no código
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Barrar chave/senha nos commits novos
+        env:
+          BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
+        run: |
+          if [ -z "$BASE" ] || echo "$BASE" | grep -qE '^0+$' || ! git cat-file -e "$BASE" 2>/dev/null; then BASE=HEAD~1; fi
+          node scripts/ops/barrar-segredos.mjs --range "$BASE..HEAD"
+
   lint-and-typecheck:
     name: 🔍 Lint & TypeScript
     runs-on: ubuntu-latest

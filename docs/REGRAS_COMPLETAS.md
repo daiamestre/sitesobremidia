@@ -10,6 +10,13 @@
 - **Vercel é plano GRÁTIS (limite de 10 GB de funções):** enviar sempre com `node scripts/ops/publicar-main.mjs` (trava de teto diário), juntar várias correções num envio só, nunca criar função nova em `api/`.
 - **Onde mexer em cada pedido:** `docs/MAPA_DO_PROJETO.md`. Leia a linha do assunto, não o projeto inteiro.
 - Comandos prontos (SQL, deploy, conferir site, comparar telas, sessão de teste, publicar Player): `scripts/ops/README.md`. **Chaves/API: cofre `~/.sobremidia-secrets/tokens.env`** (os scripts leem sozinhos; nunca mostrar nem commitar valores). Resumo de acesso: `docs/PONTO_DE_RETOMADA.md` seção 5.
+- **NENHUMA CHAVE VAI PARA O GITHUB NEM APARECE EM LUGAR NENHUM (ordem do dono, 05/12).** Quatro travas, todas por `scripts/ops/barrar-segredos.mjs`, que nunca mostra o valor achado:
+  1. ganchos `.githooks/pre-commit` e `pre-push`, ligados com `git config core.hooksPath .githooks` (refazer em clone novo);
+  2. etapa "🔐 Nenhuma chave no código" do CI, a cada push e PR;
+  3. `publicar-mapa.mjs`, que confere o mapa antes de enviar;
+  4. gancho do Claude (`.claude/settings.json` → `scripts/ops/guarda-cofre.mjs`), que impede exibir o cofre na conversa.
+  
+  Nunca usar `--no-verify`. Chave nova vai só no cofre e é lida por `process.env`/`segredos.mjs`. Se a trava acusar engano, o certo é ajustar o detector com teste (`src/tests/unit/barrarSegredos.test.ts`), nunca pular a trava.
 - Receitas (skills): `deploy-producao`, `release-player`, `migracao-segura`, `conteudo-automatico`, `conferir-painel`, `encartes-e-palcos`, `retomar-trabalho`.
 - **Player 5.7.10 = versão comercial (canal estável).** APK novo sai SEMPRE como teste (`publicar-player.mjs`), nunca vai sozinho aos aparelhos; só o dono aprova a promoção (`--promover`). Painel/servidor nunca quebram o 5.7.10: `node scripts/ops/contrato-player.mjs`. Funcionamento formal: `docs/OPERACAO_DO_SISTEMA.md`.
 - **CRIAR/EDITAR/MOSTRAR arte, vídeo ou áudio do Studio: ler ANTES `docs/studio/MANUAL_DE_CRIACAO_DO_STUDIO.md`** (regras de ouro). **Produto NUNCA com fundo** (nem prévia, capa ou miniatura, F-359) e **nunca maquete feita à mão**: só o desenhista real (`prepararDocumento` + `desenharDocumento`).

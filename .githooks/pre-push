@@ -1,0 +1,3 @@
+#!/bin/sh
+# Barra chave/senha antes do push. Nao pular com --no-verify.
+exec node scripts/ops/barrar-segredos.mjs --push

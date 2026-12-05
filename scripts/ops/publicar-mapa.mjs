@@ -5,9 +5,12 @@
  */
 import fs from 'node:fs';
 import { exigir, REF } from './segredos.mjs';
+import { acharSegredos, lerCofre } from './barrar-segredos.mjs';
 
 const arq = process.argv[2];
 if (!arq || !fs.existsSync(arq)) { console.error('uso: node scripts/ops/publicar-mapa.mjs <mapa.html>'); process.exit(2); }
+const achados = acharSegredos(fs.readFileSync(arq, 'utf8'), lerCofre());
+if (achados.length) { console.error('⛔ BARRADO: o mapa tem chave/senha (linhas ' + achados.map((a) => a.linha).join(', ') + '). Nada enviado.'); process.exit(1); }
 exigir('SUPABASE_ACCESS_TOKEN');
 // chave viva (a do cofre pode estar desatualizada), como em funcao-local.mjs
 const rk = await fetch(`https://api.supabase.com/v1/projects/${REF()}/api-keys?reveal=true`, { headers: { Authorization: `Bearer ${process.env.SUPABASE_ACCESS_TOKEN}` } });
