@@ -11,7 +11,7 @@ Lista guardada para quando você perguntar "o que ainda tenho que fazer". O Clau
 - [ ] **Painel de LED**: informar o modelo/controladora do painel que você tem (resposta l2 ficou sem modelo).
 - [ ] **Domínio próprio do R2**: quando tiver o domínio, informar para trocar os links (c1).
 - [ ] **Samsung / LG**: quando tiver uma TV Samsung (Tizen) ou LG (webOS), abrir `https://<site>/tv/` no navegador dela e parear com o código. Para instalar como app: LG pelo modo desenvolvedor (`ares-install` do .ipk gerado por `node scripts/tv/empacotar.mjs`); Samsung precisa assinar o .wgt com o seu certificado Samsung no Tizen Studio (conta Samsung sua).
-- [ ] **Ligar o 2FA** na sua conta de dono (Configurações → Segurança). O Agente de Segurança aponta isso como falha alta enquanto não estiver ligado.
+- [ ] **Ligar o 2FA** na sua conta de dono (Configurações → cartão "Verificação em duas etapas (2FA)" → Ligar → escanear o QR no Google/Microsoft Authenticator → digitar o código). Depois disso o login pede o código de 6 números. O Agente de Segurança aponta isso como falha alta enquanto não estiver ligado.
 - [ ] **Trocar a chave service_role** no Supabase (Settings → API → gerar nova) e me avisar para atualizar o cofre local e as funções.
 - [ ] **Teste real de restauração do backup**: no Supabase, restaurar um backup num projeto de teste (só você tem o acesso de cobrança).
 - [ ] **E-mail de alerta do Agente (Resend 403)**: no painel do Resend, confirmar o domínio sobremidia.com.br (ou trocar o remetente). O motivo exato aparece na página Agente de Segurança.
