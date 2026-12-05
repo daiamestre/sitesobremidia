@@ -7,7 +7,12 @@ const KEYS = JSON.parse(fs.readFileSync(path.join(os.tmpdir(), 'sb_keys.json'), 
 const ANON = KEYS.find((k) => k.name === 'anon').api_key;
 const SR = KEYS.find((k) => k.name === 'service_role').api_key;
 const TENANT_B = '99999999-9999-9999-9999-999999999999';
-const PASSWORD = 'R3dT3am!@2026#';
+// C8: senha de teste vem do ambiente (nunca literal no repositório).
+const PASSWORD = process.env.TEST_USER_PASSWORD;
+if (!PASSWORD) {
+  console.error("ERRO: defina TEST_USER_PASSWORD (ex.: em ~/.sobremidia-secrets/tokens.env) antes de rodar este script.");
+  process.exit(1);
+}
 
 async function main() {
   // cria um admin no tenant A temporário p/ testar

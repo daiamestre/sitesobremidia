@@ -81,5 +81,45 @@ scratch/
 *.env.local
 tokens.env
 
+# C3/C8 (EVOLUTION_BASELINE_2026): scripts soltos de depuração na raiz já tiveram
+# JWT service_role colado. Nunca voltam ao repo; os originais estão em quarentena
+# fora do repo (~/.sobremidia-secrets/quarentena/).
+/query_supabase.*
+/test-supabase.*
+/test-api.*
+/test-login.*
+/test-run.*
+/test-simple.*
+/create-users-http.*
+/create-via-edge.*
+/debug-schema.*
+/investigation-auth.*
+/render_pdf_test.*
+/gate_rls_*.cjs
+.env.*
+!.env.example
+*service_key*
+*service-role*
+sb_keys.json
+# SQL solto na raiz: o histórico foi para docs/legacy-sql/; SQL novo vai em supabase/migrations/
+/*.sql
+
+# Varredura de chaves (agente D, 2026-12): scripts/relatórios soltos na raiz tinham senha/chave Resend.
+/test-*.mjs
+/test_*.mjs
+/test-*.cjs
+/test_*.cjs
+/gate*_*.mjs
+/RELATORIO*.md
+/RELATORO*.md
+supabase/functions/.env
+*.jks
+*.keystore
+*.p12
+*.pfx
+*.pem
+keystore.properties
+.cursor/mcp.json
+
 # pacotes das TVs (levam a chave pública)
 tv-apps/saida/

@@ -63,9 +63,4 @@ O texto completo de cada pergunta e as opções estão na página.
 
 ## 5. Só você pode fazer
 
-- Clicar em **Cadastrar webhook Inter** no Financeiro.
-- Trocar a senha antiga da conta de teste.
-- Tornar o repositório privado, se escolher isso (s1).
-- Apagar os clones do ElevenLabs, se escolher isso (t6).
-- Testar o APK de teste numa TV (7.7).
-- Ligar as telas e cuidar dos contratos suspensos (7.9).
+Lista viva em `docs/ACOES_DO_DONO.md`.

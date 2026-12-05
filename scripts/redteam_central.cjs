@@ -13,7 +13,12 @@ const TENANT_A = '7d62aaec-e24d-4273-b257-867183cf658c';
 const TENANT_B = '99999999-9999-9999-9999-999999999999';
 const PERFIL_ADMIN = '039a07d6-e7ae-485e-8961-81ead9640f5d';
 const PERFIL_REP = 'f8e7d6c5-b4a3-4000-8000-000000000001';
-const PASSWORD = 'R3dT3am!@2026#';
+// C8: senha de teste vem do ambiente (nunca literal no repositório).
+const PASSWORD = process.env.TEST_USER_PASSWORD;
+if (!PASSWORD) {
+  console.error("ERRO: defina TEST_USER_PASSWORD (ex.: em ~/.sobremidia-secrets/tokens.env) antes de rodar este script.");
+  process.exit(1);
+}
 const RUN = Date.now();
 
 const results = [];
