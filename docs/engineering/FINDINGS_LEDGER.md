@@ -4263,3 +4263,15 @@ Cadeia auditada: `ScreenDetails` (Lista de Reprodução) e `PlaylistItemsDialog`
 - **Teste:** simulação numa transação desfeita: 9 conferências, 2 crons, 2 altos (pastas públicas, 2FA) e 1 médio. Testes do menu verdes.
 - **Pendente (OK do dono):** aplicar a migração 20261392 e publicar a função `agente-seguranca`. Segredo opcional `WHATSAPP_TEMPLATE_SEGURANCA`.
 - **Fica só no agente local:** npm audit, segredos no git, OTA, chave do APK e contrato do Player.
+
+### F-395 — Qualquer logado podia CRIAR tela parceira (05/12/2026)
+- **Causa:** o gatilho `trg_screens_parceira_protegida` só barrava UPDATE; um INSERT com `tipo_tela='PARCEIRA'` passava.
+- **Feito:** migração `20261393_parceira_so_dono_cria.sql` (aditiva: gatilho BEFORE INSERT, só dono/ADM cria tela PARCEIRA; não mexe nas telas atuais nem no Player). Definição anterior guardada em `docs/engineering/evidence/F-395_parceira_insert/`.
+- **Teste:** simulação numa transação desfeita: gestor recusado, dono aceito.
+- **Pendente (OK do dono):** aplicar a migração 20261393.
+
+### F-396 — Painel do dono misturava as telas de teste com as do cliente (05/12/2026)
+- **Causa:** o dono via numa lista só as telas que ele cadastrou (teste) e as que o Hotel Maxsuel cadastrou na conta de gestor.
+- **Conferido no banco:** o gestor do hotel (perfil GESTOR) vê só as 3 telas dele (D'casa útilidades, Recepção Hotel Maxsuel, TOTEM HOTEL MAXSUEL); as cópias de teste do dono são outras 3 telas (offline). Nenhum outro cliente vê as telas do hotel (RLS `scr_select_own` + `fn_perfil_so_proprias_telas`).
+- **Feito:** `src/lib/separarTelasPorDono.ts` + `Screens.tsx`: o dono/ADM vê as telas agrupadas — "Minhas telas" (as da conta de dono, inclui as de teste) e "Telas de {cliente}" (gestor ou anunciante, só ele e o dono veem). Cliente continua vendo só as próprias. Nada mudou no banco nem nas telas.
+- **Teste:** `separarTelasPorDono.test.ts` (3 testes), suíte completa verde.

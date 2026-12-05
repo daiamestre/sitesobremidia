@@ -10,6 +10,7 @@
 
 | # | Arquivo | Para quê |
 |---|---|---|
+| F-395..F-396 | 05/12/2026 | **Telas separadas por dono**: o dono vê "Minhas telas" (as de teste) e "Telas de {cliente}" (ex.: as 3 do gestor do Hotel Maxsuel); cliente vê só as próprias (F-396). Brecha: qualquer logado criava tela parceira, migração 20261393 pronta e simulada, aguarda OK (F-395). |
 | F-388..F-392 | 04/12/2026 | **Segurança do banco endurecida**: TRUNCATE retirado de visitante e logado (F-388), registro de segurança com limites e sem user_id forjado (F-389), report_error com limite de tamanho (F-390); HSTS preparado no vercel.json (F-391, sai no próximo publicar); bibliotecas com falhas conhecidas no plano (F-392). Regra do dono: cliente real Hotel Maxsuel (contrato ativo, 3 telas exclusivas); comparar com concorrentes só em funcionamento e segurança. |
 | 0 | `docs/PONTO_DE_RETOMADA.md` | **o ponto EXATO da última conversa e o próximo passo — ler primeiro e atualizar ao terminar** |
 | 1 | `docs/ESTADO_DO_SISTEMA.md` (este) | onde paramos, pendências numeradas e como retomar cada uma |

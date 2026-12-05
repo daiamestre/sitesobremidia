@@ -1,7 +1,5 @@
 import { describe, it, expect } from 'vitest';
-// @ts-expect-error script .mjs sem tipos
 import { acharSegredos, arquivoProibido, examinar } from '../../../scripts/ops/barrar-segredos.mjs';
-// @ts-expect-error script .mjs sem tipos
 import { exibeCofre } from '../../../scripts/ops/guarda-cofre.mjs';
 
 // Chaves FALSAS montadas em pedaços, para este arquivo não carregar nenhuma chave inteira.

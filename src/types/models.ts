@@ -146,6 +146,8 @@ export type ScreenOrientation = 'landscape' | 'portrait';
 export type Screen = {
     id: string;
     name: string;
+    // quem cadastrou a tela (dono, gestor ou anunciante) — F-396
+    user_id?: string | null;
     description?: string | null;
     location?: string | null;
     orientation: ScreenOrientation;

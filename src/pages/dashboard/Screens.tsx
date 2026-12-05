@@ -14,6 +14,7 @@ import { CartoesDasTelas, resumirTelas } from '@/components/screens/CartoesDasTe
 import { CartaoDaTela, ResumoDasTelas, type TelaDoCartao } from '@/components/screens/CartaoDaTela';
 import { MapaDaRede } from '@/components/rede/MapaDaRede';
 import { telaOnlineAgora } from '@/lib/statusDoAparelho';
+import { separarTelasPorDono, type DonoDaTela } from '@/lib/separarTelasPorDono';
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -172,6 +173,27 @@ export default function Screens() {
   const cidadesDosAnunciantes = new Set(telasAnunciantes.map((s) => String((s as { cidade?: string | null }).cidade || '').trim().toLowerCase()).filter(Boolean)).size;
   const onlineCount = telasAnunciantes.filter(s => isScreenOnline(s)).length;
 
+  // F-396: dono/ADM vê as telas separadas por quem cadastrou (as suas, de teste, e as de cada cliente).
+  const idsDosClientes = podeTelasParceiras
+    ? [...new Set(telasAnunciantes.map((s) => s.user_id).filter((id): id is string => !!id && id !== user?.id))].sort()
+    : [];
+  const { data: donosDasTelas = {} } = useQuery({
+    queryKey: ['donos-das-telas', idsDosClientes],
+    enabled: idsDosClientes.length > 0,
+    staleTime: 5 * 60_000,
+    queryFn: async () => {
+      const { data } = await supabase.from('usuarios').select('id, nome, perfil:perfis(nome)').in('id', idsDosClientes);
+      const mapa: Record<string, DonoDaTela> = {};
+      for (const u of (data ?? []) as Array<{ id: string; nome: string | null; perfil: { nome?: string } | null }>) {
+        mapa[u.id] = { nome: u.nome, perfil: u.perfil?.nome ?? null };
+      }
+      return mapa;
+    },
+  });
+  const secoesDeTelas = podeTelasParceiras
+    ? separarTelasPorDono(filteredScreens, user?.id, donosDasTelas)
+    : [{ chave: 'todas', titulo: null as string | null, subtitulo: undefined as string | undefined, telas: filteredScreens }];
+
   return (
     <div className="space-y-6 animate-fade-in">
       {/* Header */}
@@ -313,8 +335,18 @@ export default function Screens() {
           } : undefined}
         />
       ) : (
+        <div className="space-y-6">
+        {secoesDeTelas.map(secao => (
+        <section key={secao.chave} className="space-y-3">
+          {secao.titulo && (
+            <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1 border-b pb-2">
+              <h2 className="text-lg font-semibold">{secao.titulo}</h2>
+              <Badge variant="secondary">{secao.telas.length} {secao.telas.length === 1 ? 'tela' : 'telas'}</Badge>
+              <span className="text-xs text-muted-foreground">{secao.telas.filter(isScreenOnline).length} online · {secao.subtitulo}</span>
+            </div>
+          )}
         <div className="grid grid-cols-1 gap-4 min-[480px]:grid-cols-2 lg:grid-cols-3">
-          {filteredScreens.map(screen => {
+          {secao.telas.map(screen => {
             const isOnline = isScreenOnline(screen);
 
             // Use operational code (custom_id or codigo_operacional) for navigation URL
@@ -388,6 +420,9 @@ export default function Screens() {
               />
             );
           })}
+        </div>
+        </section>
+        ))}
         </div>
       )}
       </>)}
