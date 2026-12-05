@@ -2,6 +2,7 @@ import { useNavigate } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { financeiroService } from '../services/financeiro.service';
 import { ResumoFinanceiro } from '../components/financeiro/ResumoFinanceiro';
+import { WebhookInterBotao } from '../components/financeiro/WebhookInterBotao';
 import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
@@ -45,6 +46,7 @@ export default function FinanceExecutiveDashboard() {
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
+          <WebhookInterBotao />
           <Button onClick={() => navigate(`${getBasePath()}/financeiro/cobrancas`)} variant="outline" className="border-rose-500/30 text-rose-400 rounded-xl text-xs gap-1.5" data-testid="ir-cobrancas">
             <AlertTriangle className="h-4 w-4" /> Central de Cobranças
           </Button>
