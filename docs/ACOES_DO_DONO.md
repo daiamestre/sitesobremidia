@@ -26,7 +26,7 @@ Lista guardada para quando você perguntar "o que ainda tenho que fazer". O Clau
 - [ ] **Limpeza de dados de teste (8.8)**: preciso do seu OK para apagar os dados de teste antigos (apagar não tem volta).
 - [ ] **Aparelho com ROM própria (8.13)**: depende do hardware (TV box) que você escolher comprar.
 - [ ] **Redes da equipe de vídeo (8.14)**: conectar Instagram, Facebook e YouTube para publicar os vídeos e medir resultados (a equipe já cria os vídeos e entrega o MP4).
-- [ ] **Segundo cérebro (8.15)**: decidir onde fica (só no projeto, em docs/cerebro/, ou também num app de notas) quando quiser fazer.
+- [x] **Segundo cérebro (8.15)**: feito em 05/12. Fica só no projeto, em docs/cerebro/ (índice + 5 gavetas + AGORA.md gerado por scripts/ops/atualizar-cerebro.mjs).
 
 ## Já feitas
 
