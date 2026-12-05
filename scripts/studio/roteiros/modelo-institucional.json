@@ -1,0 +1,27 @@
+{
+  "titulo": "Modelo - Institucional SOBRE MÍDIA (quem somos)",
+  "formato": "16:9",
+  "fps": 30,
+  "trilha": "public/studio/trilhas/comercial-animado.mp3",
+  "cenas": [
+    {
+      "duracao_s": 4, "camera": "zoom-in", "cor": "#0b1020",
+      "camadas": [
+        { "tipo": "texto", "classe": "mega", "texto": "SOBRE <span class='destaque'>MÍDIA</span>", "x": "50%", "y": "45%", "anim": "sobe-forte", "inicio": 0.2, "palavras": true },
+        { "tipo": "texto", "classe": "sub", "texto": "telas que vendem na sua cidade", "x": "50%", "y": "62%", "anim": "aparece", "inicio": 1.0 }
+      ]
+    },
+    {
+      "duracao_s": 5, "camera": "pan-esq", "cor": "#131a2e",
+      "html": "<div class='sub' style='margin-bottom:.6em'>Como funciona:</div><ul><li>Telas em pontos de grande movimento</li><li>Sua marca passando o dia todo</li><li>Arte e vídeo feitos por nós</li><li>Relatório de exibição</li></ul>"
+    },
+    {
+      "duracao_s": 4, "camera": "zoom-out", "cor": "#102a1e",
+      "html": "<div class='titulo'>Anuncie onde o cliente <span class='destaque'>está</span></div>"
+    },
+    {
+      "duracao_s": 3, "camera": "parado", "cor": "#2a0f1a", "efeito": "brilho",
+      "html": "<div class='pilula'>FALE COM A GENTE</div><div class='sub' style='margin-top:.8em'>WhatsApp da SOBRE MÍDIA</div>"
+    }
+  ]
+}

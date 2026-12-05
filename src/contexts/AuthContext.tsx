@@ -5,6 +5,7 @@ import { TEMPO_MAX_VERIFICACAO_MS } from '@/lib/tempoLimites';
 import { User, Session } from '@supabase/supabase-js';
 import { supabase } from '@/integrations/supabase/client';
 import { securityAuditService } from '@/services/securityAudit.service';
+import { minutosBloqueado, registrarFalha, limparFalhas } from '@/lib/travaLogin';
 
 export interface UsuarioRecord {
   id: string;
@@ -230,11 +231,19 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const signIn = async (email: string, password: string): Promise<{ error: Error | null; status?: string; role?: string | null; routeRedirect?: string }> => {
+    // F-400 (8.12): 5 senhas erradas em 15 min para o mesmo e-mail travam a entrada neste aparelho
+    const espera = minutosBloqueado(email);
+    if (espera > 0) {
+      return { error: new Error(`Muitas tentativas com senha errada. Aguarde ${espera} min ou use "Esqueci minha senha".`) };
+    }
+
     // FASE 2: AUTENTICAÇÃO REAL E RIGOROSA VIA SUPABASE AUTH
     const { data, error } = await supabase.auth.signInWithPassword({
       email,
       password,
     });
+    if (!error && data?.session) limparFalhas(email);
+    else if (error && /invalid login credentials/i.test(error.message)) registrarFalha(email);
 
     // 1. Validação de Credenciais no Banco / Supabase Auth
     if (error || !data?.session || !data.user) {

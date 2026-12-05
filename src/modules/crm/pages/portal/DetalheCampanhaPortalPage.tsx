@@ -80,6 +80,15 @@ export default function DetalheCampanhaPortalPage() {
     recarregar();
   }
 
+  async function removerTela(id: string) {
+    setOcupado(id);
+    const { error: e, count } = await db.from('campanha_telas').delete({ count: 'exact' }).eq('id', id);
+    setOcupado(null);
+    if (e || !count) { toast.error('Não foi possível tirar a tela.'); return; }
+    toast.success('Tela retirada da campanha.');
+    recarregar();
+  }
+
   async function reenviar() {
     if (!c || !usuario?.empresa_operadora_id) return;
     if (!c.campanha_midias.length) { toast.error('Envie pelo menos uma arte antes.'); return; }
@@ -162,7 +171,16 @@ export default function DetalheCampanhaPortalPage() {
         <h2 className="mb-3 font-medium text-white">Telas escolhidas</h2>
         {!c.campanha_telas.length ? <p className="text-sm text-slate-400">Nenhuma tela escolhida.</p> : (
           <ul className="grid gap-1 text-sm text-slate-300 sm:grid-cols-2">
-            {c.campanha_telas.map((t) => <li key={t.id}>{t.pontos?.nome ?? 'Ponto'}{t.pontos?.bairro ? ` · ${t.pontos.bairro}` : ''}{t.pontos?.cidade ? ` · ${t.pontos.cidade}` : ''}</li>)}
+            {c.campanha_telas.map((t) => (
+              <li key={t.id} className="flex items-center justify-between gap-2">
+                <span className="min-w-0 truncate">{t.pontos?.nome ?? 'Ponto'}{t.pontos?.bairro ? ` · ${t.pontos.bairro}` : ''}{t.pontos?.cidade ? ` · ${t.pontos.cidade}` : ''}</span>
+                {editavel && (
+                  <Button size="icon" variant="ghost" className="h-7 w-7 shrink-0 text-slate-400 hover:text-red-300" aria-label="Tirar tela" disabled={!!ocupado} onClick={() => removerTela(t.id)}>
+                    {ocupado === t.id ? <Loader2 className="h-4 w-4 animate-spin" /> : <Trash2 className="h-4 w-4" />}
+                  </Button>
+                )}
+              </li>
+            ))}
           </ul>
         )}
       </div>

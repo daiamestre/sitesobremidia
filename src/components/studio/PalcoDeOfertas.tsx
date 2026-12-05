@@ -203,7 +203,6 @@ function EditarBotao({ c, botoes, mudar, doc }: { c: CamadaTexto; botoes: string
  * batendo no fundo); fica pronto para outros efeitos depois. O martelo já é o que o motor usa (animacao.tipo === 'martelo'). */
 const EFEITOS_DE_ABERTURA = [
   { id: 'martelo', nome: 'Quebrando o vidro', desc: 'A logo surge gigante e bate no fundo', pronto: true },
-  { id: 'em-breve', nome: 'Mais efeitos', desc: 'Em breve', pronto: false },
 ] as const;
 
 /** F-370 (pedido do dono): a PRÉVIA no passo a passo é o VÍDEO de verdade — abertura → produtos → fechamento — nítida e em
@@ -673,12 +672,12 @@ export function PalcoDeOfertas({ segmento = 'mercado' }: { segmento?: SegmentoDo
               {/* F-370: o EFEITO de início da logo (hoje só "Quebrando o vidro"; pronto para mais depois) */}
               <div className="space-y-2 rounded-xl border border-white/10 bg-black/20 p-2.5" data-testid="assistente-efeito">
                 <p className="text-sm font-semibold text-white">Efeito de início da logo</p>
-                <div className="grid grid-cols-2 gap-1.5">
+                <div className="grid grid-cols-1 gap-1.5">
                   {EFEITOS_DE_ABERTURA.map((ef) => (
                     <button key={ef.id} type="button" disabled={!ef.pronto} aria-pressed={ef.id === 'martelo'} title={ef.desc} data-testid="efeito-opcao"
                       className={cn('rounded-lg border-2 px-2 py-2 text-left', ef.id === 'martelo' ? 'border-[#8A2EFF] bg-[#8A2EFF]/10' : 'border-white/10 opacity-50')}>
                       <span className="block text-sm font-semibold text-white">{ef.nome}</span>
-                      <span className="block text-[11px] text-slate-400">{ef.pronto ? ef.desc : 'Em breve'}</span>
+                      <span className="block text-[11px] text-slate-400">{ef.desc}</span>
                     </button>
                   ))}
                 </div>

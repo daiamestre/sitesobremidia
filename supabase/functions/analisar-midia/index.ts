@@ -113,6 +113,12 @@ serve(async (req) => {
     return json(200, { success: true, analisadas: resultados.length, resultados });
   }
 
+  // F-399 (8.5): análise de UMA mídia só para quem está logado. A varredura acima fica aberta de propósito:
+  // o cron chama sem cabeçalho, ela só mexe em mídias PENDENTES há mais de 1 min (que o cron analisaria de qualquer jeito).
+  const jwt = (req.headers.get('Authorization') ?? '').replace(/^Bearer\s+/i, '');
+  const { data: quem } = jwt ? await srv.auth.getUser(jwt) : { data: { user: null } };
+  if (!quem?.user) return json(401, { error: 'Entre na sua conta para analisar a mídia' });
+
   const id = String(body?.asset_id ?? '');
   if (!/^[0-9a-f-]{36}$/i.test(id)) return json(400, { error: 'asset_id inválido' });
   const { data: a } = await srv.from('cliente_assets').select(campos).eq('id', id).maybeSingle();

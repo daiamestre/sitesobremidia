@@ -1,0 +1,14 @@
+-- F-403 (8.3): proof_of_play deixa de ser LISTÁVEL por qualquer pessoa.
+-- Motivo: a policy "Give public access to proof_of_play" (SELECT para public) deixava qualquer um,
+-- sem login, listar todas as fotos de prova de exibição de todas as empresas pela API de storage.
+-- O que muda: só some essa policy. O bucket continua público, então os links de getPublicUrl
+-- (monitoring.ts e customerPortal.service.ts) seguem abrindo; listar fica só para quem tem acesso à tela
+-- (pop_shot_select_own, já existente).
+-- campanhas_midia e screenshots NÃO mudam: o Player 5.7.10 baixa os criativos por URL pública
+-- (campanhaWidget.ts) e envia screenshots/<tela>.jpg; nenhum dos dois tem listagem para anônimo.
+-- Impacto no Player: nenhum (o Player nativo não usa proof_of_play; get_player_playlist_for_screen intocada).
+--
+-- ROLLBACK:
+--   create policy "Give public access to proof_of_play" on storage.objects
+--     for select to public using (bucket_id = 'proof_of_play');
+drop policy if exists "Give public access to proof_of_play" on storage.objects;

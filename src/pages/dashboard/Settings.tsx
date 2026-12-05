@@ -12,7 +12,7 @@ import { SystemInfoCard } from '@/components/settings/SystemInfoCard';
 import { DoisFatoresCard } from '@/components/settings/DoisFatoresCard';
 
 export default function Settings() {
-  const { profile, user, usuario } = useAuth();
+  const { profile, user, usuario, refreshUserData } = useAuth();
   // Fonte oficial do perfil (AGENTS.md §7): perfil.nome, ou OWNER pelo is_owner
   const perfilNome = usuario?.perfil?.nome || (usuario?.is_owner ? 'OWNER' : null);
   const isGestaoTopo = perfilNome === 'OWNER' || perfilNome === 'ADMIN';
@@ -22,6 +22,21 @@ export default function Settings() {
   const [isSaving, setIsSaving] = useState(false);
   const [isSendingTest, setIsSendingTest] = useState(false);
   const [isLoading, setIsLoading] = useState(true);
+  const [nome, setNome] = useState('');
+  const [salvandoPerfil, setSalvandoPerfil] = useState(false);
+
+  useEffect(() => { setNome(profile?.full_name || ''); }, [profile?.full_name]);
+
+  const salvarPerfil = async () => {
+    const limpo = nome.trim();
+    if (!user?.id || limpo.length < 2) { toast.error('Digite o seu nome.'); return; }
+    setSalvandoPerfil(true);
+    const { error } = await supabase.from('usuarios').update({ nome: limpo }).eq('id', user.id);
+    setSalvandoPerfil(false);
+    if (error) { toast.error('Não foi possível salvar o nome.'); return; }
+    toast.success('Nome atualizado.');
+    await refreshUserData();
+  };
 
   useEffect(() => {
     const loadSettings = async () => {
@@ -61,7 +76,7 @@ export default function Settings() {
         .update({
           offline_notification_enabled: notificationsEnabled,
           offline_notification_threshold: offlineThreshold,
-          alerta_whatsapp: alertaWhatsapp.replace(/D/g, '') || null,
+          alerta_whatsapp: alertaWhatsapp.replace(/\D/g, '') || null,
         })
         .eq('user_id', user.id);
 
@@ -117,19 +132,21 @@ export default function Settings() {
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div className="space-y-2">
               <Label htmlFor="full-name">Nome Completo</Label>
-              <Input id="full-name" value={profile?.full_name || ''} disabled />
+              <Input id="full-name" value={nome} maxLength={120} onChange={(e) => setNome(e.target.value)} />
             </div>
             <div className="space-y-2">
-              <Label htmlFor="company">Empresa</Label>
-              <Input id="company" value={profile?.company_name || ''} disabled />
+              <Label htmlFor="perfil">Perfil de acesso</Label>
+              <Input id="perfil" value={perfilNome || ''} disabled />
             </div>
           </div>
           <div className="space-y-2">
             <Label htmlFor="email">E-mail</Label>
             <Input id="email" type="email" value={profile?.email || ''} disabled />
+            <p className="text-xs text-muted-foreground">O e-mail de entrada só é trocado pela administração, por segurança.</p>
           </div>
-          <Button variant="outline" disabled>
-            Editar Perfil (Em breve)
+          <Button onClick={salvarPerfil} disabled={salvandoPerfil || nome.trim() === (profile?.full_name || '')}>
+            {salvandoPerfil && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+            Salvar nome
           </Button>
         </CardContent>
       </Card>

@@ -426,7 +426,7 @@ export default function OnboardingPage() {
               Contrato <strong className="text-white">{resultado?.numero_contrato}</strong> —{' '}
               {resultado?.assinado
                 ? 'sua expansão já está em produção. Acompanhe tudo no portal.'
-                : 'a assinatura será concluída em breve. Acompanhe o status no Contrato.'}
+                : 'falta a assinatura. Assine ou acompanhe o status na página Contrato.'}
             </p>
             <div className="flex justify-center gap-3 pt-2">
               <Button variant="outline" onClick={() => window.location.assign('/portal/pontos')} className="border-white/10 text-slate-300 gap-2">

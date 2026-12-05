@@ -1,0 +1,18 @@
+{
+  "titulo": "Modelo - YouTube Shorts / Reel de dica rápida (até 60 s)",
+  "formato": "9:16",
+  "fps": 30,
+  "trilha": "public/studio/trilhas/comercial-animado.mp3",
+  "cenas": [
+    {
+      "duracao_s": 3, "camera": "zoom-in", "cor": "#0b1020",
+      "camadas": [
+        { "tipo": "texto", "classe": "titulo", "texto": "3 jeitos de <span class='destaque'>vender mais</span> com uma TV", "x": "50%", "y": "45%", "anim": "sobe-forte", "inicio": 0.1, "palavras": true }
+      ]
+    },
+    { "duracao_s": 4, "camera": "pan-dir", "cor": "#131a2e", "html": "<div class='mega'>1</div><div class='sub'>Mostre a oferta do dia perto do caixa</div>" },
+    { "duracao_s": 4, "camera": "pan-esq", "cor": "#102a1e", "html": "<div class='mega'>2</div><div class='sub'>Troque o preço na hora, sem imprimir</div>" },
+    { "duracao_s": 4, "camera": "pan-dir", "cor": "#1d1430", "html": "<div class='mega'>3</div><div class='sub'>Venda espaço para fornecedores</div>" },
+    { "duracao_s": 3, "camera": "zoom-in", "cor": "#2a0f1a", "efeito": "brilho", "html": "<div class='pilula'>SIGA PARA MAIS DICAS</div>" }
+  ]
+}

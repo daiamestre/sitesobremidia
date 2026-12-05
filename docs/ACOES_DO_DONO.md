@@ -10,8 +10,10 @@ Lista guardada para quando você perguntar "o que ainda tenho que fazer". O Clau
 - [ ] **Domínio próprio do R2**: quando tiver o domínio, informar para trocar os links (c1).
 - [ ] **Samsung / LG**: quando tiver uma TV Samsung (Tizen) ou LG (webOS), abrir `https://<site>/tv/` no navegador dela e parear com o código. Para instalar como app: LG pelo modo desenvolvedor (`ares-install` do .ipk gerado por `node scripts/tv/empacotar.mjs`); Samsung precisa assinar o .wgt com o seu certificado Samsung no Tizen Studio (conta Samsung sua).
 - [ ] **Chave service_role: NÃO trocar agora.** Trocar a chave antiga muda também a chave que o Player 5.7.10 usa e derrubaria todas as telas. Só depois que o Player novo (que vai usar a chave nova) estiver em todas as telas.
-- [ ] **Backup do banco** (conferido em 05/12): o Supabase mostra 0 backups e PITR desligado, então não há backup para restaurar. Decisão sua: assinar o plano Pro do Supabase (backup diário, cerca de US$ 25/mês). Independente disso, eu construo um backup diário próprio para o R2.
-- [ ] **E-mail de alerta do Agente (Resend 403)**: no painel do Resend, confirmar o domínio sobremidia.com.br (ou trocar o remetente). O motivo exato aparece na página Agente de Segurança.
+- [ ] **Backup do banco** (05/12): o Supabase não tem backup (plano grátis). Já criei um backup diário próprio, criptografado, no R2 (todo dia às 03:00, guarda 14 dias). Ele só roda com **este computador ligado e com você logado**. Falta de você: (1) guardar uma cópia da chave `BACKUP_BANCO_CHAVE` (está no seu tokens.env) fora deste computador, num lugar seguro (pendrive ou gerenciador de senhas): sem ela o backup não abre; (2) decidir se assina o plano Pro do Supabase (cerca de US$ 25/mês) para ter também o backup deles.
+- [ ] **Captcha e senhas vazadas na entrada (8.12)**: a trava de 5 tentativas já está no site. Para fechar de vez: criar uma conta grátis no Cloudflare Turnstile e me mandar as chaves (aí eu ligo o captcha no login). A checagem de senhas vazadas (HIBP) só existe no plano Pro do Supabase.
+- [ ] **E-mails do sistema não chegam a ninguém (8.2)**: o Resend está em modo de teste (domínio não verificado) e só manda para o e-mail da própria conta; 114 avisos falharam por isso (inclui o alerta do Agente de Segurança). Falta de você: (1) no painel do Resend, verificar o domínio sobremidia.com.br (colocar os registros DNS que ele mostra); (2) me dizer o remetente que quer (ex.: avisos@sobremidia.com.br) para eu gravar o segredo EMAIL_FROM. Depois disso não precisa mudar código.
+- [ ] **Cobranças paradas na fila (8.2)**: cerca de 1.100 lembretes de cobrança (25/08 a 14/11) estão esperando e nenhum robô os envia. Não liguei porque mandaria cobranças antigas a clientes. Decidir: descartar os antigos e ligar só daqui para frente, ou deixar desligado.
 - [ ] **OK para 2 migrações prontas**: 20261391 (visibilidade do Hotel Maxsuel) e 20261362 (preferências do cliente). Basta dizer "aplique".
 - [ ] **Fechar os 6 buckets públicos**: decisão sua, porque o Player 5.7.10 usa links públicos. Recomendo só depois de promover o Player novo.
 - [ ] **Atualizações grandes de pacotes** (react-router 7, vite 8, zod 4): restam 6 falhas altas que só saem com essas versões novas. Decidir quando fazer (mexe no site todo, precisa de teste completo).
@@ -21,6 +23,10 @@ Lista guardada para quando você perguntar "o que ainda tenho que fazer". O Clau
 - [ ] **Plano novo**: a mensagem "Quero que você adicione o plano de..." chegou cortada. Dizer qual plano.
 - [ ] **WhatsApp da Meta**: mandar os dados da conta WhatsApp Business (sem eles nenhum aviso por WhatsApp sai). Conferido: o segredo não existe no Supabase.
 - [ ] **Código do teste de cobrança (E2E_COBRANCA_CODIGO)**: sem ele o teste automático de cobrança fica pulado. Conferido: não existe no Supabase.
+- [ ] **Limpeza de dados de teste (8.8)**: preciso do seu OK para apagar os dados de teste antigos (apagar não tem volta).
+- [ ] **Aparelho com ROM própria (8.13)**: depende do hardware (TV box) que você escolher comprar.
+- [ ] **Redes da equipe de vídeo (8.14)**: conectar Instagram, Facebook e YouTube para publicar os vídeos e medir resultados (a equipe já cria os vídeos e entrega o MP4).
+- [ ] **Segundo cérebro (8.15)**: decidir onde fica (só no projeto, em docs/cerebro/, ou também num app de notas) quando quiser fazer.
 
 ## Já feitas
 

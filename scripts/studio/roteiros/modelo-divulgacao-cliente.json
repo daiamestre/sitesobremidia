@@ -1,0 +1,30 @@
+{
+  "titulo": "Modelo - Divulgação do cliente (anunciante nas telas)",
+  "formato": "9:16",
+  "fps": 30,
+  "trilha": "public/studio/trilhas/comercial-animado.mp3",
+  "cenas": [
+    {
+      "duracao_s": 3, "camera": "zoom-in", "cor": "#0b1020", "efeito": "brilho",
+      "camadas": [
+        { "tipo": "texto", "classe": "sub", "texto": "Conheça a", "x": "50%", "y": "36%", "anim": "aparece", "inicio": 0.1 },
+        { "tipo": "texto", "classe": "mega", "texto": "NOME DO <span class='destaque'>CLIENTE</span>", "x": "50%", "y": "48%", "anim": "sobe-forte", "inicio": 0.4, "palavras": true }
+      ]
+    },
+    {
+      "duracao_s": 5, "camera": "pan-dir", "cor": "#131a2e",
+      "html": "<div class='sub' style='margin-bottom:.6em'>O que você encontra:</div><ul><li>Benefício 1 do cliente</li><li>Benefício 2 do cliente</li><li>Benefício 3 do cliente</li></ul>"
+    },
+    {
+      "duracao_s": 4, "camera": "zoom-out", "cor": "#102a1e",
+      "camadas": [
+        { "tipo": "texto", "classe": "titulo", "texto": "Oferta da <span class='destaque'>semana</span>", "x": "50%", "y": "40%", "anim": "pop", "inicio": 0.1 },
+        { "tipo": "pilula", "texto": "CONDIÇÃO ESPECIAL", "x": "50%", "y": "58%", "anim": "girar", "inicio": 0.8, "enfase": "pulsa" }
+      ]
+    },
+    {
+      "duracao_s": 3, "camera": "zoom-in", "cor": "#2a0f1a",
+      "html": "<div class='titulo'>Endereço ou WhatsApp</div><div class='sub' style='margin-top:.6em'>venha conferir</div>"
+    }
+  ]
+}

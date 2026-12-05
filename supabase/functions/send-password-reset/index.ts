@@ -8,7 +8,7 @@ const corsHeaders = {
 
 const SUPABASE_URL = Deno.env.get("SUPABASE_URL")!;
 const SUPABASE_SERVICE_ROLE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
-const PUBLIC_APP_URL = Deno.env.get("PUBLIC_APP_URL") || "https://plataforma.sobremidia.com.br";
+const PUBLIC_APP_URL = Deno.env.get("PUBLIC_APP_URL") || "https://sitesobremidia.vercel.app";
 
 const supabase = createClient(SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY);
 
