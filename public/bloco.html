@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><link rel="icon" href="/favicon.ico">
+<title>Bloco de notas · Sobre Mídia</title>
+<style>
+/* VOICE work · IDEA bloco de notas em branco · PICTURE a folha branca é a página
+   COLOUR fundo branco, barra escura, cores fortes para o texto
+   TYPE sans do sistema · LAYOUT barra de ferramentas fixa no topo, folha em branco ocupando o resto */
+html,body{height:100%;margin:0;background:#fff;color:#111}
+body{font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;display:flex;flex-direction:column}
+.barra{position:sticky;top:0;z-index:2;display:flex;flex-wrap:wrap;gap:8px;align-items:center;background:#16161f;color:#fff;padding:10px max(16px,env(safe-area-inset-right,0px)) 10px max(16px,env(safe-area-inset-left,0px))}
+.grupo{display:flex;flex-wrap:wrap;gap:6px;align-items:center;padding-right:10px;border-right:1px solid #33333f}
+.grupo:last-child{border-right:0}
+.rot{font-size:13px;color:#aaa;margin-right:2px}
+.cor{width:32px;height:32px;border-radius:50%;border:2px solid #555;cursor:pointer;padding:0}
+.cor:hover{outline:2px solid #facc15}
+.b{min-width:40px;height:36px;padding:0 10px;font-size:15px;font-weight:700;border-radius:8px;border:1px solid #3a3a48;background:#23232e;color:#fff;cursor:pointer}
+.b:hover{background:#33333f}
+#btnTela{background:#facc15;color:#111;border:0}
+#btnLimpar.armado{background:#b91c1c;border-color:#b91c1c}
+#folha{flex:1;outline:none;padding:28px max(5vw,16px);font-size:48px;line-height:1.2;font-weight:700;color:#111;min-height:60vh;overflow-wrap:anywhere}
+#folha:empty:before{content:"Clique aqui e escreva o que quiser. Selecione um trecho para mudar a cor e o tamanho.";color:#bbb;font-weight:500;font-size:28px}
+#folha ol,#folha ul{margin:0 0 0 1.2em;padding:0}
+body.tela .barra{display:none}
+</style>
+</head><body>
+
+<div class="barra" id="barra">
+  <div class="grupo"><span class="rot">Cor</span><span id="cores" style="display:flex;gap:6px;flex-wrap:wrap"></span></div>
+  <div class="grupo"><span class="rot">Tamanho</span>
+    <button class="b" data-menos title="Diminuir">A−</button>
+    <span id="tams" style="display:flex;gap:6px;flex-wrap:wrap"></span>
+    <button class="b" data-mais title="Aumentar">A+</button>
+  </div>
+  <div class="grupo">
+    <button class="b" data-cmd="bold" title="Negrito"><b>N</b></button>
+    <button class="b" data-cmd="insertOrderedList" title="Tópicos numerados">1. 2. 3.</button>
+    <button class="b" data-cmd="insertUnorderedList" title="Tópicos com bolinha">• Tópicos</button>
+    <button class="b" data-cmd="undo" title="Desfazer">↶</button>
+  </div>
+  <div class="grupo">
+    <button class="b" id="btnLimpar">Apagar tudo</button>
+    <button class="b" id="btnTela">Tela cheia</button>
+  </div>
+</div>
+<div id="folha" contenteditable="true" spellcheck="false"></div>
+
+<script>
+const folha=document.getElementById('folha');const CHAVE='sobremidia.blocoTv.v1';
+const CORES=['#111111','#ffffff','#dc2626','#ea580c','#facc15','#16a34a','#0891b2','#2563eb','#7c3aed','#db2777'];
+const TAMS=[24,36,48,64,88,120,160];
+try{const s=localStorage.getItem(CHAVE);if(s)folha.innerHTML=s}catch(e){}
+let tSalvar;function salvar(){clearTimeout(tSalvar);tSalvar=setTimeout(()=>{try{localStorage.setItem(CHAVE,folha.innerHTML)}catch(e){}},300)}
+folha.addEventListener('input',salvar);
+// guarda a seleção para os botões não perderem o trecho marcado
+let faixa=null;
+document.addEventListener('selectionchange',()=>{const s=getSelection();if(s.rangeCount&&folha.contains(s.anchorNode))faixa=s.getRangeAt(0).cloneRange()});
+function voltar(){folha.focus();if(faixa){const s=getSelection();s.removeAllRanges();s.addRange(faixa)}}
+document.getElementById('barra').addEventListener('mousedown',e=>{if(e.target.closest('button'))e.preventDefault()});
+function envolver(estilo){voltar();const s=getSelection();if(!s.rangeCount)return;const r=s.getRangeAt(0);
+  const span=document.createElement('span');Object.assign(span.style,estilo);
+  if(r.collapsed){span.textContent='​';r.insertNode(span);const n=document.createRange();n.setStart(span.firstChild,1);n.collapse(true);s.removeAllRanges();s.addRange(n)}
+  else{span.appendChild(r.extractContents());
+    span.querySelectorAll('span').forEach(x=>{Object.keys(estilo).forEach(k=>x.style[k]='')});
+    r.insertNode(span);const n=document.createRange();n.selectNodeContents(span);s.removeAllRanges();s.addRange(n)}
+  faixa=s.getRangeAt(0).cloneRange();salvar()}
+const coresEl=document.getElementById('cores');
+CORES.forEach(c=>{const b=document.createElement('button');b.className='cor';b.style.background=c;b.title='Cor';b.onclick=()=>envolver({color:c});coresEl.appendChild(b)});
+const tamsEl=document.getElementById('tams');
+TAMS.forEach(t=>{const b=document.createElement('button');b.className='b';b.textContent=t;b.title='Tamanho '+t;b.onclick=()=>envolver({fontSize:t+'px'});tamsEl.appendChild(b)});
+function tamAtual(){const s=getSelection();let n=s.rangeCount?s.anchorNode:folha;if(n&&n.nodeType===3)n=n.parentNode;if(!n||!folha.contains(n))n=folha;return parseFloat(getComputedStyle(n).fontSize)||48}
+document.querySelector('[data-mais]').onclick=()=>{voltar();envolver({fontSize:Math.round(tamAtual()*1.2)+'px'})};
+document.querySelector('[data-menos]').onclick=()=>{voltar();envolver({fontSize:Math.max(12,Math.round(tamAtual()/1.2))+'px'})};
+document.querySelectorAll('[data-cmd]').forEach(b=>b.onclick=()=>{voltar();document.execCommand(b.dataset.cmd);salvar()});
+const lim=document.getElementById('btnLimpar');let tLim;
+lim.onclick=()=>{if(!lim.classList.contains('armado')){lim.classList.add('armado');lim.textContent='Clique de novo para apagar';clearTimeout(tLim);tLim=setTimeout(()=>{lim.classList.remove('armado');lim.textContent='Apagar tudo'},3000);return}
+  lim.classList.remove('armado');lim.textContent='Apagar tudo';folha.innerHTML='';salvar();folha.focus()};
+document.getElementById('btnTela').onclick=async()=>{document.body.classList.add('tela');try{await document.documentElement.requestFullscreen()}catch(e){}};
+document.addEventListener('fullscreenchange',()=>{if(!document.fullscreenElement)document.body.classList.remove('tela')});
+document.addEventListener('keydown',e=>{if(e.key==='Escape')document.body.classList.remove('tela')});
+folha.focus();
+</script>
+</body></html>
