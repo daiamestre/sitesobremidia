@@ -72,3 +72,24 @@ describe('Bloco de notas — pastas, datas, busca e ordem', () => {
     expect(quandoCurto(dias(1, 9), agora)).toMatch(/^ontem /);
   });
 });
+
+import { hashTexto, notaLocalPendente } from '@/lib/blocoNotas';
+describe('nota do /bloco.html levada para o sistema', () => {
+  it('nota vazia não vai', () => {
+    expect(notaLocalPendente(null, null)).toBeNull();
+    expect(notaLocalPendente('<div><br></div>', null)).toBeNull();
+  });
+  it('nota nova vai, a mesma não repete e a mudada volta com o mesmo id', () => {
+    const p = notaLocalPendente('<div><span style="color: red">Lista</span></div><script>x</script>', null)!;
+    expect(p.conteudo).not.toContain('script');
+    expect(p.idAnterior).toBeNull();
+    const marca = JSON.stringify({ id: 'abc', hash: p.hash });
+    expect(notaLocalPendente('<div><span style="color: red">Lista</span></div>', marca)).toBeNull();
+    const mudou = notaLocalPendente('<div>Lista nova</div>', marca)!;
+    expect(mudou.idAnterior).toBe('abc');
+    expect(mudou.hash).toBe(hashTexto(mudou.conteudo));
+  });
+  it('marca estragada não quebra', () => {
+    expect(notaLocalPendente('<div>oi</div>', '{x')?.idAnterior).toBeNull();
+  });
+});

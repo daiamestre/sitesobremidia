@@ -140,3 +140,26 @@ export function quandoCurto(iso: string, agora = new Date()): string {
   if (dias < 7) return `há ${dias} dias`;
   return d.toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit', year: '2-digit' });
 }
+
+// ── Nota do /bloco.html (guardada só no navegador) levada para o sistema ──
+
+export const CHAVE_BLOCO_LOCAL = 'sobremidia.blocoTv.v1';
+export const CHAVE_BLOCO_IMPORTADO = 'sobremidia.blocoTv.importado';
+
+/** Impressão digital curta do texto, para saber se a nota local mudou desde a última ida ao sistema. */
+export function hashTexto(s: string): string {
+  let h = 5381;
+  for (let i = 0; i < s.length; i++) h = ((h << 5) + h + s.charCodeAt(i)) | 0;
+  return (h >>> 0).toString(36) + ':' + s.length;
+}
+
+/** A nota local do bloco precisa ir (ou voltar) para o sistema? Devolve o conteúdo limpo e a nota já criada antes, se houver. */
+export function notaLocalPendente(local: string | null, marca: string | null): { conteudo: string; hash: string; idAnterior: string | null } | null {
+  const conteudo = limparHtmlNota(local ?? '');
+  if (!sugerirNome(conteudo)) return null;
+  const hash = hashTexto(conteudo);
+  let anterior: { id?: unknown; hash?: unknown } = {};
+  try { anterior = JSON.parse(marca ?? '{}') ?? {}; } catch { anterior = {}; }
+  if (anterior.hash === hash) return null;
+  return { conteudo, hash, idAnterior: typeof anterior.id === 'string' ? anterior.id : null };
+}

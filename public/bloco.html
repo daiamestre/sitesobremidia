@@ -42,6 +42,7 @@ body.tela .barra{display:none}
   <div class="grupo">
     <button class="b" id="btnSalvar" title="Guarda neste navegador">Salvar</button>
     <span id="aviso"></span>
+    <a class="b" id="btnSistema" href="/workspace/notas" title="Abre o Bloco de notas do Sobre Mídia e guarda esta nota no sistema" style="text-decoration:none">Salvar no Sobre Mídia</a>
   </div>
   <div class="grupo">
     <button class="b" id="btnBaixar" title="Baixa um arquivo com o texto para o computador">Baixar cópia</button>
@@ -88,6 +89,7 @@ const lim=document.getElementById('btnLimpar');let tLim;
 lim.onclick=()=>{if(!lim.classList.contains('armado')){lim.classList.add('armado');lim.textContent='Clique de novo para apagar';clearTimeout(tLim);tLim=setTimeout(()=>{lim.classList.remove('armado');lim.textContent='Apagar tudo'},3000);return}
   lim.classList.remove('armado');lim.textContent='Apagar tudo';folha.innerHTML='';salvar();folha.focus()};
 document.getElementById('btnSalvar').onclick=()=>{clearTimeout(tSalvar);gravar()};
+document.getElementById('btnSistema').onclick=()=>{clearTimeout(tSalvar);gravar()};
 document.getElementById('btnBaixar').onclick=()=>{gravar();const d=new Date();const nome='bloco-de-notas-'+d.toISOString().slice(0,10)+'.html';const html='<!doctype html><meta charset="utf-8"><title>Bloco de notas</title><div id="folha" style="font-family:system-ui,sans-serif;font-size:48px;font-weight:700;line-height:1.2;padding:28px">'+folha.innerHTML+'</div>';const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([html],{type:'text/html'}));a.download=nome;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1000)};
 const arq=document.getElementById('arq');
 document.getElementById('btnAbrir').onclick=()=>arq.click();

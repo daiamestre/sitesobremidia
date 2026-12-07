@@ -22,7 +22,7 @@ import { supabase } from '@/integrations/supabase/client';
 import { cn } from '@/lib/utils';
 import {
   TAMANHO_MAX_NOTA, abertasRecentes, dentroDoSegmento, filtrarNotas, limparHtmlNota, nomeDaNota, ordenarNotas,
-  quandoCurto, sugerirNome, type FiltroPasta, type NotaResumo, type OrdemNotas, type SegmentoData,
+  quandoCurto, sugerirNome, CHAVE_BLOCO_LOCAL, CHAVE_BLOCO_IMPORTADO, notaLocalPendente, type FiltroPasta, type NotaResumo, type OrdemNotas, type SegmentoData,
 } from '@/lib/blocoNotas';
 
 type Pasta = { id: string; nome: string; cor: string; criado_em: string; total: number };
@@ -85,6 +85,27 @@ export default function NotasPage() {
     setPastas((p.data as unknown as Pasta[]) ?? []);
   }, []);
   useEffect(() => { void listar(); }, [listar]);
+
+  // A nota do /bloco.html fica só neste navegador: na primeira abertura vai para o sistema e depois acompanha as mudanças.
+  const importouLocal = useRef(false);
+  useEffect(() => {
+    if (carregando || erroLista || importouLocal.current) return;
+    importouLocal.current = true;
+    let local: string | null = null; let marca: string | null = null;
+    try { local = localStorage.getItem(CHAVE_BLOCO_LOCAL); marca = localStorage.getItem(CHAVE_BLOCO_IMPORTADO); } catch { return; }
+    const p = notaLocalPendente(local, marca);
+    if (!p || p.conteudo.length > TAMANHO_MAX_NOTA) return;
+    const ja = p.idAnterior ? notas.find((n) => n.id === p.idAnterior) : undefined;
+    void (async () => {
+      const { data, error } = await rpc('bloco_notas_salvar', {
+        p_id: ja?.id ?? null, p_nome: ja?.nome ?? (sugerirNome(p.conteudo) || 'Nota do bloco da TV'), p_conteudo: p.conteudo, p_pasta_id: ja?.pasta_id ?? null,
+      });
+      if (error || !data) { toast.error('A nota do bloco da TV não foi para o sistema: ' + msgErro(error)); return; }
+      try { localStorage.setItem(CHAVE_BLOCO_IMPORTADO, JSON.stringify({ id: String(data), hash: p.hash })); } catch { /* segue */ }
+      toast.success(ja ? 'Nota do bloco da TV atualizada no Sobre Mídia.' : 'A nota que estava no bloco da TV agora está salva no Sobre Mídia.');
+      void listar();
+    })();
+  }, [carregando, erroLista, notas, listar]);
 
   const pastaPorId = useMemo(() => new Map(pastas.map((p) => [p.id, p])), [pastas]);
   const visiveis = useMemo(
