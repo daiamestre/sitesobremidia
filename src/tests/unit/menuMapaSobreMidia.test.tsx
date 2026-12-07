@@ -4,7 +4,7 @@ import { MemoryRouter } from 'react-router-dom';
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
 
-// Mapa Sobre Mídia: item só do dono, logo abaixo de Configurações; a página confere o dono sozinha.
+// Mapa Sobre Mídia: item só do dono; ordem pedida pelo dono 07/12/2026: Tópicos, Mapa, Agente, Bloco de notas, Meu Perfil, Configurações.
 let dono = true;
 // Perfil ADMIN nos dois casos (como a conta de teste): quem decide é usuarios.is_owner (useAuth().isOwner).
 vi.mock('@/hooks/useRbac', () => ({ useRbac: () => ({ isOwner: false, isAdmin: true, hasRole: () => true }) }));
@@ -20,13 +20,15 @@ import { CrmSidebar } from '@/modules/crm/components/Sidebar';
 const abrir = () => render(<MemoryRouter initialEntries={['/workspace']}><CrmSidebar /></MemoryRouter>);
 
 describe('Menu: Mapa Sobre Mídia só para o dono', () => {
-  it('dono vê o item logo abaixo de Configurações', () => {
+  it('dono vê a ordem pedida no fim do menu', () => {
     dono = true;
     abrir();
     const link = screen.getByText('Mapa Sobre Mídia').closest('a')!;
     expect(link).toHaveAttribute('href', '/workspace/mapa');
     const nomes = screen.getAllByRole('link').map((a) => a.textContent?.trim());
-    expect(nomes.indexOf('Mapa Sobre Mídia')).toBe(nomes.indexOf('Configurações') + 1);
+    const fim = ['Tópicos para TV', 'Mapa Sobre Mídia', 'Agente de Segurança', 'Bloco de notas', 'Meu Perfil', 'Configurações'];
+    const i = nomes.indexOf('Tópicos para TV');
+    expect(nomes.slice(i, i + fim.length)).toEqual(fim);
   });
 
   it('admin não vê o item', () => {

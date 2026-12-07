@@ -214,6 +214,8 @@ const Settings = lazyWithRetry(() => import("./pages/dashboard/Settings"));
 const AdminUsers = lazyWithRetry(() => import("./pages/dashboard/AdminUsers"));
 const MeuPerfilOwnerPage = lazyWithRetry(() => import("./pages/perfil/MeuPerfilOwnerPage"));
 const MapaSobreMidiaPage = lazyWithRetry(() => import("./pages/workspace/MapaSobreMidiaPage"));
+const TopicosTvPage = lazyWithRetry(() => import("./pages/workspace/TopicosTvPage"));
+const NotasPage = lazyWithRetry(() => import("./pages/workspace/NotasPage"));
 const AgenteSegurancaPage = lazyWithRetry(() => import("./pages/workspace/AgenteSegurancaPage"));
 const MeuPerfilRepresentantePage = lazyWithRetry(() => import("./pages/perfil/MeuPerfilRepresentantePage"));
 const MeuPerfilGestorPage = lazyWithRetry(() => import("./pages/perfil/MeuPerfilGestorPage"));
@@ -503,6 +505,8 @@ const App = () => {
                     <Route path="pontos-parceiros/:id" element={<PontoParceiroEdicaoPage />} />
                     <Route path="configuracoes" element={<Settings />} />
                     <Route path="mapa" element={<MapaSobreMidiaPage />} />
+                    <Route path="topicos" element={<RequireRole roles={['OWNER', 'ADMIN']}><TopicosTvPage /></RequireRole>} />
+                    <Route path="notas" element={<RequireRole roles={['OWNER', 'ADMIN']}><NotasPage /></RequireRole>} />
                     <Route path="seguranca" element={<AgenteSegurancaPage />} />
                     <Route path="perfil" element={<MeuPerfilOwnerPage />} />
                     <Route path="marketing" element={<CommercialDashboard />} />

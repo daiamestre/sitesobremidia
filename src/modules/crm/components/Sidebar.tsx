@@ -33,7 +33,7 @@ import {
   PenLine,
   Eye,
   Smartphone,
-  Clapperboard, Bot, Map as MapIcon, ShieldAlert } from 'lucide-react';
+  Clapperboard, Bot, Map as MapIcon, ShieldAlert, Presentation, StickyNote } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { areaDoCrm } from '@/lib/areaDoCrm';
 
@@ -123,10 +123,13 @@ export function CrmSidebar({ onNavigate, collapsed = false }: { onNavigate?: () 
     { label: 'BI & Relatórios', icon: BarChart3, path: `${basePath}/bi` },
     // MENSAGENS: entra logo abaixo de BI & Relatórios em todos os painéis
     { label: 'Mensagens', icon: Bell, path: `${basePath}/central`, badge: totalNaoLidas },
-    { label: 'Configurações', icon: Settings, path: `${basePath}/configuracoes` },
+    ...(isWorkspace && (isOwner || isAdmin) ? [{ label: 'Tópicos para TV', icon: Presentation, path: '/workspace/topicos' }] : []),
     ...(isWorkspace && ehDono ? [{ label: 'Mapa Sobre Mídia', icon: MapIcon, path: '/workspace/mapa' }] : []),
     ...(isWorkspace && ehDono ? [{ label: 'Agente de Segurança', icon: ShieldAlert, path: '/workspace/seguranca' }] : []),
+    // pedido do dono 07/12/2026: Bloco de notas abaixo de Agente de Segurança; Configurações abaixo de Meu Perfil
+    ...(isWorkspace && (isOwner || isAdmin) ? [{ label: 'Bloco de notas', icon: StickyNote, path: '/workspace/notas' }] : []),
     { label: 'Meu Perfil', icon: User, path: `${basePath}/perfil` },
+    { label: 'Configurações', icon: Settings, path: `${basePath}/configuracoes` },
   ];
 
   // Central de Acessos: item administrativo delegado (OWNER ou users.view)

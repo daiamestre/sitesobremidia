@@ -1,0 +1,74 @@
+import { describe, it, expect } from 'vitest';
+import { limparHtmlNota, nomeDaNota, sugerirNome } from '@/lib/blocoNotas';
+
+describe('Bloco de notas — limpeza do HTML salvo', () => {
+  it('mantém cor, tamanho, negrito e tópicos', () => {
+    const h = '<span style="color: rgb(220, 38, 38); font-size: 88px;">Oferta</span><b>forte</b><ol><li>Um</li><li>Dois</li></ol>';
+    const l = limparHtmlNota(h);
+    expect(l).toContain('color: rgb(220, 38, 38)');
+    expect(l).toContain('font-size: 88px');
+    expect(l).toContain('<b>forte</b>');
+    expect(l).toContain('<ol><li>Um</li><li>Dois</li></ol>');
+  });
+
+  it('tira script, eventos, links e estilos perigosos', () => {
+    const h = '<img src=x onerror="alert(1)"><script>alert(2)</script><span onclick="x()" style="color:red;background:url(javascript:alert(3))">ok</span><a href="javascript:alert(4)">link</a><iframe src="https://x"></iframe>';
+    const l = limparHtmlNota(h);
+    expect(l).not.toMatch(/script|onerror|onclick|javascript|iframe|<img|<a\b|url\(/i);
+    expect(l).toContain('ok');
+    expect(l).toContain('link');
+  });
+
+  it('nome nunca vazio e sugestão pela primeira linha', () => {
+    expect(nomeDaNota('   ')).toBe('Nota sem nome');
+    expect(nomeDaNota('x'.repeat(200))).toHaveLength(120);
+    expect(sugerirNome('<div>\u200b</div><div><span style="color:red">Palestra de sexta</span></div><div>resto</div>')).toBe('Palestra de sexta');
+  });
+});
+
+import { abertasRecentes, dentroDoSegmento, filtrarNotas, ordenarNotas, quandoCurto, segmentoDaData, type NotaResumo } from '@/lib/blocoNotas';
+
+describe('Bloco de notas — pastas, datas, busca e ordem', () => {
+  const agora = new Date(2026, 11, 7, 15, 0);
+  const dias = (n: number, h = 10) => new Date(2026, 11, 7 - n, h, 0).toISOString();
+  const nota = (p: Partial<NotaResumo>): NotaResumo => ({ id: 'x', nome: 'N', pasta_id: null, fixada: false, criado_em: dias(40), atualizado_em: dias(0), aberto_em: null, tamanho: 1, resumo: '', ...p });
+
+  it('separa as notas por data', () => {
+    expect(segmentoDaData(dias(0), agora)).toBe('hoje');
+    expect(segmentoDaData(dias(1), agora)).toBe('7d');
+    expect(segmentoDaData(dias(6), agora)).toBe('7d');
+    expect(segmentoDaData(dias(7), agora)).toBe('30d');
+    expect(segmentoDaData(dias(29), agora)).toBe('30d');
+    expect(segmentoDaData(dias(30), agora)).toBe('antigas');
+    expect(dentroDoSegmento(dias(0), '30d', agora)).toBe(true);
+    expect(dentroDoSegmento(dias(3), 'hoje', agora)).toBe(false);
+  });
+
+  it('filtra por pasta, fixadas e busca sem acento', () => {
+    const ns = [
+      nota({ id: 'a', nome: 'Promoção açougue', pasta_id: 'p1' }),
+      nota({ id: 'b', nome: 'Avisos', resumo: 'reunião amanhã', fixada: true }),
+      nota({ id: 'c', nome: 'Velha', atualizado_em: dias(60) }),
+    ];
+    const ids = (f: Parameters<typeof filtrarNotas>[1]) => filtrarNotas(ns, f, agora).map((n) => n.id);
+    expect(ids({ pasta: 'p1', segmento: 'todas', busca: '' })).toEqual(['a']);
+    expect(ids({ pasta: 'sem', segmento: 'todas', busca: '' })).toEqual(['b', 'c']);
+    expect(ids({ pasta: 'fixadas', segmento: 'todas', busca: '' })).toEqual(['b']);
+    expect(ids({ pasta: 'todas', segmento: 'todas', busca: 'promocao acougue' })).toEqual(['a']);
+    expect(ids({ pasta: 'todas', segmento: 'todas', busca: 'REUNIAO' })).toEqual(['b']);
+    expect(ids({ pasta: 'todas', segmento: 'antigas', busca: '' })).toEqual(['c']);
+  });
+
+  it('ordena com fixadas primeiro e mostra as abertas recentes', () => {
+    const ns = [
+      nota({ id: 'a', nome: 'Beta', atualizado_em: dias(2), aberto_em: dias(0, 9) }),
+      nota({ id: 'b', nome: 'alfa', atualizado_em: dias(0), aberto_em: dias(0, 14) }),
+      nota({ id: 'c', nome: 'Gama', atualizado_em: dias(5), fixada: true }),
+    ];
+    expect(ordenarNotas(ns, 'recentes').map((n) => n.id)).toEqual(['c', 'b', 'a']);
+    expect(ordenarNotas(ns, 'nome').map((n) => n.id)).toEqual(['c', 'b', 'a']);
+    expect(abertasRecentes(ns).map((n) => n.id)).toEqual(['b', 'a']);
+    expect(quandoCurto(new Date(agora.getTime() - 5 * 60_000).toISOString(), agora)).toBe('há 5 min');
+    expect(quandoCurto(dias(1, 9), agora)).toMatch(/^ontem /);
+  });
+});

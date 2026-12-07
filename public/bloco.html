@@ -16,6 +16,8 @@ body{font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;display:fl
 .b{min-width:40px;height:36px;padding:0 10px;font-size:15px;font-weight:700;border-radius:8px;border:1px solid #3a3a48;background:#23232e;color:#fff;cursor:pointer}
 .b:hover{background:#33333f}
 #btnTela{background:#facc15;color:#111;border:0}
+#btnSalvar{background:#16a34a;border:0}
+#aviso{font-size:13px;color:#86efac;white-space:nowrap}
 #btnLimpar.armado{background:#b91c1c;border-color:#b91c1c}
 #folha{flex:1;outline:none;padding:28px max(5vw,16px);font-size:48px;line-height:1.2;font-weight:700;color:#111;min-height:60vh;overflow-wrap:anywhere}
 #folha:empty:before{content:"Clique aqui e escreva o que quiser. Selecione um trecho para mudar a cor e o tamanho.";color:#bbb;font-weight:500;font-size:28px}
@@ -38,6 +40,15 @@ body.tela .barra{display:none}
     <button class="b" data-cmd="undo" title="Desfazer">↶</button>
   </div>
   <div class="grupo">
+    <button class="b" id="btnSalvar" title="Guarda neste navegador">Salvar</button>
+    <span id="aviso"></span>
+  </div>
+  <div class="grupo">
+    <button class="b" id="btnBaixar" title="Baixa um arquivo com o texto para o computador">Baixar cópia</button>
+    <button class="b" id="btnAbrir" title="Abre um arquivo baixado antes">Abrir cópia</button>
+    <input type="file" id="arq" accept=".html,.htm,.txt" hidden>
+  </div>
+  <div class="grupo">
     <button class="b" id="btnLimpar">Apagar tudo</button>
     <button class="b" id="btnTela">Tela cheia</button>
   </div>
@@ -49,7 +60,9 @@ const folha=document.getElementById('folha');const CHAVE='sobremidia.blocoTv.v1'
 const CORES=['#111111','#ffffff','#dc2626','#ea580c','#facc15','#16a34a','#0891b2','#2563eb','#7c3aed','#db2777'];
 const TAMS=[24,36,48,64,88,120,160];
 try{const s=localStorage.getItem(CHAVE);if(s)folha.innerHTML=s}catch(e){}
-let tSalvar;function salvar(){clearTimeout(tSalvar);tSalvar=setTimeout(()=>{try{localStorage.setItem(CHAVE,folha.innerHTML)}catch(e){}},300)}
+const aviso=document.getElementById('aviso');
+function gravar(){try{localStorage.setItem(CHAVE,folha.innerHTML);const d=new Date();aviso.style.color='#86efac';aviso.textContent='Salvo ✓ '+String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0');return true}catch(e){aviso.style.color='#fca5a5';aviso.textContent='Não salvou: use Baixar cópia';return false}}
+let tSalvar;function salvar(){clearTimeout(tSalvar);aviso.style.color='#aaa';aviso.textContent='Salvando…';tSalvar=setTimeout(gravar,300)}
 folha.addEventListener('input',salvar);
 // guarda a seleção para os botões não perderem o trecho marcado
 let faixa=null;
@@ -74,6 +87,13 @@ document.querySelectorAll('[data-cmd]').forEach(b=>b.onclick=()=>{voltar();docum
 const lim=document.getElementById('btnLimpar');let tLim;
 lim.onclick=()=>{if(!lim.classList.contains('armado')){lim.classList.add('armado');lim.textContent='Clique de novo para apagar';clearTimeout(tLim);tLim=setTimeout(()=>{lim.classList.remove('armado');lim.textContent='Apagar tudo'},3000);return}
   lim.classList.remove('armado');lim.textContent='Apagar tudo';folha.innerHTML='';salvar();folha.focus()};
+document.getElementById('btnSalvar').onclick=()=>{clearTimeout(tSalvar);gravar()};
+document.getElementById('btnBaixar').onclick=()=>{gravar();const d=new Date();const nome='bloco-de-notas-'+d.toISOString().slice(0,10)+'.html';const html='<!doctype html><meta charset="utf-8"><title>Bloco de notas</title><div id="folha" style="font-family:system-ui,sans-serif;font-size:48px;font-weight:700;line-height:1.2;padding:28px">'+folha.innerHTML+'</div>';const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([html],{type:'text/html'}));a.download=nome;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1000)};
+const arq=document.getElementById('arq');
+document.getElementById('btnAbrir').onclick=()=>arq.click();
+arq.onchange=async()=>{const f=arq.files[0];if(!f)return;const t=await f.text();const doc=new DOMParser().parseFromString(t,'text/html');doc.querySelectorAll('script,style,iframe,object,embed,link,meta').forEach(x=>x.remove());doc.querySelectorAll('*').forEach(x=>[...x.attributes].forEach(at=>{if(/^on/i.test(at.name)||/javascript:/i.test(at.value))x.removeAttribute(at.name)}));const fo=doc.getElementById('folha');folha.innerHTML=fo?fo.innerHTML:(f.name.endsWith('.txt')?t.replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c])).replace(/\n/g,'<br>'):doc.body.innerHTML);arq.value='';gravar()};
+document.addEventListener('keydown',e=>{if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='s'){e.preventDefault();clearTimeout(tSalvar);gravar()}});
+if(folha.innerHTML)aviso.textContent='Salvo ✓';
 document.getElementById('btnTela').onclick=async()=>{document.body.classList.add('tela');try{await document.documentElement.requestFullscreen()}catch(e){}};
 document.addEventListener('fullscreenchange',()=>{if(!document.fullscreenElement)document.body.classList.remove('tela')});
 document.addEventListener('keydown',e=>{if(e.key==='Escape')document.body.classList.remove('tela')});
