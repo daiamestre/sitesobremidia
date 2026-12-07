@@ -1,17 +1,29 @@
 // Bloco de notas salvo no SOBRE MÍDIA — regras puras (limpeza do HTML da nota).
 // A nota guarda o HTML do editor (cores, tamanhos, negrito, tópicos). Antes de mostrar ou salvar,
-// fica só o que o editor produz: nada de script, link, evento ou estilo fora de cor/tamanho/peso/alinhamento.
+// fica só o que é seguro: nada de script, link, evento ou imagem. A ESTRUTURA fica igual (títulos, parágrafos,
+// tópicos, citações, linhas, tabelas, recuos e quebras), para a nota abrir do jeito que estava no navegador.
 
-const TAGS_OK = new Set(['SPAN', 'B', 'STRONG', 'I', 'EM', 'U', 'BR', 'DIV', 'P', 'OL', 'UL', 'LI', 'FONT']);
+const TAGS_OK = new Set([
+  'SPAN', 'B', 'STRONG', 'I', 'EM', 'U', 'S', 'STRIKE', 'SUB', 'SUP', 'MARK', 'CODE', 'BR', 'DIV', 'P', 'OL', 'UL', 'LI', 'FONT',
+  'H1', 'H2', 'H3', 'H4', 'H5', 'H6', 'BLOCKQUOTE', 'PRE', 'HR', 'TABLE', 'THEAD', 'TBODY', 'TFOOT', 'TR', 'TD', 'TH',
+]);
+// Blocos que o editor não usa, mas que separam o texto (colado de outro lugar): viram <div> para não grudar as linhas.
+const TAGS_BLOCO = new Set([
+  'SECTION', 'ARTICLE', 'HEADER', 'FOOTER', 'MAIN', 'ASIDE', 'NAV', 'FIGURE', 'FIGCAPTION', 'ADDRESS', 'CENTER',
+  'DL', 'DT', 'DD', 'DETAILS', 'SUMMARY', 'CAPTION', 'BODY', 'HTML', 'LISTING', 'XMP',
+]);
 const TAGS_FORA = new Set(['SCRIPT', 'STYLE', 'IFRAME', 'OBJECT', 'EMBED', 'LINK', 'META', 'SVG', 'MATH', 'TEMPLATE', 'NOSCRIPT', 'FORM', 'INPUT', 'TEXTAREA', 'SELECT', 'BUTTON', 'IMG', 'VIDEO', 'AUDIO', 'TITLE', 'HEAD']);
-const ESTILOS_OK = ['color', 'font-size', 'font-weight', 'text-align'];
+const ESTILOS_OK = [
+  'color', 'background-color', 'font-size', 'font-weight', 'font-style', 'text-decoration', 'text-align',
+  'line-height', 'text-indent', 'margin-left', 'padding-left', 'white-space',
+];
 export const TAMANHO_MAX_NOTA = 2_000_000;
 
 function limparEstilo(el: HTMLElement): string {
   const partes: string[] = [];
   for (const p of ESTILOS_OK) {
     const v = el.style.getPropertyValue(p).trim();
-    if (v && !/url\(|expression|javascript:/i.test(v)) partes.push(`${p}: ${v}`);
+    if (v && !/url\(|expression|javascript:|[;{}<>]/i.test(v)) partes.push(`${p}: ${v}`);
   }
   return partes.join('; ');
 }
@@ -23,12 +35,21 @@ function limparNo(no: Node, doc: Document): Node | null {
   const tag = el.tagName.toUpperCase();
   if (TAGS_FORA.has(tag)) return null;
   const filhos = Array.from(el.childNodes).map((f) => limparNo(f, doc)).filter((f): f is Node => !!f);
+  if (TAGS_BLOCO.has(tag)) {
+    const div = doc.createElement('div');
+    filhos.forEach((f) => div.appendChild(f));
+    return div;
+  }
   if (!TAGS_OK.has(tag)) {
     const frag = doc.createDocumentFragment();
     filhos.forEach((f) => frag.appendChild(f));
     return frag;
   }
   const novo = doc.createElement(tag === 'FONT' ? 'span' : tag.toLowerCase());
+  for (const at of ['colspan', 'rowspan']) {
+    const v = el.getAttribute(at);
+    if (v && /^[0-9]{1,3}$/.test(v)) novo.setAttribute(at, v);
+  }
   const estilo = limparEstilo(el);
   const cor = tag === 'FONT' ? el.getAttribute('color') : null;
   if (cor && /^#?[0-9a-z]{3,20}$/i.test(cor)) novo.style.color = cor;
@@ -57,7 +78,7 @@ export function nomeDaNota(nome: string): string {
 
 /** Primeira linha do texto da nota, para sugerir o nome. */
 export function sugerirNome(html: string): string {
-  const doc = new DOMParser().parseFromString(`<body>${(html ?? '').replace(/<(br|\/div|\/p|\/li)\b[^>]*>/gi, '\n$&')}</body>`, 'text/html');
+  const doc = new DOMParser().parseFromString(`<body>${(html ?? '').replace(/<(br|hr|\/div|\/p|\/li|\/h[1-6]|\/blockquote|\/pre|\/tr|\/td|\/th)\b[^>]*>/gi, '\n$&')}</body>`, 'text/html');
   const linha = (doc.body.textContent ?? '').split('\n').map((l) => l.replace(/\u200b/g, '').trim()).find(Boolean) ?? '';
   return linha.slice(0, 60);
 }

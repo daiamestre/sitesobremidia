@@ -158,6 +158,30 @@
 }
 
 @layer components {
+  /* Folha do bloco de notas: devolve o jeito padrão do navegador (o mesmo do /bloco.html),
+     que o reset do Tailwind apaga — títulos, parágrafos, tópicos, citações, linhas e tabelas separados. */
+  .folha-nota p { margin: 1em 0; }
+  .folha-nota h1, .folha-nota h2, .folha-nota h3, .folha-nota h4, .folha-nota h5, .folha-nota h6 { font-family: inherit; font-weight: bold; }
+  .folha-nota h1 { font-size: 2em; margin: .67em 0; }
+  .folha-nota h2 { font-size: 1.5em; margin: .83em 0; }
+  .folha-nota h3 { font-size: 1.17em; margin: 1em 0; }
+  .folha-nota h4 { font-size: 1em; margin: 1.33em 0; }
+  .folha-nota h5 { font-size: .83em; margin: 1.67em 0; }
+  .folha-nota h6 { font-size: .67em; margin: 2.33em 0; }
+  .folha-nota ul { list-style: disc; }
+  .folha-nota ol { list-style: decimal; }
+  .folha-nota ul ul, .folha-nota ol ul { list-style: circle; }
+  .folha-nota ul, .folha-nota ol { margin: 0 0 0 1.2em; padding: 0; }
+  .folha-nota li > ul, .folha-nota li > ol { margin-top: 0; margin-bottom: 0; }
+  .folha-nota blockquote { margin: 1em 40px; }
+  .folha-nota hr { margin: .5em 0; border: 0; border-top: 1px solid #999; height: 0; }
+  .folha-nota pre { margin: 1em 0; font-family: ui-monospace, monospace; white-space: pre-wrap; }
+  .folha-nota table { border-collapse: collapse; }
+  .folha-nota td, .folha-nota th { border: 1px solid #ccc; padding: 2px 6px; }
+  .folha-nota b, .folha-nota strong { font-weight: bolder; }
+  .folha-nota s, .folha-nota strike { text-decoration: line-through; }
+  .folha-nota u { text-decoration: underline; }
+
   .gradient-primary {
     background: linear-gradient(135deg, hsl(var(--primary)), hsl(var(--primary-glow)));
   }

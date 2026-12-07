@@ -93,3 +93,27 @@ describe('nota do /bloco.html levada para o sistema', () => {
     expect(notaLocalPendente('<div>oi</div>', '{x')?.idAnterior).toBeNull();
   });
 });
+
+describe('Bloco de notas — a estrutura salva fica igual à do navegador', () => {
+  it('títulos, parágrafos, tópicos e linhas continuam separados', () => {
+    const h = '<h2>1. Dinâmica em grupo</h2><p>Minha participação foi positiva.</p><ul><li>Ponto A</li><li>Ponto B</li></ul><hr><h3>2. Próximo</h3><blockquote>Citação</blockquote><p>Fim<br>linha 2</p>';
+    expect(limparHtmlNota(h)).toBe(h);
+  });
+  it('salvar e abrir de novo não muda nada (idempotente)', () => {
+    const h = '<h1 style="text-align: center;">Título</h1><div><b>Um</b></div><div><br></div><ol><li><p>Item</p><ul><li>Sub</li></ul></li></ol><table><tbody><tr><td colspan="2">Célula</td></tr></tbody></table>';
+    const uma = limparHtmlNota(h);
+    expect(limparHtmlNota(uma)).toBe(uma);
+    expect(uma).toContain('<h1 style="text-align: center">Título</h1>');
+    expect(uma).toContain('<td colspan="2">Célula</td>');
+  });
+  it('blocos de fora (section, article…) viram div e não grudam o texto', () => {
+    expect(limparHtmlNota('<section>Um</section><article>Dois</article>')).toBe('<div>Um</div><div>Dois</div>');
+  });
+  it('continua tirando link, script, evento e estilo perigoso', () => {
+    const l = limparHtmlNota('<h2 onclick="x()">T</h2><a href="javascript:x">link</a><script>x()</script><p style="background-color: url(x)">p</p>');
+    expect(l).toBe('<h2>T</h2>link<p>p</p>');
+  });
+  it('o nome sugerido para no fim do título', () => {
+    expect(sugerirNome('<h2>1. Dinâmica em grupo</h2><p>Minha participação</p>')).toBe('1. Dinâmica em grupo');
+  });
+});

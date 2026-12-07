@@ -2,9 +2,10 @@
 // Banco: migração 20261398_bloco_notas.sql (notas + pastas da empresa). Abre em qualquer conta de dono/ADM,
 // aparelho ou navegador. Rota: /workspace/notas. Tela inicial com cards; o editor abre por cima ao clicar numa nota.
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { toast } from 'sonner';
 import {
-  ArrowLeft, CalendarDays, Clock, Copy, Folder, FolderInput, FolderOpen, FolderPlus, Inbox, Maximize, MoreVertical,
+  ArrowLeft, CalendarDays, Clock, Copy, ExternalLink, Folder, FolderInput, FolderOpen, FolderPlus, Inbox, Maximize, MoreVertical,
   Pencil, Pin, PinOff, Plus, Save, Search, StickyNote, Trash2,
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -179,6 +180,27 @@ export default function NotasPage() {
     setAtualId(null); setNome(''); setPastaNota(pasta); setFixada(false); setAviso(''); setVazia(true);
     window.setTimeout(() => folha.current?.focus(), 50);
   };
+  // "Nova guia": abre a nota em outra guia do navegador (/workspace/notas?nota=<id>)
+  const abrirEmNovaGuia = (id: string) => {
+    window.open(`/workspace/notas?nota=${encodeURIComponent(id)}`, '_blank', 'noopener');
+  };
+  // a nota aberta: grava antes (se mudou ou ainda não existe) para a outra guia abrir igual
+  const novaGuiaDaAtual = async () => {
+    if (estado.current.sujo || !estado.current.atualId) { if (!(await salvar(true))) return; }
+    if (estado.current.atualId) abrirEmNovaGuia(estado.current.atualId);
+  };
+  // chegou por ?nota=<id> (botão "Nova guia"): abre a nota direto
+  const [params, setParams] = useSearchParams();
+  const abriuDaUrl = useRef(false);
+  useEffect(() => {
+    const id = params.get('nota');
+    if (!id || abriuDaUrl.current) return;
+    abriuDaUrl.current = true;
+    void abrir(id);
+    setParams({}, { replace: true });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [params]);
+
   // "Nova nota" na tela inicial já entra na pasta que está aberta
   const novaAqui = () => nova(filtroPasta !== 'todas' && filtroPasta !== 'fixadas' && filtroPasta !== 'sem' ? filtroPasta : null);
 
@@ -367,6 +389,7 @@ export default function NotasPage() {
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" onClick={(e) => e.stopPropagation()}>
         <DropdownMenuItem onSelect={() => void abrir(n.id)}><Pencil className="mr-2 h-4 w-4" />Abrir e editar</DropdownMenuItem>
+        <DropdownMenuItem onSelect={() => abrirEmNovaGuia(n.id)}><ExternalLink className="mr-2 h-4 w-4" />Abrir em nova guia</DropdownMenuItem>
         <DropdownMenuItem onSelect={() => void fixarNota(n.id, !n.fixada)}>
           {n.fixada ? <PinOff className="mr-2 h-4 w-4" /> : <Pin className="mr-2 h-4 w-4" />}{n.fixada ? 'Soltar do topo' : 'Fixar no topo'}
         </DropdownMenuItem>
@@ -584,6 +607,9 @@ export default function NotasPage() {
               onClick={() => atualId && void fixarNota(atualId, !fixada)} className={cn(fixada && 'border-amber-500 text-amber-600')}>
               {fixada ? <PinOff className="h-4 w-4" /> : <Pin className="h-4 w-4" />}
             </Button>
+            <Button variant="outline" disabled={!atualId && vazia} title="Abrir esta nota em outra guia do navegador" onClick={() => void novaGuiaDaAtual()}>
+              <ExternalLink className="mr-1 h-4 w-4" />Nova guia
+            </Button>
             <Button variant="outline" size="icon" disabled={!atualId} title="Duplicar" aria-label="Duplicar nota" onClick={() => atualId && void duplicarNota(atualId)}><Copy className="h-4 w-4" /></Button>
             <Button variant="outline" onClick={() => void apagarAtual()} className={cn(armadoApagar && 'border-red-600 bg-red-600 text-white hover:bg-red-700 hover:text-white')}>
               <Trash2 className="mr-1 h-4 w-4" />{armadoApagar ? 'Clique de novo para apagar' : atualId ? 'Apagar' : 'Descartar'}
@@ -629,7 +655,7 @@ export default function NotasPage() {
               spellCheck={false}
               onInput={mudou}
               data-testid="folha-nota"
-              className="min-h-full px-[max(5vw,16px)] py-7 text-[48px] font-bold leading-[1.2] text-[#111] outline-none [overflow-wrap:anywhere] [&_ol]:ml-[1.2em] [&_ul]:ml-[1.2em] [&_ol]:list-decimal [&_ul]:list-disc"
+              className="folha-nota min-h-full px-[max(5vw,16px)] py-7 text-[48px] font-bold leading-[1.2] text-[#111] outline-none [overflow-wrap:anywhere]"
             />
           </div>
         </div>
