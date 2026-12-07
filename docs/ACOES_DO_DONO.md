@@ -15,7 +15,6 @@ Lista guardada para quando você perguntar "o que ainda tenho que fazer". O Clau
 - [ ] **Captcha e senhas vazadas na entrada (8.12)**: a trava de 5 tentativas já está no site. Para fechar de vez: criar uma conta grátis no Cloudflare Turnstile e me mandar as chaves (aí eu ligo o captcha no login). A checagem de senhas vazadas (HIBP) só existe no plano Pro do Supabase.
 - [ ] **E-mails do sistema não chegam a ninguém (8.2)**: o Resend está em modo de teste (domínio não verificado) e só manda para o e-mail da própria conta; 114 avisos falharam por isso (inclui o alerta do Agente de Segurança). Falta de você: (1) no painel do Resend, verificar o domínio sobremidia.com.br (colocar os registros DNS que ele mostra); (2) me dizer o remetente que quer (ex.: avisos@sobremidia.com.br) para eu gravar o segredo EMAIL_FROM. Depois disso não precisa mudar código.
 - [ ] **Cobranças paradas na fila (8.2)**: cerca de 1.100 lembretes de cobrança (25/08 a 14/11) estão esperando e nenhum robô os envia. Não liguei porque mandaria cobranças antigas a clientes. Decidir: descartar os antigos e ligar só daqui para frente, ou deixar desligado.
-- [ ] **OK para a migração 20261391** (o cliente do Hotel Maxsuel passa a ver as 4 telas vinculadas): provada em 05/12 sem gravar nada (10 → 14 telas; outro cliente continua com 10). Basta dizer "aplique". A 20261362 (preferências do cliente) já está no ar; só falta registrá-la no histórico, se você quiser.
 - [ ] **Fechar os 6 buckets públicos**: decisão sua, porque o Player 5.7.10 usa links públicos. Recomendo só depois de promover o Player novo.
 - [ ] **Atualizações grandes de pacotes** (react-router 7, vite 8, zod 4): restam 6 falhas altas que só saem com essas versões novas. Decidir quando fazer (mexe no site todo, precisa de teste completo).
 - [ ] **Orçamento do R2**: definir o limite de gasto mensal.
@@ -31,6 +30,7 @@ Lista guardada para quando você perguntar "o que ainda tenho que fazer". O Clau
 
 ## Já feitas
 
+- [x] Migração 20261391 aplicada em 06/12 (cliente do Hotel Maxsuel vê as 4 telas vinculadas: 10 → 14; telas idênticas antes/depois, contrato 5.7.10 íntegro). A 20261362 já estava no ar.
 - [x] Migração 20261393 aplicada em 05/12 (só o dono cria tela parceira; anunciante e gestor bloqueados no banco).
 - [x] Webhook Inter: conferido em 05/12, botão verde (endereço e token certos).
 - [x] Senha da conta de teste: conferida em 05/12. A senha antiga que ficou no histórico do código não entra mais na conta; a atual (só no tokens.env) nunca foi exposta. Não precisa trocar.
