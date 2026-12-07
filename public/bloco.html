@@ -67,7 +67,7 @@ const coresEl=document.getElementById('cores');
 CORES.forEach(c=>{const b=document.createElement('button');b.className='cor';b.style.background=c;b.title='Cor';b.onclick=()=>envolver({color:c});coresEl.appendChild(b)});
 const tamsEl=document.getElementById('tams');
 TAMS.forEach(t=>{const b=document.createElement('button');b.className='b';b.textContent=t;b.title='Tamanho '+t;b.onclick=()=>envolver({fontSize:t+'px'});tamsEl.appendChild(b)});
-function tamAtual(){const s=getSelection();let n=s.rangeCount?s.anchorNode:folha;if(n&&n.nodeType===3)n=n.parentNode;if(!n||!folha.contains(n))n=folha;return parseFloat(getComputedStyle(n).fontSize)||48}
+function tamAtual(){const s=getSelection();let n=folha;if(s.rangeCount){const r=s.getRangeAt(0);n=r.startContainer;if(n.nodeType===1){const w=document.createTreeWalker(r.commonAncestorContainer,NodeFilter.SHOW_TEXT);let t;while((t=w.nextNode())){if(t.textContent.trim()&&r.intersectsNode(t)){n=t;break}}}}if(n&&n.nodeType===3)n=n.parentNode;if(!n||!folha.contains(n))n=folha;return parseFloat(getComputedStyle(n).fontSize)||48}
 document.querySelector('[data-mais]').onclick=()=>{voltar();envolver({fontSize:Math.round(tamAtual()*1.2)+'px'})};
 document.querySelector('[data-menos]').onclick=()=>{voltar();envolver({fontSize:Math.max(12,Math.round(tamAtual()/1.2))+'px'})};
 document.querySelectorAll('[data-cmd]').forEach(b=>b.onclick=()=>{voltar();document.execCommand(b.dataset.cmd);salvar()});
