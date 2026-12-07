@@ -63,7 +63,7 @@ create index if not exists vendas_eventos_evento_idx on public.vendas_eventos (e
 create table if not exists public.marketing_pecas (
   id uuid primary key default gen_random_uuid(),
   tipo text not null check (tipo in ('video','foto','reel','story','anuncio')),
-  rede text not null default 'ambos' check (rede in ('instagram','facebook','ambos','anuncio')),
+  rede text not null default 'ambos' check (rede in ('instagram','facebook','ambos','anuncio','google','youtube','tiktok','todas')),
   titulo text not null,
   legenda text,
   arquivo_url text,

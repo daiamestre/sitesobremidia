@@ -1,6 +1,6 @@
 # Plano da estrutura da empresa SOBRE MÍDIA (Onda 10)
 
-Criado em 07/12/2026. O sistema já existe (painel, Player, Studio, cobrança). Este plano monta **a empresa em volta dele**: quem atrai, quem conversa, quem vende e quem posta. São 5 estruturas mais uma base comum. Tudo segue o padrão do sistema: Supabase (banco + Edge Functions), Vercel (site), R2 (arquivos), motor de vídeo Playwright+FFmpeg, LLM grátis com Claude quando precisar de qualidade.
+Criado em 07/12/2026. O sistema já existe (painel, Player, Studio, cobrança). Este plano monta **a empresa em volta dele**: quem atrai, quem conversa, quem vende e quem posta. São 6 estruturas mais uma base comum (a 6ª veio do vídeo de referência 1 do dono, em 07/12). Tudo segue o padrão do sistema: Supabase (banco + Edge Functions), Vercel (site), R2 (arquivos), motor de vídeo Playwright+FFmpeg, LLM grátis com Claude quando precisar de qualidade.
 
 ## O caminho do cliente (o funil)
 
@@ -156,6 +156,46 @@ Cada passo grava no banco (tabelas `leads`, `lead_mensagens`, `vendas_eventos`, 
 - Aprovar as peças (de preferência a semana de uma vez).
 - Mandar fotos reais de clientes e TVs instaladas, com permissão deles.
 
+## Estrutura 6 — A empresa de uma pessoa só (referência 1 do dono, 10.15 a 10.21)
+
+**O que o vídeo mostra:** uma empresa de uma pessoa só que parece ter 150 funcionários, com agentes divididos em 5 setores. Funciona em ciclo e o dono só aprova. Canais: WhatsApp, Instagram, Messenger, Meta, **Google e TikTok**. Toda manhã de dia útil chega um resumo às 7h.
+
+**Os setores do vídeo e quem faz isso na SOBRE MÍDIA:**
+
+| Setor do vídeo | Funcionários (agentes) | Na SOBRE MÍDIA |
+|---|---|---|
+| 1. Atendimento e vendas | Captura de leads, Atendente, Sucesso do cliente, Vendedor, Prospector B2B | /conheca + código SM-XXXX (10.8), agente WhatsApp (10.2), recontato (10.3), Direct/Messenger/comentários (10.21), prospector de comércios por cidade (10.21) |
+| 2. Conteúdo e anúncios | Social media, Copywriter, Designer de capas, Editor de vídeo, Anúncios | agente criador de vídeos e criativos (10.15), postagens (10.11/10.12), tráfego Meta (10.5–10.7), **Google (10.16)** e **TikTok (10.17)** |
+| 3. Números | Analista de dados, Financeiro, Analista de retrospectiva | rastreamento "de qual anúncio veio cada venda" e retrospectiva semanal que vira a pauta da próxima (10.19); o financeiro já existe (cobrança Inter) |
+| 4. Operações | Assistente pessoal, Gerente de operações, Secretário executivo | resumo do dia às 7h no WhatsApp do dono, com o botão Aprovar (10.20) |
+| 5. Engenharia | Programador, Testador de fluxos | o Claude e os testes do sistema (já existem) |
+
+**O ritmo (igual ao vídeo):**
+- **De madrugada:** o agente responde quem escreveu no WhatsApp, Direct, Messenger e comentários.
+- **Toda segunda:** o social media entrega o calendário da semana e as peças prontas (reels, carrosséis, criativos de anúncio) para aprovar de uma vez.
+- **Todo dia útil, 7h:** resumo do dia (respondidos de madrugada, reuniões, posts publicados ontem, gasto e vendas por anúncio).
+- **Toda semana:** a retrospectiva mostra o que vendeu e isso vira a pauta da semana seguinte.
+
+**Agente criador de vídeos e criativos (10.15):** reúne copywriter, designer de capas e editor de vídeo.
+- Escreve o roteiro e o texto.
+- Faz a capa e o vídeo com o **motor do projeto** (skill criar-video: reel 9:16 para Instagram/TikTok, 1:1 e 16:9 para Google/YouTube), com voz grátis (ElevenLabs só com ordem do dono).
+- Cada peça nasce em 3 variações (gancho diferente) para o tráfego testar.
+- Vai para a fila `marketing_pecas` como "aguardando aprovação". Nada sai sem o OK.
+
+**Google Ads (10.16):** Google Ads API (grátis; o anúncio é pago).
+- Campanhas de **Pesquisa** ("tela de propaganda para comércio em <cidade>").
+- **YouTube/Performance Max** com os vídeos aprovados.
+- Sempre criadas **pausadas**, com teto diário; o dono ativa. A vigia diária (10.7) vale para Google também.
+
+**TikTok (10.17):**
+- **Orgânico:** Content Posting API publica os vídeos aprovados.
+- **Pago:** TikTok Marketing API cria a campanha pausada com teto.
+- Os comentários entram no atendimento (10.21).
+
+**Rastreamento (10.19):** cada anúncio leva UTM + código SM-XXXX até o WhatsApp. A venda fechada volta para a Meta (API de Conversões), o Google (conversões offline) e o TikTok (Events API), e o painel mostra qual anúncio vendeu.
+
+**O que o dono faz:** criar a conta do Google Ads e a TikTok Business (com conta de anúncios), dar as permissões das APIs e aprovar as peças.
+
 ---
 
 ## Ordem de construção (do mais rápido ao que depende de terceiros)
@@ -173,7 +213,13 @@ Cada passo grava no banco (tabelas `leads`, `lead_mensagens`, `vendas_eventos`, 
 | 10.5 | Tráfego: análise + plano ao aprovar | 10.1 |
 | 10.6 | Tráfego: criar campanha pausada na Meta | conta de anúncios + permissão |
 | 10.7 | Tráfego: vigia diária e Google Ads | 10.6 + token do Google |
-| 10.13 | Relatório da empresa no cérebro todo dia | 10.1 + 10.10 |
+| 10.14 | Relatório da empresa no cérebro todo dia | 10.1 + 10.10 |
+| 10.15 | Agente criador de vídeos e criativos (3 variações por peça) | 10.1 |
+| 10.19 | Rastreamento: de qual anúncio veio cada venda + retrospectiva | 10.1 + 10.2 |
+| 10.20 | Resumo do dia às 7h no WhatsApp do dono | 10.2 |
+| 10.21 | Atender Direct, Messenger e comentários + prospector B2B | 10.2 + permissões da Meta |
+| 10.16 | Google Ads (Pesquisa, YouTube, Performance Max) pausado com teto | conta Google Ads + token (10.18) |
+| 10.17 | TikTok: postagem orgânica + anúncios pausados | TikTok Business + apps aprovados (10.18) |
 
 ## Ferramentas (todas grátis, salvo onde dito)
 
@@ -185,12 +231,13 @@ Cada passo grava no banco (tabelas `leads`, `lead_mensagens`, `vendas_eventos`, 
 | Render diário | GitHub Actions | grátis |
 | IA | Groq / Gemini / OpenRouter grátis; Claude quando precisar de qualidade | grátis / centavos |
 | WhatsApp | WhatsApp Cloud API | respostas grátis; recontato de marketing pago |
-| Anúncios | Meta Marketing API, Google Ads API | API grátis; o anúncio é pago |
-| Postagens | Instagram Graph API, Facebook Pages API | grátis |
-| Medição | Pixel da Meta + API de Conversões, UTM | grátis |
+| Anúncios | Meta Marketing API, Google Ads API, TikTok Marketing API | API grátis; o anúncio é pago |
+| Postagens | Instagram Graph API, Facebook Pages API, TikTok Content Posting API | grátis |
+| Medição | Pixel da Meta + API de Conversões, conversões offline do Google, TikTok Events API, UTM | grátis |
 
 ## Riscos e cuidados
 - WhatsApp bloqueia número que manda spam: recontato só para quem já falou com a gente, com opção de sair.
+- Google e TikTok também revisam: o token de desenvolvedor do Google Ads e o app do TikTok (postagem e anúncios) passam por aprovação antes de funcionar em produção.
 - Meta revisa o app: as permissões de anúncios e publicação podem pedir análise do app (alguns dias).
 - Gasto: campanha sempre nasce pausada, com teto diário e limite na conta de anúncios.
 - Postagem só com OK do dono (regra já existente).
