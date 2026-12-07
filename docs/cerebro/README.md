@@ -14,6 +14,7 @@ para o documento completo, que só se lê no trecho necessário (grep).
 | 3 | [3-DECISOES_E_REGRAS.md](3-DECISOES_E_REGRAS.md) | o que o dono já decidiu e as regras que nunca se quebram |
 | 4 | [4-COMO_RETOMAR.md](4-COMO_RETOMAR.md) | passo a passo para uma conversa nova continuar sem perder nada |
 | 5 | [5-O_QUE_NAO_ENTRA.md](5-O_QUE_NAO_ENTRA.md) | o que nunca vai para a memória (segredos, dados de clientes) |
+| 6 | [6-A_EMPRESA.md](6-A_EMPRESA.md) | a empresa em volta do sistema: caminho do cliente, oferta e regras dos agentes (plano em [../plano-empresa/PLANO_ESTRUTURA_EMPRESA.md](../plano-empresa/PLANO_ESTRUTURA_EMPRESA.md)) |
 
 **Atualizar:** `node scripts/ops/atualizar-cerebro.mjs` regrava o AGORA.md (roda em segundos, sem gastar nada).
 As gavetas 1 a 5 só mudam quando muda uma decisão, uma regra ou um documento.
