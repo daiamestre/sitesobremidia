@@ -46,7 +46,7 @@ const rpc = (fn: string, args?: Record<string, unknown>) => supabase.rpc(fn as n
 
 // Reconhecimento de voz do navegador (Chrome, Edge, Safari). O Firefox não tem: o botão do microfone fica apagado.
 type Reconhecedor = {
-  lang: string; continuous: boolean; interimResults: boolean; start(): void; abort(): void;
+  lang: string; continuous: boolean; interimResults: boolean; start(trilha?: MediaStreamTrack): void; abort(): void;
   onresult: ((e: { resultIndex: number; results: ArrayLike<{ isFinal: boolean; 0: { transcript: string } }> }) => void) | null;
   onerror: ((e: { error: string }) => void) | null;
   onend: (() => void) | null;
@@ -56,6 +56,10 @@ const construtorVoz = () => {
   const w = window as unknown as { SpeechRecognition?: new () => Reconhecedor; webkitSpeechRecognition?: new () => Reconhecedor };
   return w.SpeechRecognition ?? w.webkitSpeechRecognition;
 };
+// Placa de áudio (Behringer UMC/U-Phoria e parecidas): escolhida sozinha como entrada do microfone.
+const PLACA_AUDIO = /behringer|umc|u-phoria|uphoria|usb audio codec/i;
+const CHAVE_ENTRADA = 'notas-microfone';
+const lerEntrada = () => { try { return localStorage.getItem(CHAVE_ENTRADA) ?? ''; } catch { return ''; } };
 const BLOCO_LINHA = /^(P|LI|H[1-6]|DIV|BLOCKQUOTE|PRE|TD|TH|TR|UL|OL|TABLE)$/;
 
 export default function NotasPage() {
@@ -447,36 +451,105 @@ export default function NotasPage() {
     tDestaque.current = window.setTimeout(() => { d.style.opacity = '0'; }, 2500);
     return true;
   };
+  // Microfone: o primeiro M liga; depois o M só muta e desmuta (a escuta continua aberta, sem pedir permissão de novo).
+  const [mudo, setMudo] = useState(false);
+  const mudoRef = useRef(false);
+  const fluxo = useRef<MediaStream | null>(null);
+  const sessaoMic = useRef(0);
+  const [entradas, setEntradas] = useState<{ id: string; nome: string }[]>([]);
+  const [entradaId, setEntradaId] = useState(lerEntrada);
+  const entradaRef = useRef(entradaId);
+  entradaRef.current = entradaId;
+  const pararFluxo = () => { fluxo.current?.getTracks().forEach((t) => t.stop()); fluxo.current = null; };
   const desligarMicrofone = () => {
-    querOuvir.current = false; setOuvindo(false);
+    sessaoMic.current++;
+    querOuvir.current = false; setOuvindo(false); mudoRef.current = false; setMudo(false);
     const rec = reconhecedor.current; reconhecedor.current = null;
     try { rec?.abort(); } catch { /* já parado */ }
+    pararFluxo();
   };
-  const ligarMicrofone = () => {
+  const definirMudo = (m: boolean) => {
+    mudoRef.current = m; setMudo(m);
+    fluxo.current?.getAudioTracks().forEach((t) => { t.enabled = !m; });
+    if (m) setOuvido('');
+  };
+  // Abre a entrada escolhida; sem escolha, procura a placa Behringer; sem placa, usa o microfone padrão.
+  const abrirEntrada = async () => {
+    const md = navigator.mediaDevices;
+    if (!md?.getUserMedia) return null;
+    const pedir = (id: string) => md.getUserMedia({ audio: id ? { deviceId: { exact: id } } : true });
+    let s: MediaStream;
+    try { s = await pedir(entradaRef.current); } catch (e) {
+      if (!entradaRef.current || (e as Error).name === 'NotAllowedError') throw e;
+      s = await pedir('');
+    }
+    const lista = (await md.enumerateDevices().catch(() => [] as MediaDeviceInfo[]))
+      .filter((d) => d.kind === 'audioinput' && d.deviceId && d.deviceId !== 'default' && d.deviceId !== 'communications')
+      .map((d, i) => ({ id: d.deviceId, nome: d.label || `Entrada ${i + 1}` }));
+    setEntradas(lista);
+    if (!entradaRef.current) {
+      const placa = lista.find((d) => PLACA_AUDIO.test(d.nome));
+      const atual = s.getAudioTracks()[0]?.getSettings().deviceId;
+      if (placa && placa.id !== atual) {
+        try { const s2 = await pedir(placa.id); s.getTracks().forEach((t) => t.stop()); s = s2; } catch { /* fica com a padrão */ }
+      }
+    }
+    return s;
+  };
+  const ligarMicrofone = async () => {
     const C = construtorVoz();
     if (!C) { toast.error('Este navegador não entende voz. Use o Chrome, o Edge ou o Safari.'); return; }
+    const sessao = ++sessaoMic.current;
+    querOuvir.current = true; setOuvindo(true); setOuvido(''); mudoRef.current = false; setMudo(false);
+    (document.activeElement as HTMLElement | null)?.blur?.();
+    let s: MediaStream | null = null;
+    try { s = await abrirEntrada(); } catch {
+      if (sessao === sessaoMic.current) {
+        desligarMicrofone();
+        toast.error('O microfone não ligou. Confira se a placa está conectada e liberada no cadeado ao lado do endereço do site.');
+      }
+      return;
+    }
+    if (sessao !== sessaoMic.current) { s?.getTracks().forEach((t) => t.stop()); return; }
+    fluxo.current = s;
+    const trilha = s?.getAudioTracks()[0];
     const rec = new C();
     rec.lang = 'pt-BR'; rec.continuous = true; rec.interimResults = true;
     rec.onresult = (e) => {
+      if (mudoRef.current) return;
       for (let i = e.resultIndex; i < e.results.length; i++) { const r = e.results[i]; setOuvido(r[0].transcript); irPara(r[0].transcript, r.isFinal); }
     };
     rec.onerror = (e) => {
       if (!['not-allowed', 'service-not-allowed', 'audio-capture'].includes(e.error)) return;
       desligarMicrofone();
-      toast.error('O microfone não ligou. Confira se ele está conectado e liberado no cadeado ao lado do endereço do site.');
+      toast.error('O microfone não ligou. Confira se a placa está conectada e liberada no cadeado ao lado do endereço do site.');
+    };
+    // Ouve pela placa escolhida quando o navegador aceita; se não aceitar, ouve pelo microfone padrão do Windows.
+    const comecar = () => {
+      try { if (trilha && trilha.readyState === 'live') rec.start(trilha); else rec.start(); }
+      catch { try { rec.start(); } catch { /* já ouvindo */ } }
     };
     // O navegador para de ouvir sozinho depois de um tempo: liga de novo enquanto o microfone estiver ligado.
-    rec.onend = () => { if (querOuvir.current && reconhecedor.current === rec) { try { rec.start(); } catch { /* já ouvindo */ } } };
-    reconhecedor.current = rec; querOuvir.current = true; setOuvindo(true); setOuvido('');
-    (document.activeElement as HTMLElement | null)?.blur?.();
-    try { rec.start(); } catch { /* já ouvindo */ }
+    rec.onend = () => { if (querOuvir.current && reconhecedor.current === rec) comecar(); };
+    reconhecedor.current = rec;
+    comecar();
   };
-  const alternarMicrofone = () => (querOuvir.current ? desligarMicrofone() : ligarMicrofone());
+  const alternarMicrofone = () => {
+    if (!querOuvir.current) { void ligarMicrofone(); return; }
+    definirMudo(!mudoRef.current);
+  };
+  const trocarEntrada = (id: string) => {
+    setEntradaId(id); entradaRef.current = id;
+    try { if (id) localStorage.setItem(CHAVE_ENTRADA, id); else localStorage.removeItem(CHAVE_ENTRADA); } catch { /* sem armazenamento */ }
+    if (querOuvir.current) { desligarMicrofone(); void ligarMicrofone(); }
+  };
   const alternarRef = useRef(alternarMicrofone);
   alternarRef.current = alternarMicrofone;
-  // Tecla M liga/desliga o microfone (fora do texto; com o microfone ligado a nota fica só para leitura).
+  const desligarRef = useRef(desligarMicrofone);
+  desligarRef.current = desligarMicrofone;
+  // Tecla M: o primeiro aperto liga o microfone; depois muta e desmuta (fora do texto; com o microfone ligado a nota fica só para leitura).
   useEffect(() => {
-    if (!editando) { if (querOuvir.current) alternarRef.current(); return; }
+    if (!editando) { if (querOuvir.current) desligarRef.current(); return; }
     const tecla = (e: KeyboardEvent) => {
       if ((e.key !== 'm' && e.key !== 'M') || e.ctrlKey || e.metaKey || e.altKey || e.repeat) return;
       const alvo = e.target as HTMLElement | null;
@@ -486,7 +559,7 @@ export default function NotasPage() {
     window.addEventListener('keydown', tecla);
     return () => window.removeEventListener('keydown', tecla);
   }, [editando]);
-  useEffect(() => () => { querOuvir.current = false; try { reconhecedor.current?.abort(); } catch { /* já parado */ } }, []);
+  useEffect(() => () => { querOuvir.current = false; try { reconhecedor.current?.abort(); } catch { /* já parado */ } fluxo.current?.getTracks().forEach((t) => t.stop()); }, []);
 
   const segurar = (e: React.MouseEvent) => { if ((e.target as HTMLElement).closest('button')) e.preventDefault(); };
   const b = 'h-9 min-w-[40px] rounded-lg border border-[#3a3a48] bg-[#23232e] px-2.5 text-[15px] font-bold text-white hover:bg-[#33333f]';
@@ -766,14 +839,24 @@ export default function NotasPage() {
             <button className={cn(b, 'border-0 bg-[#facc15] text-[#111] hover:bg-[#fde047]')} onClick={() => (cheia ? setCheia(false) : void telaCheia())}>
               <Maximize className="mr-1 inline h-4 w-4" />{cheia ? 'Sair da tela cheia' : 'Tela cheia'}
             </button>
-            <button className={cn(b, ouvindo && 'border-0 bg-[#dc2626] hover:bg-[#ef4444]', !temVoz && 'cursor-not-allowed opacity-50')} disabled={!temVoz}
-              aria-pressed={ouvindo} data-testid="botao-microfone" onClick={alternarMicrofone}
-              title={temVoz ? 'Ligar ou desligar o microfone (tecla M). Fale um tópico ou uma frase e a nota vai até ela.' : 'Este navegador não entende voz. Use o Chrome, o Edge ou o Safari.'}>
-              {ouvindo ? <Mic className="mr-1 inline h-4 w-4" /> : <MicOff className="mr-1 inline h-4 w-4" />}{ouvindo ? 'Microfone ligado (M)' : 'Microfone (M)'}
+            <button className={cn(b, ouvindo && !mudo && 'border-0 bg-[#dc2626] hover:bg-[#ef4444]', ouvindo && mudo && 'border-[#facc15] text-[#facc15]', !temVoz && 'cursor-not-allowed opacity-50')} disabled={!temVoz}
+              aria-pressed={ouvindo && !mudo} data-testid="botao-microfone" onClick={alternarMicrofone}
+              title={temVoz ? 'Tecla M: liga o microfone e depois muta e desmuta. Fale um tópico ou uma frase e a nota vai até ela.' : 'Este navegador não entende voz. Use o Chrome, o Edge ou o Safari.'}>
+              {ouvindo && !mudo ? <Mic className="mr-1 inline h-4 w-4" /> : <MicOff className="mr-1 inline h-4 w-4" />}{!ouvindo ? 'Microfone (M)' : mudo ? 'Microfone mudo (M)' : 'Microfone ligado (M)'}
             </button>
             {ouvindo && (
+              <button className={b} onClick={desligarMicrofone} title="Desligar o microfone" data-testid="desligar-microfone">Desligar</button>
+            )}
+            {entradas.length > 0 && (
+              <select className="h-9 max-w-[22ch] rounded-lg border border-[#3a3a48] bg-[#23232e] px-2 text-[13px] text-white" data-testid="entrada-microfone"
+                aria-label="Entrada do microfone" title="Entrada do microfone (placa de áudio)" value={entradaId} onChange={(e) => trocarEntrada(e.target.value)}>
+                <option value="">Automática (placa Behringer)</option>
+                {entradas.map((d) => <option key={d.id} value={d.id}>{d.nome}</option>)}
+              </select>
+            )}
+            {ouvindo && (
               <span className="min-w-0 max-w-[48ch] truncate text-[13px] text-[#ccc]" data-testid="ouvido">
-                {ouvido ? `Ouvi: “${ouvido}”` : 'Fale um tópico ou uma frase da nota…'}
+                {mudo ? 'Mudo: aperte M para voltar a ouvir' : ouvido ? `Ouvi: “${ouvido}”` : 'Fale um tópico ou uma frase da nota…'}
               </span>
             )}
           </div>
