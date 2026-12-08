@@ -362,7 +362,27 @@ export default function NotasPage() {
   };
 
   const comando = (cmd: string) => { voltarSelecao(); document.execCommand(cmd); mudou(); };
-  const telaCheia = async () => { try { await caixa.current?.requestFullscreen(); } catch { toast.error('O navegador não deixou abrir em tela cheia.'); } };
+  // Tela cheia: usa a do navegador quando ele deixa; no iPhone (Safari não deixa) a caixa da nota ocupa a tela toda.
+  const [cheia, setCheia] = useState(false);
+  const telaCheia = async () => {
+    const el = caixa.current as (HTMLDivElement & { webkitRequestFullscreen?: () => Promise<void> | void }) | null;
+    if (!el) return;
+    const pedir = el.requestFullscreen?.bind(el) ?? el.webkitRequestFullscreen?.bind(el);
+    try {
+      if (!pedir) throw new Error('sem tela cheia');
+      await pedir();
+    } catch {
+      setCheia(true);
+    }
+  };
+  useEffect(() => {
+    if (!cheia) return;
+    const sair = (e: KeyboardEvent) => { if (e.key === 'Escape') setCheia(false); };
+    const antes = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    window.addEventListener('keydown', sair);
+    return () => { window.removeEventListener('keydown', sair); document.body.style.overflow = antes; };
+  }, [cheia]);
   const segurar = (e: React.MouseEvent) => { if ((e.target as HTMLElement).closest('button')) e.preventDefault(); };
   const b = 'h-9 min-w-[40px] rounded-lg border border-[#3a3a48] bg-[#23232e] px-2.5 text-[15px] font-bold text-white hover:bg-[#33333f]';
 
@@ -617,7 +637,7 @@ export default function NotasPage() {
           </div>
         </div>
 
-        <div ref={caixa} className="flex min-h-0 flex-1 flex-col overflow-hidden rounded-xl border bg-white">
+        <div ref={caixa} data-testid="caixa-nota" className={cn('flex min-h-0 flex-1 flex-col overflow-hidden rounded-xl border bg-white', cheia && 'fixed inset-0 z-[9999] h-[100dvh] rounded-none border-0 pb-[env(safe-area-inset-bottom)] pl-[env(safe-area-inset-left)] pr-[env(safe-area-inset-right)] pt-[env(safe-area-inset-top)]')}>
           <div className="flex flex-wrap items-center gap-2 bg-[#16161f] px-3 py-2 text-white" onMouseDown={segurar}>
             <div className="flex flex-wrap items-center gap-1.5 border-r border-[#33333f] pr-2.5">
               <span className="mr-0.5 text-[13px] text-[#aaa]">Cor</span>
@@ -638,8 +658,8 @@ export default function NotasPage() {
               <button className={b} title="Tópicos com bolinha" onClick={() => comando('insertUnorderedList')}>• Tópicos</button>
               <button className={b} title="Desfazer" onClick={() => comando('undo')}>↶</button>
             </div>
-            <button className={cn(b, 'border-0 bg-[#facc15] text-[#111] hover:bg-[#fde047]')} onClick={() => void telaCheia()}>
-              <Maximize className="mr-1 inline h-4 w-4" />Tela cheia
+            <button className={cn(b, 'border-0 bg-[#facc15] text-[#111] hover:bg-[#fde047]')} onClick={() => (cheia ? setCheia(false) : void telaCheia())}>
+              <Maximize className="mr-1 inline h-4 w-4" />{cheia ? 'Sair da tela cheia' : 'Tela cheia'}
             </button>
           </div>
           <div className="relative min-h-0 flex-1 overflow-y-auto">
