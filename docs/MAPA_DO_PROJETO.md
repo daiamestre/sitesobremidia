@@ -13,6 +13,7 @@ Serve para achar rápido **onde mexer** em cada pedido, sem varrer o projeto int
 | Playlists (itens, ordem, pasta na playlist) | `src/pages/dashboard/Playlists.tsx`, `src/components/playlists/*`, `src/lib/playlistItems.ts`, `src/lib/pastaNaPlaylist.ts`; banco: `fn_save_playlist_items`, `get_player_playlist_for_screen` | migracao-segura |
 | Biblioteca, pastas, conteúdo automático (tela) | `src/pages/dashboard/Biblioteca.tsx`, `src/components/biblioteca/*`, `src/lib/biblioteca.ts` | conteudo-automatico |
 | Robô que gera as artes e vídeos das pastas | `scripts/conteudo/robo.mjs`, `scripts/conteudo/produtores/*`, `.github/workflows/conteudo-automatico.yml`, `supabase/functions/conteudo-automatico` | conteudo-automatico |
+| Atendimento automático por WhatsApp (robô, memória, painel) | `supabase/functions/whatsapp-webhook/` (`motor.ts` puro), `supabase/functions/_shared/whatsapp*.ts`, `src/pages/workspace/AtendimentoWhatsAppPage.tsx`; banco: `wa_*`, `wa_painel_*`; plano: `docs/autonomia/PLANO_ATENDIMENTO_WHATSAPP.md` | deploy-producao |
 | Widgets: cadastro e prévia | `src/pages/dashboard/Widgets.tsx`, `src/components/dashboard/widgets/*` (`WidgetForm`, `WidgetPreview`, `WidgetCatalog`), `src/lib/widgetCatalog.ts` | conferir-painel |
 | Widgets: desenho na web | `src/components/player/*Widget*.tsx` (Clima, RSS, Esportes, Esportes News, Oferta, Social, Relógio, QR) | conferir-painel |
 | Widgets: desenho no Player Android | `native-android-player/app/src/main/java/com/antigravity/player/widget/*` e `util/NativeWidgetEngine.kt` | release-player |

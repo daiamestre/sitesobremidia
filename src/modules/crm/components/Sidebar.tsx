@@ -33,7 +33,7 @@ import {
   PenLine,
   Eye,
   Smartphone,
-  Clapperboard, Bot, Map as MapIcon, ShieldAlert, Presentation, StickyNote } from 'lucide-react';
+  Clapperboard, Bot, Map as MapIcon, ShieldAlert, Presentation, StickyNote, MessageCircle } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { areaDoCrm } from '@/lib/areaDoCrm';
 
@@ -123,6 +123,8 @@ export function CrmSidebar({ onNavigate, collapsed = false }: { onNavigate?: () 
     { label: 'BI & Relatórios', icon: BarChart3, path: `${basePath}/bi` },
     // MENSAGENS: entra logo abaixo de BI & Relatórios em todos os painéis
     { label: 'Mensagens', icon: Bell, path: `${basePath}/central`, badge: totalNaoLidas },
+    // F-403: atendimento automático por WhatsApp (só o dono)
+    ...(isWorkspace && ehDono ? [{ label: 'Atendimento WhatsApp', icon: MessageCircle, path: '/workspace/atendimento' }] : []),
     ...(isWorkspace && (isOwner || isAdmin) ? [{ label: 'Tópicos para TV', icon: Presentation, path: '/workspace/topicos' }] : []),
     ...(isWorkspace && ehDono ? [{ label: 'Mapa Sobre Mídia', icon: MapIcon, path: '/workspace/mapa' }] : []),
     ...(isWorkspace && ehDono ? [{ label: 'Agente de Segurança', icon: ShieldAlert, path: '/workspace/seguranca' }] : []),
