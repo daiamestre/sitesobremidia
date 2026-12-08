@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { limparHtmlNota, nomeDaNota, sugerirNome } from '@/lib/blocoNotas';
+import { limparHtmlNota, melhorTrecho, nomeDaNota, sugerirNome } from '@/lib/blocoNotas';
 
 describe('Bloco de notas — limpeza do HTML salvo', () => {
   it('mantém cor, tamanho, negrito e tópicos', () => {
@@ -115,5 +115,20 @@ describe('Bloco de notas — a estrutura salva fica igual à do navegador', () =
   });
   it('o nome sugerido para no fim do título', () => {
     expect(sugerirNome('<h2>1. Dinâmica em grupo</h2><p>Minha participação</p>')).toBe('1. Dinâmica em grupo');
+  });
+});
+
+
+describe('Bloco de notas — achar o que foi falado', () => {
+  const linhas = ['1. Dinâmica em grupo', 'Quais são seus pontos fortes?', 'Fale sobre um desafio que você superou', 'Pontos fracos e como melhora'];
+  it('acha o tópico falado do jeito que está escrito', () => {
+    expect(melhorTrecho(linhas, 'quais são seus pontos fortes').indice).toBe(1);
+  });
+  it('acha mesmo sem acento e com palavra a mais', () => {
+    expect(melhorTrecho(linhas, 'vai até o tópico dinamica em grupo').indice).toBe(0);
+    expect(melhorTrecho(linhas, 'desafio que voce superou').indice).toBe(2);
+  });
+  it('não pula quando a fala não tem nada a ver', () => {
+    expect(melhorTrecho(linhas, 'amanhã vai chover bastante').indice).toBe(-1);
   });
 });

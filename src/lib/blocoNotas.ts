@@ -184,3 +184,44 @@ export function notaLocalPendente(local: string | null, marca: string | null): {
   if (anterior.hash === hash) return null;
   return { conteudo, hash, idAnterior: typeof anterior.id === 'string' ? anterior.id : null };
 }
+
+// ── Voz: achar na nota a frase (ou tópico) que a pessoa falou ──
+
+const PALAVRAS_VAZIAS = new Set([
+  'a', 'o', 'e', 'as', 'os', 'um', 'uma', 'uns', 'umas', 'de', 'da', 'do', 'das', 'dos', 'em', 'no', 'na', 'nos', 'nas',
+  'para', 'pra', 'por', 'com', 'que', 'se', 'ao', 'aos', 'ou', 'mas', 'e', 'eh', 'ja', 'la', 'ai', 'ne', 'tipo', 'entao',
+  'topico', 'topicos', 'vai', 'ir', 'ate', 'mostra', 'mostrar',
+]);
+
+/** Texto sem acento, minúsculo, só letras e números separados por um espaço. */
+export function normalizarFala(t: string): string {
+  return semAcento(t).replace(/[^a-z0-9]+/g, ' ').trim();
+}
+
+const raiz = (p: string) => (p.length > 4 ? p.replace(/(es|s)$/, '') : p);
+
+/**
+ * Qual linha da nota bate com o que foi falado? Devolve o índice e a nota (0 a 2), ou -1.
+ * A frase inteira dentro da linha vale mais; senão conta quantas palavras importantes da fala estão na linha.
+ */
+export function melhorTrecho(linhas: string[], falado: string): { indice: number; nota: number } {
+  const f = normalizarFala(falado);
+  const todas = f.split(' ').filter(Boolean);
+  const chave = todas.filter((p) => !PALAVRAS_VAZIAS.has(p) && p.length > 1).map(raiz);
+  let melhor = { indice: -1, nota: 0, tam: Infinity };
+  if (!f || !chave.length) return { indice: -1, nota: 0 };
+  linhas.forEach((linha, i) => {
+    const l = normalizarFala(linha);
+    if (!l) return;
+    const palavras = new Set(l.split(' ').map(raiz));
+    let nota: number;
+    if (todas.length >= 2 && ` ${l} `.includes(` ${f} `)) nota = 2;
+    else {
+      const achou = chave.filter((p) => palavras.has(p)).length;
+      nota = achou / chave.length;
+      if (chave.length <= 2 ? achou < chave.length : nota < 0.6) return;
+    }
+    if (nota > melhor.nota || (nota === melhor.nota && l.length < melhor.tam)) melhor = { indice: i, nota, tam: l.length };
+  });
+  return { indice: melhor.indice, nota: melhor.nota };
+}

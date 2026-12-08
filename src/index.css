@@ -181,6 +181,16 @@
   .folha-nota b, .folha-nota strong { font-weight: bolder; }
   .folha-nota s, .folha-nota strike { text-decoration: line-through; }
   .folha-nota u { text-decoration: underline; }
+  /* Área branca do bloco de notas: barra de rolagem larga e amarela, com setas para subir e descer. */
+  .rolagem-nota::-webkit-scrollbar { width: 18px; }
+  .rolagem-nota::-webkit-scrollbar-track { background: #ececec; }
+  .rolagem-nota::-webkit-scrollbar-thumb { background: #facc15; border: 3px solid #ececec; border-radius: 9px; min-height: 48px; }
+  .rolagem-nota::-webkit-scrollbar-thumb:hover { background: #eab308; }
+  .rolagem-nota::-webkit-scrollbar-button:single-button { display: block; height: 20px; background: #d9d9d9 no-repeat center / 10px; }
+  .rolagem-nota::-webkit-scrollbar-button:single-button:hover { background-color: #facc15; }
+  .rolagem-nota::-webkit-scrollbar-button:single-button:vertical:decrement { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 10'%3E%3Cpath d='M5 2 9 8H1z' fill='%23111'/%3E%3C/svg%3E"); }
+  .rolagem-nota::-webkit-scrollbar-button:single-button:vertical:increment { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 10'%3E%3Cpath d='M5 8 1 2h8z' fill='%23111'/%3E%3C/svg%3E"); }
+  @supports not selector(::-webkit-scrollbar) { .rolagem-nota { scrollbar-width: auto; scrollbar-color: #facc15 #ececec; } }
 
   .gradient-primary {
     background: linear-gradient(135deg, hsl(var(--primary)), hsl(var(--primary-glow)));

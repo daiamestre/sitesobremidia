@@ -5,8 +5,8 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { toast } from 'sonner';
 import {
-  ArrowLeft, CalendarDays, Clock, Copy, ExternalLink, Folder, FolderInput, FolderOpen, FolderPlus, Inbox, Maximize, MoreVertical,
-  Pencil, Pin, PinOff, Plus, Save, Search, StickyNote, Trash2,
+  ArrowLeft, CalendarDays, ChevronDown, ChevronUp, Clock, Copy, ExternalLink, Folder, FolderInput, FolderOpen, FolderPlus, Inbox, Maximize, MoreVertical,
+  Mic, MicOff, Pencil, Pin, PinOff, Plus, Save, Search, StickyNote, Trash2,
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -22,7 +22,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { supabase } from '@/integrations/supabase/client';
 import { cn } from '@/lib/utils';
 import {
-  TAMANHO_MAX_NOTA, abertasRecentes, dentroDoSegmento, filtrarNotas, limparHtmlNota, nomeDaNota, ordenarNotas,
+  TAMANHO_MAX_NOTA, abertasRecentes, dentroDoSegmento, filtrarNotas, limparHtmlNota, melhorTrecho, nomeDaNota, normalizarFala, ordenarNotas,
   quandoCurto, sugerirNome, CHAVE_BLOCO_LOCAL, CHAVE_BLOCO_IMPORTADO, notaLocalPendente, type FiltroPasta, type NotaResumo, type OrdemNotas, type SegmentoData,
 } from '@/lib/blocoNotas';
 
@@ -44,9 +44,25 @@ const msgErro = (e: unknown) => {
 };
 const rpc = (fn: string, args?: Record<string, unknown>) => supabase.rpc(fn as never, args as never);
 
+// Reconhecimento de voz do navegador (Chrome, Edge, Safari). O Firefox não tem: o botão do microfone fica apagado.
+type Reconhecedor = {
+  lang: string; continuous: boolean; interimResults: boolean; start(): void; abort(): void;
+  onresult: ((e: { resultIndex: number; results: ArrayLike<{ isFinal: boolean; 0: { transcript: string } }> }) => void) | null;
+  onerror: ((e: { error: string }) => void) | null;
+  onend: (() => void) | null;
+};
+const construtorVoz = () => {
+  if (typeof window === 'undefined') return undefined;
+  const w = window as unknown as { SpeechRecognition?: new () => Reconhecedor; webkitSpeechRecognition?: new () => Reconhecedor };
+  return w.SpeechRecognition ?? w.webkitSpeechRecognition;
+};
+const BLOCO_LINHA = /^(P|LI|H[1-6]|DIV|BLOCKQUOTE|PRE|TD|TH|TR|UL|OL|TABLE)$/;
+
 export default function NotasPage() {
   const folha = useRef<HTMLDivElement>(null);
   const caixa = useRef<HTMLDivElement>(null);
+  const rolagem = useRef<HTMLDivElement>(null);
+  const destaque = useRef<HTMLDivElement>(null);
   const faixa = useRef<Range | null>(null);
   const tSalvar = useRef<number>();
   const campoBusca = useRef<HTMLInputElement>(null);
@@ -383,6 +399,95 @@ export default function NotasPage() {
     window.addEventListener('keydown', sair);
     return () => { window.removeEventListener('keydown', sair); document.body.style.overflow = antes; };
   }, [cheia]);
+  // Rolagem da área branca: botões ▲▼ (servem também no iPhone, que esconde a barra).
+  const rolar = (dir: 1 | -1) => { const r = rolagem.current; if (r) r.scrollBy({ top: dir * r.clientHeight * 0.8, behavior: 'smooth' }); };
+
+  // Voz: com o microfone ligado, cada tópico ou frase falada leva até o trecho da nota que tem essas palavras.
+  const [ouvindo, setOuvindo] = useState(false);
+  const [ouvido, setOuvido] = useState('');
+  const reconhecedor = useRef<Reconhecedor | null>(null);
+  const querOuvir = useRef(false);
+  const ultimoPulo = useRef({ linha: -1, quando: 0 });
+  const tDestaque = useRef<number>();
+  const temVoz = !!construtorVoz();
+  const linhasDaNota = () => {
+    const f = folha.current;
+    const saida: { texto: string; faixa: Range }[] = [];
+    if (!f) return saida;
+    let texto = ''; let ini: Text | null = null; let fim: Text | null = null;
+    const fechar = () => {
+      if (ini && fim && texto.trim()) { const r = document.createRange(); r.setStart(ini, 0); r.setEnd(fim, fim.length); saida.push({ texto, faixa: r }); }
+      texto = ''; ini = null; fim = null;
+    };
+    const andar = (n: Node) => {
+      for (const c of Array.from(n.childNodes)) {
+        if (c.nodeType === Node.TEXT_NODE) { const t = c as Text; if (t.data.trim()) { if (!ini) ini = t; fim = t; } texto += t.data; }
+        else if (c.nodeName === 'BR') fechar();
+        else if (c.nodeType === Node.ELEMENT_NODE) { const bl = BLOCO_LINHA.test(c.nodeName); if (bl) fechar(); andar(c); if (bl) fechar(); }
+      }
+    };
+    andar(f); fechar();
+    return saida;
+  };
+  const irPara = (falado: string, final: boolean) => {
+    const linhas = linhasDaNota();
+    const { indice, nota } = melhorTrecho(linhas.map((l) => l.texto), falado);
+    if (indice < 0) return false;
+    if (!final && (nota < 2 || normalizarFala(falado).split(' ').length < 3)) return false;
+    const agora = Date.now();
+    if (indice === ultimoPulo.current.linha && agora - ultimoPulo.current.quando < 4000) return true;
+    ultimoPulo.current = { linha: indice, quando: agora };
+    const r = rolagem.current; const d = destaque.current;
+    if (!r || !d) return true;
+    const alvo = linhas[indice].faixa.getBoundingClientRect();
+    const topo = alvo.top - r.getBoundingClientRect().top + r.scrollTop;
+    r.scrollTo({ top: Math.max(0, topo - (r.clientHeight - alvo.height) / 2), behavior: 'smooth' });
+    d.style.top = topo - 6 + 'px'; d.style.height = alvo.height + 12 + 'px'; d.style.opacity = '1';
+    window.clearTimeout(tDestaque.current);
+    tDestaque.current = window.setTimeout(() => { d.style.opacity = '0'; }, 2500);
+    return true;
+  };
+  const desligarMicrofone = () => {
+    querOuvir.current = false; setOuvindo(false);
+    const rec = reconhecedor.current; reconhecedor.current = null;
+    try { rec?.abort(); } catch { /* já parado */ }
+  };
+  const ligarMicrofone = () => {
+    const C = construtorVoz();
+    if (!C) { toast.error('Este navegador não entende voz. Use o Chrome, o Edge ou o Safari.'); return; }
+    const rec = new C();
+    rec.lang = 'pt-BR'; rec.continuous = true; rec.interimResults = true;
+    rec.onresult = (e) => {
+      for (let i = e.resultIndex; i < e.results.length; i++) { const r = e.results[i]; setOuvido(r[0].transcript); irPara(r[0].transcript, r.isFinal); }
+    };
+    rec.onerror = (e) => {
+      if (!['not-allowed', 'service-not-allowed', 'audio-capture'].includes(e.error)) return;
+      desligarMicrofone();
+      toast.error('O microfone não ligou. Confira se ele está conectado e liberado no cadeado ao lado do endereço do site.');
+    };
+    // O navegador para de ouvir sozinho depois de um tempo: liga de novo enquanto o microfone estiver ligado.
+    rec.onend = () => { if (querOuvir.current && reconhecedor.current === rec) { try { rec.start(); } catch { /* já ouvindo */ } } };
+    reconhecedor.current = rec; querOuvir.current = true; setOuvindo(true); setOuvido('');
+    (document.activeElement as HTMLElement | null)?.blur?.();
+    try { rec.start(); } catch { /* já ouvindo */ }
+  };
+  const alternarMicrofone = () => (querOuvir.current ? desligarMicrofone() : ligarMicrofone());
+  const alternarRef = useRef(alternarMicrofone);
+  alternarRef.current = alternarMicrofone;
+  // Tecla M liga/desliga o microfone (fora do texto; com o microfone ligado a nota fica só para leitura).
+  useEffect(() => {
+    if (!editando) { if (querOuvir.current) alternarRef.current(); return; }
+    const tecla = (e: KeyboardEvent) => {
+      if ((e.key !== 'm' && e.key !== 'M') || e.ctrlKey || e.metaKey || e.altKey || e.repeat) return;
+      const alvo = e.target as HTMLElement | null;
+      if (alvo && (alvo.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(alvo.tagName))) return;
+      e.preventDefault(); alternarRef.current();
+    };
+    window.addEventListener('keydown', tecla);
+    return () => window.removeEventListener('keydown', tecla);
+  }, [editando]);
+  useEffect(() => () => { querOuvir.current = false; try { reconhecedor.current?.abort(); } catch { /* já parado */ } }, []);
+
   const segurar = (e: React.MouseEvent) => { if ((e.target as HTMLElement).closest('button')) e.preventDefault(); };
   const b = 'h-9 min-w-[40px] rounded-lg border border-[#3a3a48] bg-[#23232e] px-2.5 text-[15px] font-bold text-white hover:bg-[#33333f]';
 
@@ -661,8 +766,20 @@ export default function NotasPage() {
             <button className={cn(b, 'border-0 bg-[#facc15] text-[#111] hover:bg-[#fde047]')} onClick={() => (cheia ? setCheia(false) : void telaCheia())}>
               <Maximize className="mr-1 inline h-4 w-4" />{cheia ? 'Sair da tela cheia' : 'Tela cheia'}
             </button>
+            <button className={cn(b, ouvindo && 'border-0 bg-[#dc2626] hover:bg-[#ef4444]', !temVoz && 'cursor-not-allowed opacity-50')} disabled={!temVoz}
+              aria-pressed={ouvindo} data-testid="botao-microfone" onClick={alternarMicrofone}
+              title={temVoz ? 'Ligar ou desligar o microfone (tecla M). Fale um tópico ou uma frase e a nota vai até ela.' : 'Este navegador não entende voz. Use o Chrome, o Edge ou o Safari.'}>
+              {ouvindo ? <Mic className="mr-1 inline h-4 w-4" /> : <MicOff className="mr-1 inline h-4 w-4" />}{ouvindo ? 'Microfone ligado (M)' : 'Microfone (M)'}
+            </button>
+            {ouvindo && (
+              <span className="min-w-0 max-w-[48ch] truncate text-[13px] text-[#ccc]" data-testid="ouvido">
+                {ouvido ? `Ouvi: “${ouvido}”` : 'Fale um tópico ou uma frase da nota…'}
+              </span>
+            )}
           </div>
-          <div className="relative min-h-0 flex-1 overflow-y-auto">
+          <div className="relative min-h-0 flex-1">
+          <div ref={rolagem} className="rolagem-nota absolute inset-0 overflow-y-auto" data-testid="rolagem-nota">
+            <div ref={destaque} aria-hidden className="pointer-events-none absolute left-0 right-0 rounded-md bg-[#facc15]/50 opacity-0 mix-blend-multiply transition-opacity duration-700" />
             {vazia && (
               <p className="pointer-events-none absolute left-0 top-0 px-[max(5vw,16px)] py-7 text-[28px] font-medium text-[#bbb]">
                 Clique aqui e escreva o que quiser. Selecione um trecho para mudar a cor e o tamanho.
@@ -670,13 +787,20 @@ export default function NotasPage() {
             )}
             <div
               ref={folha}
-              contentEditable
+              contentEditable={!ouvindo}
               suppressContentEditableWarning
               spellCheck={false}
               onInput={mudou}
               data-testid="folha-nota"
               className="folha-nota min-h-full px-[max(5vw,16px)] py-7 text-[48px] font-bold leading-[1.2] text-[#111] outline-none [overflow-wrap:anywhere]"
             />
+          </div>
+          <div className="absolute bottom-4 right-8 flex flex-col gap-2">
+            <button type="button" aria-label="Subir" title="Subir" onMouseDown={(e) => e.preventDefault()} onClick={() => rolar(-1)}
+              className="grid h-12 w-12 place-items-center rounded-full bg-[#111]/80 text-white shadow-lg hover:bg-[#111]"><ChevronUp className="h-7 w-7" /></button>
+            <button type="button" aria-label="Descer" title="Descer" onMouseDown={(e) => e.preventDefault()} onClick={() => rolar(1)}
+              className="grid h-12 w-12 place-items-center rounded-full bg-[#111]/80 text-white shadow-lg hover:bg-[#111]"><ChevronDown className="h-7 w-7" /></button>
+          </div>
           </div>
         </div>
       </div>
