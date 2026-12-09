@@ -42,7 +42,7 @@ const htmlResponse = (title: string, message: string, color: string = "#3b82f6")
     <span class="icon">${color === "#10b981" ? "✅" : (color === "#ef4444" ? "❌" : "ℹ️")}</span>
     <h1>${title}</h1>
     <p>${message}</p>
-    <a href="${Deno.env.get("PUBLIC_APP_URL") || "https://sitesobremidia.vercel.app"}" class="btn">Ir para a Plataforma</a>
+    <a href="${Deno.env.get("PUBLIC_APP_URL") || "https://sobremidias.com.br"}" class="btn">Ir para a Plataforma</a>
   </div>
 </body>
 </html>
@@ -303,7 +303,7 @@ serve(async (req: Request): Promise<Response> => {
           type: "signup",
           email: request.email_usuario,
           options: {
-            redirectTo: `${Deno.env.get("PUBLIC_APP_URL") || "https://sitesobremidia.vercel.app"}/auth/callback`,
+            redirectTo: `${Deno.env.get("PUBLIC_APP_URL") || "https://sobremidias.com.br"}/auth/callback`,
           },
         });
         if (!linkErr && linkData?.url) resetLink = linkData.url ?? null;

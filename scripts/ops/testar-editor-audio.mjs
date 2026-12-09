@@ -3,7 +3,7 @@
  * CELULAR, com a conta de TESTE (nunca conta pessoal). Roda os toques e botões de verdade e para no primeiro que falhar.
  * Rodar ANTES de publicar qualquer mudança no editor:
  *   node scripts/ops/testar-editor-audio.mjs                      → no site local (sobe o vite se precisar)
- *   node scripts/ops/testar-editor-audio.mjs https://sitesobremidia.vercel.app   → no site no ar
+ *   node scripts/ops/testar-editor-audio.mjs https://sobremidias.com.br   → no site no ar
  * Sai com código 1 se algum passo falhar. Os salvos/rascunhos criados no teste são apagados no fim.
  */
 import { spawn, spawnSync } from 'node:child_process';

@@ -14,7 +14,7 @@ const corsHeaders = {
 
 const RESEND_API_KEY = Deno.env.get("RESEND_API_KEY");
 const EMAIL_FROM = Deno.env.get("EMAIL_FROM") || "cobranca@sobremidia.com.br";
-const SITE = (Deno.env.get("PORTAL_URL") || "https://sitesobremidia.vercel.app").replace(/\/portal.*$/, "").replace(/\/$/, "");
+const SITE = (Deno.env.get("PORTAL_URL") || "https://sobremidias.com.br").replace(/\/portal.*$/, "").replace(/\/$/, "");
 const PAINEL_URL = SITE + "/workspace/seguranca";
 const MODELO_WHATSAPP = Deno.env.get("WHATSAPP_TEMPLATE_SEGURANCA");
 

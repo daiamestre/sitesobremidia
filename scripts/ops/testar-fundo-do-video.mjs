@@ -9,7 +9,7 @@ import { createRequire } from 'node:module';
 import fs from 'node:fs'; import path from 'node:path';
 const { chromium, webkit, devices } = createRequire(import.meta.url)('playwright');
 
-const URL = (process.argv[2] || 'https://sitesobremidia.vercel.app').replace(/\/$/, '');
+const URL = (process.argv[2] || 'https://sobremidias.com.br').replace(/\/$/, '');
 // os fundos são vermelhos/verdes/claros. Com o defeito do iPhone a prévia ficava 48–72% preta e o vídeo 37–42%
 const LIMITE_DE_PRETO = { previa: 0.2, video: 0.3 };
 const CASOS = [

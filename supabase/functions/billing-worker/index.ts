@@ -267,7 +267,7 @@ async function processarJob(jobId: string): Promise<object> {
 
 // ── Relatório mensal de exibições (7.4) ──────────────────────────────────────
 // Só pelo segredo (cron). Um e-mail por anunciante/mês (idempotência no jobs).
-const PORTAL_URL = (Deno.env.get("PORTAL_URL") || "https://sitesobremidia.vercel.app") + "/portal/insercoes";
+const PORTAL_URL = (Deno.env.get("PORTAL_URL") || "https://sobremidias.com.br") + "/portal/insercoes";
 const RELATORIO_FROM = Deno.env.get("EMAIL_FROM") || EMAIL_FROM;
 
 function esc(v: unknown): string {
@@ -333,7 +333,7 @@ async function enviarRelatoriosMensais(simular: boolean): Promise<object> {
 // Um envio por destino e semana (relatorio_semanal_envios). WhatsApp só sai com WHATSAPP_TEMPLATE_RELATORIO
 // aprovado na Meta: {{1}} nome, {{2}} exibições, {{3}} tempo no ar, {{4}} link.
 const MODELO_WA_RELATORIO = Deno.env.get("WHATSAPP_TEMPLATE_RELATORIO");
-const SITE_URL = (Deno.env.get("PORTAL_URL") || "https://sitesobremidia.vercel.app").replace(/\/portal.*$/, "");
+const SITE_URL = (Deno.env.get("PORTAL_URL") || "https://sobremidias.com.br").replace(/\/portal.*$/, "");
 
 function inicioDaSemana(): string {
   const d = new Date();

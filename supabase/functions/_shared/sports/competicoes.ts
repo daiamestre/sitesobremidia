@@ -65,5 +65,5 @@ export const COMPETICOES: ConfigCompeticao[] = [
 ];
 
 export const OPENFOOTBALL_REPO = 'openfootball/football.json';
-export const USER_AGENT = 'SobreMidiaSportsEngine/1.0 (+https://sitesobremidia.vercel.app; contato daiamestre9@gmail.com)';
+export const USER_AGENT = 'SobreMidiaSportsEngine/1.0 (+https://sobremidias.com.br; contato daiamestre9@gmail.com)';
 export const CREDITOS = 'Dados: openfootball (CC0) · Wikipédia (CC BY-SA)';

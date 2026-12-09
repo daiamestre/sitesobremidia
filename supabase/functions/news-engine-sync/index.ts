@@ -15,7 +15,7 @@ import { fotoPrincipalDoArtigo, fotoPropriaDoArtigo, imagemDaPagina } from '../_
 
 const db = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!, { auth: { persistSession: false } });
 const SEGREDO = Deno.env.get('CONTENT_ENGINE_SECRET');
-const USER_AGENT = 'SobreMidiaNewsEngine/1.0 (+https://sitesobremidia.vercel.app)';
+const USER_AGENT = 'SobreMidiaNewsEngine/1.0 (+https://sobremidias.com.br)';
 const VALIDADE_DIAS = 5;
 const MANTER_ATIVAS = 30;
 /** Matérias abertas por execução para achar a foto própria (2x/h; o resto fica para a próxima). */

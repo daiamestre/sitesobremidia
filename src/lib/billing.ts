@@ -148,7 +148,7 @@ export function getPublicBillingUrl(cobranca: any): string {
 
   const origin = typeof window !== 'undefined' && window.location?.origin 
     ? window.location.origin 
-    : 'https://sitesobremidia.vercel.app';
+    : 'https://sobremidias.com.br';
 
   return `${origin}${path}`;
 }

@@ -319,7 +319,7 @@ serve(async (req: Request): Promise<Response> => {
             numero_proposta: proposta.numero_proposta,
             nome_fantasia: empresa.nome_fantasia,
             valor_final: new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL" }).format(proposta.valor_final),
-            proposta_link: `${Deno.env.get("PUBLIC_APP_URL") || "https://sitesobremidia.vercel.app"}/representantes/clientes`
+            proposta_link: `${Deno.env.get("PUBLIC_APP_URL") || "https://sobremidias.com.br"}/representantes/clientes`
           }
         }
       });

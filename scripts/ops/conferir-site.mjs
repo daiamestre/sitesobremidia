@@ -2,7 +2,7 @@
  * Confere se um texto/código novo já está no site em produção (varre todos os arquivos JS, inclusive os carregados
  * sob demanda).  node scripts/ops/conferir-site.mjs "texto1" "texto2" ...
  */
-const base = 'https://sitesobremidia.vercel.app';
+const base = 'https://sobremidias.com.br';
 const alvos = process.argv.slice(2);
 if (!alvos.length) { console.error('uso: node scripts/ops/conferir-site.mjs "texto" ...'); process.exit(2); }
 const vistos = new Set(); const fila = []; const achados = Object.fromEntries(alvos.map((a) => [a, 0]));
