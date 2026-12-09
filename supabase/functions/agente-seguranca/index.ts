@@ -5,6 +5,7 @@
 // Corpo: { verificacao_id: uuid, modo: 'semanal'|'vigia'|'manual', simular?: boolean }.
 import { serve } from "https://deno.land/std@0.190.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.49.1";
+import { corpoResend } from "../_shared/emailMarca.ts";
 import { enviarWhatsAppModelo, whatsappLigado } from "../_shared/whatsapp.ts";
 
 const corsHeaders = {
@@ -118,7 +119,7 @@ function htmlRelatorio(modo: string, r: ReturnType<typeof resumir>, A: Achado[])
 <h2 style="margin:0 0 8px">${titulo}</h2>
 <p style="margin:0 0 16px;color:#555">De ${r.total} verificações, ${r.ok} estão OK. Críticos: ${r.critico} · Altos: ${r.alto} · Médios: ${r.medio}${r.novos ? ` · Novos desde a última: ${r.novos}` : ""}.</p>
 ${falhas.length ? `<table style="width:100%;border-collapse:collapse;font-size:14px">${linhas}</table>` : `<p>Tudo certo. Nenhuma falha encontrada.</p>`}
-<p style="margin:24px 0"><a href="${PAINEL_URL}" style="background:#111;color:#fff;padding:10px 16px;border-radius:6px;text-decoration:none">Abrir o Agente de Segurança</a></p>
+<p style="margin:24px 0"><a href="${PAINEL_URL}" style="background:#4A3FE4;color:#fff;padding:10px 16px;border-radius:6px;text-decoration:none">Abrir o Agente de Segurança</a></p>
 <p style="font-size:12px;color:#888">SOBRE MÍDIA · agente de segurança automático. Contas de dono nunca são bloqueadas ou apagadas por ele.</p></div>`;
 }
 
@@ -128,7 +129,7 @@ async function enviarEmail(to: string, subject: string, html: string): Promise<{
     const res = await fetch("https://api.resend.com/emails", {
       method: "POST",
       headers: { Authorization: `Bearer ${RESEND_API_KEY}`, "Content-Type": "application/json" },
-      body: JSON.stringify({ from: EMAIL_FROM, to: [to], subject, html }),
+      body: JSON.stringify({ from: EMAIL_FROM, to: [to], subject, ...corpoResend(html) }),
     });
     if (res.ok) return { ok: true };
     const msg = await res.text().catch(() => "");

@@ -1,0 +1,364 @@
+[
+ {
+  "json_agg": [
+   {
+    "id": "8f20c245-277b-408c-98df-ffd47010a685",
+    "empresa_operadora_id": null,
+    "template_key": "collection_due_today",
+    "event_name": "COLECTION_DUE_TODAY",
+    "canal": "email",
+    "assunto": "Fatura {{numero_documento}} vence HOJE",
+    "corpo": "<p>Olá {{cliente_nome}},</p><p>A fatura <strong>{{numero_documento}}</strong> no valor de <strong>{{valor}}</strong> vence <strong>hoje</strong>.</p><p>{{empresa_nome}}</p>",
+    "variaveis": [
+     "cliente_nome",
+     "empresa_nome",
+     "valor",
+     "vencimento",
+     "dias_em_atraso",
+     "numero_documento"
+    ],
+    "versao": 1,
+    "status": "ACTIVE",
+    "criado_por": null,
+    "created_at": "2026-08-24T13:54:40.074896+00:00",
+    "updated_at": "2026-08-24T13:54:40.074896+00:00"
+   },
+   {
+    "id": "b1286785-98ac-4e54-957f-cd11c30b7639",
+    "empresa_operadora_id": null,
+    "template_key": "collection_overdue",
+    "event_name": "COLECTION_OVERDUE_C1",
+    "canal": "email",
+    "assunto": "Fatura {{numero_documento}} em atraso",
+    "corpo": "<p>Olá {{cliente_nome}},</p><p>A fatura <strong>{{numero_documento}}</strong> no valor de <strong>{{valor}}</strong> venceu em <strong>{{vencimento}}</strong> e está em atraso há {{dias_em_atraso}} dias.</p><p>Por favor, regularize o pagamento.</p><p>{{empresa_nome}}</p>",
+    "variaveis": [
+     "cliente_nome",
+     "empresa_nome",
+     "valor",
+     "vencimento",
+     "dias_em_atraso",
+     "numero_documento"
+    ],
+    "versao": 1,
+    "status": "ACTIVE",
+    "criado_por": null,
+    "created_at": "2026-08-24T13:54:40.074896+00:00",
+    "updated_at": "2026-08-24T13:54:40.074896+00:00"
+   },
+   {
+    "id": "ad3149c6-8b10-4ecb-a85a-b44d2c597a72",
+    "empresa_operadora_id": null,
+    "template_key": "collection_overdue2",
+    "event_name": "COLECTION_OVERDUE_C2",
+    "canal": "email",
+    "assunto": "2º aviso: fatura {{numero_documento}} em atraso há {{dias_em_atraso}} dias",
+    "corpo": "<p>Olá {{cliente_nome}},</p><p>Este é o <strong>2º contato</strong> sobre a fatura <strong>{{numero_documento}}</strong> ({{valor}}), vencida em <strong>{{vencimento}}</strong> — {{dias_em_atraso}} dias de atraso.</p><p>{{empresa_nome}}</p>",
+    "variaveis": [
+     "cliente_nome",
+     "empresa_nome",
+     "valor",
+     "vencimento",
+     "dias_em_atraso",
+     "numero_documento"
+    ],
+    "versao": 1,
+    "status": "ACTIVE",
+    "criado_por": null,
+    "created_at": "2026-08-24T13:54:40.074896+00:00",
+    "updated_at": "2026-08-24T13:54:40.074896+00:00"
+   },
+   {
+    "id": "2370e67c-36ae-4f2c-97d2-3218717c415e",
+    "empresa_operadora_id": null,
+    "template_key": "collection_overdue3",
+    "event_name": "COLECTION_OVERDUE_C3",
+    "canal": "email",
+    "assunto": "AVISO FINAL: fatura {{numero_documento}} — risco de bloqueio",
+    "corpo": "<p>Olá {{cliente_nome}},</p><p>Este é o <strong>aviso final</strong> sobre a fatura <strong>{{numero_documento}}</strong> ({{valor}}), com <strong>{{dias_em_atraso}} dias de atraso</strong>. Sem regularização, os serviços poderão ser suspensos.</p><p>{{empresa_nome}}</p>",
+    "variaveis": [
+     "cliente_nome",
+     "empresa_nome",
+     "valor",
+     "vencimento",
+     "dias_em_atraso",
+     "numero_documento"
+    ],
+    "versao": 1,
+    "status": "ACTIVE",
+    "criado_por": null,
+    "created_at": "2026-08-24T13:54:40.074896+00:00",
+    "updated_at": "2026-08-24T13:54:40.074896+00:00"
+   },
+   {
+    "id": "ac0278be-4044-421c-992a-d95a66138ec2",
+    "empresa_operadora_id": null,
+    "template_key": "collection_paid",
+    "event_name": "COLECTION_PAID",
+    "canal": "email",
+    "assunto": "Pagamento confirmado — fatura {{numero_documento}}",
+    "corpo": "<p>Olá {{cliente_nome}},</p><p>Confirmamos o recebimento de <strong>{{valor}}</strong> referente à fatura <strong>{{numero_documento}}</strong>. Obrigado!</p><p>{{empresa_nome}}</p>",
+    "variaveis": [
+     "cliente_nome",
+     "empresa_nome",
+     "valor",
+     "numero_documento"
+    ],
+    "versao": 1,
+    "status": "ACTIVE",
+    "criado_por": null,
+    "created_at": "2026-08-24T13:54:40.074896+00:00",
+    "updated_at": "2026-08-24T13:54:40.074896+00:00"
+   },
+   {
+    "id": "e3ca10d6-de3a-467f-bcb6-43f57231fc00",
+    "empresa_operadora_id": null,
+    "template_key": "collection_reminder",
+    "event_name": "COLECTION_REMINDER_D10",
+    "canal": "email",
+    "assunto": "Lembrete: fatura {{numero_documento}} vence em {{dias_para_vencimento}} dias",
+    "corpo": "<p>Olá {{cliente_nome}},</p><p>A fatura <strong>{{numero_documento}}</strong> no valor de <strong>{{valor}}</strong> vence em <strong>{{vencimento}}</strong> (faltam {{dias_para_vencimento}} dias).</p><p>Atenciosamente,<br/>{{empresa_nome}}</p>",
+    "variaveis": [
+     "cliente_nome",
+     "empresa_nome",
+     "valor",
+     "vencimento",
+     "dias_para_vencimento",
+     "dias_em_atraso",
+     "numero_documento"
+    ],
+    "versao": 1,
+    "status": "ACTIVE",
+    "criado_por": null,
+    "created_at": "2026-08-24T13:54:40.074896+00:00",
+    "updated_at": "2026-08-24T13:54:40.074896+00:00"
+   },
+   {
+    "id": "8b85bb09-2835-4e22-8c68-eeaac66d9e7c",
+    "empresa_operadora_id": null,
+    "template_key": "generic_email",
+    "event_name": null,
+    "canal": "email",
+    "assunto": "{{subject}}",
+    "corpo": "{{{html}}}",
+    "variaveis": [
+     "subject",
+     "html"
+    ],
+    "versao": 1,
+    "status": "ACTIVE",
+    "criado_por": null,
+    "created_at": "2026-08-25T18:41:36.860806+00:00",
+    "updated_at": "2026-08-25T18:41:36.860806+00:00"
+   },
+   {
+    "id": "dc0962ef-6977-4b77-bdcd-4ba7bb8f8557",
+    "empresa_operadora_id": null,
+    "template_key": "offline_screen_alert",
+    "event_name": "PLAYER_OFFLINE",
+    "canal": "email",
+    "assunto": "⚠️ Alerta: {{quantidade_telas}} tela(s) offline",
+    "corpo": "<!DOCTYPE html><html><head><style>body { font-family: Arial, sans-serif; line-height: 1.6; color: #333; } .container { max-width: 600px; margin: 0 auto; padding: 20px; } .header { background: linear-gradient(135deg, #6366f1, #8b5cf6); color: white; padding: 20px; border-radius: 8px 8px 0 0; } .content { background: #f9fafb; padding: 20px; border-radius: 0 0 8px 8px; } table { width: 100%; border-collapse: collapse; background: white; border-radius: 8px; overflow: hidden; } th { background: #f3f4f6; padding: 12px 8px; text-align: left; } .alert { background: #fef2f2; border-left: 4px solid #ef4444; padding: 12px; margin: 16px 0; } .footer { text-align: center; color: #6b7280; font-size: 12px; margin-top: 20px; }</style></head><body><div class=\"container\"><div class=\"header\"><h1 style=\"margin: 0;\">⚠️ Alerta de Telas Offline</h1></div><div class=\"content\"><p>Olá {{nome_usuario}},</p><div class=\"alert\"><strong>{{quantidade_telas}} tela(s)</strong> está(ão) offline há mais de {{minutos_offline}} minutos.</div><table><thead><tr><th>Tela</th><th>Localização</th><th>Tempo Offline</th></tr></thead><tbody>{{{screen_list_html}}}</tbody></table><p style=\"margin-top: 20px;\">Por favor, verifique a conexão e o status das telas afetadas.</p><p style=\"font-size: 12px; color: #6b7280;\">Você pode alterar suas preferências de notificação em Configurações.</p><div class=\"footer\"><p>Esta é uma notificação automática do sistema SOBRE MÍDIA.</p></div></div></div></body></html>",
+    "variaveis": [
+     "nome_usuario",
+     "quantidade_telas",
+     "minutos_offline",
+     "screen_list_html"
+    ],
+    "versao": 1,
+    "status": "ACTIVE",
+    "criado_por": null,
+    "created_at": "2026-08-25T18:41:36.860806+00:00",
+    "updated_at": "2026-08-25T18:41:36.860806+00:00"
+   },
+   {
+    "id": "d089b976-9398-4265-9789-8f2bb0664efc",
+    "empresa_operadora_id": null,
+    "template_key": "password_reset",
+    "event_name": "PASSWORD_RESET",
+    "canal": "email",
+    "assunto": "🔐 Recuperação de Acesso — SOBRE MÍDIA",
+    "corpo": "<!DOCTYPE html><html><head><meta charset=\"utf-8\"><style>body { font-family: Arial, sans-serif; line-height: 1.6; color: #333; } .container { max-width: 600px; margin: 0 auto; padding: 20px; } .header { background: linear-gradient(135deg, #f59e0b, #d97706); color: white; padding: 20px; border-radius: 8px 8px 0 0; } .content { background: #fff; padding: 20px; border-radius: 0 0 8px 8px; } .reset-link { background: #f3f4f6; border: 2px solid #e5e7eb; padding: 16px; border-radius: 8px; margin: 20px 0; } .footer { text-align: center; color: #6b7280; font-size: 12px; margin-top: 20px; }</style></head><body><div class=\"container\"><div class=\"header\"><h1 style=\"margin: 0;\">🔐 Recuperação de Acesso</h1></div><div class=\"content\"><p>Olá <strong>{{nome_usuario}}</strong>,</p><p>Solicitou a recuperação de senha para a plataforma SOBRE MÍDIA.</p><div class=\"reset-link\"><a href=\"{{reset_link}}\" style=\"background-color: #f59e0b; color: white; padding: 16px 32px; text-decoration: none; border-radius: 8; font-weight: bold;\">Redefinir Minha Senha</a></div><p>Se você não solicitou isso, ignore este e-mail.</p><div class=\"footer\"><p>Equipe SOBRE MÍDIA</p></div></div></div></body></html>",
+    "variaveis": [
+     "nome_usuario",
+     "reset_link"
+    ],
+    "versao": 1,
+    "status": "ACTIVE",
+    "criado_por": null,
+    "created_at": "2026-08-25T18:41:36.860806+00:00",
+    "updated_at": "2026-08-25T18:41:36.860806+00:00"
+   },
+   {
+    "id": "62552e15-eb2a-4888-a148-9349d507b32a",
+    "empresa_operadora_id": null,
+    "template_key": "proposal_generated",
+    "event_name": null,
+    "canal": "email",
+    "assunto": "Proposta Comercial {{numero_proposta}} - Sobre Mídia",
+    "corpo": "<div style=\"font-family: Arial, sans-serif; background: #0f172a; color: #fff; padding: 30px; border-radius: 12px;\"><h2 style=\"color: #0284c7;\">Proposta Comercial {{numero_proposta}}</h2><p>Olá <strong>{{nome_fantasia}}</strong>,</p><p>Sua proposta comercial no valor mensal de <strong>{{valor_final}}</strong> está pronta!</p><p>Clique no botão abaixo para visualizar o documento oficial completo:</p><a href=\"{{proposta_link}}\" style=\"display: inline-block; padding: 12px 24px; background: #0284c7; color: #fff; text-decoration: none; border-radius: 8px; font-weight: bold; margin-top: 15px;\">Visualizar Proposta</a></div>",
+    "variaveis": [
+     "numero_proposta",
+     "nome_fantasia",
+     "valor_final",
+     "proposta_link"
+    ],
+    "versao": 1,
+    "status": "ACTIVE",
+    "criado_por": null,
+    "created_at": "2026-08-25T18:41:36.860806+00:00",
+    "updated_at": "2026-08-25T18:41:36.860806+00:00"
+   },
+   {
+    "id": "9ed5caaa-c13f-4def-a80a-beec3d6a9918",
+    "empresa_operadora_id": null,
+    "template_key": "test_notification",
+    "event_name": null,
+    "canal": "email",
+    "assunto": "✅ Teste de Notificação - SOBRE MÍDIA",
+    "corpo": "<!DOCTYPE html><html><head><style>body { font-family: Arial, sans-serif; line-height: 1.6; color: #333; } .container { max-width: 600px; margin: 0 auto; padding: 20px; } .header { background: linear-gradient(135deg, #10b981, #059669); color: white; padding: 20px; border-radius: 8px 8px 0 0; } .content { background: #f9fafb; padding: 20px; border-radius: 0 0 8px 8px; } .success { background: #ecfdf5; border-left: 4px solid #10b981; padding: 12px; margin: 16px 0; } .footer { text-align: center; color: #6b7280; font-size: 12px; margin-top: 20px; }</style></head><body><div class=\"container\"><div class=\"header\"><h1 style=\"margin: 0;\">✅ Teste de Notificação</h1></div><div class=\"content\"><p>Olá {{full_name}},</p><div class=\"success\"><strong>Sucesso!</strong> Suas notificações por e-mail estão funcionando corretamente.</div><p>Este é um e-mail de teste para confirmar que você receberá alertas quando suas telas ficarem offline por mais de <strong>{{offline_notification_threshold}} minutos</strong>.</p><p>Você pode alterar suas preferências de notificação a qualquer momento em Configurações.</p><div class=\"footer\"><p>Esta é uma notificação de teste do sistema SOBRE MÍDIA.</p></div></div></div></body></html>",
+    "variaveis": [
+     "full_name",
+     "offline_notification_threshold"
+    ],
+    "versao": 1,
+    "status": "ACTIVE",
+    "criado_por": null,
+    "created_at": "2026-08-25T18:41:36.860806+00:00",
+    "updated_at": "2026-08-25T18:41:36.860806+00:00"
+   },
+   {
+    "id": "4d54665b-c698-4b14-ba83-d5c945380440",
+    "empresa_operadora_id": null,
+    "template_key": "user_access_request_admin",
+    "event_name": "USER_ACCESS_REQUESTED",
+    "canal": "email",
+    "assunto": "Sobre Mídia — Novo usuário aguardando autorização",
+    "corpo": "<div style=\"font-family:sans-serif;max-width:600px;margin:auto;background:#0f172a;color:#f8fafc;padding:24px;border-radius:12px;\"><h2 style=\"color:#38bdf8;margin-top:0;\">Novo usuário aguardando autorização</h2><p>Uma nova solicitação de acesso foi registrada na Central de Comunicação.</p><div style=\"background:#1e293b;border-radius:8px;padding:16px;line-height:1.7;\"><p style=\"margin:4px 0;\"><strong>Nome:</strong> {{nome_usuario}}</p><p style=\"margin:4px 0;\"><strong>E-mail:</strong> {{email_usuario}}</p><p style=\"margin:4px 0;\"><strong>Perfil:</strong> {{perfil_solicitado}}</p><p style=\"margin:4px 0;\"><strong>Origem:</strong> {{origem}}</p><p style=\"margin:4px 0;\"><strong>Data:</strong> {{data_solicitacao}}</p><p style=\"margin:4px 0;\"><strong>Status:</strong> AGUARDANDO APROVAÇÃO</p></div><p style=\"margin-top:20px;\">Acesse a <a href=\"{{central_link}}\" style=\"color:#38bdf8;\">Central de Comunicação → Solicitações</a> para <strong>[APROVAR]</strong> ou <strong>[RECUSAR]</strong> esta solicitação.</p><p style=\"color:#64748b;font-size:12px;margin-top:24px;\">Plataforma SOBRE MÍDIA — comunicação oficial via Communication Core.</p></div>",
+    "variaveis": [
+     "nome_usuario",
+     "email_usuario",
+     "perfil_solicitado",
+     "origem",
+     "data_solicitacao",
+     "central_link"
+    ],
+    "versao": 1,
+    "status": "ACTIVE",
+    "criado_por": null,
+    "created_at": "2026-08-25T20:20:14.54494+00:00",
+    "updated_at": "2026-08-25T20:20:14.54494+00:00"
+   },
+   {
+    "id": "0620d01b-6764-4298-aa25-306b6427fa65",
+    "empresa_operadora_id": null,
+    "template_key": "user_approval_request_admin",
+    "event_name": null,
+    "canal": "email",
+    "assunto": "🔔 Nova solicitação de acesso — {{nome_usuario}} ({{tipo_acesso}})",
+    "corpo": "<!DOCTYPE html><html><head><meta charset=\"utf-8\"><style>body{font-family:'Segoe UI',sans-serif;background:#0a0a0a;color:#fff;padding:40px;margin:0} .wrap{max-width:600px;margin:0 auto;background:#1a1a1a;border-radius:16px;padding:40px;border:1px solid #333} .logo{font-size:24px;font-weight:bold;background:linear-gradient(135deg,#3b82f6,#8b5cf6);-webkit-background-clip:text;-webkit-text-fill-color:transparent;margin-bottom:24px} .field{margin-bottom:14px}.field-label{color:#888;font-size:11px;text-transform:uppercase;letter-spacing:1px} .field-value{color:#fff;font-size:15px;margin-top:3px} .actions{display:flex;gap:12px;margin-top:28px;justify-content:center;flex-wrap:wrap} .btn{padding:12px 28px;border-radius:8px;font-weight:bold;text-decoration:none;display:inline-block;font-size:14px} .btn-approve{background:#22c55e;color:#fff}.btn-reject{background:#ef4444;color:#fff} .footer{color:#555;font-size:11px;margin-top:28px;text-align:center}</style></head><body><div class=\"wrap\"><div class=\"logo\">SOBRE MÍDIA</div><p style=\"color:#aaa;margin-bottom:24px\">Nova solicitação de acesso aguardando aprovação:</p><div class=\"field\"><div class=\"field-label\">Nome</div><div class=\"field-value\">{{nome_usuario}}</div></div><div class=\"field\"><div class=\"field-label\">E-mail</div><div class=\"field-value\">{{email_usuario}}</div></div><div class=\"field\"><div class=\"field-label\">Tipo de Acesso</div><div class=\"field-value\">{{tipo_acesso}}</div></div><div class=\"field\"><div class=\"field-label\">Empresa</div><div class=\"field-value\">{{empresa_nome}}</div></div><div class=\"actions\"><a href=\"{{approveLink}}\" class=\"btn btn-approve\">✅ APROVAR</a> <a href=\"{{rejectLink}}\" class=\"btn btn-reject\">❌ RECUSAR</a></div><p style=\"text-align:center;color:#666;font-size:11px;margin-top:10px\">Links válidos por 48 horas. Single-use.</p><div class=\"footer\">E-mail automático do sistema SOBRE MÍDIA.</div></div></body></html>",
+    "variaveis": [
+     "nome_usuario",
+     "email_usuario",
+     "tipo_acesso",
+     "empresa_nome",
+     "approveLink",
+     "rejectLink"
+    ],
+    "versao": 1,
+    "status": "ACTIVE",
+    "criado_por": null,
+    "created_at": "2026-08-25T18:41:36.860806+00:00",
+    "updated_at": "2026-08-25T18:41:36.860806+00:00"
+   },
+   {
+    "id": "9b3b6bf5-7b9f-4cf8-912b-ace70d4eb0e7",
+    "empresa_operadora_id": null,
+    "template_key": "user_approved",
+    "event_name": "USER_APPROVED",
+    "canal": "email",
+    "assunto": "✅ Sua conta foi aprovada - SOBRE MÍDIA",
+    "corpo": "<!DOCTYPE html><html><head><meta charset=\"utf-8\"><style>body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background-color: #0a0a0a; color: #ffffff; padding: 40px; } .container { max-width: 600px; margin: 0 auto; background: linear-gradient(135deg, #1a1a1a 0%, #2d2d2d 100%); border-radius: 16px; padding: 40px; border: 1px solid #333; } .header { text-align: center; margin-bottom: 30px; } .logo { font-size: 28px; font-weight: bold; background: linear-gradient(135deg, #3b82f6 0%, #8b5cf6 100%); -webkit-background-clip: text; -webkit-text-fill-color: transparent; } .content { background: #262626; border-radius: 12px; padding: 24px; margin: 20px 0; text-align: center; } .icon { font-size: 64px; margin-bottom: 16px; } h2 { color: #fff; margin-bottom: 16px; } p { color: #aaa; line-height: 1.6; margin: 12px 0; } .cta { text-align: center; margin-top: 24px; } .footer { text-align: center; margin-top: 40px; color: #666; font-size: 12px; }</style></head><body><div class=\"container\"><div class=\"header\"><div class=\"logo\">SOBRE MÍDIA</div></div><div class=\"content\"><div class=\"icon\">🎉</div><h2>Parabéns, {{nome_usuario}}!</h2><p>Sua conta na plataforma SOBRE MÍDIA foi <strong style=\"color: #22c55e;\">aprovada</strong>!</p><p>Agora você tem acesso completo ao sistema de Digital Signage.</p></div><div class=\"cta\"><p style=\"color: #888; margin-bottom: 16px;\">Acesse agora e comece a criar suas campanhas:</p></div><div class=\"footer\"><p>Obrigado por escolher a SOBRE MÍDIA!</p></div></div></body></html>",
+    "variaveis": [
+     "nome_usuario"
+    ],
+    "versao": 1,
+    "status": "ACTIVE",
+    "criado_por": null,
+    "created_at": "2026-08-25T18:41:36.860806+00:00",
+    "updated_at": "2026-08-25T18:41:36.860806+00:00"
+   },
+   {
+    "id": "0f79b984-fbf5-4bf7-959f-f45c77bd0b6a",
+    "empresa_operadora_id": null,
+    "template_key": "user_confirmed",
+    "event_name": "USER_CONFIRMED",
+    "canal": "email",
+    "assunto": "✅ Confirmação de Cadastro — SOBRE MÍDIA",
+    "corpo": "<!DOCTYPE html><html><head><meta charset=\"utf-8\"><style>body { font-family: Arial, sans-serif; line-height: 1.6; color: #333; } .container { max-width: 600px; margin: 0 auto; padding: 20px; } .header { background: linear-gradient(135deg, #10b981, #059669); color: white; padding: 20px; border-radius: 8px 8px 0 0; } .content { background: #f9fafb; padding: 20px; border-radius: 0 0 8px 8px; } .success { background: #ecfdf5; border-left: 4px solid #10b981; padding: 12px; margin: 16px 0; } .footer { text-align: center; color: #6b7280; font-size: 12px; margin-top: 20px; }</style></head><body><div class=\"container\"><div class=\"header\"><h1 style=\"margin: 0;\">✅ Confirmação de Cadastro</h1></div><div class=\"content\"><p>Olá <strong>{{nome_usuario}}</strong>,</p><p>Seu cadastro na plataforma <strong>SOBRE MÍDIA</strong> foi <strong>confirmado</strong>!</p><p>Você já pode acessar a plataforma utilizando suas credenciais.</p><div class=\"footer\"><p>Equipe SOBRE MÍDIA</p></div></div></div></body></html>",
+    "variaveis": [
+     "nome_usuario"
+    ],
+    "versao": 1,
+    "status": "ACTIVE",
+    "criado_por": null,
+    "created_at": "2026-08-25T18:41:36.860806+00:00",
+    "updated_at": "2026-08-25T18:41:36.860806+00:00"
+   },
+   {
+    "id": "5379f1d1-de2f-46d9-b9e1-5301a8141ca3",
+    "empresa_operadora_id": null,
+    "template_key": "user_invited",
+    "event_name": "USER_INVITED",
+    "canal": "email",
+    "assunto": "📨 Você recebeu um convite — SOBRE MÍDIA",
+    "corpo": "<!DOCTYPE html><html><head><meta charset=\"utf-8\"><style>body { font-family: Arial, sans-serif; line-height: 1.6; color: #333; } .container { max-width: 600px; margin: 0 auto; padding: 20px; } .header { background: linear-gradient(135deg, #3b82f6, #8b5cf6); color: white; padding: 20px; border-radius: 8px 8px 0 0; } .content { background: #f9fafb; padding: 20px; border-radius: 0 0 8px 8px; } .invite-code { background: #e0e7ff; border: 1px solid #a5f3fc; padding: 16px; border-radius: 8px; margin: 20px 0; font-family: monospace; } .footer { text-align: center; color: #6b7280; font-size: 12px; margin-top: 20px; }</style></head><body><div class=\"container\"><div class=\"header\"><h1 style=\"margin: 0;\">📨 Você recebeu um convite</h1></div><div class=\"content\"><p>Olá <strong>{{nome_usuario}}</strong>,</p><p>Você recebeu um convite para acessar a plataforma SOBRE MÍDIA.</p><div class=\"invite-code\">Código: {{codigo_invite}}</div><p>Clique no botão abaixo para aceitar o convite e criar sua conta.</p>{{#if_link}}<a href=\"{{link_aceite}}\" style=\"background-color: #3b82f6; color: white; padding: 12px 24px; text-decoration: none; border-radius: 8px; font-weight: bold;\">Aceitar Convite</a>{{/if_link}}<div class=\"footer\"><p>Este convite expira em 7 dias. Equipe SOBRE MÍDIA</p></div></div></div></body></html>",
+    "variaveis": [
+     "nome_usuario",
+     "codigo_invite",
+     "link_aceite"
+    ],
+    "versao": 1,
+    "status": "ACTIVE",
+    "criado_por": null,
+    "created_at": "2026-08-25T18:41:36.860806+00:00",
+    "updated_at": "2026-08-25T18:41:36.860806+00:00"
+   },
+   {
+    "id": "f771b64f-8861-4968-8707-7f7e7898bbe6",
+    "empresa_operadora_id": null,
+    "template_key": "user_registered",
+    "event_name": "USER_REGISTERED",
+    "canal": "email",
+    "assunto": "Bem-vindo à SOBRE MÍDIA — Crie sua senha de acesso",
+    "corpo": "<!DOCTYPE html><html><head><meta charset=\"utf-8\"><style>body{font-family:Arial,sans-serif;line-height:1.6;color:#333} .container{max-width:600px;margin:0 auto;padding:20px} .header{background:#0f172a;color:#fff;padding:20px;border-radius:8px 8px 0 0} .content{background:#f8fafc;padding:20px;border-radius:0 0 8px 8px} .success{background:#ecfdf5;border-left:4px solid #10b981;padding:12px;margin:16px 0} .footer{text-align:center;color:#64748b;font-size:12px;margin-top:20px} .cta{background:#10b981;color:#fff;padding:12px 24px;text-decoration:none;border-radius:8px;font-weight:display;margin:20px 0} .warning{color:#f59e0b;margin:16px 0}</style></head><body><div class=\"container\"><div class=\"header\"><h1 style=\"margin:0;\">Bem-vindo à SOBRE MÍDIA</h1></div><div class=\"content\"><p>Olá <strong>{{nome_usuario}}</strong>,</p><p>Seu acesso à plataforma SOBRE MÍDIA foi criado.</p><p>Para começar, clique no botão abaixo e defina sua senha de acesso.</p><div style=\"text-align:center\"><a href=\"{{reset_link}}\" class=\"cta\">CRIAR MINHA SENHA</a></div><p>Seu acesso foi criado para: <strong>{{email_usuario}}</strong></p><p>Não compartilhar este e-mail.</p><p>Se você não reconhece este convite, ignore esta mensagem.</p><div class=\"warning\">Este link expira em 24 horas.</div><div class=\"footer\">Equipe SOBRE MÍDIA</div></div></body></html>",
+    "variaveis": [
+     "nome_usuario",
+     "email_usuario",
+     "reset_link"
+    ],
+    "versao": 1,
+    "status": "ACTIVE",
+    "criado_por": null,
+    "created_at": "2026-08-25T18:41:36.860806+00:00",
+    "updated_at": "2026-08-25T18:41:36.860806+00:00"
+   },
+   {
+    "id": "36353cca-2dd3-4b9b-9470-c2cc8b826275",
+    "empresa_operadora_id": null,
+    "template_key": "user_rejected",
+    "event_name": "USER_REJECTED",
+    "canal": "email",
+    "assunto": "❌ Solicitação de acesso - SOBRE MÍDIA",
+    "corpo": "<!DOCTYPE html><html><head><meta charset=\"utf-8\"><style>body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background-color: #0a0a0a; color: #ffffff; padding: 40px; } .container { max-width: 600px; margin: 0 auto; background: linear-gradient(135deg, #1a1a1a 0%, #2d2d2d 100%); border-radius: 16px; padding: 40px; border: 1px solid #333; } .header { text-align: center; margin-bottom: 30px; } .logo { font-size: 28px; font-weight: bold; background: linear-gradient(135deg, #3b82f6 0%, #8b5cf6 100%); -webkit-background-clip: text; -webkit-text-fill-color: transparent; } .content { background: #262626; border-radius: 12px; padding: 24px; margin: 20px 0; text-align: center; } .icon { font-size: 64px; margin-bottom: 16px; } h2 { color: #fff; margin-bottom: 16px; } p { color: #aaa; line-height: 1.6; margin: 12px 0; } .footer { text-align: center; margin-top: 40px; color: #666; font-size: 12px; }</style></head><body><div class=\"container\"><div class=\"header\"><div class=\"logo\">SOBRE MÍDIA</div></div><div class=\"content\"><div class=\"icon\">😔</div><h2>Olá, {{nome_usuario}}</h2><p>Infelizmente sua solicitação de acesso à plataforma SOBRE MÍDIA foi <strong style=\"color: #ef4444;\">recusada</strong>.</p><p>Se você acredita que isso foi um engano ou deseja mais informações, entre em contato com nossa equipe de suporte.</p></div><div class=\"footer\"><p>Atenciosamente,<br>Equipe SOBRE MÍDIA</p></div></div></body></html>",
+    "variaveis": [
+     "nome_usuario"
+    ],
+    "versao": 1,
+    "status": "ACTIVE",
+    "criado_por": null,
+    "created_at": "2026-08-25T18:41:36.860806+00:00",
+    "updated_at": "2026-08-25T18:41:36.860806+00:00"
+   }
+  ]
+ }
+]

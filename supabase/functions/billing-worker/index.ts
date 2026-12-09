@@ -13,6 +13,7 @@
 
 import { serve } from "https://deno.land/std@0.190.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.39.0";
+import { corpoResend } from "../_shared/emailMarca.ts";
 import { enviarWhatsAppModelo, whatsappLigado } from "../_shared/whatsapp.ts";
 
 const SUPABASE_URL = Deno.env.get("SUPABASE_URL")!;
@@ -158,7 +159,7 @@ async function enviarEmail(to: string[], subject: string, html: string): Promise
     const res = await fetch("https://api.resend.com/emails", {
       method: "POST",
       headers: { Authorization: `Bearer ${RESEND_API_KEY}`, "Content-Type": "application/json" },
-      body: JSON.stringify({ from: EMAIL_FROM, to, subject, html }),
+      body: JSON.stringify({ from: EMAIL_FROM, to, subject, ...corpoResend(html) }),
     });
     const bodyText = await res.text();
     if (!res.ok) return { ok: false, erro: `${res.status}: ${bodyText.slice(0, 200)}` };
@@ -292,7 +293,7 @@ function htmlRelatorio(d: any, mesRef: string, periodo = "Últimos 30 dias", rod
 <p style="margin:0 0 16px;color:#555">${esc(periodo)} (até ${esc(mesRef)})</p>
 <table style="width:100%;border-spacing:8px"><tr>${card("exibições", Number(d.total).toLocaleString("pt-BR"))}${card("tempo no ar", tempoNoAr(d.segundos))}${card("telas", String(d.telas))}${card("locais", String(d.locais))}</tr></table>
 ${top ? `<h3 style="margin:20px 0 8px">Anúncios que mais passaram</h3><table style="width:100%;border-collapse:collapse;font-size:14px"><tr><th style="text-align:left;padding:6px 8px">Anúncio</th><th style="text-align:right;padding:6px 8px">Exibições</th><th style="text-align:right;padding:6px 8px">Tempo</th></tr>${top}</table>` : ""}
-<p style="margin:24px 0"><a href="${PORTAL_URL}" style="background:#111;color:#fff;padding:10px 16px;border-radius:6px;text-decoration:none">Ver relatório completo e baixar PDF</a></p>
+<p style="margin:24px 0"><a href="${PORTAL_URL}" style="background:#4A3FE4;color:#fff;padding:10px 16px;border-radius:6px;text-decoration:none">Ver relatório completo e baixar PDF</a></p>
 <p style="font-size:12px;color:#888">SOBRE MÍDIA · ${esc(rodape)}</p></div>`;
 }
 
@@ -353,7 +354,7 @@ function htmlConsolidado(nome: string, linhas: { nome: string; total: number; se
 <p style="margin:0 0 16px;color:#555">Olá, ${esc(nome || "tudo bem")}. Últimos 7 dias (até ${esc(ate)})</p>
 <table style="width:100%;border-spacing:8px"><tr>${card("exibições", total.toLocaleString("pt-BR"))}${card("tempo no ar", tempoNoAr(seg))}${card("anunciantes no ar", String(linhas.length))}</tr></table>
 ${tab ? `<h3 style="margin:20px 0 8px">Anunciantes que mais passaram</h3><table style="width:100%;border-collapse:collapse;font-size:14px"><tr><th style="text-align:left;padding:6px 8px">Anunciante</th><th style="text-align:right;padding:6px 8px">Exibições</th><th style="text-align:right;padding:6px 8px">Tempo</th></tr>${tab}</table>` : ""}
-<p style="margin:24px 0"><a href="${SITE_URL}/dashboard" style="background:#111;color:#fff;padding:10px 16px;border-radius:6px;text-decoration:none">Abrir o painel</a></p>
+<p style="margin:24px 0"><a href="${SITE_URL}/dashboard" style="background:#4A3FE4;color:#fff;padding:10px 16px;border-radius:6px;text-decoration:none">Abrir o painel</a></p>
 <p style="font-size:12px;color:#888">SOBRE MÍDIA · ${esc(rodape)}</p></div>`;
 }
 
@@ -494,7 +495,7 @@ async function enviarEmailDe(from: string, to: string[], subject: string, html: 
     const res = await fetch("https://api.resend.com/emails", {
       method: "POST",
       headers: { Authorization: `Bearer ${RESEND_API_KEY}`, "Content-Type": "application/json" },
-      body: JSON.stringify({ from, to, subject, html }),
+      body: JSON.stringify({ from, to, subject, ...corpoResend(html) }),
     });
     const t = await res.text();
     return res.ok ? { ok: true } : { ok: false, erro: `${res.status}: ${t.slice(0, 200)}` };

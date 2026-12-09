@@ -5,6 +5,7 @@
 // Corpo { "simular": true } mostra o que seria enviado sem gravar nem enviar.
 import { serve } from "https://deno.land/std@0.190.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.49.1";
+import { corpoResend } from "../_shared/emailMarca.ts";
 import { enviarWhatsAppModelo, whatsappLigado } from "../_shared/whatsapp.ts";
 
 const corsHeaders = {
@@ -40,7 +41,7 @@ function htmlAlerta(nome: string, telas: Tela[]): string {
 <p style="margin:0 0 16px;color:#555">Olá, ${esc(nome || "tudo bem")}. ${telas.length === 1 ? "Esta tela parou" : "Estas telas pararam"} de dar sinal:</p>
 <table style="width:100%;border-collapse:collapse;font-size:14px"><tr><th style="text-align:left;padding:8px">Tela</th><th style="text-align:left;padding:8px">Local</th><th style="text-align:right;padding:8px">Sem sinal há</th></tr>${linhas}</table>
 <p style="margin:16px 0;color:#555">Confira se o aparelho está ligado e com internet. Você recebe um novo aviso só se a tela voltar e cair de novo.</p>
-<p style="margin:24px 0"><a href="${PAINEL_URL}" style="background:#111;color:#fff;padding:10px 16px;border-radius:6px;text-decoration:none">Ver minhas telas</a></p>
+<p style="margin:24px 0"><a href="${PAINEL_URL}" style="background:#4A3FE4;color:#fff;padding:10px 16px;border-radius:6px;text-decoration:none">Ver minhas telas</a></p>
 <p style="font-size:12px;color:#888">SOBRE MÍDIA · desligue estes avisos em Configurações.</p></div>`;
 }
 
@@ -50,7 +51,7 @@ async function enviarEmail(to: string, subject: string, html: string): Promise<{
     const res = await fetch("https://api.resend.com/emails", {
       method: "POST",
       headers: { Authorization: `Bearer ${RESEND_API_KEY}`, "Content-Type": "application/json" },
-      body: JSON.stringify({ from: EMAIL_FROM, to: [to], subject, html }),
+      body: JSON.stringify({ from: EMAIL_FROM, to: [to], subject, ...corpoResend(html) }),
     });
     if (res.ok) return { ok: true };
     return { ok: false, erro: `${res.status}: ${(await res.text()).slice(0, 200)}` };

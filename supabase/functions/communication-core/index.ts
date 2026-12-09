@@ -21,6 +21,7 @@
 
 import { serve } from "https://deno.land/std@0.190.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.39.0";
+import { corpoResend } from "../_shared/emailMarca.ts";
 
 // ======================================================================
 // CONFIGURAÇÃO
@@ -95,7 +96,7 @@ class ResendProvider extends CommunicationProvider {
           from,
           to: Array.isArray(message.to) ? message.to : [message.to],
           subject: message.subject,
-          html: message.html,
+          ...corpoResend(message.html),
           ...(message.replyTo ? { reply_to: message.replyTo } : {}),
         }),
       });
@@ -171,6 +172,9 @@ function getProvider(): CommunicationProvider {
 // ======================================================================
 
 function renderTemplate(template: string, vars: Record<string, string>): string {
+  // {{{chave}}} = HTML pronto (ex.: lista de telas); {{chave}} = texto
+  template = template.replace(/\{\{\{(\w+)\}\}\}/g, (_, key) =>
+    vars[key] === undefined ? "" : String(vars[key]).replace(/<script/gi, "&lt;script"));
   return template.replace(/\{\{(\w+)\}\}/g, (_, key) => {
     const val = vars[key];
     if (val === undefined) {

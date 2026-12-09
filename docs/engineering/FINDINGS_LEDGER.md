@@ -4275,3 +4275,10 @@ Cadeia auditada: `ScreenDetails` (Lista de Reprodução) e `PlaylistItemsDialog`
 - **Conferido no banco:** o gestor do hotel (perfil GESTOR) vê só as 3 telas dele (D'casa útilidades, Recepção Hotel Maxsuel, TOTEM HOTEL MAXSUEL); as cópias de teste do dono são outras 3 telas (offline). Nenhum outro cliente vê as telas do hotel (RLS `scr_select_own` + `fn_perfil_so_proprias_telas`).
 - **Feito:** `src/lib/separarTelasPorDono.ts` + `Screens.tsx`: o dono/ADM vê as telas agrupadas — "Minhas telas" (as da conta de dono, inclui as de teste) e "Telas de {cliente}" (gestor ou anunciante, só ele e o dono veem). Cliente continua vendo só as próprias. Nada mudou no banco nem nas telas.
 - **Teste:** `separarTelasPorDono.test.ts` (3 testes), suíte completa verde.
+
+### F-405 — E-mails com a marca SOBRE MÍDIA — DONE (09/12/2026)
+- **Causa:** os e-mails do login (confirmação, recuperação de senha, convite, link mágico, troca de e-mail e código) usavam o texto padrão em inglês do Supabase; os 18 modelos do sistema (`comunicacao_templates`) tinham emoji no assunto e HTML sem padrão; ~1.086 cobranças de teste paradas na fila.
+- **Feito:** `supabase/functions/_shared/emailMarca.ts` (moldura com faixa roxa #4A3FE4, rodapé, texto simples junto ao HTML para reduzir spam); agente-seguranca, billing-worker, check-offline-screens e communication-core passam a usá-la (`corpoResend`). Os 18 modelos foram reescritos em pt-BR sem emoji, com as mesmas variáveis. Os 6 modelos do login foram trocados pela Management API (pt-BR, com a marca). Fila: 1.086 jobs de teste apagados (cópia fora do repositório).
+- **Prova:** cópia dos modelos antigos em `docs/engineering/evidence/F-405_modelos_email/` (rollback). 8 e-mails de teste "[Teste]" enviados ao Gmail do dono (autorizado), todos "delivered" no Resend.
+- **Publicação:** funções no ar: agente-seguranca v6, billing-worker v55, check-offline-screens v57, communication-core v55.
+- **Falta:** DMARC (`_dmarc` TXT `v=DMARC1; p=none;`) no Registro.br, depende do login do dono.
