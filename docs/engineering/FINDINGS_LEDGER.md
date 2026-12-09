@@ -4281,4 +4281,4 @@ Cadeia auditada: `ScreenDetails` (Lista de Reprodução) e `PlaylistItemsDialog`
 - **Feito:** `supabase/functions/_shared/emailMarca.ts` (moldura com faixa roxa #4A3FE4, rodapé, texto simples junto ao HTML para reduzir spam); agente-seguranca, billing-worker, check-offline-screens e communication-core passam a usá-la (`corpoResend`). Os 18 modelos foram reescritos em pt-BR sem emoji, com as mesmas variáveis. Os 6 modelos do login foram trocados pela Management API (pt-BR, com a marca). Fila: 1.086 jobs de teste apagados (cópia fora do repositório).
 - **Prova:** cópia dos modelos antigos em `docs/engineering/evidence/F-405_modelos_email/` (rollback). 8 e-mails de teste "[Teste]" enviados ao Gmail do dono (autorizado), todos "delivered" no Resend.
 - **Publicação:** funções no ar: agente-seguranca v6, billing-worker v55, check-offline-screens v57, communication-core v55.
-- **Falta:** DMARC (`_dmarc` TXT `v=DMARC1; p=none;`) no Registro.br, depende do login do dono.
+- **DMARC (09/12):** TXT `_dmarc.sobremidias.com.br` = `v=DMARC1; p=none;` criado no Registro.br (zona salva com sucesso). Modo só observação: não bloqueia nada, só melhora a reputação no Gmail.
