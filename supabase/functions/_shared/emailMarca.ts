@@ -48,6 +48,11 @@ function fundoEscuro(cor: string): string {
   return luz(rgb(cor)) > 0.82 ? PAINEL : cor;
 }
 
+/** Cor "travada": fundo desenhado como imagem, que o Gmail do iPhone não inverte no modo escuro. */
+const fixo = (cor: string) => `linear-gradient(${cor},${cor})`;
+/** Texto blindado: no Gmail, a mistura de cores desfaz a inversão e mantém o texto claro. */
+const blindado = (html: string) => `<div class="gmail-blend-screen"><div class="gmail-blend-difference">${html}</div></div>`;
+
 export function coresParaEscuro(html: string): string {
   const HEX = "#[0-9a-fA-F]{6}\\b|#[0-9a-fA-F]{3}\\b";
   return html
@@ -55,7 +60,11 @@ export function coresParaEscuro(html: string): string {
     .replace(new RegExp(`background(-color)?\\s*:\\s*(${CORES_BOTAO_ANTIGO.join("|")})\\b`, "gi"),
       `background:${COR_MARCA};background-image:${DEGRADE_MARCA}`)
     .replace(new RegExp(`(^|[^-])color\\s*:\\s*(${HEX})`, "g"), (_, a, c) => `${a}color:${textoEscuro(c)}`)
-    .replace(new RegExp(`background(-color)?\\s*:\\s*(${HEX})`, "g"), (_, b, c) => `background${b ?? ""}:${fundoEscuro(c)}`)
+    // fundo também vira imagem (o Gmail do iPhone não inverte imagem); o degradê do botão fica intacto
+    .replace(new RegExp(`background(-color)?\\s*:\\s*(${HEX})(?!\\s*;\\s*background-image)`, "g"), (_, b, c) => {
+      const f = fundoEscuro(c);
+      return `background${b ?? ""}:${f};background-image:${fixo(f)}`;
+    })
     .replace(new RegExp(`bgcolor="(${HEX})"`, "gi"), (_, c) => `bgcolor="${fundoEscuro(c)}"`)
     .replace(new RegExp(`(border(-[a-z]+)?\\s*:[^;"]*?)(${HEX})`, "g"), (_, a, _b, c) => `${a}${luz(rgb(c)) > 0.75 ? BORDA : c}`)
     // links sem cor própria ficam no rosa da marca
@@ -72,14 +81,14 @@ export function emailMarca(conteudo: string, opts: { preheader?: string } = {}):
   const pre = opts.preheader
     ? `<div style="display:none;max-height:0;overflow:hidden;opacity:0;color:${FUNDO}">${opts.preheader}</div>`
     : "";
-  return `<!DOCTYPE html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="dark"><meta name="supported-color-schemes" content="dark"><title>SOBRE MÍDIA</title><style>a{color:${LINK}}h1,h2,h3{color:#ffffff}</style></head>
-<body style="margin:0;padding:0;background:${FUNDO}">${MARCADOR}${pre}
-<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="${FUNDO}" style="background:${FUNDO}"><tr><td align="center" style="padding:20px 10px">
-<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="${CARTAO}" style="max-width:600px;background:${CARTAO};border-radius:16px;overflow:hidden;border:1px solid ${BORDA}">
+  return `<!DOCTYPE html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="only dark"><meta name="supported-color-schemes" content="dark"><title>SOBRE MÍDIA</title><style>:root{color-scheme:only dark}a{color:${LINK}}h1,h2,h3{color:#ffffff}u + .body .gmail-blend-screen{background:#000;mix-blend-mode:screen}u + .body .gmail-blend-difference{background:#000;mix-blend-mode:difference}</style></head>
+<body class="body" style="margin:0;padding:0;background:${FUNDO};background-image:${fixo(FUNDO)}">${MARCADOR}${pre}
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="${FUNDO}" style="background:${FUNDO};background-image:${fixo(FUNDO)}"><tr><td align="center" style="padding:20px 10px">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="${CARTAO}" style="max-width:600px;background:${CARTAO};background-image:${fixo(CARTAO)};border-radius:16px;overflow:hidden;border:1px solid ${BORDA}">
 <tr><td style="padding:0;line-height:0"><img src="${CABECALHO_EMAIL}" width="600" alt="SOBRE MÍDIA" style="display:block;width:100%;max-width:600px;height:auto;border:0"></td></tr>
 <tr><td height="3" style="height:3px;line-height:3px;font-size:0;background:${COR_MARCA};background-image:${DEGRADE_MARCA}">&nbsp;</td></tr>
-<tr><td style="padding:30px 30px 22px;font-family:${FONTE};font-size:15px;line-height:1.6;color:${TEXTO}">${miolo}</td></tr>
-<tr><td style="padding:18px 30px 22px;border-top:1px solid ${BORDA};font-family:${FONTE};font-size:12px;line-height:1.55;color:#7a7fa8">E-mail automático da plataforma SOBRE MÍDIA · <a href="https://sobremidias.com.br" style="color:${LINK};text-decoration:none">sobremidias.com.br</a><br>Se você não esperava esta mensagem, pode ignorá-la com segurança.</td></tr>
+<tr><td style="padding:30px 30px 22px;font-family:${FONTE};font-size:15px;line-height:1.6;color:${TEXTO}">${blindado(miolo)}</td></tr>
+<tr><td style="padding:18px 30px 22px;border-top:1px solid ${BORDA};font-family:${FONTE};font-size:12px;line-height:1.55;color:#7a7fa8">${blindado(`E-mail automático da plataforma SOBRE MÍDIA · <a href="https://sobremidias.com.br" style="color:${LINK};text-decoration:none">sobremidias.com.br</a><br>Se você não esperava esta mensagem, pode ignorá-la com segurança.`)}</td></tr>
 </table></td></tr></table></body></html>`;
 }
 
