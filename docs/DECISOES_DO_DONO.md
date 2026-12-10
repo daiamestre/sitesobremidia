@@ -195,3 +195,7 @@ Ordem do dono: tudo o que for mexido no sistema — correções, melhorias, nova
 ## 2FA NÃO É META (05/12/2026)
 
 Ordem do dono: a verificação em duas etapas (2FA) sai das metas do mapa, do gráfico de evolução e da lista do que falta fazer. O cartão em Configurações continua no site só como opção (quem quiser liga; quem não ligou entra só com senha). Não cobrar o dono por isso nem contar como pendência. Itens 8.11 (agora "Limite de tentativas no login e backup testado") e 9.9 (removido) ajustados.
+
+## LOGO NOS E-MAILS SÓ NO MODO GRÁTIS (10/12/2026)
+
+Ordem do dono: a logo Sm aparece só onde é grátis: BIMI sem certificado (Yahoo/AOL) e foto das contas Google de avisos@ e cobranca@ (Gmail). Nunca comprar certificado VMC/CMC nem outro serviço pago para mostrar a logo, e não oferecer de novo.

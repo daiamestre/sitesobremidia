@@ -4295,4 +4295,4 @@ Cadeia auditada: `ScreenDetails` (Lista de Reprodução) e `PlaylistItemsDialog`
 - **Prova:** a chamada sem assinatura foi recusada com 401. A devolução de teste (bounced@resend.dev) gravou 1 linha `STATUS_CHANGE / BOUNCED / ALERTADO`, e o e-mail de alerta saiu. `https://sobremidias.com.br/bimi/logo-sm.svg` → 200 image/svg+xml.
 - **Publicação:** função `resend-eventos` no ar; webhook do Resend apontando para ela; site em produção com o SVG.
 - **TXT salvo (10/12 09:33):** `default._bimi` = `v=BIMI1; l=https://sobremidias.com.br/bimi/logo-sm.svg;` gravado na zona do Registro.br ("Zona DNS atualizada com sucesso!"), sem mexer nos outros registros. Yahoo/AOL já podem mostrar a logo.
-- **Falta (dono):** Gmail e Apple exigem um certificado VMC/CMC pago, de cerca de US$ 1.000 por ano; ele só será comprado se o dono mandar.
+- **Decisão do dono (10/12):** nada pago. Fica só a logo grátis: BIMI sem certificado (Yahoo/AOL) e a foto das contas Google de avisos@ e cobranca@ (Gmail). O certificado VMC/CMC NÃO será comprado.
