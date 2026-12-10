@@ -199,3 +199,7 @@ Ordem do dono: a verificação em duas etapas (2FA) sai das metas do mapa, do gr
 ## LOGO NOS E-MAILS SÓ NO MODO GRÁTIS (10/12/2026)
 
 Ordem do dono: a logo Sm aparece só onde é grátis: BIMI sem certificado (Yahoo/AOL) e foto das contas Google de avisos@ e cobranca@ (Gmail). Nunca comprar certificado VMC/CMC nem outro serviço pago para mostrar a logo, e não oferecer de novo.
+
+## GUIAR O DONO SEMPRE, TELA POR TELA (10/12/2026)
+
+Ordem do dono: em tudo que ele mesmo precisa fazer (Meta/WhatsApp, Registro.br, Google, contas, painéis de terceiros), guiar sempre passo a passo, uma tela por vez: onde clicar, o que escolher e o que digitar, explicando em palavras simples o que é cada coisa. Nunca mandar só uma lista resumida nem perguntar se ele quer ser guiado.
