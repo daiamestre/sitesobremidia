@@ -4296,3 +4296,11 @@ Cadeia auditada: `ScreenDetails` (Lista de Reprodução) e `PlaylistItemsDialog`
 - **Publicação:** função `resend-eventos` no ar; webhook do Resend apontando para ela; site em produção com o SVG.
 - **TXT salvo (10/12 09:33):** `default._bimi` = `v=BIMI1; l=https://sobremidias.com.br/bimi/logo-sm.svg;` gravado na zona do Registro.br ("Zona DNS atualizada com sucesso!"), sem mexer nos outros registros. Yahoo/AOL já podem mostrar a logo.
 - **Decisão do dono (10/12):** nada pago. Fica só a logo grátis: BIMI sem certificado (Yahoo/AOL) e a foto das contas Google de avisos@ e cobranca@ (Gmail). O certificado VMC/CMC NÃO será comprado.
+
+### F-407 — Atendimento automático no Messenger e Instagram — DONE (10/12/2026)
+- **Pedido:** o dono quer o mesmo agente do WhatsApp (F-403) em todas as redes sociais da Meta.
+- **Mudança:** a mesma função whatsapp-webhook agora também recebe Messenger (object page) e Instagram Direct (object instagram), com o mesmo motor, a mesma memória por sentido e as mesmas respostas aprovadas. Novo _shared/meta_social_corpo.ts (ler eventos e montar respostas: quick replies até 13 com título de 20, link por modelo de botão no Messenger e dentro do texto no Instagram, cortes de 2000/1000) e _shared/meta_social.ts (envio pela Send API com META_PAGE_TOKEN, marcar como visto, buscar o nome). Sem o token, o envio fica desligado e só grava.
+- **Banco:** migração 20261400 — wa_contatos ganha canal (padrão whatsapp) e externo_id; telefone só é obrigatório no WhatsApp; regra de identidade (com externo_id NULL bloqueado: a 1ª versão deixava passar NULL, corrigido antes de qualquer uso) e UNIQUE (canal, externo_id). Os ids de mensagem social são gravados com o prefixo do canal (sem colisão com o WhatsApp).
+- **Painel:** /workspace/atendimento mostra o selo Messenger/Instagram e só oferece o link wa.me para contato de WhatsApp.
+- **Prova:** 6 testes novos (metaSocialCorpo) + 12 do motor = 18/18; simulação desfeita no banco recusou contato repetido, sem identificação e com id inválido (RESULTADO 3); função publicada; GET com token errado = 403 e POST sem assinatura = 401.
+- **Falta (dono):** ligar Messenger e Instagram no app da Meta, gerar o token da Página e pedir a Análise do app (passos em docs/ACOES_DO_DONO.md).

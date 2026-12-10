@@ -19,9 +19,14 @@ type Config = {
   ligado: boolean; numero_humano: string | null; nome_humano: string; boas_vindas: string;
   fora_do_menu: string; aprovacao_automatica: boolean; usar_ia: boolean; limiar: number;
 };
+type Canal = 'whatsapp' | 'messenger' | 'instagram';
+const CANAIS: Record<Canal, string> = { whatsapp: 'WhatsApp', messenger: 'Messenger', instagram: 'Instagram' };
+const canalDe = (c: { canal?: Canal }): Canal => c.canal || 'whatsapp';
+const rotuloContato = (c: { nome: string | null; telefone: string | null; canal?: Canal }) =>
+  c.nome || (c.telefone ? `+${c.telefone}` : `Cliente do ${CANAIS[canalDe(c)]}`);
 type Variavel = { chave: string; valor: string; descricao: string };
 type Contato = {
-  id: string; telefone: string; nome: string | null; etapa: string; interesse: string | null;
+  id: string; telefone: string | null; canal?: Canal; externo_id?: string | null; nome: string | null; etapa: string; interesse: string | null;
   ultima_mensagem_em: string; ultima: string | null; total: number;
 };
 type Mensagem = { id: string; direcao: 'entrada' | 'saida'; tipo: string; texto: string; origem: string; envio_ok: boolean | null; envio_erro: string | null; criado_em: string };
@@ -119,7 +124,8 @@ function Conversas({ contatos, onMudou }: { contatos: Contato[]; onMudou: () => 
           <li key={c.id}>
             <button type="button" onClick={() => setSel(c.id)} className={`w-full text-left p-3 hover:bg-muted ${sel === c.id ? 'bg-muted' : ''}`}>
               <div className="flex items-center gap-2">
-                <span className="font-medium truncate">{c.nome || `+${c.telefone}`}</span>
+                <span className="font-medium truncate">{rotuloContato(c)}</span>
+                {canalDe(c) !== 'whatsapp' && <Badge variant="secondary">{CANAIS[canalDe(c)]}</Badge>}
                 {c.etapa === 'quer_humano' && <Badge variant="destructive">Quer atendente</Badge>}
                 <span className="ml-auto text-xs text-muted-foreground whitespace-nowrap">{quando(c.ultima_mensagem_em)}</span>
               </div>
@@ -133,13 +139,15 @@ function Conversas({ contatos, onMudou }: { contatos: Contato[]; onMudou: () => 
           <div className="space-y-3">
             <div className="flex flex-wrap items-center gap-2">
               <span className="font-semibold">{atual.nome || 'Sem nome'}</span>
-              <span className="text-sm text-muted-foreground">+{atual.telefone}</span>
+              <span className="text-sm text-muted-foreground">{atual.telefone ? `+${atual.telefone}` : CANAIS[canalDe(atual)]}</span>
               {atual.interesse && <Badge variant="outline">{atual.interesse}</Badge>}
               <select aria-label="Etapa" className="ml-auto border rounded px-2 py-1 text-sm bg-background" value={atual.etapa}
                 onChange={(e) => void mudarEtapa(e.target.value)}>
                 {Object.entries(ETAPAS).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
               </select>
-              <a className="text-sm text-green-700 underline" href={`https://wa.me/${atual.telefone}`} target="_blank" rel="noreferrer">Abrir no WhatsApp</a>
+              {canalDe(atual) === 'whatsapp' && atual.telefone && (
+                <a className="text-sm text-green-700 underline" href={`https://wa.me/${atual.telefone}`} target="_blank" rel="noreferrer">Abrir no WhatsApp</a>
+              )}
             </div>
             <div className="space-y-2 max-h-[60vh] overflow-auto">
               {msgs.map((m) => (

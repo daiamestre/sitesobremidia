@@ -1,4 +1,6 @@
 // F-403 — Webhook do atendimento automático por WhatsApp (Cloud API oficial da Meta).
+// F-407 — O mesmo webhook atende Messenger (object "page") e Instagram Direct (object "instagram"),
+// com o mesmo motor e a mesma memória. Envio social liga com o segredo META_PAGE_TOKEN.
 // GET: verificação da Meta (hub.challenge). POST: confere X-Hub-Signature-256, responde 200 na hora
 // e processa em segundo plano: grava contato e mensagem, decide (motor.ts) e responde.
 // Fica parado até o dono preencher os segredos e ligar em /workspace/atendimento.
@@ -7,6 +9,8 @@
 import { serve } from "https://deno.land/std@0.190.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.49.1";
 import { enviarWhatsAppSaida, marcarLidaWhatsApp, type Saida } from "../_shared/whatsapp.ts";
+import { enviarSocialSaida, marcarVistaSocial, nomeSocial } from "../_shared/meta_social.ts";
+import { lerEventosSociais, type Canal, type EventoEntrada } from "../_shared/meta_social_corpo.ts";
 import { textoGratis } from "../_shared/ia/provedores.ts";
 import { decidir, intencao, type Config, type Entrada, type Memoria } from "./motor.ts";
 
@@ -77,37 +81,57 @@ type MsgMeta = {
   button?: { payload?: string; text?: string };
 };
 
-async function gravarSaida(contatoId: string, s: Saida, origem: string, memoriaId: string | undefined, telefone: string) {
-  const r = await enviarWhatsAppSaida(telefone, s);
+/** Envia pelo canal certo e registra no histórico. */
+async function gravarSaida(contatoId: string, s: Saida, origem: string, memoriaId: string | undefined, canal: Canal, destino: string) {
+  const r = canal === "whatsapp" ? await enviarWhatsAppSaida(destino, s) : await enviarSocialSaida(canal, destino, s);
   await db.from("wa_mensagens").insert({
     contato_id: contatoId, direcao: "saida", tipo: s.tipo, texto: s.texto.slice(0, 4000), origem,
     memoria_id: memoriaId ?? null, wa_message_id: r.id ?? null, envio_ok: r.ok, envio_erro: r.ok ? null : (r.motivo ?? "erro"),
   });
 }
 
-async function processarMensagem(m: MsgMeta, nome: string | null, cfg: Config) {
+/** WhatsApp → formato comum de entrada (o mesmo do Messenger e do Instagram). */
+function deWhatsApp(m: MsgMeta, nome: string | null): EventoEntrada | null {
   const telefone = String(m.from || "").replace(/\D/g, "");
-  if (!/^[0-9]{10,15}$/.test(telefone)) return;
+  if (!/^[0-9]{10,15}$/.test(telefone)) return null;
+  return {
+    canal: "whatsapp", chave: telefone, msgId: m.id, nome,
+    tipo: m.type === "text" ? "text" : (m.type === "interactive" || m.type === "button") ? "interactive" : "outro",
+    idBotao: m.interactive?.button_reply?.id || m.interactive?.list_reply?.id || m.button?.payload || null,
+    texto: m.text?.body || m.interactive?.button_reply?.title || m.interactive?.list_reply?.title || m.button?.text || "",
+  };
+}
 
-  // Contato (novo ou existente).
-  const { data: existente } = await db.from("wa_contatos").select("id, etapa").eq("telefone", telefone).maybeSingle();
+/** Um só caminho para WhatsApp, Messenger e Instagram: mesmo motor, mesma memória, mesmas respostas. */
+async function processarEntrada(ev: EventoEntrada, cfg: Config) {
+  const { canal, chave } = ev;
+  if (!ev.msgId) return;
+
+  // Contato (novo ou existente): WhatsApp pelo telefone; redes sociais pelo id da pessoa no canal.
+  const busca = db.from("wa_contatos").select("id, etapa");
+  const { data: existente } = canal === "whatsapp"
+    ? await busca.eq("telefone", chave).maybeSingle()
+    : await busca.eq("canal", canal).eq("externo_id", chave).maybeSingle();
   let contatoId = existente?.id as string | undefined;
+  let nome = ev.nome;
   if (!contatoId) {
-    const { data: novo, error } = await db.from("wa_contatos").insert({ telefone, nome, etapa: "novo" }).select("id").single();
+    if (!nome && canal !== "whatsapp") nome = await nomeSocial(canal, chave);
+    const linha = canal === "whatsapp" ? { telefone: chave, nome, etapa: "novo" } : { canal, externo_id: chave, nome, etapa: "novo" };
+    const { data: novo, error } = await db.from("wa_contatos").insert(linha).select("id").single();
     if (error || !novo) { console.error("contato", error?.message); return; }
     contatoId = novo.id;
   }
 
-  const idBotao = m.interactive?.button_reply?.id || m.interactive?.list_reply?.id || m.button?.payload || null;
-  const texto = m.text?.body || m.interactive?.button_reply?.title || m.interactive?.list_reply?.title || m.button?.text || "";
-
-  // Entrada; repetida (mesmo wa_message_id) para aqui.
+  const { texto, idBotao } = ev;
+  const tipoReg = ev.tipo === "outro" ? "outro" : ev.tipo;
+  // Entrada; repetida (mesmo id de mensagem) para aqui.
   const { error: errEntrada } = await db.from("wa_mensagens").insert({
-    contato_id: contatoId, direcao: "entrada", tipo: m.type, texto: (texto || `[${m.type}]`).slice(0, 4000), origem: "cliente", wa_message_id: m.id,
+    contato_id: contatoId, direcao: "entrada", tipo: tipoReg, texto: (texto || `[${tipoReg}]`).slice(0, 4000), origem: "cliente",
+    wa_message_id: canal === "whatsapp" ? ev.msgId : `${canal}:${ev.msgId}`,
   });
   if (errEntrada) { if (!String(errEntrada.code).startsWith("23505")) console.error("entrada", errEntrada.message); return; }
-  await db.from("wa_contatos").update({ ultima_mensagem_em: new Date().toISOString(), ...(nome ? { nome } : {}) }).eq("id", contatoId);
-  await marcarLidaWhatsApp(m.id);
+  await db.from("wa_contatos").update({ ultima_mensagem_em: new Date().toISOString(), ...(ev.nome ? { nome: ev.nome } : {}) }).eq("id", contatoId);
+  if (canal === "whatsapp") await marcarLidaWhatsApp(ev.msgId); else await marcarVistaSocial(chave);
 
   if (!cfg.ligado) return;
 
@@ -116,9 +140,9 @@ async function processarMensagem(m: MsgMeta, nome: string | null, cfg: Config) {
   if (existente?.etapa === "parou" && intencao(entrada) !== "menu") return;
 
   // Áudio, foto, figurinha…: só texto por enquanto.
-  if (!["text", "interactive", "button"].includes(m.type)) {
+  if (ev.tipo === "outro") {
     await gravarSaida(contatoId!, { tipo: "botoes", texto: "Por enquanto eu entendo só mensagens escritas. Escolha uma opção:",
-      botoes: [{ id: "menu", titulo: "Ver menu" }, { id: "humano", titulo: "Falar com atendente" }] }, "sistema", undefined, telefone);
+      botoes: [{ id: "menu", titulo: "Ver menu" }, { id: "humano", titulo: "Falar com atendente" }] }, "sistema", undefined, canal, chave);
     return;
   }
 
@@ -157,7 +181,7 @@ async function processarMensagem(m: MsgMeta, nome: string | null, cfg: Config) {
       ...(decisao.etapa ? { etapa: decisao.etapa } : {}), ...(decisao.interesse ? { interesse: decisao.interesse } : {}),
     }).eq("id", contatoId);
   }
-  for (const s of decisao.saidas) await gravarSaida(contatoId!, s, decisao.origem, decisao.memoriaId, telefone);
+  for (const s of decisao.saidas) await gravarSaida(contatoId!, s, decisao.origem, decisao.memoriaId, canal, chave);
 }
 
 /** Memórias criadas pelo dono no painel chegam sem vetor: preenche até 5 por vez. */
@@ -169,18 +193,24 @@ async function indexarPendentes() {
   }
 }
 
-async function processar(corpo: { entry?: { changes?: { field?: string; value?: Record<string, unknown> }[] }[] }) {
+async function processar(corpo: { object?: string; entry?: { changes?: { field?: string; value?: Record<string, unknown> }[] }[] }) {
   const cfg = await lerConfig();
-  for (const entry of corpo.entry || []) {
-    for (const ch of entry.changes || []) {
-      if (ch.field && ch.field !== "messages") continue;
-      const valor = (ch.value || {}) as { messages?: MsgMeta[]; contacts?: { profile?: { name?: string } }[] };
-      const nome = valor.contacts?.[0]?.profile?.name?.slice(0, 120) || null;
-      for (const m of valor.messages || []) {
-        try { await processarMensagem(m, nome, cfg); } catch (e) { console.error("mensagem", String(e)); }
+  const eventos: EventoEntrada[] = [];
+  if (corpo.object === "page" || corpo.object === "instagram") {
+    eventos.push(...lerEventosSociais(corpo as Parameters<typeof lerEventosSociais>[0]));
+  } else {
+    for (const entry of corpo.entry || []) {
+      for (const ch of entry.changes || []) {
+        if (ch.field && ch.field !== "messages") continue;
+        const valor = (ch.value || {}) as { messages?: MsgMeta[]; contacts?: { profile?: { name?: string } }[] };
+        const nome = valor.contacts?.[0]?.profile?.name?.slice(0, 120) || null;
+        for (const m of valor.messages || []) { const ev = deWhatsApp(m, nome); if (ev) eventos.push(ev); }
+        // statuses[] (entregue/lida) são ignorados.
       }
-      // statuses[] (entregue/lida) são ignorados.
     }
+  }
+  for (const ev of eventos) {
+    try { await processarEntrada(ev, cfg); } catch (e) { console.error("mensagem", ev.canal, String(e)); }
   }
   try { await indexarPendentes(); } catch (e) { console.error("indexar", String(e)); }
 }

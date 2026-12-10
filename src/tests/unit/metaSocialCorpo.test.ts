@@ -1,0 +1,50 @@
+// F-407: Messenger e Instagram Direct usam o mesmo motor do WhatsApp.
+import { describe, it, expect } from 'vitest';
+import { lerEventosSociais, corpoSocial } from '../../../supabase/functions/_shared/meta_social_corpo';
+
+const PAGINA = '111222333444';
+
+describe('lerEventosSociais', () => {
+  it('lê texto do Messenger e ignora eco da própria Página', () => {
+    const ev = lerEventosSociais({ object: 'page', entry: [{ id: PAGINA, messaging: [
+      { sender: { id: '998877665544' }, recipient: { id: PAGINA }, timestamp: 1, message: { mid: 'm1', text: 'Quanto custa?' } },
+      { sender: { id: PAGINA }, recipient: { id: '998877665544' }, timestamp: 2, message: { mid: 'm2', text: 'eco', is_echo: true } },
+    ] }] });
+    expect(ev).toEqual([{ canal: 'messenger', chave: '998877665544', msgId: 'm1', tipo: 'text', texto: 'Quanto custa?', idBotao: null, nome: null }]);
+  });
+
+  it('Instagram: resposta rápida e botão (postback) viram interactive', () => {
+    const ev = lerEventosSociais({ object: 'instagram', entry: [{ id: PAGINA, messaging: [
+      { sender: { id: '5566778899' }, timestamp: 3, message: { mid: 'q1', text: 'Planos', quick_reply: { payload: 'planos' } } },
+      { sender: { id: '5566778899' }, timestamp: 4, postback: { payload: 'humano', title: 'Falar com atendente' } },
+    ] }] });
+    expect(ev.map((e) => [e.canal, e.tipo, e.idBotao])).toEqual([['instagram', 'interactive', 'planos'], ['instagram', 'interactive', 'humano']]);
+    expect(ev[1].msgId).toBe('pb_5566778899_4');
+  });
+
+  it('foto vira "outro"; objeto desconhecido e remetente inválido são ignorados', () => {
+    expect(lerEventosSociais({ object: 'page', entry: [{ id: PAGINA, messaging: [
+      { sender: { id: '12345678' }, message: { mid: 'f1', attachments: [{ type: 'image' }] } },
+      { sender: { id: 'abc' }, message: { mid: 'x', text: 'oi' } },
+    ] }] }).map((e) => e.tipo)).toEqual(['outro']);
+    expect(lerEventosSociais({ object: 'whatsapp_business_account', entry: [] })).toEqual([]);
+  });
+});
+
+describe('corpoSocial', () => {
+  it('lista do menu vira respostas rápidas com título até 20', () => {
+    const c = corpoSocial('123456', { tipo: 'lista', texto: 'Escolha', botao: 'Ver', linhas: [{ id: 'planos', titulo: 'Planos e preços da SOBRE MÍDIA' }] } as never, 'messenger') as any;
+    expect(c.recipient.id).toBe('123456');
+    expect(c.message.quick_replies[0]).toEqual({ content_type: 'text', title: 'Planos e preços da S', payload: 'planos' });
+  });
+
+  it('link: botão no Messenger, endereço no texto no Instagram', () => {
+    const s = { tipo: 'link', texto: 'Fale com a equipe', rotulo: 'Abrir WhatsApp', url: 'https://wa.me/5500000000000' } as never;
+    expect((corpoSocial('1', s, 'messenger') as any).message.attachment.payload.buttons[0].url).toBe('https://wa.me/5500000000000');
+    expect((corpoSocial('1', s, 'instagram') as any).message.text).toContain('https://wa.me/5500000000000');
+  });
+
+  it('Instagram corta texto em 1000', () => {
+    expect((corpoSocial('1', { tipo: 'texto', texto: 'a'.repeat(3000) }, 'instagram') as any).message.text).toHaveLength(1000);
+  });
+});

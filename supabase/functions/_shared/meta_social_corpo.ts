@@ -1,0 +1,71 @@
+// F-407: Messenger (Página do Facebook) e Instagram Direct — puro, sem Deno (testado no vitest).
+// Lê os eventos do webhook (object "page"/"instagram") e monta o corpo da Send API (/me/messages)
+// a partir da mesma Saida do WhatsApp, para o motor responder igual nos três canais.
+
+import type { Saida } from "./whatsapp_corpo.ts";
+
+export type Canal = "whatsapp" | "messenger" | "instagram";
+
+/** Mensagem recebida, já no formato comum aos três canais. */
+export type EventoEntrada = {
+  canal: Canal;
+  chave: string;            // telefone (WhatsApp) ou id da pessoa (Messenger/Instagram)
+  msgId: string;            // id único da mensagem (para ignorar repetidas)
+  tipo: "text" | "interactive" | "outro";
+  texto: string;
+  idBotao: string | null;
+  nome: string | null;
+};
+
+type EvMessaging = {
+  sender?: { id?: string }; recipient?: { id?: string }; timestamp?: number;
+  message?: { mid?: string; text?: string; is_echo?: boolean; quick_reply?: { payload?: string }; attachments?: unknown[]; sticker_id?: number };
+  postback?: { mid?: string; payload?: string; title?: string };
+};
+type CorpoSocial = { object?: string; entry?: { id?: string; messaging?: EvMessaging[] }[] };
+
+const corta = (t: string, n: number) => String(t ?? "").trim().slice(0, n);
+
+/** Converte o corpo do webhook do Messenger/Instagram em entradas. Ignora eco (o que a própria Página mandou). */
+export function lerEventosSociais(corpo: CorpoSocial): EventoEntrada[] {
+  const canal: Canal | null = corpo?.object === "page" ? "messenger" : corpo?.object === "instagram" ? "instagram" : null;
+  if (!canal) return [];
+  const saida: EventoEntrada[] = [];
+  for (const entry of corpo.entry || []) {
+    for (const ev of entry.messaging || []) {
+      const quem = String(ev.sender?.id || "");
+      if (!/^[0-9]{5,30}$/.test(quem) || quem === String(entry.id || "")) continue;
+      if (ev.message?.is_echo) continue;
+      if (ev.postback) {
+        const id = ev.postback.mid || `pb_${quem}_${ev.timestamp || Date.now()}`;
+        saida.push({ canal, chave: quem, msgId: id, tipo: "interactive", texto: corta(ev.postback.title || "", 1000),
+          idBotao: corta(ev.postback.payload || "", 256) || null, nome: null });
+        continue;
+      }
+      const m = ev.message;
+      if (!m?.mid) continue;
+      const payload = corta(m.quick_reply?.payload || "", 256);
+      const texto = corta(m.text || "", 4000);
+      const tipo = payload ? "interactive" : texto ? "text" : "outro";
+      saida.push({ canal, chave: quem, msgId: m.mid, tipo, texto, idBotao: payload || null, nome: null });
+    }
+  }
+  return saida;
+}
+
+/** Monta o corpo da Send API para uma Saida. Botões e listas viram respostas rápidas (até 13, título 20). */
+export function corpoSocial(destino: string, s: Saida, canal: Exclude<Canal, "whatsapp">): Record<string, unknown> {
+  const base = { recipient: { id: destino }, messaging_type: "RESPONSE" };
+  const lim = canal === "instagram" ? 1000 : 2000;
+  const rapidas = (itens: { id: string; titulo: string }[]) =>
+    itens.slice(0, 13).map((b) => ({ content_type: "text", title: corta(b.titulo, 20), payload: corta(b.id, 1000) }));
+  if (s.tipo === "texto") return { ...base, message: { text: corta(s.texto, lim) } };
+  if (s.tipo === "botoes") return { ...base, message: { text: corta(s.texto, lim), quick_replies: rapidas(s.botoes) } };
+  if (s.tipo === "lista") return { ...base, message: { text: corta(s.texto, lim), quick_replies: rapidas(s.linhas) } };
+  // Link: no Messenger vira botão; no Instagram vai o endereço no próprio texto (sempre funciona).
+  if (canal === "messenger") {
+    return { ...base, message: { attachment: { type: "template", payload: { template_type: "button", text: corta(s.texto, 640),
+      buttons: [{ type: "web_url", url: s.url, title: corta(s.rotulo, 20) }] } } } };
+  }
+  return { ...base, message: { text: corta(`${s.texto}\n${s.rotulo}: ${s.url}`, 1000) } };
+}
