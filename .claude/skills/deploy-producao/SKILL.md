@@ -25,6 +25,7 @@ Regra fixa do proprietário: sempre corrigir, **commitar e publicar** (Vercel + 
 
 ## 4. Vercel (site)
 - Push sozinho só gera preview. Produção: `node scripts/ops/deploy-vercel.mjs`, que espera ficar READY.
+- Saiu CANCELED (trava pulou porque o último envio era só documentação)? Rode `node scripts/ops/deploy-vercel.mjs --forcar`.
 - Conferir no ar: `node scripts/ops/conferir-site.mjs "texto que só existe na versão nova"`.
 
 ## 5. Registrar
