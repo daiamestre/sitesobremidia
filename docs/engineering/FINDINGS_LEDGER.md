@@ -4355,3 +4355,10 @@ Cadeia auditada: `ScreenDetails` (Lista de Reprodução) e `PlaylistItemsDialog`
 - **Prova:** `whatsappMotor.test.ts` 17/17; funções publicadas (deploy código 0); `whatsapp-central` sem login → 401; página aberta com a conta de teste: filtros, estado vazio (0 conversas no banco ainda) e janela de Atendentes carregando sem erro.
 - **Publicação:** funções no Supabase já no ar; site depende de `node scripts/ops/publicar-main.mjs` (dono).
 - **Falta:** primeira conversa real para ver a fila cheia; cadastrar os atendentes (login criado na Central de Acessos).
+
+### F-414 — Flux nas redes (posts Instagram/Facebook) + reel feito com imagens do Flux — DONE (11/12/2026)
+- **Pedido do dono:** ver o Flux criando imagens para Instagram e Facebook e como se sai em vídeo.
+- **Resultado:** 6 posts (3 feed 4:5, 1 Facebook 1:1, 2 stories 9:16) com fundo do Flux (`flux-1-schnell`, Cloudflare, cota grátis) + título, logo e marca por cima (sharp). O Flux **não gera vídeo**: o reel 9:16 (6 cenas, ~19 s, trilha comercial) foi montado pelo motor `criar-video.mjs` usando as imagens do Flux como fundo, com zoom/pan e textos animados.
+- **Mudança no motor:** camadas de texto aceitam `w` (largura) e `tam` (fonte) — sem isso o texto 9:16 saía sobreposto/cortado. Aditivo: roteiros antigos não mudam.
+- **Limite conhecido:** o Flux schnell às vezes escreve letras falsas nas telas dentro da imagem (ex. "Meenu"); títulos de verdade sempre vão por cima, nunca pedidos ao Flux.
+- **Publicação:** nada postado nas redes (precisa aprovação do dono). Arquivos de teste ficam em `scratch/flux-redes/` (fora do git).

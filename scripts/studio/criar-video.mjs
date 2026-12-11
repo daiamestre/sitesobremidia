@@ -35,6 +35,8 @@
  * }
  * anim(entrada): aparece sobe sobe-forte desce esq dir pop zoom girar
  * saida: some cai encolhe        enfase(loop): pulsa flutua
+ * texto: "w" (largura, ex. "90%") e "tam" (fonte, ex. "118px") opcionais — evitam texto
+ *   sobreposto/cortado no 9:16 quando a classe padrão fica grande demais (F-414).
  */
 import { spawn } from 'node:child_process';
 import fs from 'node:fs';
@@ -108,7 +110,7 @@ function htmlDaCamada(L, i) {
   // conteúdo fica CRU (ex.: <span class='destaque'>...</span>); o fatiamento em palavras,
   // quando pedido, é feito no navegador (envolverPalavras) sem quebrar as tags embutidas.
   const conteudo = L.texto || '';
-  const extra = L.cor ? `color:${L.cor};` : '';
+  const extra = (L.cor ? `color:${L.cor};` : '') + (L.w ? `width:${L.w};` : '') + (L.tam ? `font-size:${L.tam};` : '');
   return `<div id="cam${i}" class="camada ${classe}" style="${estiloPos}${extra}">${conteudo}</div>`;
 }
 
