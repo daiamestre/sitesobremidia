@@ -1,5 +1,6 @@
 import { Outlet, Navigate, useLocation } from "react-router-dom";
 import { useAuth } from "@/contexts/AuthContext";
+import { useSoAtendente, ROTA_CENTRAL } from "@/hooks/useSoAtendente";
 import { Loader2 } from "lucide-react";
 import { SidebarProvider } from "@/components/ui/sidebar";
 import { CrmSidebar } from "@/modules/crm/components/Sidebar";
@@ -10,10 +11,12 @@ import { useSidebarCollapsed } from "@/hooks/useSidebarCollapsed";
 import { Sheet, SheetContent } from "@/components/ui/sheet";
 
 export default function WorkspaceLayout() {
-  const { isAuthenticated, isApproved, loading } = useAuth();
+  const { isAuthenticated, isApproved, loading, signOut } = useAuth();
   const location = useLocation();
   const [mobileOpen, setMobileOpen] = useState(false);
   const [sidebarCollapsed, toggleSidebar] = useSidebarCollapsed("workspace");
+
+  const soAtendente = useSoAtendente();
 
   if (loading) {
     return (
@@ -27,6 +30,27 @@ export default function WorkspaceLayout() {
   // If not authenticated, send to unified corporate login
   if (!isAuthenticated || !isApproved) {
     return <Navigate to="/auth/corporate" state={{ from: location }} replace />;
+  }
+
+  // Atendente da Central (F-415): só a Central, sem o menu do sistema.
+  if (soAtendente === null) {
+    return (
+      <div className="h-screen w-full flex items-center justify-center bg-background">
+        <Loader2 className="h-8 w-8 animate-spin text-primary" />
+      </div>
+    );
+  }
+  if (soAtendente) {
+    if (location.pathname !== ROTA_CENTRAL) return <Navigate to={ROTA_CENTRAL} replace />;
+    return (
+      <div className="min-h-screen w-full max-w-full bg-background text-foreground overflow-x-clip">
+        <div className="flex items-center justify-between border-b border-white/10 px-4 py-2 text-sm">
+          <span className="font-semibold">SOBRE MÍDIA · Atendimento</span>
+          <button type="button" onClick={() => void signOut()} className="text-muted-foreground hover:text-foreground">Sair</button>
+        </div>
+        <div className="p-3 sm:p-6"><Outlet /></div>
+      </div>
+    );
   }
 
   return (

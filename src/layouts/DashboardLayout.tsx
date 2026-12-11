@@ -1,5 +1,6 @@
 import { Outlet, Navigate, useLocation } from 'react-router-dom';
 import { useAuth } from '@/contexts/AuthContext';
+import { useSoAtendente, ROTA_CENTRAL } from '@/hooks/useSoAtendente';
 import { Sidebar } from '@/components/dashboard/Sidebar';
 import { Loader2, Menu } from 'lucide-react';
 import { useState } from 'react';
@@ -11,6 +12,8 @@ export function DashboardLayout() {
   const { user, loading, isApproved, profile } = useAuth();
   const location = useLocation();
   const [mobileOpen, setMobileOpen] = useState(false);
+
+  const soAtendente = useSoAtendente();
 
   if (loading) {
     return (
@@ -27,6 +30,9 @@ export function DashboardLayout() {
   if (profile && !isApproved) {
     return <Navigate to="/auth" state={{ from: location }} replace />;
   }
+
+  // Atendente da Central (F-415): o painel manda direto para a Central.
+  if (soAtendente) return <Navigate to={ROTA_CENTRAL} replace />;
 
   return (
     <div className="flex min-h-screen min-h-[100dvh] w-full max-w-full bg-background overflow-hidden overflow-x-clip">

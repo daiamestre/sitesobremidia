@@ -468,7 +468,7 @@ function EquipeDialog({ aberto, fechar }: { aberto: boolean; fechar: () => void 
     <Dialog open={aberto} onOpenChange={(o) => { if (!o) fechar(); }}>
       <DialogContent className="max-w-lg">
         <DialogHeader><DialogTitle>Atendentes da Central</DialogTitle></DialogHeader>
-        <p className="text-sm text-muted-foreground">O atendente entra com o próprio login do site e abre <b>/atendimento</b>. Crie o login dele antes, na Central de Acessos.</p>
+        <p className="text-sm text-muted-foreground">Crie o login dele antes, na Central de Acessos (perfil Funcionário). Depois de cadastrado aqui, ele entra com o próprio login e <b>só enxerga esta Central</b>: o restante do sistema fica fechado para ele. Você (dono) continua com acesso completo.</p>
         <form className="flex flex-col gap-2 sm:flex-row" onSubmit={async (ev) => {
           ev.preventDefault();
           if (!email.trim() || !nome.trim()) return;

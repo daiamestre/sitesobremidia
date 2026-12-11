@@ -4,6 +4,8 @@
 // F-413: o robô só direciona para uma pessoa quando o cliente explicou e o assunto é importante; sem botão nem link.
 
 import type { Saida } from "../_shared/whatsapp_corpo.ts";
+import { ACK, CLIENTE, LINHA_CLIENTE, LINHA_SISTEMA, MENU_CLIENTE, ORDEM, PERFIS, primeiroNome, saudacaoHora, textoSistema,
+  type Ctx, type Passo, type Perfil, type Respostas } from "./roteiro.ts";
 
 export type Config = {
   ligado: boolean;
@@ -16,7 +18,13 @@ export type Config = {
   limiar: number;
 };
 
-export type Entrada = { texto: string; idBotao?: string | null; primeiraVez: boolean; etapaAtual?: string | null };
+export type Entrada = {
+  texto: string; idBotao?: string | null; primeiraVez: boolean; etapaAtual?: string | null;
+  /** F-415: memória do contato (nome do WhatsApp, perfil escolhido, pergunta em que parou, respostas). */
+  nome?: string | null; perfil?: string | null; passo?: string | null; respostas?: Respostas | null;
+  /** Número já é de cliente (empresa, usuário ou contato cadastrado). */
+  cliente?: boolean; /** Hora em São Paulo (0..23) para o bom dia/boa tarde. */ hora?: number | null;
+};
 export type Memoria = { id: string; pergunta: string; resposta: string; similaridade?: number };
 
 export type Deps = {
@@ -41,15 +49,18 @@ export type Decisao = {
   interesse?: string;
   /** Resposta nova da IA para guardar na memória (pendente ou aprovada). */
   aprender?: { pergunta: string; resposta: string };
+  /** F-415: o que gravar no contato (undefined = não mexe). */
+  perfil?: string | null;
+  passo?: string | null;
+  respostas?: Respostas;
+  cliente?: boolean;
 };
 
+// F-415: o menu é a pergunta "o que você procura?" — cada linha abre o roteiro de um perfil.
 export const MENU: { id: string; titulo: string; descricao: string }[] = [
-  { id: "menu_anunciar", titulo: "Anunciar nas telas", descricao: "Seu anúncio nas TVs dos comércios" },
-  { id: "menu_telas_proprias", titulo: "Ter telas próprias", descricao: "Controle as TVs do seu negócio" },
-  { id: "menu_precos", titulo: "Preços e planos", descricao: "Valores por tela" },
-  { id: "menu_onde", titulo: "Onde ficam as telas", descricao: "Cidades e locais" },
-  { id: "menu_cliente", titulo: "Já sou cliente", descricao: "Suporte e ajustes" },
-  { id: "humano", titulo: "Falar com atendente", descricao: "Uma pessoa da equipe" },
+  LINHA_SISTEMA,
+  ...ORDEM.map((id) => ({ id: `perfil_${id}`, titulo: PERFIS[id].titulo, descricao: PERFIS[id].descricao })),
+  LINHA_CLIENTE,
 ];
 
 const INTERESSE: Record<string, string> = {
@@ -245,34 +256,197 @@ async function avaliarPedido(texto: string, cfg: Config, d: Deps): Promise<Decis
     origem: "sistema", etapa: "conversando" };
 }
 
+// ---------- F-415: roteiro por perfil, cliente novo x cliente da casa, memória de onde parou ----------
+
+function ctx(e: Entrada, cfg: Config, vars: Record<string, string>): Ctx {
+  const h = String(cfg.nome_humano || "nosso atendente").trim();
+  return { nome: primeiroNome(e.nome), humano: /^(o|a|os|as) /i.test(h) ? h : `o ${h}`, vars };
+}
+
+const cap = (s: string) => (s ? s[0].toUpperCase() + s.slice(1) : s);
+
+function proximoPasso(p: Perfil, r: Respostas): Passo | null {
+  return p.passos.find((x) => !r[x.id]) ?? null;
+}
+
+function saidaPasso(passo: Passo, r: Respostas, prefixo = ""): Saida {
+  const texto = (prefixo + passo.pergunta(r)).slice(0, 1024);
+  return passo.botoes?.length ? { tipo: "botoes", texto, botoes: passo.botoes.slice(0, 3) } : { tipo: "texto", texto };
+}
+
+function botoesFecho(p: Perfil) {
+  return [{ id: "proposta", titulo: p.botaoProposta }, { id: "duvida", titulo: "Tenho uma dúvida" }, { id: "menu", titulo: "Ver opções" }];
+}
+
+function fechar(p: Perfil, r: Respostas, c: Ctx, prefixo = ""): Decisao {
+  return { saidas: [{ tipo: "botoes", texto: (prefixo + p.fechamento(r, c)).slice(0, 1024), botoes: botoesFecho(p) }],
+    origem: "roteiro", etapa: "conversando", interesse: p.label, perfil: p.id, passo: "fim", respostas: r };
+}
+
+/** Pergunta o próximo passo (ou fecha, se já respondeu tudo). */
+function avancar(p: Perfil, r: Respostas, c: Ctx, prefixo = ""): Decisao {
+  const passo = proximoPasso(p, r);
+  if (!passo) return fechar(p, r, c, prefixo);
+  return { saidas: [saidaPasso(passo, r, prefixo)], origem: "roteiro", etapa: "conversando", interesse: p.label,
+    perfil: p.id, passo: passo.id, respostas: r };
+}
+
+const ack = (r: Respostas) => ACK[Object.keys(r).length % ACK.length] + " ";
+
+function responderPasso(p: Perfil, passoId: string, valor: string, r0: Respostas, c: Ctx): Decisao {
+  const r: Respostas = { ...r0, [passoId]: valor.trim().slice(0, 120) };
+  // Dono de estabelecimento que quer GANHAR com anúncios é ponto parceiro.
+  if (p.id === "estabelecimento" && passoId === "objetivo" && /ganhar/i.test(valor)) {
+    const par = PERFIS.parceiro;
+    return avancar(par, r, c, `Então o seu caminho é ser ponto parceiro! ${par.intro(c)}\n\n`);
+  }
+  return avancar(p, r, c, ack(r0));
+}
+
+function proposta(p: Perfil, r: Respostas, c: Ctx, vars: Record<string, string>): Decisao {
+  const det = p.passos.filter((x) => r[x.id]).map((x) => `${x.rotulo}: ${r[x.id]}`).join(" · ");
+  const resumo = `${p.label}${det ? " · " + det : ""}`.slice(0, 500);
+  const texto = `Show${c.nome ? ", " + c.nome : ""}! Já passei tudo que você me contou para ${c.humano}, que vai ${p.acao} e te chama aqui mesmo, por este número.${horarioDe(vars)}`;
+  return { saidas: [{ tipo: "texto", texto }], origem: "sistema", etapa: "quer_humano", motivo: p.motivo.slice(0, 60),
+    resumo, prioridade: "normal", interesse: p.label, perfil: p.id, passo: "proposta", respostas: r };
+}
+
+function menuCliente(texto: string): Decisao {
+  return { saidas: [{ tipo: "lista", texto: texto.slice(0, 1024), botao: "Ver opções", linhas: MENU_CLIENTE }],
+    origem: "roteiro", etapa: "conversando", perfil: "cliente", passo: null, cliente: true };
+}
+
+function listaPerfis(cfgTexto: string, extra: Partial<Decisao> = {}): Decisao {
+  return { saidas: [{ tipo: "lista", texto: cfgTexto.slice(0, 1024), botao: "Ver opções", linhas: MENU }],
+    origem: "roteiro", etapa: "conversando", ...extra };
+}
+
+function boasVindas(e: Entrada, cfg: Config, c: Ctx): Decisao {
+  const s = saudacaoHora(e.hora);
+  const ola = `Olá${c.nome ? ", " + c.nome : ""}! ${s ? cap(s) + ", que" : "Que"} bom ter você aqui na SOBRE MÍDIA 😊`;
+  const apres = "A gente leva anúncios para TVs em lojas, mercados, academias e clínicas, com um painel online que controla tudo: o que passa, em qual tela e quando. Quem tem estabelecimento divulga ou ganha com anúncios, quem é gestor de mídia administra as suas telas, e quem anuncia aparece para o público certo.";
+  return listaPerfis(`${ola}\n\n${apres}\n\nPra eu te atender do jeito certo, me conta: o que você procura?`, { cliente: false });
+}
+
 export async function decidir(e: Entrada, cfg: Config, d: Deps): Promise<Decisao> {
   const vars = d.variaveis;
   const tipo = intencao(e);
   const coletando = e.etapaAtual === "coletando";
+  const c = ctx(e, cfg, vars);
+  const r0: Respostas = { ...(e.respostas || {}) };
+  const perfil = e.perfil && PERFIS[e.perfil] ? PERFIS[e.perfil] : null;
+  const passoAtual = perfil && e.passo ? perfil.passos.find((x) => x.id === e.passo) ?? null : null;
+  const bot = e.idBotao || "";
 
-  if (tipo === "menu") return { saidas: [saidaMenu(cfg)], origem: "roteiro", etapa: "conversando" };
   if (tipo === "parar") {
     return { saidas: [{ tipo: "texto", texto: "Tudo bem, não vou mais enviar mensagens. Se precisar, é só escrever \"menu\"." }], origem: "sistema", etapa: "parou" };
   }
+
+  // ---- Botões do roteiro ----
+  if (bot === "perfil_sistema") {
+    return { saidas: [{ tipo: "lista", texto: textoSistema().slice(0, 1024), botao: "Eu sou...",
+      linhas: ORDEM.map((id) => ({ id: `perfil_${id}`, titulo: PERFIS[id].titulo, descricao: PERFIS[id].descricao })) }],
+      origem: "roteiro", etapa: "conversando", interesse: "conhecer o sistema", perfil: "sistema", passo: null };
+  }
+  if (bot.startsWith("perfil_") && PERFIS[bot.slice(7)]) {
+    const p = PERFIS[bot.slice(7)];
+    return avancar(p, {}, c, `${p.intro(c)}\n\n`);
+  }
+  if (bot === "menu_cliente") return menuCliente(`Que bom ter você com a gente${c.nome ? ", " + c.nome : ""}! Em que posso te ajudar?`);
+  if (bot.startsWith("cli_") && CLIENTE[bot]) {
+    return { saidas: [{ tipo: "texto", texto: CLIENTE[bot].pergunta }], origem: "roteiro", etapa: "coletando",
+      perfil: "cliente", passo: bot, cliente: true, interesse: CLIENTE[bot].label };
+  }
+  if (bot.startsWith("r_")) {
+    const titulo = passoAtual?.botoes?.find((b) => b.id === bot)?.titulo;
+    if (perfil && passoAtual && titulo) return responderPasso(perfil, passoAtual.id, titulo, r0, c);
+    if (perfil) return avancar(perfil, r0, c);
+    return listaPerfis(cfg.boas_vindas);
+  }
+  if (bot === "continuar" && perfil) return avancar(perfil, r0, c, "Beleza! Continuando: ");
+  if (bot === "proposta" && perfil) return proposta(perfil, r0, c, vars);
+  if (bot === "duvida") {
+    return { saidas: [{ tipo: "texto", texto: "Pode perguntar! Me escreve a sua dúvida que eu te respondo agora." }],
+      origem: "roteiro", etapa: "conversando" };
+  }
+
+  const texto = String(e.texto || "").trim();
+  const n = normalizar(texto);
+
+  // ---- Respondendo uma pergunta do roteiro (texto livre conta como resposta) ----
+  if (perfil && passoAtual && !bot && n && tipo !== "humano" && !(tipo === "menu" && SAUDACAO.test(n))) {
+    if (texto.includes("?")) {
+      const resp = await responder(texto.slice(0, 500), cfg, d);
+      const t1 = resp?.saidas.find((s) => s.tipo === "texto" || s.tipo === "botoes") as { texto: string } | undefined;
+      const resposta = t1?.texto || `Boa pergunta! Quem te explica isso direitinho é ${c.humano}, na proposta.`;
+      return { saidas: [{ tipo: "texto", texto: resposta.slice(0, 1024) }, saidaPasso(passoAtual, r0, "Voltando: ")],
+        origem: resp?.origem ?? "sistema", memoriaId: resp?.memoriaId, aprender: resp?.aprender,
+        etapa: "conversando", interesse: perfil.label, perfil: perfil.id, passo: passoAtual.id, respostas: r0 };
+    }
+    return responderPasso(perfil, passoAtual.id, texto, r0, c);
+  }
+
+  // ---- Já fechou o roteiro e mandou texto: responde e oferece a proposta ----
+  if (perfil && e.passo === "fim" && !bot && n && tipo === "livre") {
+    const resp = await responder(texto.slice(0, 500), cfg, d);
+    const t1 = resp?.saidas.find((s) => s.tipo === "texto" || s.tipo === "botoes") as { texto: string } | undefined;
+    const base = t1?.texto || `Boa pergunta! Quem te explica isso direitinho é ${c.humano}, na proposta.`;
+    return { saidas: [{ tipo: "botoes", texto: `${base}\n\nQuer que eu já monte a sua proposta?`.slice(0, 1024),
+      botoes: [{ id: "proposta", titulo: perfil.botaoProposta }, { id: "menu", titulo: "Ver opções" }] }],
+      origem: resp?.origem ?? "sistema", memoriaId: resp?.memoriaId, aprender: resp?.aprender,
+      etapa: "conversando", interesse: perfil.label, perfil: perfil.id, passo: "fim", respostas: r0 };
+  }
+
+  // ---- Cliente da casa explicou o pedido ----
+  if (e.perfil === "cliente" && e.passo && CLIENTE[e.passo] && !bot && n && tipo === "livre") {
+    if (e.passo === "cli_outro") return { ...(await avaliarPedido(texto, cfg, d)), perfil: "cliente", passo: null, cliente: true };
+    const k = CLIENTE[e.passo];
+    return { ...direcionar(cfg, vars, { motivo: k.motivo, resumo: `Cliente · ${k.label}: ${texto}`, prioridade: k.prioridade }),
+      perfil: "cliente", passo: null, cliente: true };
+  }
+
   if (tipo === "humano") {
-    // Pediu pessoa: se já explicou o assunto na mesma mensagem, avalia; senão pede os detalhes.
-    const det = e.idBotao ? "" : detalhesDoPedido(e.texto);
-    if (palavras(det) >= 3) return avaliarPedido(e.texto, cfg, d);
+    const det = bot ? "" : detalhesDoPedido(texto);
+    if (palavras(det) >= 3) return avaliarPedido(texto, cfg, d);
     return pedirDetalhes(cfg, vars, coletando);
   }
-  if (coletando && tipo === "livre") return avaliarPedido(e.texto, cfg, d);
 
-  if (tipo === "gatilho" && e.idBotao) {
-    const m = await d.porGatilho(e.idBotao);
-    if (m) {
-      return { saidas: [{ tipo: "botoes", texto: preencher(m.resposta, vars), botoes: BOTOES_FIM }], origem: "roteiro",
-        memoriaId: m.id, etapa: "conversando", interesse: INTERESSE[e.idBotao] };
+  // ---- Saudação / menu: cliente novo, cliente da casa, ou quem volta ----
+  if (tipo === "menu") {
+    const s = saudacaoHora(e.hora);
+    if (bot === "menu" || n === "menu" || n === "inicio") {
+      return e.cliente ? menuCliente("Claro! Em que posso te ajudar?") : listaPerfis(cfg.boas_vindas);
     }
+    if (e.primeiraVez) {
+      if (e.cliente) {
+        return menuCliente(`Olá${c.nome ? ", " + c.nome : ""}!${s ? " " + cap(s) + "!" : ""} Vi aqui que você já é cliente da SOBRE MÍDIA 😊 Como posso te ajudar?`);
+      }
+      return boasVindas(e, cfg, c);
+    }
+    const oi = `Oi${c.nome ? ", " + c.nome : ""}!`;
+    if (e.cliente && !perfil) return menuCliente(`${oi} Que bom falar com você de novo 😊 Em que posso te ajudar hoje?`);
+    if (perfil && passoAtual) {
+      return { saidas: [{ tipo: "botoes", texto: `Oi de novo${c.nome ? ", " + c.nome : ""}! Da última vez a gente estava falando sobre ${perfil.assunto}. Quer continuar de onde parou?`,
+        botoes: [{ id: "continuar", titulo: "Continuar" }, { id: "menu", titulo: "Outro assunto" }] }],
+        origem: "roteiro", etapa: "conversando", interesse: perfil.label, perfil: perfil.id, passo: passoAtual.id, respostas: r0 };
+    }
+    if (perfil && (e.passo === "fim" || e.passo === "proposta")) {
+      return { saidas: [{ tipo: "botoes", texto: `Oi de novo${c.nome ? ", " + c.nome : ""}! Da última vez a gente falou sobre ${perfil.assunto}. Quer que eu já monte a sua proposta?`,
+        botoes: [{ id: "proposta", titulo: perfil.botaoProposta }, { id: "menu", titulo: "Outro assunto" }] }],
+        origem: "roteiro", etapa: "conversando", interesse: perfil.label, perfil: perfil.id, passo: "fim", respostas: r0 };
+    }
+    return listaPerfis(`Oi de novo${c.nome ? ", " + c.nome : ""}! Que bom te ver por aqui 😊 Me conta: o que você procura hoje?`);
+  }
+
+  if (coletando && tipo === "livre") return avaliarPedido(texto, cfg, d);
+
+  if (tipo === "gatilho" && bot) {
+    const m = await d.porGatilho(bot);
+    if (m) return { saidas: [{ tipo: "botoes", texto: preencher(m.resposta, vars), botoes: BOTOES_FIM }], origem: "roteiro", memoriaId: m.id, etapa: "conversando", interesse: INTERESSE[bot] };
     return { saidas: [saidaMenu(cfg)], origem: "roteiro", etapa: "conversando" };
   }
 
-  // Pergunta livre: memória por sentido e IA grátis.
-  const pergunta = String(e.texto || "").trim().slice(0, 500);
+  const pergunta = texto.slice(0, 500);
   const resp = await responder(pergunta, cfg, d);
   if (resp) return resp;
 

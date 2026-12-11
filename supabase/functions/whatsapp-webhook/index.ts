@@ -108,7 +108,7 @@ async function processarEntrada(ev: EventoEntrada, cfg: Config) {
   if (!ev.msgId) return;
 
   // Contato (novo ou existente): WhatsApp pelo telefone; redes sociais pelo id da pessoa no canal.
-  const busca = db.from("wa_contatos").select("id, etapa, nao_lidas");
+  const busca = db.from("wa_contatos").select("id, etapa, nao_lidas, nome, perfil, passo, respostas, cliente");
   const { data: existente } = canal === "whatsapp"
     ? await busca.eq("telefone", chave).maybeSingle()
     : await busca.eq("canal", canal).eq("externo_id", chave).maybeSingle();
@@ -141,7 +141,16 @@ async function processarEntrada(ev: EventoEntrada, cfg: Config) {
   // F-413: na fila ou com uma pessoa, o robô fica calado; a Central de Atendimento responde.
   if (existente?.etapa === "quer_humano" || existente?.etapa === "humano") return;
 
-  const entrada: Entrada = { texto, idBotao, primeiraVez: !existente, etapaAtual: existente?.etapa ?? null };
+  // F-415: cliente da casa (número já cadastrado) e onde a conversa parou.
+  let cliente = Boolean(existente?.cliente);
+  if (!cliente && canal === "whatsapp") {
+    const { data: ehCliente, error: errCli } = await db.rpc("wa_e_cliente", { p_telefone: chave });
+    if (errCli) console.error("cliente", errCli.message); else cliente = Boolean(ehCliente);
+  }
+  const hora = Number(new Intl.DateTimeFormat("pt-BR", { hour: "numeric", hour12: false, timeZone: "America/Sao_Paulo" }).format(new Date())) % 24;
+  const entrada: Entrada = { texto, idBotao, primeiraVez: !existente, etapaAtual: existente?.etapa ?? null,
+    nome: nome || existente?.nome || null, perfil: existente?.perfil ?? null, passo: existente?.passo ?? null,
+    respostas: (existente?.respostas as Record<string, string>) || {}, cliente, hora };
   // Quem pediu para parar só volta escrevendo "menu"/"oi".
   if (existente?.etapa === "parou" && intencao(entrada) !== "menu") return;
 
@@ -182,13 +191,18 @@ async function processarEntrada(ev: EventoEntrada, cfg: Config) {
     });
     if (error) console.error("aprender", error.message);
   }
-  if (decisao.etapa || decisao.interesse) {
+  const memoria = {
+    ...(decisao.perfil !== undefined ? { perfil: decisao.perfil } : {}), ...(decisao.passo !== undefined ? { passo: decisao.passo } : {}),
+    ...(decisao.respostas !== undefined ? { respostas: decisao.respostas } : {}),
+    ...(cliente && !existente?.cliente ? { cliente: true } : {}),
+  };
+  if (decisao.etapa || decisao.interesse || Object.keys(memoria).length) {
     const fila = decisao.etapa === "quer_humano"
       ? { pedido_humano_em: new Date().toISOString(), motivo_humano: decisao.motivo ?? null, resumo_humano: decisao.resumo ?? null,
           prioridade: decisao.prioridade ?? "normal", atendente_id: null }
       : {};
     await db.from("wa_contatos").update({
-      ...(decisao.etapa ? { etapa: decisao.etapa } : {}), ...(decisao.interesse ? { interesse: decisao.interesse } : {}), ...fila,
+      ...(decisao.etapa ? { etapa: decisao.etapa } : {}), ...(decisao.interesse ? { interesse: decisao.interesse } : {}), ...fila, ...memoria,
     }).eq("id", contatoId);
     if (decisao.etapa === "quer_humano") {
       const { error } = await db.from("wa_eventos").insert({
