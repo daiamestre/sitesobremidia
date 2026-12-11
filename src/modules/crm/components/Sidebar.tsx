@@ -125,7 +125,7 @@ export function CrmSidebar({ onNavigate, collapsed = false }: { onNavigate?: () 
     { label: 'Mensagens', icon: Bell, path: `${basePath}/central`, badge: totalNaoLidas },
     // F-403: atendimento automático por WhatsApp (só o dono)
     ...(isWorkspace && ehDono ? [{ label: 'Atendimento WhatsApp', icon: MessageCircle, path: '/workspace/atendimento' }] : []),
-    ...(isWorkspace && ehDono ? [{ label: 'Central de Atendimento', icon: Headphones, path: '/atendimento' }] : []),
+    ...(isWorkspace && ehDono ? [{ label: 'Central de Atendimento', icon: Headphones, path: '/workspace/central-atendimento' }] : []),
     // F-408: aprovar postagens do Facebook/Instagram (só o dono)
     ...(isWorkspace && ehDono ? [{ label: 'Aprovar postagens', icon: Megaphone, path: '/workspace/postagens' }] : []),
     ...(isWorkspace && (isOwner || isAdmin) ? [{ label: 'Tópicos para TV', icon: Presentation, path: '/workspace/topicos' }] : []),

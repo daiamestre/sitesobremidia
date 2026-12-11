@@ -208,10 +208,10 @@ export default function AtendimentoCentralPage() {
     await Promise.all([carregarConversa(c.id), carregarLista()]);
   }
 
-  if (carregando) return <div className="flex h-screen items-center justify-center text-muted-foreground">Carregando a Central…</div>;
+  if (carregando) return <div className="flex h-[60vh] items-center justify-center text-muted-foreground">Carregando a Central…</div>;
   if (!eu?.atendente) {
     return (
-      <div className="flex h-screen flex-col items-center justify-center gap-3 p-6 text-center">
+      <div className="flex h-[60vh] flex-col items-center justify-center gap-3 p-6 text-center">
         <Headphones className="h-10 w-10 text-muted-foreground" />
         <h1 className="text-xl font-semibold">Central de Atendimento</h1>
         <p className="max-w-md text-sm text-muted-foreground">Seu acesso ainda não está liberado. Peça ao responsável pela Sobre Mídia para cadastrar o seu e-mail como atendente.</p>
@@ -223,7 +223,7 @@ export default function AtendimentoCentralPage() {
   const cont = lista?.contadores;
 
   return (
-    <div className="flex h-screen flex-col bg-slate-50 text-slate-900">
+    <div className="flex h-[calc(100dvh-8.5rem)] min-h-[560px] flex-col overflow-hidden rounded-xl border bg-slate-50 text-slate-900">
       {/* Cabeçalho */}
       <header className="flex items-center gap-3 border-b bg-white px-4 py-2.5">
         {eu.dono && <Link to="/workspace" className="text-slate-500 hover:text-slate-900" title="Voltar ao painel"><ArrowLeft className="h-5 w-5" /></Link>}

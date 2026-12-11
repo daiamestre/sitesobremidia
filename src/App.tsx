@@ -383,7 +383,7 @@ const App = () => {
                     <Route path="configuracoes" element={<ConfiguracoesPortalPage />} />
                   </Route>
 
-                  <Route path="/atendimento" element={<RequireApproval><AtendimentoCentralPage /></RequireApproval>} />
+                  <Route path="/atendimento" element={<Navigate to="/workspace/central-atendimento" replace />} />
                   <Route path="/studio" element={<RequireApproval><StudioAILayout /></RequireApproval>}>
                     <Route index element={<StudioCatalogo />} />
                     <Route path="pasta/:pastaId" element={<StudioPasta />} />
@@ -510,6 +510,7 @@ const App = () => {
                     <Route path="configuracoes" element={<Settings />} />
                     <Route path="mapa" element={<MapaSobreMidiaPage />} />
                     <Route path="atendimento" element={<AtendimentoWhatsAppPage />} />
+                    <Route path="central-atendimento" element={<RequireApproval><AtendimentoCentralPage /></RequireApproval>} />
                     <Route path="postagens" element={<AprovarPostagensPage />} />
                     <Route path="topicos" element={<RequireRole roles={['OWNER', 'ADMIN']}><TopicosTvPage /></RequireRole>} />
                     <Route path="notas" element={<RequireRole roles={['OWNER', 'ADMIN']}><NotasPage /></RequireRole>} />
