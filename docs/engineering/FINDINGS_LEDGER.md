@@ -4362,3 +4362,9 @@ Cadeia auditada: `ScreenDetails` (Lista de Reprodução) e `PlaylistItemsDialog`
 - **Mudança no motor:** camadas de texto aceitam `w` (largura) e `tam` (fonte) — sem isso o texto 9:16 saía sobreposto/cortado. Aditivo: roteiros antigos não mudam.
 - **Limite conhecido:** o Flux schnell às vezes escreve letras falsas nas telas dentro da imagem (ex. "Meenu"); títulos de verdade sempre vão por cima, nunca pedidos ao Flux.
 - **Publicação:** nada postado nas redes (precisa aprovação do dono). Arquivos de teste ficam em `scratch/flux-redes/` (fora do git).
+
+### F-415 — Atendimento humanizado por perfil, memória do contato e atendente só na Central — DONE
+- **Pedido do dono:** reconhecer cliente novo e antigo, lembrar onde a conversa parou, receber como atendente humano, apresentar a SOBRE MÍDIA com botões por perfil e fazer perguntas pontuais para vender sem enrolação; deixar pronta a regra de atendente que só acessa a Central.
+- **Mudança:** `supabase/functions/whatsapp-webhook/roteiro.ts` (novo: 5 perfis — gestor de mídia, anunciante, ponto parceiro, estabelecimento, representante — com intro, perguntas e fechamento, sem preço inventado); `motor.ts` (boas-vindas por nome e hora, perfil, passo a passo, "continuar de onde parou", menu de cliente); `index.ts` (lê/grava perfil, passo, respostas, cliente; `wa_e_cliente`); migração `20261404_atendimento_perfis.sql` (colunas em `wa_contatos` + RPC `wa_e_cliente`); `src/hooks/useSoAtendente.ts` + `WorkspaceLayout`/`DashboardLayout` (atendente ativo que não é dono nem ADMIN só vê `/workspace/central-atendimento`, sem menu).
+- **Prova:** vitest `whatsappRoteiro.test.ts` + `whatsappMotor.test.ts` 23/23; tsc sem erro nos arquivos tocados; função publicada e respondendo (403 com token errado). Nenhuma mensagem enviada a cliente real.
+- **Publicação:** commit f4bb0ef0, `publicar-main.mjs` (main), Edge Function `whatsapp-webhook` deployada.
