@@ -215,6 +215,7 @@ const AdminUsers = lazyWithRetry(() => import("./pages/dashboard/AdminUsers"));
 const MeuPerfilOwnerPage = lazyWithRetry(() => import("./pages/perfil/MeuPerfilOwnerPage"));
 const MapaSobreMidiaPage = lazyWithRetry(() => import("./pages/workspace/MapaSobreMidiaPage"));
 const AtendimentoWhatsAppPage = lazyWithRetry(() => import("./pages/workspace/AtendimentoWhatsAppPage"));
+const AprovarPostagensPage = lazyWithRetry(() => import("./pages/workspace/AprovarPostagensPage"));
 const TopicosTvPage = lazyWithRetry(() => import("./pages/workspace/TopicosTvPage"));
 const NotasPage = lazyWithRetry(() => import("./pages/workspace/NotasPage"));
 const AgenteSegurancaPage = lazyWithRetry(() => import("./pages/workspace/AgenteSegurancaPage"));
@@ -507,6 +508,7 @@ const App = () => {
                     <Route path="configuracoes" element={<Settings />} />
                     <Route path="mapa" element={<MapaSobreMidiaPage />} />
                     <Route path="atendimento" element={<AtendimentoWhatsAppPage />} />
+                    <Route path="postagens" element={<AprovarPostagensPage />} />
                     <Route path="topicos" element={<RequireRole roles={['OWNER', 'ADMIN']}><TopicosTvPage /></RequireRole>} />
                     <Route path="notas" element={<RequireRole roles={['OWNER', 'ADMIN']}><NotasPage /></RequireRole>} />
                     <Route path="seguranca" element={<AgenteSegurancaPage />} />

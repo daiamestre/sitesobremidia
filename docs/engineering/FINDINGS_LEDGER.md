@@ -4304,3 +4304,11 @@ Cadeia auditada: `ScreenDetails` (Lista de Reprodução) e `PlaylistItemsDialog`
 - **Painel:** /workspace/atendimento mostra o selo Messenger/Instagram e só oferece o link wa.me para contato de WhatsApp.
 - **Prova:** 6 testes novos (metaSocialCorpo) + 12 do motor = 18/18; simulação desfeita no banco recusou contato repetido, sem identificação e com id inválido (RESULTADO 3); função publicada; GET com token errado = 403 e POST sem assinatura = 401.
 - **Falta (dono):** ligar Messenger e Instagram no app da Meta, gerar o token da Página e pedir a Análise do app (passos em docs/ACOES_DO_DONO.md).
+
+### F-408 — Aprovar postagens do Facebook e Instagram — DONE (11/12/2026)
+- **Pedido:** o Claude cria as postagens da Sobre Mídia e o dono aprova uma por uma; só depois da aprovação ela sai pela API da Meta.
+- **Banco:** migração 20261401 — tabela redes_postagens (legenda, imagem, plataformas, status aguardando/publicando/publicada/recusada/erro, links publicados, motivo da recusa), bucket público redes_sociais e RPCs só do dono: redes_postagens_listar, redes_postagem_editar, redes_postagem_recusar.
+- **Função:** publicar-redes-sociais (confere o login e se é o dono; publica na Página do Facebook e no Instagram com o token da Meta guardado nos segredos; grava o link ou o erro).
+- **Painel:** /workspace/postagens (menu "Aprovar postagens", só o dono): abas Para aprovar / Publicadas / Recusadas, editar legenda e redes, "Aprovar e publicar" com confirmação, Recusar com motivo.
+- **Script:** scripts/ops/criar-postagem.mjs — o Claude prepara a imagem (corte 4:5 ou 1,91:1, JPEG), sobe e cria a postagem como aguardando. Nunca publica.
+- **Prova:** postagem de teste criada pelo script, apareceu no painel com a conta de teste, recusa gravou e foi para a aba Recusadas; teste apagado (linha e imagem). Função publicada responde 401 sem login. Nada foi publicado nas redes.
