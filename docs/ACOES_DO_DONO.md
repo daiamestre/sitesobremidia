@@ -32,6 +32,9 @@ Lista guardada para quando você perguntar "o que ainda tenho que fazer". O Clau
 - [ ] **Redes da equipe de vídeo (8.14)**: conectar Instagram, Facebook e YouTube para publicar os vídeos e medir resultados (a equipe já cria os vídeos e entrega o MP4).
 - [x] **Segundo cérebro (8.15)**: feito em 05/12. Fica só no projeto, em docs/cerebro/ (índice + 5 gavetas + AGORA.md gerado por scripts/ops/atualizar-cerebro.mjs).
 
+- [ ] **Fábrica diária das redes (F-410) — liberar o robô no GitHub**: o robô que cria todo dia 1 vídeo + 1 imagem no feed e 1 vídeo + 1 imagem nos stories precisa de 3 chaves que já estão no seu cofre: META_SYSTEM_TOKEN, GEMINI_API_KEY e GROQ_API_KEY. O sistema de segurança não me deixa copiar chaves para o GitHub sozinho: diga **"pode gravar os segredos no GitHub"** e eu faço. Até lá, a fábrica roda pelo seu PC.
+- [ ] **Concorrentes e referências (F-410)**: em /workspace/postagens → aba **Concorrentes**, adicionar o @ do Instagram das empresas da sua cidade e das que você quer copiar o estilo (só contas comerciais aparecem). Na aba **Referências**, mandar imagem e/ou texto de como quer as postagens.
+
 ## Já feitas
 
 - [x] Migração 20261391 aplicada em 06/12 (cliente do Hotel Maxsuel vê as 4 telas vinculadas: 10 → 14; telas idênticas antes/depois, contrato 5.7.10 íntegro). A 20261362 já estava no ar.

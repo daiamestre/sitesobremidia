@@ -4318,3 +4318,21 @@ Cadeia auditada: `ScreenDetails` (Lista de Reprodução) e `PlaylistItemsDialog`
 - **Mudança:** scripts/ops/ligar-whatsapp.mjs — acha a WABA e o número pelo próprio token (debug_token + phone_numbers), cria o verify token (guardado só no tokens.env), grava os 4 segredos no Supabase, espera a função aceitar a verificação, aponta o webhook do app (campo messages), assina a WABA no app e liga o atendimento (wa_config.ligado, site). Nunca mostra valores. --conferir só mostra o que achou. Passos do dono reescritos em ACOES_DO_DONO.md usando o número de teste grátis da Meta.
 - **Prova:** script rodado em modo --conferir: para no ponto certo (token sem whatsapp_business_messaging/management). Testes do motor e do painel de atendimento: 15/15. Verificação GET da função responde 403 sem verify token (esperado até o script rodar).
 - **Falta:** o dono adicionar o produto WhatsApp no app, seu número na lista de teste, a permissão no token e a chave secreta do app; depois "ligue o WhatsApp".
+
+### F-410 — Fábrica diária das redes: análise de concorrentes quadro a quadro + 4 postagens por dia — DONE (11/12/2026)
+- **Pedido:** analisar concorrentes (mídia indoor, outdoor, corporativa) e empresas de referência, entender por que os posts mais vistos funcionam, e criar sozinho todo dia 1 vídeo + 1 imagem no feed e 1 vídeo + 1 imagem nos stories, também a partir de imagem/texto de referência do dono.
+- **Mudança:**
+  - Migração 20261402: tabelas redes_concorrentes, redes_concorrentes_posts e redes_referencias, e RPCs só do dono para listar, salvar e remover. redes_postagens ganhou video_url, formato (feed|story), origem e receita.
+  - scripts/ops/analisar-concorrentes.mjs coleta os posts pelo business_discovery do Instagram (Graph v21).
+  - scripts/ops/analisar-video.mjs analisa quadro a quadro: ffmpeg detecta os cortes, gera uma folha de quadros e transcreve; a IA (Gemini/Groq) explica gancho, cortes, ritmo, texto na tela e por que funciona.
+  - scripts/ops/fabrica-diaria.mjs pega 2 receitas de concorrentes diferentes mais as referências do dono e recria a estrutura com vídeos grátis do Pexels/Pixabay e a marca Sobre Mídia. Gera o Reels, o vídeo de story e as imagens de feed e story, e põe as 4 postagens em "aguardando aprovação".
+  - Workflow redes-fabrica-diaria.yml roda todo dia às 8h (11 UTC).
+  - A edge function publicar-redes-sociais agora publica vídeo (Reels e vídeo do Facebook) e stories (foto e vídeo) no Facebook e no Instagram.
+  - O painel /workspace/postagens mostra o vídeo, um selo Feed/Story e as abas Referências e Concorrentes.
+  - criar-postagem.mjs aceita --video e --formato.
+- **Limite:** só se copia a estrutura (gancho, cortes, ritmo, estilo de texto). As imagens e vídeos dos concorrentes não são reaproveitados (direito autoral).
+- **Prova:**
+  - Coleta real: @eletromidia, @jcdecauxbrasil, @4yousee e @mupibrasil.
+  - Teste completo com --sem-enviar: as receitas vieram de @jcdecauxbrasil e @eletromidia. Saíram o Reels de 22 s, o story de 12 s e as imagens de feed e story, sem sobreposição.
+  - deno check da função ok; tsc da página sem erros.
+- **Falta:** o dono liberar as 3 chaves no GitHub (META_SYSTEM_TOKEN, GEMINI_API_KEY, GROQ_API_KEY) e adicionar os @ dos concorrentes locais.

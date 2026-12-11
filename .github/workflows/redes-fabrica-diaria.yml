@@ -1,0 +1,55 @@
+name: Redes sociais — fábrica diária
+
+# F-410 — todo dia: coleta as postagens dos concorrentes, analisa quadro a quadro os vídeos
+# mais vistos e cria 4 peças no mesmo estilo (Reels + imagem no feed, vídeo + imagem no story).
+# Nada é publicado sozinho: as 4 peças entram como "aguardando" em /workspace/postagens
+# e só vão para o Facebook/Instagram quando o dono aprovar.
+on:
+  schedule:
+    - cron: '0 11 * * *' # 08:00 em Brasília
+  workflow_dispatch:
+    inputs:
+      forcar:
+        description: 'Criar de novo mesmo se já criou hoje'
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: redes-fabrica-diaria
+  cancel-in-progress: false
+
+jobs:
+  fabrica:
+    runs-on: ubuntu-latest
+    timeout-minutes: 50
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: npm
+      - name: FFmpeg
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg
+      - name: Dependências
+        run: npm ci --no-audit --no-fund --ignore-scripts
+      - name: Navegador para montar as artes
+        run: npx playwright install --with-deps chromium
+      - name: Coletar e analisar concorrentes
+        continue-on-error: true
+        env:
+          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+          META_SYSTEM_TOKEN: ${{ secrets.META_SYSTEM_TOKEN }}
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
+        run: node scripts/ops/analisar-concorrentes.mjs --analisar 3
+      - name: Criar as 4 peças do dia
+        env:
+          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
+          PEXELS_API_KEY: ${{ secrets.PEXELS_API_KEY }}
+          PIXABAY_API_KEY: ${{ secrets.PIXABAY_API_KEY }}
+        run: node scripts/ops/fabrica-diaria.mjs ${{ inputs.forcar && '--forcar' || '' }}

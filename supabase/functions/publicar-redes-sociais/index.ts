@@ -1,4 +1,5 @@
 // F-408 — Publica no Facebook e no Instagram a postagem que o DONO aprovou no painel (Aprovar postagens).
+// F-410 — também vídeo (Reels no Instagram, vídeo na Página) e stories (foto ou vídeo) conforme redes_postagens.formato.
 // Só o dono chama (confere a sessão e usuarios.is_owner). Token: META_SYSTEM_TOKEN (usuário de sistema "Publicador
 // Automatico"), nunca devolvido. Se uma rede falhar, a outra fica gravada e "tentar de novo" pula a que já saiu.
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.49.1";
@@ -30,25 +31,53 @@ async function paginaEInsta(tokenSistema: string) {
   return { pagina: pg.id, tokenPagina: pg.access_token, insta: pg.instagram_business_account?.id ?? null };
 }
 
-async function publicarFacebook(pagina: string, token: string, legenda: string, imagem: string | null) {
-  if (imagem) {
-    const d = await graph(`${pagina}/photos`, { url: imagem, caption: legenda, access_token: token });
+type Peca = { legenda: string; imagem: string | null; video: string | null; story: boolean };
+const espera = (ms: number) => new Promise((r) => setTimeout(r, ms));
+
+// F-410: feed (foto, vídeo ou texto) e story (foto ou vídeo) na Página do Facebook.
+async function publicarFacebook(pagina: string, token: string, p: Peca) {
+  if (p.story && p.video) {
+    const ini = await graph(`${pagina}/video_stories`, { upload_phase: "start", access_token: token });
+    const up = await fetch(String(ini.upload_url), { method: "POST", headers: { Authorization: `OAuth ${token}`, file_url: p.video } });
+    if (!up.ok) throw new Error(`envio do vídeo do story falhou (HTTP ${up.status})`);
+    const fim = await graph(`${pagina}/video_stories`, { upload_phase: "finish", video_id: String(ini.video_id), access_token: token });
+    return String(fim.post_id ?? ini.video_id);
+  }
+  if (p.story && p.imagem) {
+    const foto = await graph(`${pagina}/photos`, { url: p.imagem, published: "false", access_token: token });
+    const d = await graph(`${pagina}/photo_stories`, { photo_id: String(foto.id), access_token: token });
+    return String(d.post_id ?? foto.id);
+  }
+  if (p.video) {
+    const d = await graph(`${pagina}/videos`, { file_url: p.video, description: p.legenda, access_token: token });
+    return String(d.id);
+  }
+  if (p.imagem) {
+    const d = await graph(`${pagina}/photos`, { url: p.imagem, caption: p.legenda, access_token: token });
     return String(d.post_id ?? d.id);
   }
-  const d = await graph(`${pagina}/feed`, { message: legenda, access_token: token });
+  const d = await graph(`${pagina}/feed`, { message: p.legenda, access_token: token });
   return String(d.id);
 }
 
-async function publicarInstagram(insta: string, token: string, legenda: string, imagem: string) {
-  const c = await graph(`${insta}/media`, { image_url: imagem, caption: legenda, access_token: token });
-  for (let i = 0; i < 15; i++) {
+// F-410: imagem no feed, Reels (vídeo no feed), story de foto ou de vídeo no Instagram.
+async function publicarInstagram(insta: string, token: string, p: Peca) {
+  const params: Record<string, string> = { access_token: token };
+  if (p.video) { params.media_type = p.story ? "STORIES" : "REELS"; params.video_url = p.video; }
+  else if (p.imagem) { params.image_url = p.imagem; if (p.story) params.media_type = "STORIES"; }
+  else throw new Error("o Instagram precisa de imagem ou vídeo.");
+  if (!p.story) params.caption = p.legenda;
+  const c = await graph(`${insta}/media`, params);
+  const voltas = p.video ? 24 : 15; // vídeo: até ~100 s processando
+  for (let i = 0; i < voltas; i++) {
     const s = await graph(String(c.id), { fields: "status_code", access_token: token }, "GET");
     if (s.status_code === "FINISHED") break;
-    if (s.status_code === "ERROR" || s.status_code === "EXPIRED") throw new Error(`Instagram recusou a imagem (${s.status_code}).`);
-    await new Promise((r) => setTimeout(r, 2000));
+    if (s.status_code === "ERROR" || s.status_code === "EXPIRED") throw new Error(`Instagram recusou a mídia (${s.status_code}).`);
+    if (i === voltas - 1) throw new Error("o Instagram ainda está processando o vídeo; tente de novo em 1 minuto.");
+    await espera(p.video ? 4000 : 2000);
   }
-  const p = await graph(`${insta}/media_publish`, { creation_id: String(c.id), access_token: token });
-  return String(p.id);
+  const pub = await graph(`${insta}/media_publish`, { creation_id: String(c.id), access_token: token });
+  return String(pub.id);
 }
 
 Deno.serve(async (req) => {
@@ -84,14 +113,15 @@ Deno.serve(async (req) => {
   let ig: string | null = p.ig_media_id;
   try {
     const { pagina, tokenPagina, insta } = await paginaEInsta(tokenSistema);
+    const peca: Peca = { legenda: p.legenda, imagem: p.imagem_url, video: p.video_url ?? null, story: p.formato === "story" };
     if (p.plataformas.includes("facebook") && !fb) {
-      try { fb = await publicarFacebook(pagina, tokenPagina, p.legenda, p.imagem_url); }
+      try { fb = await publicarFacebook(pagina, tokenPagina, peca); }
       catch (e) { erros.push(`Facebook: ${(e as Error).message}`); }
     }
     if (p.plataformas.includes("instagram") && !ig) {
       if (!insta) erros.push("Instagram: conta não ligada à página.");
       else {
-        try { ig = await publicarInstagram(insta, tokenPagina, p.legenda, p.imagem_url); }
+        try { ig = await publicarInstagram(insta, tokenPagina, peca); }
         catch (e) { erros.push(`Instagram: ${(e as Error).message}`); }
       }
     }
