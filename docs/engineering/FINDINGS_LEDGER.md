@@ -4336,3 +4336,9 @@ Cadeia auditada: `ScreenDetails` (Lista de Reprodução) e `PlaylistItemsDialog`
   - Teste completo com --sem-enviar: as receitas vieram de @jcdecauxbrasil e @eletromidia. Saíram o Reels de 22 s, o story de 12 s e as imagens de feed e story, sem sobreposição.
   - deno check da função ok; tsc da página sem erros.
 - **Falta:** o dono liberar as 3 chaves no GitHub (META_SYSTEM_TOKEN, GEMINI_API_KEY, GROQ_API_KEY) e adicionar os @ dos concorrentes locais.
+
+### F-411 — Fábrica de redes só em mídia indoor + reel "passo a passo do sistema" — DONE
+- **Pedido do dono:** focar só em mídia indoor (nada de outdoor); conteúdo mostrando o sistema funcionando: criação automática de vídeo para mercado, farmácia e padaria, passo a passo e depois o vídeo pronto (mesma fórmula do vídeo de referência que ele mandou).
+- **Mudança:** `scripts/ops/fabrica-diaria.mjs` — texto da empresa agora só indoor (proíbe outdoor/LED de rua); um assunto por dia sobre o sistema (criar vídeo em 1 minuto, foto entra sozinha, locutor e música, trocar oferta pelo celular...), revezando mercado, farmácia e padaria; buscas de imagem sempre dentro de loja.
+- **Reel feito:** gravação real do Passo a passo do Palco de Ofertas (conta de teste) → 5 passos com legenda vermelha → vídeo pronto em tela cheia → vídeo na TV da loja → chamada. 38 s, 1080x1920, voz grátis (edge-tts) + trilha do Studio. Colocado em /workspace/postagens aguardando aprovação.
+- **Prova:** folha de quadros conferida (os passos enchem a moldura); `node --check` da fábrica ok. Nada publicado nas redes sem aprovação do dono.

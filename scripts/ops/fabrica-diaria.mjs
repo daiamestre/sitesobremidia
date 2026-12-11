@@ -27,9 +27,30 @@ const log = (...m) => console.log('[fábrica]', ...m);
 
 const TRILHAS = ['comercial-animado', 'varejo-dinamico', 'ukulele-feliz', 'festa-boa', 'mega-promocao', 'grande-liquidacao'];
 const LOGO = 'public/logo-3d-white.png';
-const SOBRE = `SOBRE MÍDIA: empresa de mídia indoor (TVs com anúncios dentro de comércios: mercados, farmácias, clínicas, academias),
-mídia outdoor digital (painéis de LED) e mídia corporativa (TVs de comunicação interna). Vende espaço de anúncio para empresas locais
-e também o sistema que controla as telas. Público: donos de comércio e empresas que querem ser vistos por quem está perto.`;
+const SOBRE = `SOBRE MÍDIA: mídia indoor (TVs dentro de comércios: mercados, farmácias e padarias) e o SISTEMA que controla essas telas.
+No sistema o dono do comércio cria sozinho, em poucos toques, vídeos de ofertas para a TV da loja: escolhe o modelo e o fundo,
+coloca o nome da loja, cola a lista de produtos (a foto de cada produto entra sozinha), escolhe locutor e música e toca em
+"Criar meu vídeo". O vídeo fica pronto com foto e preço de cada produto e já entra na TV da loja.
+Público: donos de mercado, farmácia e padaria. NUNCA falar de outdoor, painel de LED na rua ou mídia externa: só mídia indoor.`;
+// Um assunto por dia, sempre sobre o funcionamento do sistema (pedido do dono, F-411).
+const SEGMENTOS = [
+  { nome: 'mercado', busca: 'supermarket aisle shoppers' },
+  { nome: 'farmácia', busca: 'pharmacy store interior' },
+  { nome: 'padaria', busca: 'bakery shop bread counter' },
+];
+const ASSUNTOS = [
+  'como criar em 1 minuto um vídeo de ofertas para a TV da loja, passo a passo',
+  'a foto do produto entra sozinha: é só colar a lista de produtos e preços',
+  'locutor e música no vídeo de ofertas, sem contratar ninguém',
+  'trocar as ofertas da TV da loja do celular, na hora',
+  'a TV da loja vendendo sozinha: o cliente vê a oferta enquanto compra',
+  'vídeo pronto com foto e preço de cada produto, feito pelo sistema',
+];
+function assuntoDoDia(d = new Date()) {
+  const n = Math.floor(d.getTime() / 864e5);
+  const seg = SEGMENTOS[n % SEGMENTOS.length];
+  return { seg, texto: `${ASSUNTOS[n % ASSUNTOS.length]} (para ${seg.nome})` };
+}
 
 function rodar(bin, a) {
   return new Promise((ok, falha) => {
@@ -124,6 +145,8 @@ async function roteirizar(recFeed, recStory, nFeed, nStory, refsTexto) {
 Você é o diretor de criação da SOBRE MÍDIA. Recrie para a SOBRE MÍDIA a MESMA fórmula dos vídeos de concorrentes abaixo
 (mesmo tipo de gancho, mesma estrutura, mesmo jeito de escrever na tela, mesma chamada final), mas com tema e texto NOSSOS.
 Nunca cite o concorrente. Português do Brasil, frases curtas e fortes, sem promessas falsas, sem preços.
+ASSUNTO DE HOJE (obrigatório): ${assuntoDoDia().texto}. Mostre o sistema funcionando e o vídeo pronto passando na TV da loja.
+Só mídia indoor: nada de outdoor, rua ou painel de LED.
 ${refsTexto ? `\nO DONO PEDIU (tem prioridade sobre a fórmula):\n${refsTexto}\n` : ''}
 RECEITA DO VÍDEO DO FEED: ${resumo(recFeed)}
 RECEITA DO VÍDEO DO STORY: ${resumo(recStory)}
@@ -133,7 +156,7 @@ Responda SÓ este JSON:
  "tema": "tema do dia em 5 palavras",
  "video_feed": {
    "legenda": "legenda do Reels, até 500 caracteres, com 1 pergunta ou chamada e 5 a 8 hashtags no fim",
-   "cenas": [ ${nFeed - 1} itens: {"texto": "até 7 palavras na tela", "destaque": "1 ou 2 palavras do texto", "busca": "busca em INGLÊS de vídeo vertical de banco de imagens que combine (ex.: 'supermarket shoppers aisle')"} ],
+   "cenas": [ ${nFeed - 1} itens: {"texto": "até 7 palavras na tela", "destaque": "1 ou 2 palavras do texto", "busca": "busca em INGLÊS de vídeo vertical de banco de imagens que combine (ex.: '${assuntoDoDia().seg.busca}'; sempre DENTRO de loja, nunca rua)"} ],
    "chamada": "chamada final, até 6 palavras"
  },
  "video_story": {
