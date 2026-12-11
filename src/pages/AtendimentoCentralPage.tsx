@@ -3,6 +3,7 @@
 // (migração 20261403_central_atendimento.sql); a resposta do atendente sai pela Edge Function
 // whatsapp-central, que confere a janela de 24 h e envia pelo número oficial.
 // O robô (whatsapp-webhook) explica o que sabe, pede detalhes e só põe na fila o que é importante.
+import type React from 'react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import {
@@ -37,6 +38,19 @@ type Contato = Item & {
 };
 type Conversa = { contato: Contato; mensagens: Mensagem[]; eventos: Evento[] };
 type Atendente = { usuario_id: string; nome: string; ativo: boolean; email: string; em_atendimento: number };
+
+// O site usa tema escuro; a Central é clara. Redefine as cores dos componentes só aqui dentro,
+// senão botões "outline", campos e caixas de texto ficam pretos e sem leitura.
+const TEMA_CLARO = {
+  '--background': '0 0% 100%', '--foreground': '222 47% 11%',
+  '--card': '0 0% 100%', '--card-foreground': '222 47% 11%',
+  '--popover': '0 0% 100%', '--popover-foreground': '222 47% 11%',
+  '--secondary': '210 40% 96%', '--secondary-foreground': '222 47% 11%',
+  '--muted': '210 40% 96%', '--muted-foreground': '215 16% 40%',
+  '--accent': '210 40% 94%', '--accent-foreground': '222 47% 11%',
+  '--border': '214 32% 88%', '--input': '214 32% 80%', '--ring': '160 84% 39%',
+  colorScheme: 'light',
+} as React.CSSProperties;
 
 const FILTROS: { id: Filtro; rotulo: string }[] = [
   { id: 'fila', rotulo: 'Fila' }, { id: 'meus', rotulo: 'Meus' }, { id: 'atendimento', rotulo: 'Em atendimento' },
@@ -223,7 +237,7 @@ export default function AtendimentoCentralPage() {
   const cont = lista?.contadores;
 
   return (
-    <div className="flex h-[calc(100dvh-8.5rem)] min-h-[560px] flex-col overflow-hidden rounded-xl border bg-slate-50 text-slate-900">
+    <div className="flex h-[calc(100dvh-8.5rem)] min-h-[560px] flex-col overflow-hidden rounded-xl border border-slate-200 bg-slate-50 text-slate-900" style={TEMA_CLARO}>
       {/* Cabeçalho */}
       <header className="flex items-center gap-3 border-b bg-white px-4 py-2.5">
         {eu.dono && <Link to="/workspace" className="text-slate-500 hover:text-slate-900" title="Voltar ao painel"><ArrowLeft className="h-5 w-5" /></Link>}
@@ -236,7 +250,7 @@ export default function AtendimentoCentralPage() {
           <Badge className="bg-amber-100 text-amber-900 hover:bg-amber-100">{cont?.fila ?? 0} na fila</Badge>
           <Badge className="bg-emerald-100 text-emerald-800 hover:bg-emerald-100">{cont?.meus ?? 0} meus</Badge>
         </div>
-        {eu.dono && <Button size="sm" variant="outline" onClick={() => setVerEquipe(true)}><Users className="mr-1.5 h-4 w-4" />Atendentes</Button>}
+        {eu.dono && <Button size="sm" variant="outline" title="Atendentes" onClick={() => setVerEquipe(true)}><Users className="h-4 w-4 sm:mr-1.5" /><span className="hidden sm:inline">Atendentes</span></Button>}
         <span className="hidden text-sm text-slate-600 md:inline">{eu.nome}</span>
       </header>
 
@@ -309,17 +323,19 @@ export default function AtendimentoCentralPage() {
             <>
               <div className="flex flex-wrap items-center gap-2 border-b bg-white px-4 py-2.5">
                 <button className="lg:hidden" onClick={() => setAberto(null)} title="Voltar à lista"><ArrowLeft className="h-5 w-5" /></button>
-                <div className="min-w-0 flex-1">
+                <div className="min-w-0 flex-1 basis-[60%]">
                   <p className="truncate font-semibold">{nomeDe(c)}</p>
                   <p className="truncate text-xs text-slate-500">
                     {CANAIS[c.canal || 'whatsapp']}{c.telefone ? ` · +${c.telefone}` : ''} · {(ETAPAS[c.etapa] || ETAPAS.novo).rotulo}
                     {c.atendente_nome && c.etapa === 'humano' ? ` com ${c.atendente_nome}` : ''}
                   </p>
                 </div>
+                <div className="flex w-full flex-wrap items-center gap-2 sm:w-auto">
                 {c.etapa !== 'humano' && <Button size="sm" onClick={() => acao('wa_central_assumir', 'Você assumiu. O robô ficou em silêncio para este cliente.')} className="bg-emerald-600 hover:bg-emerald-700"><UserCheck className="mr-1.5 h-4 w-4" />Assumir</Button>}
                 {(meu || (eu.dono && c.etapa === 'humano')) && <Button size="sm" variant="outline" onClick={() => acao('wa_central_devolver', 'Devolvido ao robô.')}><Undo2 className="mr-1.5 h-4 w-4" />Devolver ao robô</Button>}
                 {c.etapa !== 'atendido' && !deOutro && <Button size="sm" variant="outline" onClick={() => acao('wa_central_encerrar', 'Atendimento encerrado.')}><CheckCircle2 className="mr-1.5 h-4 w-4" />Encerrar</Button>}
-                <Button size="icon" variant="ghost" onClick={() => carregarConversa(c.id)} title="Atualizar"><RefreshCw className="h-4 w-4" /></Button>
+                <Button size="icon" variant="ghost" onClick={() => carregarConversa(c.id)} title="Atualizar" className="ml-auto sm:ml-0"><RefreshCw className="h-4 w-4" /></Button>
+                </div>
               </div>
 
               <div className="flex min-h-0 flex-1">
@@ -344,7 +360,7 @@ export default function AtendimentoCentralPage() {
                             <p className="my-1 text-center text-xs text-slate-500">
                               <span className="rounded-full bg-slate-200/70 px-2.5 py-0.5">
                                 {x.e.tipo === 'pediu_humano' ? EVENTOS.pediu_humano : `${x.e.atendente_nome || 'Atendente'} ${EVENTOS[x.e.tipo] || x.e.tipo}`}
-                                {x.e.texto && x.e.tipo !== 'nota' ? `: ${x.e.texto}` : ''} · {hora(x.quando)}
+                                {x.e.texto && x.e.tipo !== 'nota' && !(x.e.tipo === 'pediu_humano' && x.e.texto === c.motivo_humano) ? `: ${x.e.texto}` : ''} · {hora(x.quando)}
                               </span>
                             </p>
                           ) : (
@@ -390,8 +406,8 @@ export default function AtendimentoCentralPage() {
                           <Textarea value={texto} onChange={(e) => setTexto(e.target.value)} rows={2} maxLength={4000}
                             placeholder={meu ? 'Escreva a resposta (Enter envia, Shift+Enter quebra linha)' : 'Ao enviar, você assume a conversa e o robô se cala'}
                             onKeyDown={(e) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); void enviar(); } }}
-                            className="min-h-[44px] resize-none" />
-                          <Button onClick={() => void enviar()} disabled={!podeResponder || !texto.trim() || enviando} className="h-11 bg-emerald-600 hover:bg-emerald-700">
+                            className="min-h-[44px] flex-1 resize-none text-base sm:text-sm" />
+                          <Button onClick={() => void enviar()} disabled={!podeResponder || !texto.trim() || enviando} className="h-11 shrink-0 bg-emerald-600 hover:bg-emerald-700" title="Enviar">
                             <Send className="h-4 w-4" />
                           </Button>
                         </div>
