@@ -242,3 +242,6 @@ Cada passo grava no banco (tabelas `leads`, `lead_mensagens`, `vendas_eventos`, 
 - Gasto: campanha sempre nasce pausada, com teto diário e limite na conta de anúncios.
 - Postagem só com OK do dono (regra já existente).
 - Nada de depoimento inventado: só clientes reais com permissão.
+
+## Registro do que já foi implementado
+Guardado em [IMPLEMENTACOES_FEITAS.md](IMPLEMENTACOES_FEITAS.md). É arquivo morto: só se acrescenta, nunca se lê para trabalhar.
