@@ -70,6 +70,8 @@ if (!wabas.length) {
     }
   } catch { /* segue */ }
 }
+// Token com acesso a todos os ativos não traz target_ids: aceita o ID fixo (--waba=ID ou WHATSAPP_WABA_ID).
+if (!wabas.length) { const fixo = process.argv.find((a) => a.startsWith('--waba='))?.slice(7) || env.WHATSAPP_WABA_ID; if (fixo) wabas.push(fixo); }
 if (!wabas.length) parar('o token não enxerga nenhuma conta do WhatsApp. Dê ao usuário do sistema acesso à conta do WhatsApp (Configurações do negócio → Contas do WhatsApp → Atribuir pessoas).');
 
 let escolhido = null;

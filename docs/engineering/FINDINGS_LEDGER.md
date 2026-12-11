@@ -4342,3 +4342,9 @@ Cadeia auditada: `ScreenDetails` (Lista de Reprodução) e `PlaylistItemsDialog`
 - **Mudança:** `scripts/ops/fabrica-diaria.mjs` — texto da empresa agora só indoor (proíbe outdoor/LED de rua); um assunto por dia sobre o sistema (criar vídeo em 1 minuto, foto entra sozinha, locutor e música, trocar oferta pelo celular...), revezando mercado, farmácia e padaria; buscas de imagem sempre dentro de loja.
 - **Reel feito:** gravação real do Passo a passo do Palco de Ofertas (conta de teste) → 5 passos com legenda vermelha → vídeo pronto em tela cheia → vídeo na TV da loja → chamada. 38 s, 1080x1920, voz grátis (edge-tts) + trilha do Studio. Colocado em /workspace/postagens aguardando aprovação.
 - **Prova:** folha de quadros conferida (os passos enchem a moldura); `node --check` da fábrica ok. Nada publicado nas redes sem aprovação do dono.
+
+### F-412 — WhatsApp do atendimento ligado no (81) 98100-6334 — DONE (11/12/2026)
+- **Causa:** `ligar-whatsapp.mjs` parava com "o token não enxerga nenhuma conta": o token do usuário do sistema foi criado com acesso a todos os ativos, e aí a Meta não devolve `target_ids`. Faltava também a chave secreta do app no cofre.
+- **Mudança:** o script aceita o ID fixo da conta (`--waba=ID` ou `WHATSAPP_WABA_ID`). Token e chave secreta guardados só no cofre local (tokens.env), sem aparecer em tela.
+- **Prova:** `node scripts/ops/ligar-whatsapp.mjs --waba=2190380871559449` → segredos gravados no Supabase, função respondendo à verificação da Meta, webhook (campo messages) apontado, WABA assinada, "atendimento LIGADO". Número +55 81 8100-6334 verificado.
+- **Falta:** teste com "oi" do celular do dono; pagamento da conta do WhatsApp na Meta (decisão do dono).
