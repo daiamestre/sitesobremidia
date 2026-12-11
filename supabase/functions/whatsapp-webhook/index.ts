@@ -108,7 +108,7 @@ async function processarEntrada(ev: EventoEntrada, cfg: Config) {
   if (!ev.msgId) return;
 
   // Contato (novo ou existente): WhatsApp pelo telefone; redes sociais pelo id da pessoa no canal.
-  const busca = db.from("wa_contatos").select("id, etapa");
+  const busca = db.from("wa_contatos").select("id, etapa, nao_lidas");
   const { data: existente } = canal === "whatsapp"
     ? await busca.eq("telefone", chave).maybeSingle()
     : await busca.eq("canal", canal).eq("externo_id", chave).maybeSingle();
@@ -130,12 +130,18 @@ async function processarEntrada(ev: EventoEntrada, cfg: Config) {
     wa_message_id: canal === "whatsapp" ? ev.msgId : `${canal}:${ev.msgId}`,
   });
   if (errEntrada) { if (!String(errEntrada.code).startsWith("23505")) console.error("entrada", errEntrada.message); return; }
-  await db.from("wa_contatos").update({ ultima_mensagem_em: new Date().toISOString(), ...(ev.nome ? { nome: ev.nome } : {}) }).eq("id", contatoId);
+  const agora = new Date().toISOString();
+  await db.from("wa_contatos").update({
+    ultima_mensagem_em: agora, ultima_entrada_em: agora, nao_lidas: Number(existente?.nao_lidas || 0) + 1, ...(ev.nome ? { nome: ev.nome } : {}),
+  }).eq("id", contatoId);
   if (canal === "whatsapp") await marcarLidaWhatsApp(ev.msgId); else await marcarVistaSocial(chave);
 
   if (!cfg.ligado) return;
 
-  const entrada: Entrada = { texto, idBotao, primeiraVez: !existente };
+  // F-413: na fila ou com uma pessoa, o robô fica calado; a Central de Atendimento responde.
+  if (existente?.etapa === "quer_humano" || existente?.etapa === "humano") return;
+
+  const entrada: Entrada = { texto, idBotao, primeiraVez: !existente, etapaAtual: existente?.etapa ?? null };
   // Quem pediu para parar só volta escrevendo "menu"/"oi".
   if (existente?.etapa === "parou" && intencao(entrada) !== "menu") return;
 
@@ -177,9 +183,19 @@ async function processarEntrada(ev: EventoEntrada, cfg: Config) {
     if (error) console.error("aprender", error.message);
   }
   if (decisao.etapa || decisao.interesse) {
+    const fila = decisao.etapa === "quer_humano"
+      ? { pedido_humano_em: new Date().toISOString(), motivo_humano: decisao.motivo ?? null, resumo_humano: decisao.resumo ?? null,
+          prioridade: decisao.prioridade ?? "normal", atendente_id: null }
+      : {};
     await db.from("wa_contatos").update({
-      ...(decisao.etapa ? { etapa: decisao.etapa } : {}), ...(decisao.interesse ? { interesse: decisao.interesse } : {}),
+      ...(decisao.etapa ? { etapa: decisao.etapa } : {}), ...(decisao.interesse ? { interesse: decisao.interesse } : {}), ...fila,
     }).eq("id", contatoId);
+    if (decisao.etapa === "quer_humano") {
+      const { error } = await db.from("wa_eventos").insert({
+        contato_id: contatoId, tipo: "pediu_humano", texto: [decisao.motivo, decisao.resumo].filter(Boolean).join(" — ").slice(0, 1000) || null,
+      });
+      if (error) console.error("evento", error.message);
+    }
   }
   for (const s of decisao.saidas) await gravarSaida(contatoId!, s, decisao.origem, decisao.memoriaId, canal, chave);
 }

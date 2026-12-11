@@ -1,7 +1,7 @@
 import { describe, it, expect, vi } from 'vitest';
 
 import {
-  intencao, preencher, temDadoPessoal, respostaGuardavel, linkHumano, decidir, MENU,
+  intencao, preencher, temDadoPessoal, respostaGuardavel, linkHumano, decidir, MENU, assuntoImportante, detalhesDoPedido, lerTriagem,
   type Config, type Deps,
 } from '../../../supabase/functions/whatsapp-webhook/motor';
 import { corpoSaida } from '../../../supabase/functions/_shared/whatsapp_corpo';
@@ -58,12 +58,40 @@ describe('decidir', () => {
     expect(MENU.length).toBeLessThanOrEqual(10);
     MENU.forEach((m) => expect(m.titulo.length).toBeLessThanOrEqual(24));
   });
-  it('humano vira botão de link (ou texto sem número)', async () => {
+  it('pedido de humano sem detalhes pede para explicar (sem botão nem link)', async () => {
     const a = await decidir({ texto: '', idBotao: 'humano', primeiraVez: false }, cfg(), deps());
-    expect(a.saidas[0].tipo).toBe('link');
-    expect(a.etapa).toBe('quer_humano');
-    const b = await decidir({ texto: '', idBotao: 'humano', primeiraVez: false }, cfg({ numero_humano: null }), deps());
-    expect(b.saidas[0].tipo).toBe('texto');
+    expect(a.saidas).toHaveLength(1);
+    expect(a.saidas[0].tipo).toBe('texto');
+    expect(a.etapa).toBe('coletando');
+    const b = await decidir({ texto: 'quero falar com atendente', primeiraVez: false }, cfg(), deps());
+    expect(b.etapa).toBe('coletando');
+  });
+  it('assunto importante explicado vai para a fila com resumo e prioridade', async () => {
+    const d = await decidir({ texto: 'a tela da minha loja está apagada desde ontem e não liga', primeiraVez: false, etapaAtual: 'coletando' }, cfg(), deps());
+    expect(d.etapa).toBe('quer_humano');
+    expect(d.motivo).toBe('Problema técnico');
+    expect(d.prioridade).toBe('alta');
+    expect(d.resumo).toContain('apagada');
+    expect(d.saidas[0].tipo).toBe('texto');
+    expect(d.saidas[0].texto).toContain('direcionando');
+  });
+  it('pedido com detalhes na mesma frase já é avaliado', async () => {
+    const d = await decidir({ texto: 'quero falar com atendente sobre o boleto do mês que veio errado', primeiraVez: false }, cfg(), deps());
+    expect(d.etapa).toBe('quer_humano');
+    expect(d.motivo).toBe('Financeiro');
+  });
+  it('em coletando, o que a memória sabe o robô explica e não passa', async () => {
+    const d = await decidir({ texto: 'como funciona o anúncio nas telas dos mercados', primeiraVez: false, etapaAtual: 'coletando' }, cfg(), deps({
+      parecidas: async () => [{ id: 'm9', pergunta: 'p', resposta: 'O anúncio passa em rodízio.', similaridade: 0.95 }],
+    }));
+    expect(d.etapa).toBe('conversando');
+    expect(d.saidas[0].texto).toContain('rodízio');
+  });
+  it('em coletando, assunto sem importância não vai para atendente', async () => {
+    const d = await decidir({ texto: 'qual time vocês torcem', primeiraVez: false, etapaAtual: 'coletando' }, cfg({ usar_ia: true }), deps({
+      ia: async (p) => (p.includes('JSON') ? '{"pode_responder":false,"importante":false,"resumo":"","motivo":"","prioridade":"normal"}' : 'Não sei.'),
+    }));
+    expect(d.etapa).not.toBe('quer_humano');
   });
   it('parar marca a etapa', async () => {
     const d = await decidir({ texto: 'sair', primeiraVez: false }, cfg(), deps());
@@ -97,10 +125,19 @@ describe('decidir', () => {
     }));
     expect(ruim.aprender).toBeUndefined();
   });
-  it('sem memória nem IA oferece humano', async () => {
+  it('sem memória nem IA pede detalhes (sem botão)', async () => {
     const d = await decidir({ texto: 'qual a cor preferida de vocês?', primeiraVez: false }, cfg({ usar_ia: false }), deps());
     expect(d.origem).toBe('sistema');
-    expect(d.saidas[0]).toMatchObject({ tipo: 'botoes', texto: 'Não tenho essa resposta.' });
+    expect(d.saidas[0].tipo).toBe('texto');
+    expect(d.saidas[0].texto).toContain('Não tenho essa resposta.');
+    expect(d.etapa).toBe('coletando');
+  });
+  it('triagem: palavras e JSON', () => {
+    expect(assuntoImportante('quero cancelar o contrato')?.motivo).toBe('Cancelamento');
+    expect(assuntoImportante('bom dia tudo bem')).toBeNull();
+    expect(detalhesDoPedido('quero falar com um atendente')).toBe('');
+    expect(lerTriagem('ok {"pode_responder":true,"importante":false,"resumo":"x","motivo":"","prioridade":"normal"} fim')?.pode_responder).toBe(true);
+    expect(lerTriagem('sem json')).toBeNull();
   });
 });
 

@@ -215,6 +215,7 @@ const AdminUsers = lazyWithRetry(() => import("./pages/dashboard/AdminUsers"));
 const MeuPerfilOwnerPage = lazyWithRetry(() => import("./pages/perfil/MeuPerfilOwnerPage"));
 const MapaSobreMidiaPage = lazyWithRetry(() => import("./pages/workspace/MapaSobreMidiaPage"));
 const AtendimentoWhatsAppPage = lazyWithRetry(() => import("./pages/workspace/AtendimentoWhatsAppPage"));
+const AtendimentoCentralPage = lazyWithRetry(() => import("./pages/AtendimentoCentralPage"));
 const AprovarPostagensPage = lazyWithRetry(() => import("./pages/workspace/AprovarPostagensPage"));
 const TopicosTvPage = lazyWithRetry(() => import("./pages/workspace/TopicosTvPage"));
 const NotasPage = lazyWithRetry(() => import("./pages/workspace/NotasPage"));
@@ -382,6 +383,7 @@ const App = () => {
                     <Route path="configuracoes" element={<ConfiguracoesPortalPage />} />
                   </Route>
 
+                  <Route path="/atendimento" element={<RequireApproval><AtendimentoCentralPage /></RequireApproval>} />
                   <Route path="/studio" element={<RequireApproval><StudioAILayout /></RequireApproval>}>
                     <Route index element={<StudioCatalogo />} />
                     <Route path="pasta/:pastaId" element={<StudioPasta />} />

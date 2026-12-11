@@ -33,7 +33,7 @@ import {
   PenLine,
   Eye,
   Smartphone,
-  Clapperboard, Bot, Map as MapIcon, ShieldAlert, Presentation, StickyNote, MessageCircle, Megaphone } from 'lucide-react';
+  Clapperboard, Bot, Map as MapIcon, ShieldAlert, Presentation, StickyNote, MessageCircle, Megaphone, Headphones } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { areaDoCrm } from '@/lib/areaDoCrm';
 
@@ -125,6 +125,7 @@ export function CrmSidebar({ onNavigate, collapsed = false }: { onNavigate?: () 
     { label: 'Mensagens', icon: Bell, path: `${basePath}/central`, badge: totalNaoLidas },
     // F-403: atendimento automático por WhatsApp (só o dono)
     ...(isWorkspace && ehDono ? [{ label: 'Atendimento WhatsApp', icon: MessageCircle, path: '/workspace/atendimento' }] : []),
+    ...(isWorkspace && ehDono ? [{ label: 'Central de Atendimento', icon: Headphones, path: '/atendimento' }] : []),
     // F-408: aprovar postagens do Facebook/Instagram (só o dono)
     ...(isWorkspace && ehDono ? [{ label: 'Aprovar postagens', icon: Megaphone, path: '/workspace/postagens' }] : []),
     ...(isWorkspace && (isOwner || isAdmin) ? [{ label: 'Tópicos para TV', icon: Presentation, path: '/workspace/topicos' }] : []),

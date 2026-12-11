@@ -1,6 +1,7 @@
 // Motor do atendimento por WhatsApp (F-403). Sem Deno e sem banco: recebe tudo por parâmetro,
 // por isso é testado no vitest (src/tests/unit/whatsappMotor.test.ts).
-// Ordem: menu/saudação → pedido de humano → parar → gatilho do roteiro → memória por sentido → IA grátis → humano.
+// Ordem: menu/saudação → parar → pedido de humano (pede detalhes) → triagem (F-413) → gatilho → memória → IA grátis.
+// F-413: o robô só direciona para uma pessoa quando o cliente explicou e o assunto é importante; sem botão nem link.
 
 import type { Saida } from "../_shared/whatsapp_corpo.ts";
 
@@ -15,7 +16,7 @@ export type Config = {
   limiar: number;
 };
 
-export type Entrada = { texto: string; idBotao?: string | null; primeiraVez: boolean };
+export type Entrada = { texto: string; idBotao?: string | null; primeiraVez: boolean; etapaAtual?: string | null };
 export type Memoria = { id: string; pergunta: string; resposta: string; similaridade?: number };
 
 export type Deps = {
@@ -32,7 +33,11 @@ export type Decisao = {
   saidas: Saida[];
   origem: "roteiro" | "memoria" | "ia" | "sistema";
   memoriaId?: string;
-  etapa?: "conversando" | "quer_humano" | "parou";
+  etapa?: "conversando" | "coletando" | "quer_humano" | "parou";
+  /** Só quando direciona para uma pessoa (F-413). */
+  motivo?: string;
+  resumo?: string;
+  prioridade?: "normal" | "alta";
   interesse?: string;
   /** Resposta nova da IA para guardar na memória (pendente ou aprovada). */
   aprender?: { pergunta: string; resposta: string };
@@ -105,18 +110,57 @@ export function linkHumano(cfg: Config, texto = "Olá! Vim pelo atendimento auto
   return `https://wa.me/${n}?text=${encodeURIComponent(texto)}`;
 }
 
-const BOTOES_FIM = [{ id: "menu", titulo: "Ver menu" }, { id: "humano", titulo: "Falar com atendente" }];
+// F-413: depois de cada resposta só "Ver menu". Atendente não é botão: o cliente explica e o robô decide.
+const BOTOES_FIM = [{ id: "menu", titulo: "Ver menu" }];
 
 function saidaMenu(cfg: Config): Saida {
   return { tipo: "lista", texto: cfg.boas_vindas, botao: "Ver opções", linhas: MENU };
 }
 
-function saidaHumano(cfg: Config, vars: Record<string, string>): Saida {
-  const url = linkHumano(cfg);
-  const horario = String(vars.horario_atendente || "").trim();
-  const texto = `Vou te passar para ${cfg.nome_humano}.${horario ? ` Atendimento ${horario}.` : ""} Toque no botão para abrir a conversa; se preferir, ${cfg.nome_humano} te chama por aqui assim que possível.`;
-  if (!url) return { tipo: "texto", texto: `Anotei seu pedido: ${cfg.nome_humano} vai te chamar por aqui assim que possível.${horario ? ` Atendimento ${horario}.` : ""}` };
-  return { tipo: "link", texto, rotulo: "Falar com atendente", url };
+export type Avaliacao = { pode_responder: boolean; importante: boolean; resumo: string; motivo: string; prioridade: "normal" | "alta" };
+
+/** Assuntos que só uma pessoa resolve (mexem em conta, dinheiro, contrato ou tela com defeito). */
+const ASSUNTOS: [RegExp, string, "normal" | "alta"][] = [
+  [/\b(nao funciona|nao liga|nao aparece|parou|apagad|travad|travou|desligad|sem imagem|tela preta|defeito|problema|quebr|offline|fora do ar|nao esta passando|sumiu)/, "Problema técnico", "alta"],
+  [/\b(reclam|insatisfeit|absurdo|pessimo|procon|enganad)/, "Reclamação", "alta"],
+  [/\b(cancel|rescind|desistir|encerrar (o )?contrato)/, "Cancelamento", "alta"],
+  [/\b(boleto|pix|pagamento|pagar|paguei|fatura|cobranc|cobrad|nota fiscal|reembols|estorno|segunda via|vencimento|vencid)/, "Financeiro", "normal"],
+  [/\b(contrato|aditivo|renovar|renovacao)/, "Contrato", "normal"],
+  [/\b(orcamento|proposta|fechar negocio|quero fechar|contratar|quero comprar|negociar|desconto|parceria|revend)/, "Comercial", "normal"],
+];
+
+/** Classificação por palavras (reserva quando a IA não responde). */
+export function assuntoImportante(texto: string): { motivo: string; prioridade: "normal" | "alta" } | null {
+  const n = normalizar(texto);
+  for (const [re, motivo, prioridade] of ASSUNTOS) if (re.test(n)) return { motivo, prioridade };
+  return null;
+}
+
+/** Tira o pedido de atendente e devolve o que sobrou (os detalhes). */
+export function detalhesDoPedido(texto: string): string {
+  return normalizar(texto)
+    .replace(/\b(quero|queria|gostaria de|preciso|pode|posso|me|por favor|pfv|pf|falar|conversar|com|um|uma|o|a|de|do|da|atendente|humano|pessoa|vendedor|consultor|alguem|voce|voces|ligar|ligacao|atendimento)\b/g, " ")
+    .replace(/\s+/g, " ").trim();
+}
+
+const palavras = (t: string) => normalizar(t).split(" ").filter(Boolean).length;
+
+function horarioDe(vars: Record<string, string>): string {
+  const h = String(vars.horario_atendente || "").trim();
+  return h ? ` Atendimento ${h}.` : "";
+}
+
+function pedirDetalhes(cfg: Config, vars: Record<string, string>, denovo = false): Decisao {
+  const texto = denovo
+    ? "Para te direcionar preciso entender o assunto. Me conta em uma frase o que aconteceu ou o que você precisa (por exemplo: \"minha tela não está passando o anúncio\" ou \"quero uma proposta para 3 telas\")."
+    : `Claro! Me conta com detalhes o que você precisa. Se for algo que eu mesmo resolvo, já te respondo agora; se precisar de uma pessoa, eu te direciono para ${cfg.nome_humano} com o resumo pronto.${horarioDe(vars)}`;
+  return { saidas: [{ tipo: "texto", texto }], origem: "sistema", etapa: "coletando" };
+}
+
+function direcionar(cfg: Config, vars: Record<string, string>, a: Omit<Avaliacao, "pode_responder" | "importante">): Decisao {
+  const texto = `Entendi. Esse assunto precisa de uma pessoa da nossa equipe: estou te direcionando agora para ${cfg.nome_humano}, que já recebeu o resumo do que você me contou. É só aguardar aqui mesmo, a resposta vem por este número.${horarioDe(vars)}`;
+  return { saidas: [{ tipo: "texto", texto }], origem: "sistema", etapa: "quer_humano",
+    motivo: a.motivo.slice(0, 60), resumo: a.resumo.slice(0, 500), prioridade: a.prioridade };
 }
 
 export function promptSistema(vars: Record<string, string>, exemplos: Memoria[]): string {
@@ -132,35 +176,37 @@ export function promptSistema(vars: Record<string, string>, exemplos: Memoria[])
   ].filter(Boolean).join("\n");
 }
 
-export async function decidir(e: Entrada, cfg: Config, d: Deps): Promise<Decisao> {
+export const PROMPT_TRIAGEM = [
+  "Você faz a triagem do atendimento da SOBRE MÍDIA (anúncios em TVs de comércios e painel para telas próprias).",
+  "O cliente pediu uma pessoa e explicou o que precisa. Decida e responda SÓ com JSON, sem texto fora dele:",
+  '{"pode_responder": true|false, "importante": true|false, "resumo": "uma frase para o atendente", "motivo": "Comercial|Financeiro|Contrato|Problema técnico|Cancelamento|Reclamação|Dúvida|Outro", "prioridade": "normal|alta"}',
+  "pode_responder = é dúvida geral que um robô explica (como funciona, onde ficam as telas, o que é o painel, formatos de arquivo).",
+  "importante = precisa de ação de uma pessoa: proposta ou fechamento, pagamento, contrato, cancelamento, tela com problema, reclamação, ajuste na conta.",
+  "Conversa social, teste, brincadeira ou assunto fora da empresa: importante=false.",
+  "prioridade alta só para problema técnico, reclamação ou cancelamento.",
+].join("\n");
+
+/** Lê o JSON da triagem; null se a IA não devolveu algo aproveitável. */
+export function lerTriagem(bruto: string | null | undefined): Avaliacao | null {
+  const m = String(bruto || "").match(/\{[\s\S]*\}/);
+  if (!m) return null;
+  try {
+    const j = JSON.parse(m[0]);
+    if (typeof j.importante !== "boolean" || typeof j.pode_responder !== "boolean") return null;
+    return { pode_responder: j.pode_responder, importante: j.importante, resumo: String(j.resumo || "").trim(),
+      motivo: String(j.motivo || "Outro").trim() || "Outro", prioridade: j.prioridade === "alta" ? "alta" : "normal" };
+  } catch { return null; }
+}
+
+/** Memória por sentido e, se não houver, IA grátis. null = sem resposta. */
+async function responder(pergunta: string, cfg: Config, d: Deps): Promise<Decisao | null> {
   const vars = d.variaveis;
-  const tipo = intencao(e);
-
-  if (tipo === "menu") return { saidas: [saidaMenu(cfg)], origem: "roteiro", etapa: "conversando" };
-  if (tipo === "humano") return { saidas: [saidaHumano(cfg, vars)], origem: "roteiro", etapa: "quer_humano" };
-  if (tipo === "parar") {
-    return { saidas: [{ tipo: "texto", texto: "Tudo bem, não vou mais enviar mensagens. Se precisar, é só escrever \"menu\"." }], origem: "sistema", etapa: "parou" };
-  }
-
-  if (tipo === "gatilho" && e.idBotao) {
-    const m = await d.porGatilho(e.idBotao);
-    if (m) {
-      return { saidas: [{ tipo: "botoes", texto: preencher(m.resposta, vars), botoes: BOTOES_FIM }], origem: "roteiro",
-        memoriaId: m.id, etapa: "conversando", interesse: INTERESSE[e.idBotao] };
-    }
-    return { saidas: [saidaMenu(cfg)], origem: "roteiro", etapa: "conversando" };
-  }
-
-  // Pergunta livre: memória por sentido.
-  const pergunta = String(e.texto || "").trim().slice(0, 500);
   const proximas = await d.parecidas(pergunta, Math.min(cfg.limiar, 0.75), 5);
   const melhor = proximas[0];
   if (melhor && (melhor.similaridade ?? 0) >= cfg.limiar) {
     return { saidas: [{ tipo: "botoes", texto: preencher(melhor.resposta, vars), botoes: BOTOES_FIM }], origem: "memoria",
       memoriaId: melhor.id, etapa: "conversando" };
   }
-
-  // Pergunta nova: IA grátis, com as respostas próximas como base.
   if (cfg.usar_ia && d.ia) {
     let resposta: string | null = null;
     try { resposta = await d.ia(promptSistema(vars, proximas), pergunta); } catch { resposta = null; }
@@ -171,7 +217,66 @@ export async function decidir(e: Entrada, cfg: Config, d: Deps): Promise<Decisao
         ...(guardar ? { aprender: { pergunta, resposta } } : {}) };
     }
   }
+  return null;
+}
 
-  // Sem resposta: oferece humano.
-  return { saidas: [{ tipo: "botoes", texto: cfg.fora_do_menu, botoes: BOTOES_FIM }], origem: "sistema", etapa: "conversando" };
+/** O cliente explicou o pedido: responde se o robô sabe, direciona se for importante, senão fica com o robô. */
+async function avaliarPedido(texto: string, cfg: Config, d: Deps): Promise<Decisao> {
+  const vars = d.variaveis;
+  const pergunta = String(texto || "").trim().slice(0, 500);
+  const porPalavra = assuntoImportante(pergunta);
+  if (porPalavra) return direcionar(cfg, vars, { ...porPalavra, resumo: pergunta });
+
+  let tri: Avaliacao | null = null;
+  if (cfg.usar_ia && d.ia) {
+    try { tri = lerTriagem(await d.ia(PROMPT_TRIAGEM, pergunta)); } catch { tri = null; }
+  }
+  if (tri?.importante && !tri.pode_responder) return direcionar(cfg, vars, { ...tri, resumo: tri.resumo || pergunta });
+
+  const resp = await responder(pergunta, cfg, d);
+  if (resp) {
+    resp.saidas[0] = { tipo: "botoes", texto: `${(resp.saidas[0] as { texto: string }).texto}\n\nSe ainda ficar alguma dúvida, me conta o que faltou.`, botoes: BOTOES_FIM };
+    return resp;
+  }
+  if (tri?.importante || (!tri && palavras(pergunta) >= 6)) {
+    return direcionar(cfg, vars, { motivo: tri?.motivo || "Outro", prioridade: tri?.prioridade || "normal", resumo: tri?.resumo || pergunta });
+  }
+  return { saidas: [{ tipo: "botoes", texto: "Entendi! Esse assunto não precisa de um atendente. Me pergunte de outro jeito ou veja as opções no menu que eu te ajudo por aqui.", botoes: BOTOES_FIM }],
+    origem: "sistema", etapa: "conversando" };
+}
+
+export async function decidir(e: Entrada, cfg: Config, d: Deps): Promise<Decisao> {
+  const vars = d.variaveis;
+  const tipo = intencao(e);
+  const coletando = e.etapaAtual === "coletando";
+
+  if (tipo === "menu") return { saidas: [saidaMenu(cfg)], origem: "roteiro", etapa: "conversando" };
+  if (tipo === "parar") {
+    return { saidas: [{ tipo: "texto", texto: "Tudo bem, não vou mais enviar mensagens. Se precisar, é só escrever \"menu\"." }], origem: "sistema", etapa: "parou" };
+  }
+  if (tipo === "humano") {
+    // Pediu pessoa: se já explicou o assunto na mesma mensagem, avalia; senão pede os detalhes.
+    const det = e.idBotao ? "" : detalhesDoPedido(e.texto);
+    if (palavras(det) >= 3) return avaliarPedido(e.texto, cfg, d);
+    return pedirDetalhes(cfg, vars, coletando);
+  }
+  if (coletando && tipo === "livre") return avaliarPedido(e.texto, cfg, d);
+
+  if (tipo === "gatilho" && e.idBotao) {
+    const m = await d.porGatilho(e.idBotao);
+    if (m) {
+      return { saidas: [{ tipo: "botoes", texto: preencher(m.resposta, vars), botoes: BOTOES_FIM }], origem: "roteiro",
+        memoriaId: m.id, etapa: "conversando", interesse: INTERESSE[e.idBotao] };
+    }
+    return { saidas: [saidaMenu(cfg)], origem: "roteiro", etapa: "conversando" };
+  }
+
+  // Pergunta livre: memória por sentido e IA grátis.
+  const pergunta = String(e.texto || "").trim().slice(0, 500);
+  const resp = await responder(pergunta, cfg, d);
+  if (resp) return resp;
+
+  // Sem resposta: pede detalhes para a triagem (sem botão de atendente).
+  return { saidas: [{ tipo: "texto", texto: `${cfg.fora_do_menu} Se precisar de uma pessoa da equipe, me conta com detalhes o que você precisa.` }],
+    origem: "sistema", etapa: "coletando" };
 }
