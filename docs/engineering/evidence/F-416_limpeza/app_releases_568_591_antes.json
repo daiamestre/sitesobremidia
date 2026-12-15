@@ -1,0 +1,362 @@
+[
+ {
+  "j": {
+   "id": "e4011216-1df9-4c8d-b1d3-7a43e649fdf9",
+   "canal": "teste",
+   "sha256": "8137347325ecc3690e29ed32c3d5811adcbd0c022da6424a9892a5def1c3544a",
+   "apk_url": "https://pub-560b3bffe687403695c61035c8c8f7a7.r2.dev/releases/sobremidia-player-v568.apk",
+   "created_at": "2026-10-18T15:48:03.421628+00:00",
+   "screen_ids": null,
+   "is_mandatory": true,
+   "version_code": 568,
+   "version_name": "5.7.11-MicroGate",
+   "release_notes": "5.7.11 (TESTE) — modo nitidez: vídeo no plano de hardware da TV Box quando a saída HDMI é maior que a tela do Android (TV grande mais nítida); widgets em cores completas; medição da saída HDMI enviada ao painel.",
+   "rollout_percent": null
+  }
+ },
+ {
+  "j": {
+   "id": "57a14859-ea2b-4dc2-a6da-9d5b3c22c1b7",
+   "canal": "teste",
+   "sha256": "ccbf438f5572fcf04b168c08cc4e457e032727a8e1fb0923e2035257b1c125cc",
+   "apk_url": "https://pub-560b3bffe687403695c61035c8c8f7a7.r2.dev/releases/sobremidia-player-v569.apk",
+   "created_at": "2026-10-18T20:24:05.565886+00:00",
+   "screen_ids": null,
+   "is_mandatory": true,
+   "version_code": 569,
+   "version_name": "5.7.12-MicroGate",
+   "release_notes": "Player 5.7.12 (TESTE): comandos do painel (captura de tela, recarregar, reiniciar, atualizar, manutencao) chegam pela consulta a cada 10 s mesmo quando o canal em tempo real nao conecta na TV Box; inclui o modo nitidez do 5.7.11 (F-199)",
+   "rollout_percent": null
+  }
+ },
+ {
+  "j": {
+   "id": "ecc5e50e-8e24-490a-af3a-e2666dd20e1d",
+   "canal": "teste",
+   "sha256": "9ae6ca4e27543360ec1b0bf0d0a92223406022cf24f2dcaeb4a88a97feaa8f07",
+   "apk_url": "https://pub-560b3bffe687403695c61035c8c8f7a7.r2.dev/releases/sobremidia-player-v570.apk",
+   "created_at": "2026-10-20T14:29:04.815377+00:00",
+   "screen_ids": null,
+   "is_mandatory": true,
+   "version_code": 570,
+   "version_name": "5.8.0-MicroGate",
+   "release_notes": "Player 5.8.0 (TESTE): launcher Sobre Mídia — o Player pode ser a tela inicial do aparelho (logo do gestor, hora, clima, Wi-Fi, mídias de fundo escolhidas pelo dono/ADM, Player em destaque que abre sozinho, apps sem YouTube/Netflix/TV, Ajustes, Wi-Fi e Launcher original). A launcher não libera o Player: continua sendo preciso login para escolher a tela. Inclui as correções do 5.7.12 (F-200)",
+   "rollout_percent": null
+  }
+ },
+ {
+  "j": {
+   "id": "fcfa317f-a743-4ce7-9b37-07788d592be0",
+   "canal": "teste",
+   "sha256": "c27f1ffe56b980f9f3b482a6c1efac8038c1dac5daed7c118f1db6c3183fc9f0",
+   "apk_url": "https://pub-560b3bffe687403695c61035c8c8f7a7.r2.dev/releases/sobremidia-player-v571.apk",
+   "created_at": "2026-10-20T14:37:47.593395+00:00",
+   "screen_ids": null,
+   "is_mandatory": true,
+   "version_code": 571,
+   "version_name": "5.8.1-MicroGate",
+   "release_notes": "Player 5.8.1 (TESTE): launcher Sobre Mídia (5.8.0) + correção: a regra que esconde HBO não esconde mais o app Google. A launcher não libera o Player: login continua obrigatório para escolher a tela (F-200)",
+   "rollout_percent": null
+  }
+ },
+ {
+  "j": {
+   "id": "ef04dbd1-a5b0-4163-802b-329ea0016758",
+   "canal": "teste",
+   "sha256": "df2ca1293dac519e07866fe90edc7ae8654f99a0cf414681a44e1ad14b05367a",
+   "apk_url": "https://pub-560b3bffe687403695c61035c8c8f7a7.r2.dev/releases/sobremidia-player-v572.apk",
+   "created_at": "2026-10-20T15:14:24.993397+00:00",
+   "screen_ids": null,
+   "is_mandatory": true,
+   "version_code": 572,
+   "version_name": "5.8.2-MicroGate",
+   "release_notes": "Player 5.8.2 (TESTE): launcher Sobre Mídia com visual futurista — logo maior, hora e data, cartão de destaque com as mídias dos pontos parceiros e 4 cartões (Player, Aplicativos, Loja de apps, Ajustes); sem o nome da tela ao lado do Player. Login continua obrigatório para escolher a tela (F-200)",
+   "rollout_percent": null
+  }
+ },
+ {
+  "j": {
+   "id": "bbfec50e-7272-47c5-a1b4-2418ec23b6e5",
+   "canal": "teste",
+   "sha256": "92049be691e1b274943208d2e14c1f8eac0c61fe9eeed473161614555a514a41",
+   "apk_url": "https://pub-560b3bffe687403695c61035c8c8f7a7.r2.dev/releases/sobremidia-player-v573.apk",
+   "created_at": "2026-10-20T15:48:55.698181+00:00",
+   "screen_ids": null,
+   "is_mandatory": true,
+   "version_code": 573,
+   "version_name": "5.8.3-MicroGate",
+   "release_notes": "Player 5.8.3 (TESTE): launcher — cartão Destaques Sobre Mídia maior com 2 TVs 16:9 e 2 totens 9:16, cada tela com as suas mídias (pontos parceiros e tutoriais), vídeos um de cada vez para a TV Box não travar; cartões menores. Login continua obrigatório (F-200)",
+   "rollout_percent": null
+  }
+ },
+ {
+  "j": {
+   "id": "3a3c5119-f97d-44de-a116-093c51765dae",
+   "canal": "teste",
+   "sha256": "16df57c085a013a848de3d71f68227127b444d90232a9eb876d1c1acb5323021",
+   "apk_url": "https://pub-560b3bffe687403695c61035c8c8f7a7.r2.dev/releases/sobremidia-player-v574.apk",
+   "created_at": "2026-10-20T15:54:39.766635+00:00",
+   "screen_ids": null,
+   "is_mandatory": true,
+   "version_code": 574,
+   "version_name": "5.8.4-MicroGate",
+   "release_notes": "Player 5.8.4 (TESTE): launcher com Destaques Sobre Mídia (2 TVs 16:9 + 2 totens 9:16, cada tela com as suas mídias, vídeos um de cada vez), cartões menores e o cartão do Player com o ícone do app Sobre Mídia. Login continua obrigatório (F-200)",
+   "rollout_percent": null
+  }
+ },
+ {
+  "j": {
+   "id": "b152fbd1-18e3-4572-9ce0-1e5f46a7c54c",
+   "canal": "teste",
+   "sha256": "bb0922ee77c71d2599836ec44f0901cb06ec51d6b6854778092320def5483d1a",
+   "apk_url": "https://pub-560b3bffe687403695c61035c8c8f7a7.r2.dev/releases/sobremidia-player-v575.apk",
+   "created_at": "2026-10-20T16:07:55.865142+00:00",
+   "screen_ids": null,
+   "is_mandatory": true,
+   "version_code": 575,
+   "version_name": "5.8.5-MicroGate",
+   "release_notes": "Player 5.8.5 (TESTE): pronto para a ROM Sobre Mídia — como app de sistema atualiza em silêncio sem root e sem toque; na ROM a launcher já nasce escolhida (sem pergunta). Inclui a launcher do 5.8.4 (F-200/F-201)",
+   "rollout_percent": null
+  }
+ },
+ {
+  "j": {
+   "id": "4f0e1bf9-0081-4512-b75d-5b7878b0e95d",
+   "canal": "teste",
+   "sha256": "f0b6263bb93cb2f92318b8e0ce86f5d9aa73b991a2073e0fa21fc55aacfe85d7",
+   "apk_url": "https://pub-560b3bffe687403695c61035c8c8f7a7.r2.dev/releases/sobremidia-player-v576.apk",
+   "created_at": "2026-10-20T16:35:08.742709+00:00",
+   "screen_ids": null,
+   "is_mandatory": true,
+   "version_code": 576,
+   "version_name": "5.8.6-MicroGate",
+   "release_notes": "Player 5.8.6 (TESTE): a pergunta 'Usar a launcher Sobre Mídia?' aparece só ao ABRIR o app pelo ícone e ao SAIR dele (Home/Recentes), nunca sozinha nem no Home depois; sem resposta nada é escolhido. Pronto para a ROM Sobre Mídia (app de sistema atualiza em silêncio). Inclui a launcher do 5.8.4 (F-200/F-201)",
+   "rollout_percent": null
+  }
+ },
+ {
+  "j": {
+   "id": "cad85d8c-ed37-4fbc-9a17-0ae0ef655c61",
+   "canal": "teste",
+   "sha256": "d94c5609ce7f25dc19947acd1c7defa8543a2842027b6cf0aecaf212114b0c48",
+   "apk_url": "https://pub-560b3bffe687403695c61035c8c8f7a7.r2.dev/releases/sobremidia-player-v577.apk",
+   "created_at": "2026-10-21T05:41:50.496866+00:00",
+   "screen_ids": null,
+   "is_mandatory": true,
+   "version_code": 577,
+   "version_name": "5.8.7-MicroGate",
+   "release_notes": "Player 5.8.7 (TESTE): Home no Player vai para a launcher Sobre Mídia (não mostra mais 'Sincronizando mídias' nem puxa o Player de volta); a contagem da launcher e o cartão do Player trazem o Player de volta direto às mídias. Atualização ensaiada: Player reabre sozinho em ~4 s e a launcher continua como tela inicial (F-202)",
+   "rollout_percent": null
+  }
+ },
+ {
+  "j": {
+   "id": "b0c72f1e-ca04-4a59-af30-92c6b54396d9",
+   "canal": "teste",
+   "sha256": "1cc1fb8878821987713e1b4f2e5e5a997d3988ff276b84561ba79e54a3af96be",
+   "apk_url": "https://pub-560b3bffe687403695c61035c8c8f7a7.r2.dev/releases/sobremidia-player-v578.apk",
+   "created_at": "2026-10-21T06:46:26.712181+00:00",
+   "screen_ids": null,
+   "is_mandatory": true,
+   "version_code": 578,
+   "version_name": "5.8.8-MicroGate",
+   "release_notes": "Player 5.8.8 (TESTE): Home no Player — 1º e 2º: a launcher Sobre Mídia aparece e o Player volta logo; 3º seguido: a pessoa fica livre (launcher, apps, Ajustes) e o Player volta em 1 minuto. O Player nunca fica mais de 1 minuto fora da tela (F-203)",
+   "rollout_percent": null
+  }
+ },
+ {
+  "j": {
+   "id": "6a2baa25-c965-4726-85d1-021b800e4704",
+   "canal": "teste",
+   "sha256": "1d6f4fd3c8fb16a6fe3a7297e9dfe322b4e2a5099c10c64558462596fff037e9",
+   "apk_url": "https://pub-560b3bffe687403695c61035c8c8f7a7.r2.dev/releases/sobremidia-player-v579.apk",
+   "created_at": "2026-10-21T08:17:46.11843+00:00",
+   "screen_ids": null,
+   "is_mandatory": true,
+   "version_code": 579,
+   "version_name": "5.8.9-MicroGate",
+   "release_notes": "5.8.9 TESTE: logo da empresa (Minha Marca ou foto de perfil) em toda a launcher; Destaques e logo chegam do painel sem APK novo; abertura: aceitar a launcher abre ela e o Player em seguida, recusar abre só o Player e não pergunta mais; pergunta da launcher no 3º Home por 40 s para quem usa a original; Desvincular no painel mostra a tela de suporte; Vincular outro aparelho troca o aparelho de tela (baixa as mídias novas e apaga as antigas).",
+   "rollout_percent": null
+  }
+ },
+ {
+  "j": {
+   "id": "67961e74-95f2-4266-8263-bb7c8bfb6485",
+   "canal": "teste",
+   "sha256": "54626e2ec13a345f2922a473368a53c525fcf5bbcd6865b0a97169ac5dfefc37",
+   "apk_url": "https://pub-560b3bffe687403695c61035c8c8f7a7.r2.dev/releases/sobremidia-player-v580.apk",
+   "created_at": "2026-10-22T03:26:31.72595+00:00",
+   "screen_ids": null,
+   "is_mandatory": true,
+   "version_code": 580,
+   "version_name": "5.8.10-MicroGate",
+   "release_notes": "5.8.10 TESTE (F-206, regra absoluta do dono): todo Home (ou saída do Player) leva para a launcher e o Player só volta depois de 60 s — nem antes, nem depois. Removida a volta rápida do 1º/2º Home e a puxada do quiosque em 0,5 s; mexer na launcher não adianta a volta; o vigia não puxa antes do minuto.",
+   "rollout_percent": null
+  }
+ },
+ {
+  "j": {
+   "id": "67437446-7d3d-448e-81ec-fe7043d447d2",
+   "canal": "teste",
+   "sha256": "6fa9bc7e9825309e4eeae7f55d591a2f72152af0db61f058dc8cbd222efe9de1",
+   "apk_url": "https://pub-560b3bffe687403695c61035c8c8f7a7.r2.dev/releases/sobremidia-player-v581.apk",
+   "created_at": "2026-10-22T05:02:34.560873+00:00",
+   "screen_ids": null,
+   "is_mandatory": true,
+   "version_code": 581,
+   "version_name": "5.8.11-MicroGate",
+   "release_notes": "5.8.11 TESTE (F-207): corrigido o Home em TV Box Android 7.1 — a launcher quebrava ao abrir (java.time ausente no Android 7.1, usado pela biblioteca do Supabase) e o anti-queda reabria o Player do zero ('Sincronizando mídias'). Desugaring do java.time ligado; erro de classe não derruba mais o app; anti-queda não refaz a sincronização e envia o erro ao painel (FALHA_APP). Home -> launcher Sobre Mídia e Player de volta só em 60 s, provado no Android 7.1.",
+   "rollout_percent": null
+  }
+ },
+ {
+  "j": {
+   "id": "09439d4c-5b28-4bce-8f23-e06e9c0f85f1",
+   "canal": "teste",
+   "sha256": "7d683ba3a39789425cde4a13d68a4cfc937683eca1be7cd10e3a822e824b7629",
+   "apk_url": "https://pub-560b3bffe687403695c61035c8c8f7a7.r2.dev/releases/sobremidia-player-v582.apk",
+   "created_at": "2026-10-22T05:58:11.854021+00:00",
+   "screen_ids": null,
+   "is_mandatory": true,
+   "version_code": 582,
+   "version_name": "5.8.12-MicroGate",
+   "release_notes": "5.8.12 TESTE (F-208): Home - 1º e 2º seguidos voltam ao Player em ~3 s (toque acidental), 3º seguido deixa livre e o Player volta em 60 s; corrigida a tela preta na volta (fora da tela o Player pausa e libera o decodificador; na volta recria o motor de vídeo e já toca; sincronização de fundo com o Player fora fica para a volta); navegação da launcher fluida (sem animação de escala nem sombra a cada troca de cartão).",
+   "rollout_percent": null
+  }
+ },
+ {
+  "j": {
+   "id": "d835b89e-6296-4a24-aedb-7e85143b7548",
+   "canal": "teste",
+   "sha256": "96a697ff06c46e57e21da8538910ddc726d4e622541a184fbd4c59dcd74bf01c",
+   "apk_url": "https://pub-560b3bffe687403695c61035c8c8f7a7.r2.dev/releases/sobremidia-player-v583.apk",
+   "created_at": "2026-10-22T07:29:23.504422+00:00",
+   "screen_ids": null,
+   "is_mandatory": true,
+   "version_code": 583,
+   "version_name": "5.8.13-MicroGate",
+   "release_notes": "5.8.13 TESTE (F-209): visual novo da launcher — Destaques Sobre Mídia grande e centralizado (só as 4 telas, sem moldura), botões Player e Menu embaixo (retângulo arredondado), selo 'Oficial' (é o botão da launcher original), Menu com Loja de apps, Ajustes do aparelho e aplicativos; fundo da launcher por cor ou imagem de capa escolhida no painel.",
+   "rollout_percent": null
+  }
+ },
+ {
+  "j": {
+   "id": "01d6843e-0577-489d-9ee5-5ea29db56739",
+   "canal": "teste",
+   "sha256": "05060d11c57530b74d66b62ec99cdec191478ebd1f75c507603e7aa533269522",
+   "apk_url": "https://pub-560b3bffe687403695c61035c8c8f7a7.r2.dev/releases/sobremidia-player-v584.apk",
+   "created_at": "2026-10-22T08:37:11.72812+00:00",
+   "screen_ids": null,
+   "is_mandatory": true,
+   "version_code": 584,
+   "version_name": "5.8.14-MicroGate",
+   "release_notes": "Player 5.8.14 TESTE (F-210/F-211): Menu com Instalar APK e Arquivos, ícone de pendrive; launcher original segue a regra dos 3 Home (pergunta 30 s antes do minuto fora); selo App Oficial neon com verificado azul; cartões Player e Menu da mesma cor com brilho neon azul só no selecionado; Player abre selecionado; logo sem sombra; Menu centralizado",
+   "rollout_percent": null
+  }
+ },
+ {
+  "j": {
+   "id": "3de6b97b-3f4f-470c-a7dd-a5cae3faf5f9",
+   "canal": "teste",
+   "sha256": "6042a48d7a3bcef381e614f6dc874fda7dd2b3aa9814adfdcc8765939d8fa702",
+   "apk_url": "https://pub-560b3bffe687403695c61035c8c8f7a7.r2.dev/releases/sobremidia-player-v585.apk",
+   "created_at": "2026-10-22T10:04:02.08951+00:00",
+   "screen_ids": null,
+   "is_mandatory": true,
+   "version_code": 585,
+   "version_name": "5.8.15-MicroGate",
+   "release_notes": "Player 5.8.15 TESTE (F-212): orientação física da TV como autoridade única (painel > Posição da tela no aparelho > ROM de totem); TV em pé: launcher arrumada em 9:16 (TV 1, TV 2 e os 2 totens lado a lado nos Destaques), login, perguntas e teclado próprio em pé; Menu com Posição da tela",
+   "rollout_percent": null
+  }
+ },
+ {
+  "j": {
+   "id": "04caf3d4-e45d-4fc4-a813-de678ae2ea57",
+   "canal": "teste",
+   "sha256": "2745befb8d921196cf4f2744b9deb24cd9dc655abd617023f37dfb2eca5d7667",
+   "apk_url": "https://pub-560b3bffe687403695c61035c8c8f7a7.r2.dev/releases/sobremidia-player-v586.apk",
+   "created_at": "2026-10-24T04:43:32.957698+00:00",
+   "screen_ids": null,
+   "is_mandatory": true,
+   "version_code": 586,
+   "version_name": "5.8.16-MicroGate",
+   "release_notes": "Player 5.8.16 TESTE (F-213): a cor escolhida no painel pinta o app inteiro da launcher (botões Player e Menu, opções do Menu, cartões dos apps, pílulas, painel do Menu e véu da capa), também com imagem de capa",
+   "rollout_percent": null
+  }
+ },
+ {
+  "j": {
+   "id": "38ab95b7-e58b-4f4c-b38c-28ab3d818289",
+   "canal": "teste",
+   "sha256": "a0e2a996368c9f54a079d4cf5e0c35038eccf148498d64bcad8666c0a1e09adf",
+   "apk_url": "https://pub-560b3bffe687403695c61035c8c8f7a7.r2.dev/releases/sobremidia-player-v587.apk",
+   "created_at": "2026-10-24T05:05:28.721219+00:00",
+   "screen_ids": null,
+   "is_mandatory": true,
+   "version_code": 587,
+   "version_name": "5.8.17-MicroGate",
+   "release_notes": "Player 5.8.17 TESTE (F-214/F-215): na ROM Sobre Mídia o Player só abre sozinho depois que a pessoa o abre pela 1ª vez; a cor escolhida no painel também pinta o brilho da seleção, o selo App Oficial e as telas dos Destaques; TV 16:9/TOTEM 9:16 só na edição do painel",
+   "rollout_percent": null
+  }
+ },
+ {
+  "j": {
+   "id": "01066b3d-0e49-459a-b077-0aa68fcd0e05",
+   "canal": "teste",
+   "sha256": "eade585687594c82398f55d35d8f37662d58cd417408154122c53a48c96d2d6f",
+   "apk_url": "https://pub-560b3bffe687403695c61035c8c8f7a7.r2.dev/releases/sobremidia-player-v588.apk",
+   "created_at": "2026-10-24T08:25:48.179739+00:00",
+   "screen_ids": null,
+   "is_mandatory": true,
+   "version_code": 588,
+   "version_name": "5.8.18-MicroGate",
+   "release_notes": "Player 5.8.18 TESTE (F-216): logo Sobre Mídia realçada (mesmas formas e cores da original, nítida, sem as bordas sobrando no nome; botão de play 3D original com qualidade); ícones do app nítidos em todas as densidades e capa de TV (banner)",
+   "rollout_percent": null
+  }
+ },
+ {
+  "j": {
+   "id": "b397de54-8094-4623-a88c-de0144492968",
+   "canal": "teste",
+   "sha256": "73a1ff000bf21f5cbf0526f0d1ef7f2301fa529fe1db1e9e8d56370cab32e1fe",
+   "apk_url": "https://pub-560b3bffe687403695c61035c8c8f7a7.r2.dev/releases/sobremidia-player-v589.apk",
+   "created_at": "2026-10-24T15:24:10.433124+00:00",
+   "screen_ids": null,
+   "is_mandatory": true,
+   "version_code": 589,
+   "version_name": "5.8.19-MicroGate",
+   "release_notes": "F-216: logos da Sobre Mídia nítidas e iguais às originais — ícone do app original (botão joia), logo com o nome 3D e o botão 3D da original, capa da TV com o nome branco e o botão joia",
+   "rollout_percent": null
+  }
+ },
+ {
+  "j": {
+   "id": "898b65cd-6d25-416c-8ab3-9575bc002ee6",
+   "canal": "teste",
+   "sha256": "d0b3d0fa1b65ff5e99907ad5609629cfddf41d71c293ccdc9a398d9a9587abbf",
+   "apk_url": "https://pub-560b3bffe687403695c61035c8c8f7a7.r2.dev/releases/sobremidia-player-v590.apk",
+   "created_at": "2026-10-24T15:49:14.011958+00:00",
+   "screen_ids": null,
+   "is_mandatory": true,
+   "version_code": 590,
+   "version_name": "5.8.20-MicroGate",
+   "release_notes": "F-216: capa da TV com o botão joia nítido e idêntico ao do ícone original; logos nos 3 modelos iguais às originais",
+   "rollout_percent": null
+  }
+ },
+ {
+  "j": {
+   "id": "ef80414f-65cb-4c07-b5bd-93eae0effffb",
+   "canal": "teste",
+   "sha256": "e39c1cff77a9ab566cb45cc236ed63230f18b5d54faccf98b750e8b664e1f088",
+   "apk_url": "https://pub-560b3bffe687403695c61035c8c8f7a7.r2.dev/releases/sobremidia-player-v591.apk",
+   "created_at": "2026-10-24T15:56:25.398839+00:00",
+   "screen_ids": null,
+   "is_mandatory": true,
+   "version_code": 591,
+   "version_name": "5.8.21-MicroGate",
+   "release_notes": "F-216: capa da TV com o botão joia nítido do ícone original e o nome branco nítido sem a sobra preta; logos nos 3 modelos iguais às originais",
+   "rollout_percent": null
+  }
+ }
+]

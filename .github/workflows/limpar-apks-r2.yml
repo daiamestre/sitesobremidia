@@ -1,0 +1,42 @@
+# F-416 — Apaga do R2 APKs de teste antigos do Player.
+# Trava: só apaga um código se a release dele JÁ foi apagada no GitHub
+# (5.7.10 comercial e as versões de teste vivas nunca saem do R2).
+name: limpar-apks-r2
+on:
+  workflow_dispatch:
+    inputs:
+      de:
+        description: 'primeiro version_code a apagar'
+        required: true
+      ate:
+        description: 'último version_code a apagar'
+        required: true
+permissions:
+  contents: read
+jobs:
+  limpar:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Apagar do R2
+        env:
+          GH_TOKEN: ${{ github.token }}
+          DE: ${{ inputs.de }}
+          ATE: ${{ inputs.ate }}
+        run: |
+          [[ "$DE" =~ ^[0-9]+$ && "$ATE" =~ ^[0-9]+$ && "$DE" -le "$ATE" ]] || { echo "intervalo inválido"; exit 1; }
+          vivas=$(gh release list -R "${{ github.repository }}" -L 500 --json name -q '.[].name')
+          sudo apt-get update -qq && sudo apt-get install -y -qq rclone
+          mkdir -p ~/.config/rclone
+          cat <<EOF > ~/.config/rclone/rclone.conf
+          [r2]
+          type = s3
+          provider = Cloudflare
+          access_key_id = ${{ secrets.R2_ACCESS_KEY_ID }}
+          secret_access_key = ${{ secrets.R2_SECRET_ACCESS_KEY }}
+          endpoint = https://${{ secrets.R2_ACCOUNT_ID }}.r2.cloudflarestorage.com
+          EOF
+          for c in $(seq "$DE" "$ATE"); do
+            if grep -q "($c)" <<< "$vivas"; then echo "PULADO $c (release ainda existe)"; continue; fi
+            rclone deletefile "r2:${{ secrets.R2_BUCKET }}/releases/sobremidia-player-v$c.apk" --s3-no-check-bucket \
+              && echo "APAGADO $c" || echo "não estava no R2: $c"
+          done
