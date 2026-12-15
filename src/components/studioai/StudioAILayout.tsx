@@ -1,3 +1,4 @@
+import { ImagemPrivada } from '@/components/ui/ImagemPrivada';
 import { useState, type FormEvent } from 'react';
 import { Link, NavLink, Outlet, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
@@ -152,7 +153,7 @@ export function StudioAILayout() {
           <div className="relative">
             <button type="button" onClick={() => setContaAberta((v) => !v)} className="flex items-center gap-2 rounded-full py-1 pl-1 pr-2 hover:bg-white/5" aria-expanded={contaAberta}>
               {usuario?.avatar_url
-                ? <img src={usuario.avatar_url} alt="" className="h-10 w-10 rounded-full object-cover" />
+                ? <ImagemPrivada src={usuario.avatar_url} alt="" className="h-10 w-10 rounded-full object-cover" />
                 : <span className="flex h-10 w-10 items-center justify-center rounded-full bg-gradient-to-br from-[#8A2EFF] to-[#5D1BFF] text-sm font-bold">{primeiroNome.slice(0, 1)}</span>}
               <span className="hidden whitespace-nowrap text-left text-xs leading-tight xl:block"><span className="block text-slate-200">Olá, {primeiroNome}</span><span className="text-slate-400">Minha Conta</span></span>
               <ChevronDown className="hidden h-4 w-4 text-slate-400 xl:block" />

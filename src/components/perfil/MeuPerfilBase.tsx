@@ -1,3 +1,4 @@
+import { AvatarImagemPrivada, ImagemPrivada } from '@/components/ui/ImagemPrivada';
 import { useEffect, useState } from 'react';
 import { useAuth } from '@/contexts/AuthContext';
 import { supabase } from '@/integrations/supabase/client';
@@ -234,7 +235,7 @@ export default function MeuPerfilBase({ variante, titulo, subtitulo }: Props) {
         {temCapa && (
           <div className="relative h-36 w-full sm:h-48 md:h-56" data-testid="capa-perfil">
             {capa
-              ? <img src={capa} alt="Capa do perfil" className="h-full w-full object-cover" />
+              ? <ImagemPrivada src={capa} alt="Capa do perfil" className="h-full w-full object-cover" />
               : <div className="h-full w-full bg-gradient-to-r from-primary/40 via-purple-700/40 to-slate-900" aria-hidden="true" />}
             <div className="absolute inset-0 bg-gradient-to-t from-slate-950/70 via-transparent to-transparent" aria-hidden="true" />
             {salvandoCapa && <Loader2 className="absolute inset-0 m-auto h-7 w-7 animate-spin text-white" />}
@@ -256,7 +257,7 @@ export default function MeuPerfilBase({ variante, titulo, subtitulo }: Props) {
         <CardContent className={`p-6 flex flex-col sm:flex-row gap-6 items-center ${temCapa ? 'sm:items-end' : ''}`}>
           <div className={`relative ${temCapa ? '-mt-16 sm:-mt-20' : ''}`}>
             <Avatar className={`border-white/10 ${temCapa ? 'h-28 w-28 border-4 border-slate-950 shadow-xl sm:h-32 sm:w-32' : 'h-24 w-24 border-2'}`}>
-              <AvatarImage src={usuario?.avatar_url || undefined} alt={usuario?.nome} />
+              <AvatarImagemPrivada src={usuario?.avatar_url || undefined} alt={usuario?.nome} />
               <AvatarFallback className="text-xl bg-gradient-to-br from-primary to-purple-600 text-white">{(usuario?.nome || 'U').charAt(0).toUpperCase()}</AvatarFallback>
             </Avatar>
             {salvandoAvatar && <Loader2 className="absolute inset-0 m-auto h-6 w-6 animate-spin text-white" />}

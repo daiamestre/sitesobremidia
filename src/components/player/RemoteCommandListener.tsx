@@ -76,7 +76,7 @@ export const RemoteCommandListener = ({ screenId }: Props) => {
 
                             try {
                                 // Upload to Supabase Storage
-                                // Bucket: screenshots (Must be Public)
+                                // Bucket: screenshots (privado desde F-424; o painel lê por link temporário)
                                 // Path: {screen_id}.jpg (Overwrite)
                                 const blob = await fetch(base64).then(res => res.blob());
                                 const fileName = `${screenId}.jpg`;

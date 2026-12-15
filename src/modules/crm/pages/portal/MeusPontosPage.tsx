@@ -1,3 +1,4 @@
+import { ImagemPrivada } from '@/components/ui/ImagemPrivada';
 import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '@/contexts/AuthContext';
@@ -367,7 +368,7 @@ export default function MeusPontosPage() {
                   {/* Foto de Capa */}
                   {ponto.tela_capa_url && (
                     <div className="relative h-40 w-full bg-slate-900">
-                      <img
+                      <ImagemPrivada
                         src={ponto.tela_capa_url}
                         alt={`Foto de capa do ${ponto.nome}`}
                         className="w-full h-full object-cover opacity-90"

@@ -4403,3 +4403,21 @@ Cadeia auditada: `ScreenDetails` (Lista de Reprodução) e `PlaylistItemsDialog`
 - **Mudança:** `src/lib/redirecionamentoSeguro.ts` (só aceita caminho que começa com `/`; recusa `//`, `\`, esquemas como `javascript:` e caracteres de controle) usado nos 2 pontos de `Auth.tsx`.
 - **Prova:** `src/tests/unit/redirecionamentoSeguro.test.ts` passa; tsc sem erro nos arquivos.
 - **Dependências (avaliado):** as falhas altas restantes do `npm audit` estão em ferramentas locais (tar via Capacitor CLI, vite/esbuild, sharp) ou pedem troca de versão grande (zod 4, react-router 7); a do react-router (redirecionamento aberto) fica coberta por este F-420.
+
+### F-421 — Envio de aviso de aprovação usado como "retransmissor" de e-mail — DONE (15/12/2026)
+- **Causa:** `send-approval-notification` aceitava destinatário e texto vindos de quem chamava; dava para mandar e-mail em nome da Sobre Mídia para qualquer pessoa.
+- **Mudança:** a função exige login, busca o destinatário e o conteúdo no banco pela aprovação e escapa o texto no HTML. Publicada.
+
+### F-422 — Troca de senha revelava se o e-mail tinha conta — DONE (15/12/2026)
+- **Causa:** `send-password-reset`/`handle-password-reset` respondiam diferente para e-mail cadastrado e não cadastrado (um robô descobria quais e-mails são clientes).
+- **Mudança:** resposta igual nos dois casos. Publicadas.
+
+### F-423 — Página pública de cobrança aceitava código na prévia (XSS) — DONE (15/12/2026)
+- **Causa:** `public-billing-og` montava o HTML da prévia com texto do banco sem escapar.
+- **Mudança:** todo texto passa por escape antes de entrar no HTML. Publicada.
+
+### F-424 — Pastas de arquivos abertas para qualquer pessoa — DONE (15/12/2026)
+- **Causa:** 7 de 8 pastas do armazenamento eram públicas e `avatars`/`media` podiam ser listadas sem login (um robô baixava a lista de arquivos dos clientes).
+- **Mudança:** migração `20261406_buckets_privados.sql`: `avatars`, `redes_sociais`, `screenshots` e `proof_of_play` privadas, com limite de tamanho e tipo; listagem sem login removida de todas; leitura só para logado (e gestão Sobre Mídia nas pastas internas). O painel abre esses arquivos por link temporário (`src/lib/arquivoPrivado.ts`, `ImagemPrivada.tsx`); `publicar-redes-sociais` assina link de 24 h para a Meta baixar a peça.
+- **Prova:** sonda anônima antes: link 206 e listagem com itens em `avatars`/`media`; depois: link 400 nas 4 pastas fechadas, listagem 0 em todas. `comparar-telas`: idêntica; `contrato-player`: ÍNTEGRO.
+- **Fica público de propósito:** `media`, `campanhas_midia` e `escudos-times` (só o arquivo pelo endereço exato, sem listagem) porque o Player 5.7.10 em uso nas telas baixa os vídeos por link público. Fecham quando o APK 593 (5.8.23) substituir o 5.7.10.

@@ -1,3 +1,4 @@
+import { ImagemPrivada, VideoPrivado } from '@/components/ui/ImagemPrivada';
 // F-408 — Aprovar postagens (só o dono): o Claude cria a postagem (scripts/ops/criar-postagem.mjs), o dono confere,
 // ajusta a legenda e aprova; a Edge Function publicar-redes-sociais publica no Facebook e no Instagram.
 // Lê e grava pelas RPCs redes_postagem_* (migração 20261401_postagens_redes_sociais.sql).
@@ -135,8 +136,8 @@ function Cartao({ p, onMudou }: { p: Postagem; onMudou: () => Promise<void> }) {
   return (
     <div className="rounded-lg border bg-card overflow-hidden flex flex-col">
       {p.video_url
-        ? <video src={p.video_url} controls playsInline preload="metadata" className={`w-full bg-black ${story ? 'aspect-[9/16] max-h-[520px]' : 'aspect-[9/16] max-h-[520px]'} object-contain`} />
-        : p.imagem_url && <img src={p.imagem_url} alt="" className={`w-full bg-muted ${story ? 'aspect-[9/16] max-h-[520px] object-contain' : 'aspect-square object-cover'}`} loading="lazy" />}
+        ? <VideoPrivado src={p.video_url} controls playsInline preload="metadata" className={`w-full bg-black ${story ? 'aspect-[9/16] max-h-[520px]' : 'aspect-[9/16] max-h-[520px]'} object-contain`} />
+        : p.imagem_url && <ImagemPrivada src={p.imagem_url} alt="" className={`w-full bg-muted ${story ? 'aspect-[9/16] max-h-[520px] object-contain' : 'aspect-square object-cover'}`} loading="lazy" />}
       <div className="p-4 space-y-3 flex-1 flex flex-col">
         <div className="flex items-center gap-2 flex-wrap">
           <Badge variant={STATUS[p.status].variante}>{STATUS[p.status].rotulo}</Badge>
@@ -275,7 +276,7 @@ function Referencias() {
       <div className="grid gap-3 md:grid-cols-2">
         {(lista ?? []).map((r) => (
           <div key={r.id} className="rounded-lg border bg-card overflow-hidden flex">
-            {r.imagem_url && <img src={r.imagem_url} alt="" className="w-28 h-28 object-cover bg-muted shrink-0" loading="lazy" />}
+            {r.imagem_url && <ImagemPrivada src={r.imagem_url} alt="" className="w-28 h-28 object-cover bg-muted shrink-0" loading="lazy" />}
             <div className="p-3 flex-1 min-w-0 space-y-1">
               {r.texto && <p className="text-sm whitespace-pre-wrap break-words">{r.texto}</p>}
               <p className="text-xs text-muted-foreground">{quando(r.criado_em)}{r.usado_em ? ` · usada ${quando(r.usado_em)}` : ' · ainda não usada'}</p>

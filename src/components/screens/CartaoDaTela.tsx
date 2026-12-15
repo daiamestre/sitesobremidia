@@ -1,3 +1,4 @@
+import { ImagemPrivada } from '@/components/ui/ImagemPrivada';
 import type { ReactNode } from 'react';
 import { format } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
@@ -68,7 +69,7 @@ export function CartaoDaTela({ tela, online, selecionada, onSelecionar, onAbrir,
       className={`group flex cursor-pointer flex-col overflow-hidden rounded-2xl border bg-card/60 text-left transition-all hover:shadow-[0_0_18px_rgba(139,92,246,0.25)] focus:outline-none focus-visible:ring-2 focus-visible:ring-primary ${selecionada ? 'border-primary ring-1 ring-primary' : online ? 'border-emerald-500/40 hover:border-emerald-400/70' : 'border-border hover:border-primary/50'}`}>
       <div className={`relative aspect-[16/9] w-full overflow-hidden ${tela.capa_url ? '' : online ? 'bg-gradient-to-br from-emerald-600/50 via-indigo-900/60 to-slate-900' : 'bg-gradient-to-br from-violet-600/50 via-indigo-900/60 to-slate-900'}`}>
         {tela.capa_url
-          ? <img src={tela.capa_url} alt={`Capa de ${tela.name}`} loading="lazy" className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105" data-testid="capa-no-cartao" />
+          ? <ImagemPrivada src={tela.capa_url} alt={`Capa de ${tela.name}`} loading="lazy" className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105" data-testid="capa-no-cartao" />
           : <div className="flex h-full w-full items-start justify-center pt-[12%] opacity-90">{emPe ? <MonitorSmartphone className="h-10 w-10 text-violet-200" /> : <Monitor className="h-10 w-10 text-violet-200" />}</div>}
         <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/80 via-black/15 to-transparent" />
         <span className={`absolute left-2 top-2 inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-semibold ${online ? 'bg-emerald-500/90 text-white' : 'bg-red-500/85 text-white'}`} data-testid="sinal-da-tela">

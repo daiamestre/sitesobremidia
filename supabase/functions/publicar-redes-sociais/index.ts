@@ -113,7 +113,14 @@ Deno.serve(async (req) => {
   let ig: string | null = p.ig_media_id;
   try {
     const { pagina, tokenPagina, insta } = await paginaEInsta(tokenSistema);
-    const peca: Peca = { legenda: p.legenda, imagem: p.imagem_url, video: p.video_url ?? null, story: p.formato === "story" };
+    // F-424: pastas privadas. A Meta baixa a mídia por um link temporário (24 h) assinado aqui.
+    const assinar = async (u: string | null): Promise<string | null> => {
+      const m = u?.match(new RegExp("/storage/v1/object/(?:public|sign)/(redes_sociais|avatars|screenshots|proof_of_play)/([^?]+)"));
+      if (!u || !m) return u;
+      const { data } = await adm.storage.from(m[1]).createSignedUrl(decodeURIComponent(m[2]), 86400);
+      return data?.signedUrl ?? u;
+    };
+    const peca: Peca = { legenda: p.legenda, imagem: await assinar(p.imagem_url), video: await assinar(p.video_url ?? null), story: p.formato === "story" };
     if (p.plataformas.includes("facebook") && !fb) {
       try { fb = await publicarFacebook(pagina, tokenPagina, peca); }
       catch (e) { erros.push(`Facebook: ${(e as Error).message}`); }

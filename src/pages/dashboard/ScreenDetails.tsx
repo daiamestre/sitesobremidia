@@ -1,3 +1,4 @@
+import { ImagemPrivada } from '@/components/ui/ImagemPrivada';
 import { useState, useEffect, useRef } from 'react';
 import { DURACAO_WIDGET_ESPORTES } from '@/lib/esportesPaginas';
 import { DURACAO_WIDGET_ESPORTES_NEWS } from '@/lib/esportesNews';
@@ -1226,7 +1227,7 @@ return (
                 </CardHeader>
                 <CardContent className="pt-2">
                   <div className="relative rounded-xl overflow-hidden bg-slate-900">
-                    <img
+                    <ImagemPrivada
                       src={screen.capa_url}
                       alt={`Foto de capa do ${screen.name}`}
                       className="w-full h-auto object-cover max-h-[300px]"

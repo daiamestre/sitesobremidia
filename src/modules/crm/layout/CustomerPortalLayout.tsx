@@ -1,3 +1,4 @@
+import { ImagemPrivada } from '@/components/ui/ImagemPrivada';
 import { useState, useMemo } from 'react';
 import { Outlet, Navigate, Link, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '@/contexts/AuthContext';
@@ -179,7 +180,7 @@ export default function CustomerPortalLayout() {
             </Button>
             <Link to="/portal/perfil" className="flex-shrink-0" title="Meu Perfil" aria-label="Meu Perfil">
               {usuario.avatar_url ? (
-                <img
+                <ImagemPrivada
                   src={usuario.avatar_url}
                   alt={usuario.nome || 'Foto de perfil'}
                   className="h-10 w-10 rounded-full object-cover ring-2 ring-primary/60"
@@ -282,7 +283,7 @@ export default function CustomerPortalLayout() {
           <div className={cn('border-t border-white/10 bg-slate-900/50 flex-shrink-0', sidebarCollapsed ? 'p-2' : 'p-3')}>
             <div className={cn('flex items-center gap-3 mb-2 rounded-xl bg-slate-900/80 border border-white/5', sidebarCollapsed ? 'p-1.5 justify-center' : 'p-2')}>
               {usuario.avatar_url ? (
-                <img src={usuario.avatar_url} alt="" title={user?.email}
+                <ImagemPrivada src={usuario.avatar_url} alt="" title={user?.email}
                   className="w-9 h-9 rounded-full object-cover shadow-md flex-shrink-0" />
               ) : (
                 <div
