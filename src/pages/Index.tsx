@@ -1,4 +1,4 @@
-import { useEffect, useState, useCallback, type MouseEvent } from 'react';
+import { lazy, Suspense, useEffect, useState, useCallback, type MouseEvent } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { Logo } from '@/components/Logo';
 import { Button } from '@/components/ui/button';
@@ -27,6 +27,9 @@ import {
   CheckCircle2,
   RefreshCw
 } from 'lucide-react';
+
+// F-426: vitrine do Studio carregada à parte, para a primeira pintura da entrada continuar leve.
+const BannerDaEntrada = lazy(() => import('@/components/entrada/VitrineDaEntrada'));
 
 const SCREEN_ID_CACHE_KEY = "player_screen_id_codemidia";
 
@@ -235,6 +238,41 @@ export default function Index() {
     window.setTimeout(() => navigate(destino), 320);
   };
 
+  // F-426: texto e botões de entrar, à esquerda das TVs do Studio (centralizado no celular).
+  const conteudoDaEntrada = (
+    <div className="flex flex-col items-center text-center md:items-start md:text-left animate-fade-in">
+      <img
+        src="/logo-3d.png"
+        alt="SOBRE MÍDIA 3D"
+        className="mb-3 w-full max-w-[220px] sm:max-w-[280px] h-auto object-contain pointer-events-none select-none drop-shadow-xl"
+      />
+      <h1 className="text-3xl sm:text-4xl lg:text-5xl font-extrabold tracking-tight mb-3 text-white leading-tight">
+        Plataforma Exclusiva de
+        <span className="block bg-gradient-to-r from-primary via-accent to-primary bg-clip-text text-transparent mt-1">
+          Mídia Corporativa
+        </span>
+      </h1>
+      <p className="text-sm sm:text-base lg:text-lg text-slate-300 max-w-xl mb-5 leading-relaxed">
+        Gerencie suas telas, crie playlists e agende conteúdos para TVs corporativas,
+        painéis LED e displays digitais com qualidade até 4K. Artes prontas no Sobre Mídia Studio.
+      </p>
+      <div className="grid w-full max-w-sm grid-cols-2 gap-2 sm:flex sm:max-w-none sm:flex-wrap sm:justify-center md:justify-start">
+        <Link to="/auth?tab=login" className="col-span-1">
+          <Button className="w-full gradient-primary glow-primary font-bold h-11 px-6 rounded-xl">Entrar</Button>
+        </Link>
+        <Link to="/auth?tab=signup" className="col-span-1">
+          <Button variant="outline" className="w-full font-bold h-11 px-6 rounded-xl border-white/20 bg-white/5 text-white hover:bg-white/10">Cadastre-se</Button>
+        </Link>
+        <Link to="/install" className="col-span-2">
+          <Button className="w-full h-11 px-6 rounded-xl font-bold bg-[#FFD400] text-[#1a0b3d] hover:bg-[#FFE34D] sm-reflexo">
+            <Smartphone className="mr-2 h-5 w-5" />
+            Instalar App
+          </Button>
+        </Link>
+      </div>
+    </div>
+  );
+
     return (
     <div className="min-h-screen w-full max-w-full overflow-x-clip bg-background box-border">
       {/* Background effects — responsive, never exceed viewport */}
@@ -342,34 +380,11 @@ export default function Index() {
 
       {/* Hero */}
       <main className="relative z-10">
-        <section className="container mx-auto px-4 pt-6 sm:pt-8 md:pt-10 pb-16 sm:pb-20 text-center flex flex-col items-center">
-          {/* Logo 3D - Exact original user logo */}
-          <div className="mb-4 sm:mb-6 animate-fade-in flex justify-center">
-            <img 
-              src="/logo-3d.png" 
-              alt="SOBRE MÍDIA 3D" 
-              className="w-full max-w-[300px] sm:max-w-[420px] md:max-w-[500px] h-auto object-contain hover:scale-105 transition-transform duration-300 pointer-events-none select-none drop-shadow-xl"
-            />
-          </div>
-
-          <h1 className="text-3xl sm:text-5xl lg:text-6xl font-extrabold tracking-tight mb-4 animate-fade-in text-white leading-tight">
-            Plataforma Exclusiva de
-            <span className="block bg-gradient-to-r from-primary via-accent to-primary bg-clip-text text-transparent mt-1">
-              Mídia Corporativa
-            </span>
-          </h1>
-          <p className="text-base sm:text-lg lg:text-xl text-slate-300 max-w-2xl mx-auto mb-8 sm:mb-10 font-normal leading-relaxed animate-fade-in">
-            Gerencie suas telas, crie playlists e agende conteúdos para TVs corporativas, 
-            painéis LED e displays digitais com qualidade até 4K.
-          </p>
-          <div className="flex justify-center w-full max-w-sm sm:max-w-none animate-fade-in">
-            <Link to="/install" className="w-full sm:w-auto">
-              <Button size="lg" className="w-full sm:w-auto gradient-primary glow-primary text-base sm:text-lg md:text-xl font-bold px-8 sm:px-12 py-4 sm:py-6 h-auto rounded-xl shadow-2xl transition-all duration-300 hover:scale-105 border border-primary/40">
-                <Smartphone className="mr-2.5 h-6 w-6 sm:h-7 sm:w-7" />
-                Instalar App
-              </Button>
-            </Link>
-          </div>
+        {/* F-426: entrada mesclada com a vitrine do Studio (TVs + carrossel) */}
+        <section className="container mx-auto px-4 pt-4 sm:pt-6 pb-12 sm:pb-16">
+          <Suspense fallback={<div className="mx-auto max-w-2xl">{conteudoDaEntrada}</div>}>
+            <BannerDaEntrada>{conteudoDaEntrada}</BannerDaEntrada>
+          </Suspense>
         </section>
 
         {/* Portals Grid */}
