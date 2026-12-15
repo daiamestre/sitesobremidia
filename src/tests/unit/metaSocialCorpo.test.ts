@@ -1,6 +1,8 @@
 // F-407: Messenger e Instagram Direct usam o mesmo motor do WhatsApp.
 import { describe, it, expect } from 'vitest';
 import { lerEventosSociais, corpoSocial } from '../../../supabase/functions/_shared/meta_social_corpo';
+import { MENU } from '../../../supabase/functions/whatsapp-webhook/motor';
+import { LINHA_CLIENTE } from '../../../supabase/functions/whatsapp-webhook/roteiro';
 
 const PAGINA = '111222333444';
 
@@ -47,6 +49,19 @@ describe('corpoSocial', () => {
     const q = (corpoSocial('1', s, 'instagram') as any).message.quick_replies.map((r: any) => r.title);
     expect(q).toEqual(['Conhecer o sistema', 'Tenho uma loja', 'Falar']);
     for (const t of q) expect([...t].length).toBeLessThanOrEqual(20);
+  });
+
+  it('F-425: opções do menu viram botões com sentido no Instagram (nada de "Tenho" ou "Gestor" soltos)', () => {
+    const linhas = [...MENU, LINHA_CLIENTE];
+    const s = { tipo: 'lista', texto: 'O que você procura?', botao: 'Ver opções', linhas } as never;
+    const q: string[] = (corpoSocial('1', s, 'instagram') as any).message.quick_replies.map((r: any) => r.title);
+    expect(q).toContain('Tenho um negócio');
+    expect(q).toContain('Sou gestor de mídia');
+    expect(q).toContain('Já sou cliente');
+    for (const t of q) {
+      expect([...t].length).toBeLessThanOrEqual(20);
+      expect(t.split(' ').length).toBeGreaterThan(1);
+    }
   });
 
 

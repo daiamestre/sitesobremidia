@@ -77,6 +77,30 @@ const SAUDACAO = /^(oi+|ola|ole|opa|eai|e ai|bom dia|boa tarde|boa noite|menu|in
 const HUMANO = /\b(atendente|humano|pessoa|vendedor|consultor|falar com (alguem|voce|voces)|ligar|ligacao)\b/;
 const PARAR = /^(parar|pare|sair|stop|cancelar|nao quero mais|descadastrar)$/;
 
+/** F-425: tempo sem ninguém da equipe responder (ou desde o "parar") depois do qual o robô volta a atender. */
+export const JANELA_VOLTA_MS = 24 * 60 * 60 * 1000;
+
+/**
+ * F-425: fila de atendente, atendimento humano e "parar" não calam o robô para sempre.
+ * - quer_humano/humano: calado só enquanto a equipe esteve ativa nas últimas 24 h
+ *   (última resposta de pessoa ou pedido de atendente). Passou disso, o cliente que escreve é atendido na hora.
+ * - parou: volta a responder quando o cliente escreve de novo depois de 24 h.
+ * Retorna true quando o robô deve responder.
+ */
+export function roboVoltaAResponder(c: {
+  etapa?: string | null; ultimaEntradaAnterior?: string | null; pedidoHumanoEm?: string | null; ultimaRespostaHumana?: string | null;
+}, agora: number = Date.now()): boolean {
+  const ms = (v?: string | null) => { const t = v ? Date.parse(v) : NaN; return Number.isFinite(t) ? t : null; };
+  if (c.etapa === "parou") {
+    const ultima = ms(c.ultimaEntradaAnterior);
+    return ultima === null || agora - ultima >= JANELA_VOLTA_MS;
+  }
+  if (c.etapa !== "quer_humano" && c.etapa !== "humano") return true;
+  const marcas = [ms(c.ultimaRespostaHumana), ms(c.pedidoHumanoEm)].filter((t): t is number => t !== null);
+  const ref = marcas.length ? Math.max(...marcas) : ms(c.ultimaEntradaAnterior);
+  return ref === null || agora - ref >= JANELA_VOLTA_MS;
+}
+
 export function intencao(e: Entrada): "menu" | "humano" | "parar" | "gatilho" | "livre" {
   if (e.idBotao === "humano") return "humano";
   if (e.idBotao === "menu") return "menu";
@@ -323,9 +347,11 @@ function listaPerfis(cfgTexto: string, extra: Partial<Decisao> = {}): Decisao {
 
 function boasVindas(e: Entrada, cfg: Config, c: Ctx): Decisao {
   const s = saudacaoHora(e.hora);
-  const ola = `Olá${c.nome ? ", " + c.nome : ""}! ${s ? cap(s) + ", que" : "Que"} bom ter você aqui na SOBRE MÍDIA 😊`;
-  const apres = "A gente leva anúncios para TVs em lojas, mercados, academias e clínicas, com um painel online que controla tudo: o que passa, em qual tela e quando. Quem tem estabelecimento divulga ou ganha com anúncios, quem é gestor de mídia administra as suas telas, e quem anuncia aparece para o público certo.";
-  return listaPerfis(`${ola}\n\n${apres}\n\nPra eu te atender do jeito certo, me conta: o que você procura?`, { cliente: false });
+  // F-425: boas-vindas acolhedora, direta e completa (quem somos + como ajudo + próximo passo).
+  const ola = `Olá${c.nome ? ", " + c.nome : ""}! ${s ? cap(s) + "! " : ""}Seja muito bem-vindo(a) à SOBRE MÍDIA 😊`;
+  const apres = "Somos especialistas em mídia indoor: colocamos anúncios em TVs de lojas, mercados, academias, clínicas e outros pontos com movimento, tudo controlado por um painel online.";
+  const ajuda = "Posso te ajudar a:\n• anunciar a sua marca para o público da sua região;\n• ter TVs no seu estabelecimento e ganhar com os anúncios;\n• gerenciar as suas próprias telas pelo nosso sistema;\n• trabalhar com a gente como representante.";
+  return listaPerfis(`${ola}\n\n${apres}\n\n${ajuda}\n\nEscolha uma das opções abaixo ou, se preferir, escreva sua dúvida que eu respondo na hora.`, { cliente: false });
 }
 
 export async function decidir(e: Entrada, cfg: Config, d: Deps): Promise<Decisao> {

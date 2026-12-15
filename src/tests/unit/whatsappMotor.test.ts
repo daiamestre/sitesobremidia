@@ -1,7 +1,7 @@
 import { describe, it, expect, vi } from 'vitest';
 
 import {
-  intencao, preencher, temDadoPessoal, respostaGuardavel, linkHumano, decidir, MENU, assuntoImportante, detalhesDoPedido, lerTriagem,
+  intencao, preencher, roboVoltaAResponder, JANELA_VOLTA_MS, temDadoPessoal, respostaGuardavel, linkHumano, decidir, MENU, assuntoImportante, detalhesDoPedido, lerTriagem,
   type Config, type Deps,
 } from '../../../supabase/functions/whatsapp-webhook/motor';
 import { corpoSaida } from '../../../supabase/functions/_shared/whatsapp_corpo';
@@ -152,5 +152,29 @@ describe('corpoSaida (Cloud API)', () => {
     const c = corpoSaida('5511', { tipo: 'link', texto: 't', rotulo: 'Falar com atendente', url: 'https://wa.me/1' }) as any;
     expect(c.interactive.type).toBe('cta_url');
     expect(c.interactive.action.parameters.url).toBe('https://wa.me/1');
+  });
+});
+
+// F-425: o robô volta a responder depois de 24 h sem atendente (antes ficava mudo para sempre).
+describe('roboVoltaAResponder', () => {
+  const agora = Date.parse('2026-12-15T12:00:00Z');
+  const ha = (h: number) => new Date(agora - h * 3600_000).toISOString();
+  it('conversa normal: sempre responde', () => {
+    expect(roboVoltaAResponder({ etapa: 'conversando', ultimaEntradaAnterior: ha(1) }, agora)).toBe(true);
+    expect(roboVoltaAResponder({ etapa: null }, agora)).toBe(true);
+  });
+  it('pediu humano há pouco: robô espera o atendente', () => {
+    expect(roboVoltaAResponder({ etapa: 'quer_humano', pedidoHumanoEm: ha(2), ultimaEntradaAnterior: ha(2) }, agora)).toBe(false);
+    expect(roboVoltaAResponder({ etapa: 'humano', ultimaRespostaHumana: ha(3), ultimaEntradaAnterior: ha(1) }, agora)).toBe(false);
+  });
+  it('pediu humano há mais de 24 h: robô volta a atender', () => {
+    expect(roboVoltaAResponder({ etapa: 'quer_humano', pedidoHumanoEm: ha(30), ultimaEntradaAnterior: ha(30) }, agora)).toBe(true);
+    expect(roboVoltaAResponder({ etapa: 'humano', ultimaRespostaHumana: ha(25), pedidoHumanoEm: ha(40) }, agora)).toBe(true);
+    expect(roboVoltaAResponder({ etapa: 'humano' }, agora)).toBe(true);
+  });
+  it('cliente que pediu para parar volta a ser atendido se escrever depois de 24 h', () => {
+    expect(roboVoltaAResponder({ etapa: 'parou', ultimaEntradaAnterior: ha(2) }, agora)).toBe(false);
+    expect(roboVoltaAResponder({ etapa: 'parou', ultimaEntradaAnterior: ha(26) }, agora)).toBe(true);
+    expect(JANELA_VOLTA_MS).toBe(24 * 3600_000);
   });
 });

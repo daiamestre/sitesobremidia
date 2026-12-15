@@ -12,7 +12,7 @@ import { enviarWhatsAppSaida, marcarLidaWhatsApp, type Saida } from "../_shared/
 import { enviarSocialSaida, marcarVistaSocial, nomeSocial } from "../_shared/meta_social.ts";
 import { lerEventosSociais, type Canal, type EventoEntrada } from "../_shared/meta_social_corpo.ts";
 import { textoGratis } from "../_shared/ia/provedores.ts";
-import { decidir, intencao, type Config, type Entrada, type Memoria } from "./motor.ts";
+import { decidir, intencao, roboVoltaAResponder, type Config, type Entrada, type Memoria } from "./motor.ts";
 
 declare const EdgeRuntime: { waitUntil(p: Promise<unknown>): void } | undefined;
 declare const Supabase: { ai: { Session: new (m: string) => { run(t: string, o: Record<string, unknown>): Promise<unknown> } } };
@@ -47,7 +47,7 @@ async function assinaturaOk(corpo: string, cabecalho: string | null): Promise<bo
 
 const CONFIG_PADRAO: Config = {
   ligado: false, numero_humano: null, nome_humano: "nosso atendente",
-  boas_vindas: "Olá! Aqui é o atendimento automático da SOBRE MÍDIA. Escolha uma opção:",
+  boas_vindas: "Olá! Seja muito bem-vindo(a) à SOBRE MÍDIA 😊 Sou o assistente virtual e te atendo na hora. Toque em \"Ver opções\" e escolha o assunto, ou escreva sua dúvida.",
   fora_do_menu: "Não tenho essa resposta ainda. Quer falar com uma pessoa da equipe?",
   aprovacao_automatica: false, usar_ia: true, limiar: 0.86,
 };
@@ -108,7 +108,7 @@ async function processarEntrada(ev: EventoEntrada, cfg: Config) {
   if (!ev.msgId) return;
 
   // Contato (novo ou existente): WhatsApp pelo telefone; redes sociais pelo id da pessoa no canal.
-  const busca = db.from("wa_contatos").select("id, etapa, nao_lidas, nome, perfil, passo, respostas, cliente");
+  const busca = db.from("wa_contatos").select("id, etapa, nao_lidas, nome, perfil, passo, respostas, cliente, ultima_entrada_em, pedido_humano_em");
   const { data: existente } = canal === "whatsapp"
     ? await busca.eq("telefone", chave).maybeSingle()
     : await busca.eq("canal", canal).eq("externo_id", chave).maybeSingle();
@@ -139,7 +139,23 @@ async function processarEntrada(ev: EventoEntrada, cfg: Config) {
   if (!cfg.ligado) return;
 
   // F-413: na fila ou com uma pessoa, o robô fica calado; a Central de Atendimento responde.
-  if (existente?.etapa === "quer_humano" || existente?.etapa === "humano") return;
+  // F-425: mas só enquanto a equipe esteve ativa nas últimas 24 h. Passou disso (ou o "parar" ficou
+  // para trás), o cliente que volta a escrever é atendido na hora, em qualquer canal.
+  let etapaAtual: string | null = existente?.etapa ?? null;
+  if (etapaAtual === "quer_humano" || etapaAtual === "humano" || etapaAtual === "parou") {
+    let ultimaRespostaHumana: string | null = null;
+    if (etapaAtual !== "parou") {
+      const { data: h } = await db.from("wa_mensagens").select("criado_em").eq("contato_id", contatoId)
+        .eq("origem", "humano").order("criado_em", { ascending: false }).limit(1).maybeSingle();
+      ultimaRespostaHumana = (h?.criado_em as string) ?? null;
+    }
+    const volta = roboVoltaAResponder({ etapa: etapaAtual, ultimaEntradaAnterior: (existente?.ultima_entrada_em as string) ?? null,
+      pedidoHumanoEm: (existente?.pedido_humano_em as string) ?? null, ultimaRespostaHumana });
+    if (volta) {
+      await db.from("wa_contatos").update({ etapa: "conversando", atendente_id: null, pedido_humano_em: null }).eq("id", contatoId);
+      etapaAtual = "conversando";
+    } else if (etapaAtual !== "parou") return;
+  }
 
   // F-415: cliente da casa (número já cadastrado) e onde a conversa parou.
   let cliente = Boolean(existente?.cliente);
@@ -148,11 +164,11 @@ async function processarEntrada(ev: EventoEntrada, cfg: Config) {
     if (errCli) console.error("cliente", errCli.message); else cliente = Boolean(ehCliente);
   }
   const hora = Number(new Intl.DateTimeFormat("pt-BR", { hour: "numeric", hour12: false, timeZone: "America/Sao_Paulo" }).format(new Date())) % 24;
-  const entrada: Entrada = { texto, idBotao, primeiraVez: !existente, etapaAtual: existente?.etapa ?? null,
+  const entrada: Entrada = { texto, idBotao, primeiraVez: !existente, etapaAtual,
     nome: nome || existente?.nome || null, perfil: existente?.perfil ?? null, passo: existente?.passo ?? null,
     respostas: (existente?.respostas as Record<string, string>) || {}, cliente, hora };
   // Quem pediu para parar só volta escrevendo "menu"/"oi".
-  if (existente?.etapa === "parou" && intencao(entrada) !== "menu") return;
+  if (etapaAtual === "parou" && intencao(entrada) !== "menu") return;
 
   // Áudio, foto, figurinha…: só texto por enquanto.
   if (ev.tipo === "outro") {

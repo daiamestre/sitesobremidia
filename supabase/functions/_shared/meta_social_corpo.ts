@@ -66,6 +66,13 @@ export function lerEventosSociais(corpo: CorpoSocial): EventoEntrada[] {
 /** Títulos curtos (até 20 letras) para Instagram/Messenger, onde o botão corta o resto. O WhatsApp segue com o título longo. */
 export const TITULO_CURTO: Record<string, string> = {
   estabelecimento: "Tenho uma loja",
+  // F-425: ids reais do menu (antes "Tenho um estabelecimento" virava só "Tenho" no Instagram).
+  perfil_estabelecimento: "Tenho um negócio",
+  perfil_gestor: "Sou gestor de mídia",
+  perfil_anunciante: "Quero anunciar",
+  perfil_parceiro: "Ser ponto parceiro",
+  perfil_representante: "Ser representante",
+  menu_cliente: "Já sou cliente",
   perfil_sistema: "Conhecer o sistema",
   cli_anuncio: "Trocar anúncio",
   gestor: "Sou gestor de mídia",
