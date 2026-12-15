@@ -4430,3 +4430,9 @@ Cadeia auditada: `ScreenDetails` (Lista de Reprodução) e `PlaylistItemsDialog`
 - **Custo:** conversa iniciada pelo cliente não é cobrada pela Meta (janela de 24 h de atendimento); Instagram e Messenger não cobram.
 - **Prova:** vitest metaSocialCorpo + whatsappMotor + whatsappRoteiro: 36 ok (novos: 4 casos do `roboVoltaAResponder`, botões ≤20 letras com mais de uma palavra). `deno check` ok.
 - **Publicação:** edge function `whatsapp-webhook` publicada (commit 32d7b2c2). Contatos presos (1 Instagram, 2 WhatsApp) são liberados sozinhos na próxima mensagem.
+
+### F-426 — Tela principal mesclada com a vitrine do Studio — DONE (15/12/2026)
+- **Pedido:** o dono queria que a tela principal (sobremidias.com.br) fosse uma prévia igual à do Sobre Mídia Studio: imagens em carrossel e, na mesma tela, as opções de entrar no sistema.
+- **Mudança:** `src/components/entrada/VitrineDaEntrada.tsx` (novo, carregado sob demanda) monta um banner com borda viva: à esquerda o logo, o título, Entrar, Cadastre-se e Instalar App; à direita 3 TVs em loop (a vertical com Black Friday). Embaixo, 2 carrosséis (16:9 e 9:16) com os modelos prontos do Studio. Os modelos vêm do catálogo estático (`montarPastas([])`), então o visitante não faz nenhuma consulta ao banco. `src/pages/Index.tsx` troca o bloco antigo pelo banner; "Escolha seu acesso", rede pública e rodapé ficam iguais. Se a vitrine demorar, o texto e os botões aparecem sozinhos.
+- **Prova:** vitest painelCompacto + telaInicialAcessos + travaVercel: 24 ok. Navegador: 1440 px e 375 px sem rolagem para o lado; no ar, banner e carrossel presentes, 4 opções de acesso, 12 imagens carregadas.
+- **Publicação:** commit 0b74931e, deploy dpl_DFG5h95EAz8d91EVmN7CFHiiYJMT (READY); `conferir-site` NO AR. Player 5.7.10 e arquivos estáticos intactos.
