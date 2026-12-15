@@ -111,7 +111,7 @@ export default function Auth() {
     if (!result.success) {
       toast({
         title: 'Erro de validação',
-        description: result.error.errors[0].message,
+        description: result.error.issues[0].message,
         variant: 'destructive',
       });
       return;
@@ -161,7 +161,7 @@ export default function Auth() {
     if (!result.success) {
       toast({
         title: 'Erro de validação',
-        description: result.error.errors[0].message,
+        description: result.error.issues[0].message,
         variant: 'destructive',
       });
       return;
