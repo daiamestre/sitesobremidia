@@ -20,7 +20,7 @@ const SUPABASE_URL = Deno.env.get("SUPABASE_URL")!;
 const SUPABASE_SERVICE_ROLE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
 const BILLING_WORKER_SECRET = Deno.env.get("BILLING_WORKER_SECRET");
 const RESEND_API_KEY = Deno.env.get("RESEND_API_KEY");
-const EMAIL_FROM = Deno.env.get("BILLING_EMAIL_FROM") || "cobranca@sobremidia.com.br";
+const EMAIL_FROM = Deno.env.get("BILLING_EMAIL_FROM") || "cobranca@sobremidias.com.br";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",

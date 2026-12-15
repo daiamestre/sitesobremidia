@@ -1,4 +1,4 @@
--- F-397 — Link do aviso de nova solicitação de acesso apontava para plataforma.sobremidia.com.br (domínio inexistente) — 2026-12-05
+-- F-397 — Link do aviso de nova solicitação de acesso apontava para plataforma.sobremidias.com.br (domínio inexistente) — 2026-12-05
 -- O ajuste app.public_url não existe no banco, então o COALESCE sempre caía no domínio morto.
 -- ADITIVO: só troca o domínio padrão pelo site real (sitesobremidia.vercel.app). Resto da função idêntico ao que está no ar.
 -- IMPACTO NO PLAYER: nenhum.

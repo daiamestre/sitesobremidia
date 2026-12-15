@@ -21,8 +21,8 @@
 - agente-seguranca, billing-worker, check-offline-screens: mesmo bloqueio do domínio.
 
 ## Para fechar (só o dono)
-1. Verificar o domínio sobremidia.com.br no Resend (registros DNS que o Resend mostra).
-2. Definir o segredo EMAIL_FROM com um remetente do domínio (ex.: avisos@sobremidia.com.br).
+1. Verificar o domínio sobremidias.com.br no Resend (registros DNS que o Resend mostra).
+2. Definir o segredo EMAIL_FROM com um remetente do domínio (ex.: avisos@sobremidias.com.br).
 3. Dados da conta WhatsApp Business (Meta).
 4. Decidir sobre os jobs de cobrança parados.
 Depois disso, nenhum código precisa mudar: a central já envia e registra.

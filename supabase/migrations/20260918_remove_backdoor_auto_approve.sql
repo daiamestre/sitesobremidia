@@ -45,7 +45,7 @@ INSERT INTO public.auditoria_logs (
 SELECT
   eo.id,
   NULL,
-  'system@sobremidia.com.br',
+  'system@sobremidias.com.br',
   'SYSTEM',
   'SECURITY',
   gen_random_uuid(),

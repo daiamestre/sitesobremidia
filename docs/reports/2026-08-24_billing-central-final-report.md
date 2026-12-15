@@ -94,7 +94,7 @@ Runtime:    redirect → /auth?redirect=%2Ffinanceiro%2Fcobrancas (guard OK, dee
 
 ## 18. Pendências (reais, documentadas)
 
-1. **Resend:** domínio remetente `sobremidia.com.br` precisa ser verificado em resend.com/domains — pipeline de envio 100% pronto e testado até o provider (erro 403 registrado com retry).
+1. **Resend:** domínio remetente `sobremidias.com.br` precisa ser verificado em resend.com/domains — pipeline de envio 100% pronto e testado até o provider (erro 403 registrado com retry).
 2. **Gateway de pagamentos (PIX/boleto online):** nenhuma credencial presente no projeto; webhook pronto (HMAC + idempotência) — ativação imediata ao configurar `PAYMENT_WEBHOOK_SECRET` + provider.
 3. **WhatsApp:** sem provider/credenciais — canal permanece desabilitado nas políticas.
 4. Falhas pré-existentes da suíte Central de Acessos (fora do escopo, idênticas ao baseline).

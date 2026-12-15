@@ -11,7 +11,7 @@ DECLARE
   <div style="text-align: center; border-bottom: 2px solid #3b82f6; padding-bottom: 12px; margin-bottom: 20px;">
     <h2 style="margin: 0; color: #1e3a8a; font-size: 18px; text-transform: uppercase; font-weight: bold;">SOBRE MÍDIA DESIGNER</h2>
     <p style="margin: 4px 0; font-size: 12px; color: #4b5563;">Rua Barão do Triunfo, 403, 10º Andar - Centro, Campina Grande - PB</p>
-    <p style="margin: 2px 0; font-size: 11px; color: #6b7280;">Contato: (83) 98119-9069 | E-mail: contato@sobremidia.com.br | www.sobremidia.com.br</p>
+    <p style="margin: 2px 0; font-size: 11px; color: #6b7280;">Contato: (83) 98119-9069 | E-mail: contato@sobremidias.com.br | www.sobremidias.com.br</p>
     <h3 style="margin: 14px 0 0; font-size: 15px; color: #111827; font-weight: bold;">CONTRATO DE PARCERIA DE MÍDIA</h3>
   </div>
 

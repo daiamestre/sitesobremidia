@@ -30,7 +30,7 @@ INSERT INTO public.auditoria_logs
   (empresa_operadora_id, usuario_id, usuario_email, usuario_role, entidade_tipo, entidade_id,
    acao, status_novo, observacoes)
 SELECT 
-  NULL::uuid, NULL::uuid, 'system@sobremidia.com.br', 'SYSTEM', 'PERFIL', NULL::uuid,
+  NULL::uuid, NULL::uuid, 'system@sobremidias.com.br', 'SYSTEM', 'PERFIL', NULL::uuid,
   'PERFIL_INSERIDO', 'CREATED',
   'Migracao 20261017: Perfil ANUNCIANTE inserido e constraint atualizada para permitir esse perfil.'
 WHERE NOT EXISTS (

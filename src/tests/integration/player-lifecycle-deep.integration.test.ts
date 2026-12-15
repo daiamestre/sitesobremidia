@@ -129,10 +129,10 @@ describe('SOBRE MÍDIA Player — Deep Lifecycle & Hardware Integration Tests (F
     });
 
     it('INT-07: Resiliência de Mídia: Imagens e Vídeos com URLs relativas recebem prefixo do Supabase Storage', () => {
-        const storageBase = 'https://supabase.sobremidia.com.br/storage/v1/object/public/media';
+        const storageBase = 'https://supabase.sobremidias.com.br/storage/v1/object/public/media';
         const rawFileUrl = 'campanhas/anuncio_4k.mp4';
 
         const finalUrl = rawFileUrl.startsWith('http') ? rawFileUrl : `${storageBase}/${rawFileUrl}`;
-        expect(finalUrl).toBe('https://supabase.sobremidia.com.br/storage/v1/object/public/media/campanhas/anuncio_4k.mp4');
+        expect(finalUrl).toBe('https://supabase.sobremidias.com.br/storage/v1/object/public/media/campanhas/anuncio_4k.mp4');
     });
 });

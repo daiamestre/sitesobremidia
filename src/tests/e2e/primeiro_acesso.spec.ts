@@ -14,7 +14,7 @@ const ANON =
   'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImJod3N5YmdzeXZ2aHF0a2Rxb3piIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NjgzNjk5NjgsImV4cCI6MjA4Mzk0NTk2OH0.ejbdSX6xeSC4Cg8unLFSUbN5BOW7dJw2CRcFJACcWfI';
 // C8: credencial do provisionador vem do ambiente (nunca literal no repositório).
 const PROVISIONADOR = {
-  email: process.env.TEST_ANUNCIANTE_EMAIL || 'usuario1anunciante@sobremidia.com.br',
+  email: process.env.TEST_ANUNCIANTE_EMAIL || 'usuario1anunciante@sobremidias.com.br',
   senha: process.env.TEST_ANUNCIANTE_PASSWORD || '',
 };
 const FALTA_ENV =

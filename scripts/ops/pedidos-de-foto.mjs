@@ -32,7 +32,7 @@ const { SEGMENTOS_DE_OFERTA } = jiti('../../src/lib/studio/segmentosDeOferta.ts'
 const SABORES = new Set(['chocolate', 'morango', 'baunilha', 'coco', 'limao', 'laranja', 'uva', 'maracuja', 'abacaxi', 'goiaba', 'tradicional', 'original', 'leite', 'creme', 'mel']);
 const MAX = Number((process.argv.find((a) => a.startsWith('--max=')) ?? '--max=40').slice(6));
 const PASTA = path.resolve(RAIZ, '..', 'pedidos-de-foto');
-const UA = { 'User-Agent': 'SobreMidia-Catalogo/1.0 (contato@sobremidia.com.br)', Accept: 'application/json' };
+const UA = { 'User-Agent': 'SobreMidia-Catalogo/1.0 (contato@sobremidias.com.br)', Accept: 'application/json' };
 const esc = (s) => String(s ?? '').replace(/'/g, "''");
 const slugDe = (t) => String(t).normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 60);
 const log = (t) => console.log(t);

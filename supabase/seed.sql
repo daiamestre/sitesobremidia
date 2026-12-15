@@ -21,7 +21,7 @@ ON CONFLICT (nome) DO NOTHING;
 
 -- 2. Tenant Padrão (Sobre Mídia Matriz)
 INSERT INTO public.empresa_operadora (id, nome, nome_fantasia, cnpj, email, telefone, status) VALUES
-('11111111-1111-1111-1111-111111111111', 'Sobre Mídia Tecnologia LTDA', 'Sobre Mídia', '00.000.000/0001-00', 'contato@sobremidia.com.br', '(11) 99999-9999', 'ACTIVE')
+('11111111-1111-1111-1111-111111111111', 'Sobre Mídia Tecnologia LTDA', 'Sobre Mídia', '00.000.000/0001-00', 'contato@sobremidias.com.br', '(11) 99999-9999', 'ACTIVE')
 ON CONFLICT (cnpj) DO NOTHING;
 
 -- 3. Catálogo Inicial de Serviços

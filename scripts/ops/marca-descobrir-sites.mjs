@@ -8,7 +8,7 @@ import fs from 'node:fs';
 
 const marcas = process.argv[2];
 if (!marcas) { console.log('uso: <pasta marcas>'); process.exit(1); }
-const UA = { 'User-Agent': 'SobreMidia-Catalogo/1.0 (contato@sobremidia.com.br)' };
+const UA = { 'User-Agent': 'SobreMidia-Catalogo/1.0 (contato@sobremidias.com.br)' };
 const norm = (s) => String(s ?? '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
 const FORA = /apost|cassino|casino|bet\b|slot|agencia de viagens|hospedagem|dominio a venda|domain for sale|buy this domain|parked/i;
 const todas = JSON.parse(fs.readFileSync(`${marcas}/lista/consolidado.json`, 'utf8'));

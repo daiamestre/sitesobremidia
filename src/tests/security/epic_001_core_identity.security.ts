@@ -245,7 +245,7 @@ describe('EPIC 001 — SPRINT 1: NÚCLEO DE IDENTIDADE E GOVERNANÇA CORPORATIVA
   describe('6. Logout Seguro, Regressão Anti-Mocks e Eliminação de Legados', () => {
     it('Deve revogar a sessão oficial de autenticação no Supabase sem depender de localStorage no login', async () => {
       mockUseAuth.mockReturnValue({
-        user: { id: 'uuid-auth-123', email: 'usuario.erp@sobremidia.com.br' },
+        user: { id: 'uuid-auth-123', email: 'usuario.erp@sobremidias.com.br' },
         signOut: vi.fn().mockResolvedValue(true),
       });
 

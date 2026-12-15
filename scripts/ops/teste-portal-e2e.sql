@@ -18,9 +18,9 @@ declare
 begin
   select id into v_perfil from perfis where nome = 'ANUNCIANTE';
   insert into clientes (id, empresa_operadora_id, codigo_cliente) values (v_cli, v_emp, 990000 + (random()*9999)::int);
-  insert into auth.users (id, email, aud, role, instance_id) values (v_anu, 'e2e-anunciante-' || left(v_anu::text, 8) || '@sobremidia.com.br', 'authenticated', 'authenticated', '00000000-0000-0000-0000-000000000000');
+  insert into auth.users (id, email, aud, role, instance_id) values (v_anu, 'e2e-anunciante-' || left(v_anu::text, 8) || '@sobremidias.com.br', 'authenticated', 'authenticated', '00000000-0000-0000-0000-000000000000');
   insert into usuarios (id, empresa_operadora_id, perfil_id, nome, email, cliente_id)
-    values (v_anu, v_emp, v_perfil, 'Anunciante E2E', 'e2e-anunciante@sobremidia.com.br', v_cli)
+    values (v_anu, v_emp, v_perfil, 'Anunciante E2E', 'e2e-anunciante@sobremidias.com.br', v_cli)
     on conflict (id) do update set empresa_operadora_id = excluded.empresa_operadora_id, perfil_id = excluded.perfil_id, cliente_id = excluded.cliente_id;
   insert into contratos (id, empresa_operadora_id, cliente_id, tipo_contrato, numero_contrato, valor_mensal, forma_pagamento, data_inicio, data_fim, status_workflow)
     values (v_ctr, v_emp, v_cli, 'ANUNCIANTE', 'E2E-' || left(v_ctr::text, 8), 100, 'PIX', current_date, current_date + 30, 'AGUARDANDO_PAGAMENTO');

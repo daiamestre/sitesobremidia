@@ -234,7 +234,7 @@ describe('MICRO-GATE 5.6.1 — Cadeia: Template Oficial -> Versão -> Dados -> D
     const formGestor = {
       nome: 'José Oliveira',
       cpfCnpj: '111.222.333-44',
-      email: 'jose.gestor@sobremidia.com.br',
+      email: 'jose.gestor@sobremidias.com.br',
       telefone: '81991112222',
       cidade: 'Caruaru',
       estado: 'PE',

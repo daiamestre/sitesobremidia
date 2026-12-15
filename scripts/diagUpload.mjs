@@ -63,7 +63,7 @@ async function run() {
     const corsRes = await fetch(`https://${R2_ACCOUNT_ID}.r2.cloudflarestorage.com/${BUCKET}/`, {
       method: 'OPTIONS',
       headers: {
-        Origin: 'https://app.sobremidia.com.br',
+        Origin: 'https://app.sobremidias.com.br',
         'Access-Control-Request-Method': 'PUT',
         'Access-Control-Request-Headers': 'content-type'
       }

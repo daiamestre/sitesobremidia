@@ -2,7 +2,7 @@
 -- SOBRE MÍDIA — MIGRATION 20261268 — F-100
 -- Portal do Anunciante: o cliente volta a ler o PRÓPRIO cadastro.
 --
--- Causa raiz (reproduzida com RLS como alfa_…@homolog-sobremidia.com.br):
+-- Causa raiz (reproduzida com RLS como alfa_…@homolog-sobremidias.com.br):
 --   A 20261207 (hardening lote 4A) removeu a policy ampla
 --   "Enable read for active authenticated users" de public.clientes e deixou
 --   só a cli_select_policy, que cobre equipe interna e representante mas NÃO

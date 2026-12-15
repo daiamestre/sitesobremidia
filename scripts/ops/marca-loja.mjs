@@ -15,7 +15,7 @@ const require = createRequire(import.meta.url);
 const sharp = require('sharp');
 const [dominio, pasta, marcaArg] = process.argv.slice(2);
 if (!dominio || !pasta) { console.log('uso: <dominio> <pasta> [Marca]'); process.exit(1); }
-const UA = { 'User-Agent': 'SobreMidia-Catalogo/1.0 (contato@sobremidia.com.br)', Accept: 'application/json,text/html;q=0.9,*/*;q=0.8' };
+const UA = { 'User-Agent': 'SobreMidia-Catalogo/1.0 (contato@sobremidias.com.br)', Accept: 'application/json,text/html;q=0.9,*/*;q=0.8' };
 const MAX = 3000;
 const espera = (ms) => new Promise((o) => setTimeout(o, ms));
 const buscar = (u, ms = 20000) => fetch(u, { headers: UA, signal: AbortSignal.timeout(ms) }).catch(() => null);

@@ -12,7 +12,7 @@ import { Readable } from 'node:stream';
 const pasta = process.argv[2];
 if (!pasta) { console.log('uso: node scripts/ops/inventario-open-facts.mjs <pasta>'); process.exit(1); }
 const URL_DUMP = 'https://static.openfoodfacts.org/data/en.openfoodfacts.org.products.csv.gz';
-const r = await fetch(URL_DUMP, { headers: { 'User-Agent': 'SobreMidia-Tabloide/1.0 (contato@sobremidia.com.br)' } });
+const r = await fetch(URL_DUMP, { headers: { 'User-Agent': 'SobreMidia-Tabloide/1.0 (contato@sobremidias.com.br)' } });
 if (!r.ok) throw new Error(`arquivo HTTP ${r.status}`);
 console.log('tamanho', Math.round(Number(r.headers.get('content-length') ?? 0) / 1e6), 'MB');
 const linhas = readline.createInterface({ input: Readable.fromWeb(r.body).pipe(zlib.createGunzip()), crlfDelay: Infinity });

@@ -14,7 +14,7 @@
 
 const bucketName = import.meta.env.VITE_R2_BUCKET_NAME;
 const publicDomain = import.meta.env.VITE_R2_PUBLIC_DOMAIN;
-// [FASE 1 CDN] Custom domain (ex: cdn.sobremidia.com.br) para entrega via edge
+// [FASE 1 CDN] Custom domain (ex: cdn.sobremidias.com.br) para entrega via edge
 const cdnDomain = import.meta.env.VITE_R2_CDN_DOMAIN || publicDomain;
 
 export const r2Config = {

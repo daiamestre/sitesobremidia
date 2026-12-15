@@ -14,7 +14,7 @@ const require = createRequire(import.meta.url);
 const sharp = require('sharp');
 const [dominio, pasta, caminho] = process.argv.slice(2);
 if (!dominio || !pasta) { console.log('uso: <dominio> <pasta> [caminho]'); process.exit(1); }
-const UA = { 'User-Agent': 'SobreMidia-Catalogo/1.0 (contato@sobremidia.com.br)' };
+const UA = { 'User-Agent': 'SobreMidia-Catalogo/1.0 (contato@sobremidias.com.br)' };
 const espera = (ms) => new Promise((o) => setTimeout(o, ms));
 const MAX_PAGINAS = 250, IMAGENS_POR_PAGINA = 5;
 const ler = (u) => fetch(u, { headers: UA, signal: AbortSignal.timeout(20000) }).then(async (r) => (r.ok ? { texto: await r.text(), url: r.url } : null)).catch(() => null);

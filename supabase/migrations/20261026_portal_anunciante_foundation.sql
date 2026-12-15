@@ -242,7 +242,7 @@ BEGIN
             'campanha_id', p_campanha_id,
             'titulo', v_campanha_titulo,
             'anunciante', v_cliente_nome,
-            'action_url', 'https://plataforma.sobremidia.com.br/workspace/campanhas/revisao/' || p_campanha_id
+            'action_url', 'https://plataforma.sobremidias.com.br/workspace/campanhas/revisao/' || p_campanha_id
         )
     );
 

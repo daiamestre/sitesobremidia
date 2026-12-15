@@ -75,7 +75,7 @@ describe('FASE 10.2.1 — Saneamento, Segurança e Regressão Anti-Mocks no CRM'
   beforeEach(() => {
     vi.clearAllMocks();
     (useAuth as unknown as MockReturnValue<SessaoAuthMock>).mockReturnValue({
-      user: { id: 'usr-999', email: 'mariana.ferreira@sobremidia.com.br' },
+      user: { id: 'usr-999', email: 'mariana.ferreira@sobremidias.com.br' },
       empresaOperadoraId: 'tenant-123',
       representante: { id: 'rep-001', nome: 'Mariana Ferreira' },
       isAuthenticated: true,
@@ -108,7 +108,7 @@ describe('FASE 10.2.1 — Saneamento, Segurança e Regressão Anti-Mocks no CRM'
     );
 
     expect(screen.getByTestId('userName').textContent).toBe('Mariana Ferreira');
-    expect(screen.getByTestId('userEmail').textContent).toBe('mariana.ferreira@sobremidia.com.br');
+    expect(screen.getByTestId('userEmail').textContent).toBe('mariana.ferreira@sobremidias.com.br');
     expect(screen.getByTestId('userInitials').textContent).toBe('MF');
     expect(screen.getByTestId('isAuthenticated').textContent).toBe('true');
 

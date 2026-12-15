@@ -18,7 +18,7 @@ const marcasDir = args.find((a) => !a.startsWith('--'));
 const opt = (k, d) => { const a = args.find((x) => x.startsWith(`--${k}=`)); return a ? a.slice(k.length + 3) : d; };
 const SAIDA = path.resolve(opt('saida', path.join(marcasDir ?? '.', '..', 'marcas-v3')));
 const POR_MARCA = Number(opt('por-marca', 120));
-const UA = { 'User-Agent': 'SobreMidia-Catalogo/1.0 (contato@sobremidia.com.br)', Accept: 'application/json' };
+const UA = { 'User-Agent': 'SobreMidia-Catalogo/1.0 (contato@sobremidias.com.br)', Accept: 'application/json' };
 
 /** Lojas com catálogo aberto e robots.txt que permite a leitura (conferido em 09/11/2026). A mesma lista está no passa-foto. */
 export const LOJAS = [

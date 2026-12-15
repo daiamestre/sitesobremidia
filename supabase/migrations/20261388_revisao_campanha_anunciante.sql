@@ -5,7 +5,7 @@
 --      aceitava: pulava a revisão e, com contrato em dia, a campanha ia ao ar.
 --   2) O anunciante podia inserir mídia/tela em campanha já APPROVED/ACTIVE (ia ao ar sem revisão).
 --   3) Não havia como o operador aprovar/recusar (nenhuma campanha jamais saiu de DRAFT/REVIEW).
---   4) O link do e-mail de revisão apontava para plataforma.sobremidia.com.br (domínio inexistente).
+--   4) O link do e-mail de revisão apontava para plataforma.sobremidias.com.br (domínio inexistente).
 --   5) submit_campanha_to_review lia clientes.nome_fantasia (coluna inexistente): o envio para revisão SEMPRE falhava. Nome agora vem de empresas.
 -- ADITIVO:
 --   - 3 colunas novas nulas em campanhas (motivo_revisao, revisado_em, revisado_por).

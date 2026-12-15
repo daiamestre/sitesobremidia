@@ -1,7 +1,7 @@
 import { test, expect, Page } from '@playwright/test';
 import { E2E_OWNER_EMAIL, E2E_OWNER_PASSWORD, E2E_REP_EMAIL, E2E_REP_PASSWORD, login, writeReport } from './helpers';
 
-const emailUnico = `e2e-ui-${Date.now()}@sobremidia.com.br`;
+const emailUnico = `e2e-ui-${Date.now()}@sobremidias.com.br`;
 
 async function semNotFound(page: Page) {
   const notFound = page.getByText(/Page not found/i);

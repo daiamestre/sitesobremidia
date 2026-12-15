@@ -37,7 +37,7 @@ const LOJAS_HORTI = [
   { nome: 'Super Pague Menos', dominio: 'www.superpaguemenos.com.br' },
   ...LOJAS.filter((l) => !/drog|pague|divvino/i.test(l.dominio)),
 ];
-const UA = { 'User-Agent': 'SobreMidia-Catalogo/1.0 (contato@sobremidia.com.br)', Accept: 'application/json' };
+const UA = { 'User-Agent': 'SobreMidia-Catalogo/1.0 (contato@sobremidias.com.br)', Accept: 'application/json' };
 const semAcento = (t) => String(t ?? '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
 const slugDe = (t) => semAcento(t).replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
 const SECAO = /horti|frut|legum|verdur|hortal|tempero|ovo|granja|cogumel|folhos|mercearia|frios/;

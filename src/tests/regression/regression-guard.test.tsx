@@ -18,7 +18,7 @@ import { usePermissoesRepresentantes } from '@/hooks/usePermissoesRepresentantes
 vi.mock('@/modules/crm/contexts/CrmSessionContext', () => ({
   useCrmSession: () => ({
     userName: 'Owner Test',
-    userEmail: 'owner@sobremidia.com.br',
+    userEmail: 'owner@sobremidias.com.br',
     userInitials: 'OT',
     userCargo: 'OWNER',
     handleCrmLogout: vi.fn(),

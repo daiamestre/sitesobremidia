@@ -70,7 +70,7 @@ async function comTempo<T>(p: Promise<T>, ms: number): Promise<T | null> {
 async function buscaRapida(termo: string, ps: string[]): Promise<Candidato[]> {
   const q = `${termo} countries_tags:"en:brazil"`;
   const url = `https://search.openfoodfacts.org/search?q=${encodeURIComponent(q)}&page_size=24&langs=pt&fields=product_name,brands,quantity,image_front_url,image_front_small_url`;
-  const r = await fetch(url, { headers: { 'User-Agent': 'SobreMidia-Tabloide/1.0 (contato@sobremidia.com.br)' } });
+  const r = await fetch(url, { headers: { 'User-Agent': 'SobreMidia-Tabloide/1.0 (contato@sobremidias.com.br)' } });
   if (!r.ok) return [];
   const j = await r.json().catch(() => null);
   const texto = (v: unknown) => (Array.isArray(v) ? v.join(' ') : String(v ?? ''));
@@ -100,7 +100,7 @@ async function openFoodFacts(termo: string, ps: string[], host = CATALOGOS[0]): 
   // o Open Food Facts às vezes responde com página de erro; tenta de novo uma vez
   let j: any = null;
   for (let tentativa = 0; tentativa < (host === CATALOGOS[0] ? 2 : 1) && !j; tentativa++) {
-    const r = await fetch(url, { headers: { 'User-Agent': 'SobreMidia-Tabloide/1.0 (contato@sobremidia.com.br)' } });
+    const r = await fetch(url, { headers: { 'User-Agent': 'SobreMidia-Tabloide/1.0 (contato@sobremidias.com.br)' } });
     if (r.ok) j = await r.json().catch(() => null);
   }
   if (!j) return [];
@@ -149,7 +149,7 @@ async function pexels(termo: string, ps: string[]): Promise<Candidato[]> {
 async function wikimedia(termo: string, ps: string[]): Promise<Candidato[]> {
   const u = 'https://commons.wikimedia.org/w/api.php?action=query&generator=search&gsrnamespace=6&gsrlimit=8&prop=imageinfo&iiprop=url|extmetadata&iiurlwidth=640&format=json&origin=*' +
     `&gsrsearch=${encodeURIComponent(termo + ' filetype:bitmap')}`;
-  const r = await fetch(u, { headers: { 'User-Agent': 'SobreMidia-Tabloide/1.0 (contato@sobremidia.com.br)' } });
+  const r = await fetch(u, { headers: { 'User-Agent': 'SobreMidia-Tabloide/1.0 (contato@sobremidias.com.br)' } });
   if (!r.ok) return [];
   const j = await r.json().catch(() => null);
   return Object.values((j?.query?.pages ?? {}) as Record<string, any>)
@@ -166,7 +166,7 @@ async function wikimedia(termo: string, ps: string[]): Promise<Candidato[]> {
 
 /** Openverse: fotos reais (Flickr e outras) com licença livre. */
 async function openverse(termo: string, ps: string[]): Promise<Candidato[]> {
-  const r = await fetch(`https://api.openverse.org/v1/images/?q=${encodeURIComponent(termo)}&page_size=8&mature=false&category=photograph`, { headers: { 'User-Agent': 'SobreMidia-Tabloide/1.0 (contato@sobremidia.com.br)' } });
+  const r = await fetch(`https://api.openverse.org/v1/images/?q=${encodeURIComponent(termo)}&page_size=8&mature=false&category=photograph`, { headers: { 'User-Agent': 'SobreMidia-Tabloide/1.0 (contato@sobremidias.com.br)' } });
   if (!r.ok) return [];
   const j = await r.json().catch(() => null);
   return ((j?.results ?? []) as any[])
@@ -288,7 +288,7 @@ interface ProdutoPorCodigo { codigo: string; nome: string; marca: string; quanti
  */
 async function porCodigo(codigo: string): Promise<ProdutoPorCodigo | null> {
   for (const host of CATALOGOS) {
-    const r = await comTempo(fetch(`https://${host}/api/v2/product/${codigo}.json?fields=product_name,product_name_pt,brands,quantity,image_front_url,image_front_small_url`, { headers: { 'User-Agent': 'SobreMidia-Tabloide/1.0 (contato@sobremidia.com.br)' } }), 8000).catch(() => null);
+    const r = await comTempo(fetch(`https://${host}/api/v2/product/${codigo}.json?fields=product_name,product_name_pt,brands,quantity,image_front_url,image_front_small_url`, { headers: { 'User-Agent': 'SobreMidia-Tabloide/1.0 (contato@sobremidias.com.br)' } }), 8000).catch(() => null);
     const j = r && r.ok ? await r.json().catch(() => null) : null;
     const p = j?.status === 1 ? j.product : null;
     const nome = String(p?.product_name_pt || p?.product_name || '').trim();

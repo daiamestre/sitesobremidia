@@ -41,7 +41,7 @@ VALUES (
   '7d62aaec-e24d-4273-b257-867183cf658c'::uuid,
   '039a07d6-e7ae-485e-8961-81ead9640f5d'::uuid,
   'Representante B Alpha',
-  'rep.b@sobremidia.com.br',
+  'rep.b@sobremidias.com.br',
   'ACTIVE',
   now(),
   now()

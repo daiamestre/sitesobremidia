@@ -23,7 +23,7 @@ const { repararMordidas, inspecionar } = jiti('../../src/lib/tabloide/qualidadeR
 const pasta = process.argv[2];
 if (!pasta) { console.log('uso: <pasta da marca>'); process.exit(1); }
 const LADO = 1400, AREA_SEM_CORTE = 0.6;
-const UA = { 'User-Agent': 'SobreMidia-Catalogo/1.0 (contato@sobremidia.com.br)', Accept: 'image/*' };
+const UA = { 'User-Agent': 'SobreMidia-Catalogo/1.0 (contato@sobremidias.com.br)', Accept: 'image/*' };
 const itens = JSON.parse(fs.readFileSync(path.join(pasta, 'com-fundo.json'), 'utf8'));
 const arqProntos = path.join(pasta, 'prontos.json');
 const prontos = fs.existsSync(arqProntos) ? JSON.parse(fs.readFileSync(arqProntos, 'utf8')) : [];

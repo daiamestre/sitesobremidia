@@ -6,7 +6,7 @@
 import fs from 'node:fs';
 const [d, marca] = process.argv.slice(2);
 const marcaNorm = String(marca ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
-const UA = { 'User-Agent': 'SobreMidia-Catalogo/1.0 (contato@sobremidia.com.br)' };
+const UA = { 'User-Agent': 'SobreMidia-Catalogo/1.0 (contato@sobremidias.com.br)' };
 const norm = (s) => String(s ?? '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
 const achar = async () => {
   const todos = new Map();

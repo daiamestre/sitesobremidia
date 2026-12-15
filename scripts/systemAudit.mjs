@@ -67,7 +67,7 @@ async function run() {
   for (const fn of ['process-media', 'fetch-rss', 'send-approval-notification', 'upload-audit-log', 'handle-approval', 'check-offline-screens', 'maintenance', 'send-status-notification']) {
     await testUrl(`Edge Function: ${fn} (CORS)`, `${SUPABASE_URL}/functions/v1/${fn}`, {
       method: 'OPTIONS',
-      headers: { 'Access-Control-Request-Method': 'POST', Origin: 'https://app.sobremidia.com.br' }
+      headers: { 'Access-Control-Request-Method': 'POST', Origin: 'https://app.sobremidias.com.br' }
     });
   }
 
@@ -98,7 +98,7 @@ async function run() {
   }
 
   // 7. Vercel site public
-  await testUrl('Site Vercel (app.sobremidia.com.br)', 'https://app.sobremidia.com.br');
+  await testUrl('Site Vercel (app.sobremidias.com.br)', 'https://app.sobremidias.com.br');
 
   // 8. GitHub (o repositório pode ser privado: com GH_TOKEN/GITHUB_TOKEN a consulta autentica; sem token, 404 é esperado)
   try {

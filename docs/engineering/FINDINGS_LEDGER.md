@@ -1156,7 +1156,7 @@ Cadeia auditada: `ScreenDetails` (Lista de Reprodução) e `PlaylistItemsDialog`
 
 ### F-100 — Portal do Anunciante mandava todo anunciante para a tela de "escolha a modalidade" — DONE
 - **Sintoma:** o anunciante logado caía em `/portal/onboarding` ("Escolha a modalidade") em vez do painel, e o painel ficava sem o nome da empresa.
-- **Causa raiz** (reproduzida com a regra de acesso do próprio anunciante, `alfa_…@homolog-sobremidia.com.br`):
+- **Causa raiz** (reproduzida com a regra de acesso do próprio anunciante, `alfa_…@homolog-sobremidias.com.br`):
   - a migração 20261207 (reforço de segurança, lote 4A) removeu a regra ampla de leitura de `clientes`;
   - a `cli_select_policy`, que ficou, só cobre equipe interna e representante;
   - com isso, o anunciante via 0 linha em `clientes` e `empresas` → `useClienteModalidade` devolvia modalidade nula → `CustomerPortalLayout` redirecionava para o onboarding.
@@ -1171,7 +1171,7 @@ Cadeia auditada: `ScreenDetails` (Lista de Reprodução) e `PlaylistItemsDialog`
     - Representante: 1 → 1.
   - `comparar-telas`: todas as telas idênticas.
   - 48 testes do portal passaram.
-  - No navegador, com `usuario1anunciante@sobremidia.com.br`: `/portal` abre direto o painel com "Bem-vindo(a), Restaurante Alpha Premium!" e o menu completo do anunciante; `/portal/encarte` abre.
+  - No navegador, com `usuario1anunciante@sobremidias.com.br`: `/portal` abre direto o painel com "Bem-vindo(a), Restaurante Alpha Premium!" e o menu completo do anunciante; `/portal/encarte` abre.
 - **Pendente (fora do escopo):** `ctr_select_policy` de `contratos` só reconhece o papel `CLIENTE`, então o anunciante (papel `ANUNCIANTE`) não vê os próprios contratos.
 
 ### F-101 — Portal do Anunciante: primeira vista de pontos e campanhas, cabeçalho novo, faturas e contratos visíveis — DONE
@@ -1194,7 +1194,7 @@ Cadeia auditada: `ScreenDetails` (Lista de Reprodução) e `PlaylistItemsDialog`
 - **Prova:**
   - isolamento por cliente na simulação desfeita; `comparar-telas`: telas idênticas;
   - 55 testes do portal/Central do Dia passaram;
-  - navegador 800x1280 com `usuario1anunciante@sobremidia.com.br`: cabeçalho, menu à esquerda com Sair no fim, Perfil no rodapé, Contratos e Faturas com contrato CTR-8001 e histórico.
+  - navegador 800x1280 com `usuario1anunciante@sobremidias.com.br`: cabeçalho, menu à esquerda com Sair no fim, Perfil no rodapé, Contratos e Faturas com contrato CTR-8001 e histórico.
 
 ### F-102 — Central do Anunciante só com avisos + suporte com triagem (OWNER/ADMIN atendem) — DONE
 - **Antes:** o anunciante usava a mesma Central da equipe interna (Receita Faturada, Inteligência, Solicitações, chat livre e criação de grupo). O `portal_chamados` legado (vazio) tem leitura para o tenant inteiro e não foi usado.

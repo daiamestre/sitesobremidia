@@ -92,7 +92,7 @@ async function passaFoto(req, env) {
   if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: CORS });
   const pedido = lerPedidoDeFoto(req.url);
   if (pedido.erro) return new Response(pedido.erro, { status: 400, headers: CORS });
-  const buscar = () => fetch(pedido.url, { headers: { 'User-Agent': 'SobreMidia-Tabloide/1.0 (contato@sobremidia.com.br)', Accept: 'image/*' }, signal: AbortSignal.timeout(15000) }).catch(() => null);
+  const buscar = () => fetch(pedido.url, { headers: { 'User-Agent': 'SobreMidia-Tabloide/1.0 (contato@sobremidias.com.br)', Accept: 'image/*' }, signal: AbortSignal.timeout(15000) }).catch(() => null);
   const origem = await buscar();
   const tipo = origem?.headers.get('content-type') ?? '';
   if (!origem?.ok || !/^image\//.test(tipo)) return new Response('a foto não carregou', { status: 502, headers: CORS });
@@ -141,7 +141,7 @@ async function procurar(req, ctx) {
   if (guardada) return guardada;
   const partes = await Promise.all(LOJAS_BUSCA.map(async ([nome, dominio]) => {
     const r = await fetch(`https://${dominio}/api/catalog_system/pub/products/search?ft=${encodeURIComponent(q)}&O=OrderByTopSaleDESC&_from=0&_to=7`, {
-      headers: { 'User-Agent': 'SobreMidia-Catalogo/1.0 (contato@sobremidia.com.br)', Accept: 'application/json' }, signal: AbortSignal.timeout(9000),
+      headers: { 'User-Agent': 'SobreMidia-Catalogo/1.0 (contato@sobremidias.com.br)', Accept: 'application/json' }, signal: AbortSignal.timeout(9000),
     }).catch(() => null);
     if (!r?.ok) return null;
     const t = await r.text().catch(() => '');
@@ -182,7 +182,7 @@ export default {
     if (corpo.acao === 'recortar') {
       const url = String(corpo.url ?? '');
       if (!/^https:\/\//.test(url)) return Response.json({ erro: 'endereço inválido' }, { status: 400 });
-      const origem = await fetch(url, { headers: { 'User-Agent': 'SobreMidia-Tabloide/1.0 (contato@sobremidia.com.br)' } }).catch(() => null);
+      const origem = await fetch(url, { headers: { 'User-Agent': 'SobreMidia-Tabloide/1.0 (contato@sobremidias.com.br)' } }).catch(() => null);
       if (!origem?.ok || !/^image\//.test(origem.headers.get('content-type') ?? '')) return Response.json({ erro: 'a foto não carregou' }, { status: 422 });
       if (Number(origem.headers.get('content-length') ?? 0) > 20 * 1024 * 1024) return Response.json({ erro: 'foto grande demais' }, { status: 413 });
       try {

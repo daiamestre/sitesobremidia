@@ -10,7 +10,7 @@ import { acabamento, inspecionar, realcar, repararMordidas } from '../../src/lib
 const require = createRequire(import.meta.url);
 export const sharp = require('sharp');
 exigir('TABLOIDE_IA_URL', 'TABLOIDE_IA_SEGREDO', 'SUPABASE_ACCESS_TOKEN');
-export const UA = { 'User-Agent': 'SobreMidia-Tabloide/1.0 (contato@sobremidia.com.br)' };
+export const UA = { 'User-Agent': 'SobreMidia-Tabloide/1.0 (contato@sobremidias.com.br)' };
 export const LADO = 1200;
 
 export const sqlBruto = async (query) => {

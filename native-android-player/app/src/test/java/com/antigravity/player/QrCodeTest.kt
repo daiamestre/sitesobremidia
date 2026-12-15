@@ -19,7 +19,7 @@ class QrCodeTest {
         return QRCodeReader().decode(bmp).text
     }
 
-    @Test fun url_idaEVolta() = assertEquals("https://sobremidia.com.br/oferta?id=123", lerDeVolta("https://sobremidia.com.br/oferta?id=123"))
+    @Test fun url_idaEVolta() = assertEquals("https://sobremidias.com.br/oferta?id=123", lerDeVolta("https://sobremidias.com.br/oferta?id=123"))
 
     @Test fun dominioSemEsquema_viraHttps() = assertEquals("https://loja.com.br/promo", lerDeVolta("loja.com.br/promo"))
 

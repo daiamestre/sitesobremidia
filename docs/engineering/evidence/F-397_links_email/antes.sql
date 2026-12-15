@@ -9,7 +9,7 @@ DECLARE
   v_origem text := CASE WHEN NEW.origem = 'CRIACAO_CORPORATIVA' THEN 'Criação corporativa (OWNER/ADMIN)' ELSE 'Cadastro no site' END;
   v_perfil_nome text;
   v_central_id uuid;
-  v_app_url text := COALESCE(current_setting('app.public_url', true), 'https://plataforma.sobremidia.com.br');
+  v_app_url text := COALESCE(current_setting('app.public_url', true), 'https://plataforma.sobremidias.com.br');
   r RECORD;
 BEGIN
   IF NEW.status IS DISTINCT FROM 'PENDING' THEN

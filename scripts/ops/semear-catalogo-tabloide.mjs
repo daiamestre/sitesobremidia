@@ -50,7 +50,7 @@ Sorvete Kibon 1,5L|Sorvete Nestlé 1,5L|Picolé Kibon|Gelatina Royal|Pudim Royal
 `;
 
 const nomes = [...new Set(LISTA.split(/\n|\|/).map((s) => s.trim()).filter(Boolean))];
-const UA = { 'User-Agent': 'SobreMidia-Tabloide/1.0 (contato@sobremidia.com.br)' };
+const UA = { 'User-Agent': 'SobreMidia-Tabloide/1.0 (contato@sobremidias.com.br)' };
 const norm = (s) => s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
 const texto = (v) => (Array.isArray(v) ? v.join(' ') : String(v ?? ''));
 
