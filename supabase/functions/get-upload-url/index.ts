@@ -4,13 +4,16 @@
  * Generates presigned URLs for direct browser-to-R2 uploads.
  * Uses native Deno Web Crypto API (no AWS SDK - avoids fs.readFile errors).
  *
- * [SECURITY HARDENING FASE F — P0]
+ * [SECURITY HARDENING FASE F — P0 + MICRO-GATE 3.3]
  * - JWT OBRIGATÓRIO: sem Authorization Bearer válido → 401.
  * - userId NUNCA é aceito do body: é derivado do `sub` do JWT.
  * - O caminho do objeto é validado SERVER-SIDE pela RPC
  *   `fn_r2_validate_object_scope` (SECURITY DEFINER): o usuário só
  *   consegue escrever em `{user_id}/...` ou `tenants/{seu_tenant}/...`.
- * - Nenhuma credencial R2 trafega no browser (removido r2Client S3).
+ * - PREVENÇÃO DE OVERWRITE (MICRO-GATE 3.3): Para PDFs assinados de contrato
+ *   (`tenants/.../contratos/.../assinado_...`), obriga o cabeçalho condicional
+ *   `If-None-Match: *` assinado na URL S3 SigV4. Se o arquivo já existir no R2,
+ *   o upload é rejeitado com HTTP 412 (Precondition Failed), impedindo sobrescritas.
  */
 
 const corsHeaders = {
@@ -54,8 +57,9 @@ async function generatePresignedUrl(params: {
   key: string;
   contentType: string;
   expiresIn: number;
+  preventOverwrite?: boolean;
 }): Promise<string> {
-  const { accountId, accessKeyId, secretAccessKey, bucketName, region, key, contentType, expiresIn } = params;
+  const { accountId, accessKeyId, secretAccessKey, bucketName, region, key, contentType, expiresIn, preventOverwrite } = params;
 
   const endpoint = `https://${accountId}.r2.cloudflarestorage.com`;
   const service = 's3';
@@ -69,12 +73,17 @@ async function generatePresignedUrl(params: {
   const credentialScope = `${dateStr}/${region}/${service}/aws4_request`;
   const credential = `${accessKeyId}/${credentialScope}`;
 
+  const signedHeadersStr = preventOverwrite ? 'host;if-none-match' : 'host';
+  const canonicalHeadersStr = preventOverwrite
+    ? `host:${host}\nif-none-match:*\n`
+    : `host:${host}\n`;
+
   const canonicalQueryParams = new URLSearchParams();
   canonicalQueryParams.set('X-Amz-Algorithm', 'AWS4-HMAC-SHA256');
   canonicalQueryParams.set('X-Amz-Credential', credential);
   canonicalQueryParams.set('X-Amz-Date', datetimeStr);
   canonicalQueryParams.set('X-Amz-Expires', String(expiresIn));
-  canonicalQueryParams.set('X-Amz-SignedHeaders', 'host');
+  canonicalQueryParams.set('X-Amz-SignedHeaders', signedHeadersStr);
 
   const sortedQueryString = Array.from(canonicalQueryParams.entries())
     .sort(([a], [b]) => a.localeCompare(b))
@@ -86,8 +95,8 @@ async function generatePresignedUrl(params: {
     method,
     canonicalPath,
     sortedQueryString,
-    `host:${host}\n`,
-    'host',
+    canonicalHeadersStr,
+    signedHeadersStr,
     'UNSIGNED-PAYLOAD',
   ].join('\n');
 
@@ -160,7 +169,7 @@ Deno.serve(async (req: Request): Promise<Response> => {
     }
 
     const body = await req.json();
-    const { fileName, contentType } = body;
+    const { fileName, contentType, preventOverwrite: reqPreventOverwrite } = body;
 
     if (!fileName || typeof fileName !== "string" || !contentType || typeof contentType !== "string") {
       return new Response(
@@ -181,8 +190,9 @@ Deno.serve(async (req: Request): Promise<Response> => {
     }
 
     const { createClient } = await import("https://esm.sh/@supabase/supabase-js@2.49.1");
+    const authHeaderValue = req.headers.get("authorization") || "";
     const supabase = createClient(supabaseUrl, anonKey, {
-      global: { headers: { Authorization: `Bearer ${req.headers.get("authorization")}` } },
+      global: { headers: { Authorization: authHeaderValue.startsWith("Bearer ") ? authHeaderValue : "Bearer " + authHeaderValue } },
     });
 
     const { data: allowed, error: scopeError } = await supabase.rpc("fn_r2_validate_object_scope", {
@@ -197,6 +207,10 @@ Deno.serve(async (req: Request): Promise<Response> => {
       );
     }
 
+    // [MICRO-GATE 3.3] Ativação automática de proteção de overwrite para documentos de contrato
+    const isContractDocument = fileName.includes('/contratos/') && (fileName.includes('/assinado_') || fileName.endsWith('.pdf'));
+    const shouldPreventOverwrite = Boolean(reqPreventOverwrite || isContractDocument);
+
     const signedUrl = await generatePresignedUrl({
       accountId,
       accessKeyId,
@@ -206,14 +220,15 @@ Deno.serve(async (req: Request): Promise<Response> => {
       key: fileName,
       contentType,
       expiresIn: 300,
+      preventOverwrite: shouldPreventOverwrite,
     });
 
     const publicUrl = publicDomain ? `${publicDomain}/${fileName}` : signedUrl;
 
-    console.log(`[PRESIGNED] Generated PUT URL for ${fileName} (user ${userId}, expires in 5min)`);
+    console.log(`[PRESIGNED] Generated PUT URL for ${fileName} (user ${userId}, preventOverwrite: ${shouldPreventOverwrite})`);
 
     return new Response(
-      JSON.stringify({ signedUrl, publicUrl, filePath: fileName, expiresIn: 300 }),
+      JSON.stringify({ signedUrl, publicUrl, filePath: fileName, expiresIn: 300, preventOverwrite: shouldPreventOverwrite }),
       { status: 200, headers: { ...corsHeaders, "Content-Type": "application/json" } }
     );
 
