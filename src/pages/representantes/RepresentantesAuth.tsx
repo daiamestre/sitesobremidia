@@ -3,7 +3,6 @@ import { registrarLembrarAcesso } from '@/lib/lembrarAcesso';
 import { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { podeAcessarPortal, rotuloPortal, areaDoPerfil, loginDoPerfil, type PortalEntrada } from '@/lib/portalAccess';
-import { Logo } from '@/components/Logo';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -194,9 +193,8 @@ export default function RepresentantesAuth() {
             <img 
               src="/logo-3d.png" 
               alt="SOBRE MÍDIA" 
-              className="h-14 sm:h-16 w-auto object-contain mb-3 drop-shadow-md hover:scale-105 transition-transform duration-300 pointer-events-none select-none" 
+              className="h-20 sm:h-24 w-auto object-contain mb-3 drop-shadow-md hover:scale-105 transition-transform duration-300 pointer-events-none select-none" 
             />
-            <Logo size="lg" />
           </div>
           <div className="inline-flex items-center gap-2 justify-center px-3 py-1 rounded-full bg-primary/10 border border-primary/20 text-primary text-xs font-semibold mb-2">
             <Briefcase className="h-3.5 w-3.5" />

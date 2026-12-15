@@ -19,11 +19,11 @@ describe('Micro-Gate: SOBRE MÍDIA Visual Identity & Canonical Assets', () => {
     expect(buf[2]).toBe(0x4e);
     expect(buf[3]).toBe(0x47);
 
-    // Dimensions: 1000x1000 (F-216: a logo realçada em alta resolução, nítida em telas de alta densidade)
+    // Dimensions: 1774x887 (logo oficial de dez/2026: nome 3D com o play "Sm", fundo transparente)
     const width = buf.readUInt32BE(16);
     const height = buf.readUInt32BE(20);
-    expect(width).toBe(1000);
-    expect(height).toBe(1000);
+    expect(width).toBe(1774);
+    expect(height).toBe(887);
   });
 
   it('2. [Favicon] favicon.ico must exist and have SOBRE MÍDIA branding, not Lovable template', () => {
@@ -137,12 +137,12 @@ describe('Micro-Gate: SOBRE MÍDIA Visual Identity & Canonical Assets', () => {
     // PNG signature
     expect(buf[0]).toBe(0x89);
     expect(buf[1]).toBe(0x50);
-    // Logo oficial SOBRE MÍDIA (texto + play "Sm"): a original 383x207 realçada 3x (F-216). A exigência antiga (1024x277)
+    // Logo oficial SOBRE MÍDIA de dez/2026 (nome 3D azul→rosa com o play "Sm"), 1149x574. A exigência antiga (1024x277)
     // era de um PRINT da tela de erro de build do Android Studio salvo por engano como logo.png em 2026-02; nunca pode voltar.
     const width = buf.readUInt32BE(16);
     const height = buf.readUInt32BE(20);
     expect(width).toBe(1149);
-    expect(height).toBe(621);
+    expect(height).toBe(574);
     const sha1 = crypto.createHash('sha1').update(buf).digest('hex');
     expect(sha1.startsWith('60ada7fa40'), 'logo.png não pode ser o print do Android Studio').toBe(false);
   });

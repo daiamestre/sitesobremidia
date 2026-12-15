@@ -348,7 +348,7 @@ export default function Index() {
             <img 
               src="/logo-3d.png" 
               alt="SOBRE MÍDIA 3D" 
-              className="w-full max-w-[240px] sm:max-w-[320px] md:max-w-[380px] h-auto object-contain hover:scale-105 transition-transform duration-300 pointer-events-none select-none drop-shadow-xl"
+              className="w-full max-w-[300px] sm:max-w-[420px] md:max-w-[500px] h-auto object-contain hover:scale-105 transition-transform duration-300 pointer-events-none select-none drop-shadow-xl"
             />
           </div>
 

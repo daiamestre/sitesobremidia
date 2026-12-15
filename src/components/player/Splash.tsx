@@ -23,7 +23,7 @@ export const Splash = ({ onComplete }: SplashProps) => {
                 <img
                     src="/logo-3d.png"
                     alt="Sobre Mídia Player"
-                    className="w-48 h-48 object-contain mb-8 drop-shadow-2xl"
+                    className="w-80 max-w-[80vw] h-auto object-contain mb-8 drop-shadow-2xl"
                 />
 
                 {/* Loading Spinner (Optional, adds life) */}

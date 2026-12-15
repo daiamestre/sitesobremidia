@@ -1,7 +1,6 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { supabase } from '@/integrations/supabase/client';
-import { Logo } from '@/components/Logo';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -68,9 +67,8 @@ export default function ForgotPassword() {
             <img 
               src="/logo-3d.png" 
               alt="SOBRE MÍDIA" 
-              className="h-14 sm:h-16 w-auto object-contain mb-3 drop-shadow-md hover:scale-105 transition-transform duration-300 pointer-events-none select-none" 
+              className="h-20 sm:h-24 w-auto object-contain mb-3 drop-shadow-md hover:scale-105 transition-transform duration-300 pointer-events-none select-none" 
             />
-            <Logo className="justify-center" size="lg" />
           </div>
           <CardTitle className="text-2xl font-display">Recuperar Senha</CardTitle>
           <CardDescription className="text-muted-foreground">

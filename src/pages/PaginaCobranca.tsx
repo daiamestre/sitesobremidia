@@ -454,7 +454,7 @@ export default function PaginaCobranca() {
             <img
               src="/logo-3d.png"
               alt="SOBRE MÍDIA"
-              className="h-12 sm:h-14 md:h-16 w-auto max-w-[220px] sm:max-w-[260px] object-contain drop-shadow-xl select-none pointer-events-none"
+              className="h-16 sm:h-20 md:h-24 w-auto max-w-[280px] sm:max-w-[340px] object-contain drop-shadow-xl select-none pointer-events-none"
               loading="eager"
               decoding="async"
             />

@@ -28,6 +28,8 @@ export const MODELOS_DAS_LOGOS: Record<ModeloDaLogo, string> = {
 };
 
 export const LOGOS_SOBRE_MIDIA: LogoSobreMidia[] = [
+  { arquivo: 'logo-oficial.png', nome: 'Logo oficial', modelo: 'logo', largura: 1774, altura: 887, transparente: true },
+  { arquivo: 'icone-oficial.png', nome: 'Ícone oficial', modelo: 'icone', largura: 1024, altura: 1024, transparente: true },
   { arquivo: 'mdpi_ic_launcher.webp', nome: 'Ícone do app — pequeno', modelo: 'icone', largura: 192, altura: 192, transparente: true },
   { arquivo: 'xxxhdpi_ic_launcher.webp', nome: 'Ícone do app', modelo: 'icone', largura: 768, altura: 768, transparente: true },
   { arquivo: 'xxxhdpi_ic_launcher_round.webp', nome: 'Ícone do app — redondo', modelo: 'icone', largura: 768, altura: 768, transparente: true },

@@ -70,7 +70,7 @@ export default function Install() {
             <img 
               src="/logo-3d.png" 
               alt="SOBRE MÍDIA 3D" 
-              className="w-32 sm:w-44 h-auto object-contain hover:scale-105 transition-transform duration-300 pointer-events-none select-none drop-shadow-xl"
+              className="w-60 sm:w-80 h-auto object-contain hover:scale-105 transition-transform duration-300 pointer-events-none select-none drop-shadow-xl"
             />
           </div>
           
