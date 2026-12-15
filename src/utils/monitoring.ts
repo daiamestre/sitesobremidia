@@ -51,12 +51,8 @@ export const monitoring = {
                         console.error("Monitoring: Upload failed", error);
                         resolve(null);
                     } else {
-                        // Get Public URL
-                        const { data: { publicUrl } } = supabase.storage
-                            .from('proof_of_play')
-                            .getPublicUrl(fileName);
-
-                        resolve(publicUrl);
+                        // F-419: bucket privado; guarda só o caminho (o painel gera link assinado).
+                        resolve(`proof_of_play/${fileName}`);
                     }
                 } catch (e) {
                     console.error("Monitoring: Error processing screenshot", e);

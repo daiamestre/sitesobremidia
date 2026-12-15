@@ -4387,3 +4387,19 @@ Cadeia auditada: `ScreenDetails` (Lista de Reprodução) e `PlaylistItemsDialog`
 - **Prova:** tsc sem erro nos arquivos; testes 128 e 185 passam; função responde 403 "Confirme a verificação de segurança" com token falso nas duas ações; `conferir-site` achou a Site Key no ar; em /auth o navegador automático do Claude recebeu a caixa "Confirme que é humano" (esperado para robô).
 - **Publicação:** commit c42d2e21, deploy dpl_8DQspEXmfp6LpF5QyNne3szbX1XM em sobremidias.com.br.
 - **Observação:** o captcha do Supabase Auth NÃO foi ligado, porque o Player 5.7.10 entra com `grant_type=password`; os endereços públicos `/token` e `/signup` do Supabase continuam sem captcha (limite conhecido, protegidos pelo limite por IP e pelo F-400).
+
+### F-418 — Mídia ligada ao cliente (relatórios de inserção) — DONE (15/12/2026)
+- **Causa:** o relatório semanal de inserções do anunciante só contava mídias de campanha; as mídias enviadas pela Biblioteca não tinham dono (cliente), então o Hotel Maxsuel recebia relatório vazio.
+- **Mudança:** migração `20261405_media_cliente_id.sql` (coluna `media.cliente_id` com FK e índice; `fn_anunciante_exibicoes_base` passa a somar as mídias do cliente). `MediaUploadDialog.tsx`: dono/ADM escolhe o cliente no envio. As 8 mídias do Hotel Maxsuel foram ligadas.
+- **Prova:** definição anterior e rollback em `docs/engineering/evidence/F-418_midia_do_cliente/`; telas idênticas e contrato 5.7.10 íntegro.
+
+### F-419 — Prints das telas e comprovantes por link temporário — DONE (código) / pastas privadas aguardam o banco
+- **Causa:** prints das telas (`screenshots`) e comprovantes (`proof_of_play`) eram abertos por link público permanente; qualquer pessoa com o endereço via o arquivo.
+- **Mudança:** `ScreenDetails.tsx` usa `createSignedUrl` (1 h) para o print; `monitoring.ts` guarda o caminho do comprovante, não o link público. O Player 5.7.10 só ENVIA para `screenshots` (não lê), então fechar essas duas pastas não o afeta. `campanhas_midia` e `media` seguem públicas até o APK 593 (o 5.7.10 lê por link público).
+- **Pendente:** migração `20261406_buckets_privados.sql` (tornar `screenshots` e `proof_of_play` privadas) quando a manutenção do Supabase terminar.
+
+### F-420 — Login só redireciona para caminho interno (redirecionamento aberto) — DONE (15/12/2026)
+- **Causa:** `/auth?redirect=` aceitava qualquer endereço; um link falso podia levar o cliente, depois do login, para um site de golpe.
+- **Mudança:** `src/lib/redirecionamentoSeguro.ts` (só aceita caminho que começa com `/`; recusa `//`, `\`, esquemas como `javascript:` e caracteres de controle) usado nos 2 pontos de `Auth.tsx`.
+- **Prova:** `src/tests/unit/redirecionamentoSeguro.test.ts` passa; tsc sem erro nos arquivos.
+- **Dependências (avaliado):** as falhas altas restantes do `npm audit` estão em ferramentas locais (tar via Capacitor CLI, vite/esbuild, sharp) ou pedem troca de versão grande (zod 4, react-router 7); a do react-router (redirecionamento aberto) fica coberta por este F-420.

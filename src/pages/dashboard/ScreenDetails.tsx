@@ -18,7 +18,14 @@ import { RotacaoDaTela } from '@/components/screens/RotacaoDaTela';
 import { AtualizacaoDoAplicativo } from '@/components/screens/AtualizacaoDoAplicativo';
 import { LauncherDaTela } from '@/components/screens/LauncherDaTela';
 import { telaOnlineAgora, aparelhoDaTela, saudeDoAparelho } from '@/lib/statusDoAparelho';
-import { supabaseConfig } from '@/supabaseConfig';
+
+// F-419: os prints das telas ficam em bucket privado; o painel mostra por link assinado (1 h).
+async function atualizarPrintDaTela(screenId: string) {
+    const img = document.getElementById('screenshot-preview') as HTMLImageElement | null;
+    if (!img || !screenId) return;
+    const { data } = await supabase.storage.from('screenshots').createSignedUrl(`${screenId}.jpg`, 3600);
+    if (data?.signedUrl) img.src = `${data.signedUrl}&t=${Date.now()}`;
+}
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle, CardFooter } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
@@ -566,11 +573,7 @@ export default function ScreenDetails() {
                             // Refresh React Query to update last_screenshot_at
                             queryClient.invalidateQueries({ queryKey: ['screen', resolvedId] });
                             // Force refresh image via DOM
-                            const img = document.getElementById('screenshot-preview') as HTMLImageElement;
-                            if (img) {
-                                const baseUrl = supabaseConfig.url;
-                                img.src = `${baseUrl}/storage/v1/object/public/screenshots/${resolvedId}.jpg?t=${Date.now()}`;
-                            }
+                            void atualizarPrintDaTela(resolvedId);
                         } else if (status === 'failed' || status?.startsWith('failed')) {
                             toast.error(`❌ Falha na captura do dispositivo`, {
                                 description: errorMsg || 'Verifique se o player está online.'
@@ -630,8 +633,7 @@ export default function ScreenDetails() {
     // Print novo (qualquer origem) => recarrega a imagem; se estava esperando, conclui a captura.
     useEffect(() => {
         if (!resolvedId || !lastScreenshotAt) return;
-        const img = document.getElementById('screenshot-preview') as HTMLImageElement | null;
-        if (img) img.src = `${supabaseConfig.url}/storage/v1/object/public/screenshots/${resolvedId}.jpg?t=${Date.now()}`;
+        void atualizarPrintDaTela(resolvedId);
         if (isCapturing && hasNewScreenshot(shotBeforeRequestRef.current, lastScreenshotAt)) {
             if (screenshotTimeoutRef.current) {
                 clearTimeout(screenshotTimeoutRef.current);
@@ -1423,8 +1425,7 @@ return (
                                     <button
                                         className="p-1.5 hover:bg-muted rounded-md transition-colors"
                                         onClick={() => {
-                                            const img = document.getElementById('screenshot-preview') as HTMLImageElement;
-                                            if (img) img.src = `${supabaseConfig.url}/storage/v1/object/public/screenshots/${resolvedId}.jpg?t=${Date.now()}`;
+                                            void atualizarPrintDaTela(resolvedId);
                                         }}
                                     >
                                         <RefreshCw className="h-4 w-4 text-muted-foreground" />
@@ -1436,7 +1437,7 @@ return (
                             <div className={`p-0 relative flex-1 bg-black/80 flex items-center justify-center group overflow-hidden ${isPortrait ? 'max-h-[280px] min-h-[220px]' : 'aspect-video'}`}>
                                 <img
                                     id="screenshot-preview"
-                                    src={`${supabaseConfig.url}/storage/v1/object/public/screenshots/${resolvedId}.jpg?t=${Date.now()}`}
+                                    ref={(el) => { if (el && !el.src) void atualizarPrintDaTela(resolvedId); }}
                                     className="w-full h-full object-contain"
                                     onError={(e) => {
                                         e.currentTarget.style.display = 'none';

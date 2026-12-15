@@ -230,12 +230,24 @@ export function MediaUploadDialog({ open, onOpenChange, onUploadComplete, editMe
   const [aspectRatio, setAspectRatio] = useState<'16x9' | '9x16'>('16x9');
   const [playlists, setPlaylists] = useState<Playlist[]>([]);
   const [selectedPlaylistId, setSelectedPlaylistId] = useState<string>('none');
+  // F-418: a mídia fica ligada ao cliente (anunciante) para o relatório de inserções chegar a ele.
+  const podeEscolherCliente = !!usuario?.is_owner || ['OWNER', 'ADMIN', 'DONO_ADM'].includes(String(usuario?.perfil?.nome || '').toUpperCase());
+  const [clienteId, setClienteId] = useState<string>('none');
+  const [clientes, setClientes] = useState<Array<{ id: string; nome: string }>>([]);
+  useEffect(() => {
+    if (!open || !podeEscolherCliente) return;
+    supabase.from('empresas').select('cliente_id, nome_fantasia, razao_social').not('cliente_id', 'is', null).is('deleted_at', null).limit(1000)
+      .then(({ data }) => setClientes(((data ?? []) as Array<{ cliente_id: string; nome_fantasia: string | null; razao_social: string | null }>)
+        .map((e) => ({ id: e.cliente_id, nome: e.nome_fantasia || e.razao_social || e.cliente_id }))
+        .sort((x, y) => x.nome.localeCompare(y.nome, 'pt-BR'))), () => setClientes([]));
+  }, [open, podeEscolherCliente]);
 
   // Pre-fill form when editing
   useEffect(() => {
     if (open && editMedia) {
       setMediaName(editMedia.name || '');
       setAspectRatio((editMedia.aspect_ratio as '16x9' | '9x16') || '16x9');
+      setClienteId((editMedia as { cliente_id?: string | null }).cliente_id || 'none');
       setMediaDuration(10);
       setMediaRealMs(null);
       setDurationTouched(false);
@@ -547,6 +559,7 @@ export function MediaUploadDialog({ open, onOpenChange, onUploadComplete, editMe
           aspect_ratio: aspectRatio,
           thumbnail_url: thumbnailUrl,
           ...(uploadFile.durationMs ? { duration_ms: uploadFile.durationMs } : {}),
+          ...(podeEscolherCliente && clienteId !== 'none' ? { cliente_id: clienteId } : {}),
         } as never)
           .select()
           .single();
@@ -662,6 +675,7 @@ export function MediaUploadDialog({ open, onOpenChange, onUploadComplete, editMe
       const updateData: Record<string, any> = {
         name: mediaName.trim(),
         aspect_ratio: aspectRatio,
+        ...(podeEscolherCliente ? { cliente_id: clienteId === 'none' ? null : clienteId } : {}),
         // (sem "duration": a coluna nao existe em media e o PostgREST recusava TODA edicao com PGRST204)
       };
 
@@ -893,6 +907,20 @@ export function MediaUploadDialog({ open, onOpenChange, onUploadComplete, editMe
           </div>
 
           </>)}
+
+          {/* F-418: Cliente desta mídia (relatório de inserções) */}
+          {podeEscolherCliente && (
+          <div className="space-y-2">
+            <Label>Cliente desta mídia (recebe o relatório de inserções)</Label>
+            <Select value={clienteId} onValueChange={setClienteId}>
+              <SelectTrigger><SelectValue placeholder="Nenhum cliente" /></SelectTrigger>
+              <SelectContent>
+                <SelectItem value="none">Nenhum (conteúdo da casa)</SelectItem>
+                {clientes.map((c) => (<SelectItem key={c.id} value={c.id}>{c.nome}</SelectItem>))}
+              </SelectContent>
+            </Select>
+          </div>
+          )}
 
           {/* Proporção de Tela */}
           {!somenteAudio && (

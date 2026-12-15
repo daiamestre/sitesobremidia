@@ -16,6 +16,7 @@ import { TurnstileWidget, type TurnstileHandle } from '@/components/auth/Turnsti
 import { Checkbox } from '@/components/ui/checkbox';
 import { registrarLembrarAcesso } from '@/lib/lembrarAcesso';
 import { z } from 'zod';
+import { redirecionamentoSeguro } from '@/lib/redirecionamentoSeguro';
 
 const loginSchema = z.object({
   email: z.string().trim().email('E-mail inválido'),
@@ -90,7 +91,7 @@ export default function Auth() {
       setActiveTab('login');
     }
 
-    const redirect = params.get('redirect');
+    const redirect = redirecionamentoSeguro(params.get('redirect'));
     const roleParam = params.get('role');
 
     // F-145: só sai do login quando a situação já chegou do banco — a mesma condição que o guarda das áreas
@@ -133,7 +134,7 @@ export default function Auth() {
     } else {
       registrarLembrarAcesso(lembrarAcesso);
       const params = new URLSearchParams(location.search);
-      const redirect = params.get('redirect');
+      const redirect = redirecionamentoSeguro(params.get('redirect'));
       const roleParam = params.get('role');
 
       // VALIDAÇÃO DA PORTA DE ENTRADA × PERFIL REAL (porta errada → porta certa, F-204)
