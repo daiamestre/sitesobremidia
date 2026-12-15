@@ -623,7 +623,7 @@ export default function UsuariosAcessosPage() {
                     type="email"
                     value={form.email}
                     onChange={(e) => setForm({ ...form, email: e.target.value })}
-                    placeholder="Ex.: joao@sobremidias.com.br"
+                    placeholder="Ex.: joao@sobremidia.com.br"
                     className="pl-9"
                   />
                 </div>

@@ -74,7 +74,7 @@ END $$;
 
 -- Etapa 4: Auditoria da operação (schema real de auditoria_logs)
 INSERT INTO public.auditoria_logs (usuario_email, acao, entidade_tipo, entidade_id, valor_novo, observacoes)
-SELECT 'sistema@sobremidias.com.br', 'UPDATE', 'perfis',
+SELECT 'sistema@sobremidia.com.br', 'UPDATE', 'perfis',
   (SELECT id FROM public.perfis WHERE nome='ANUNCIANTE'),
   jsonb_build_object(
     'migration', '20261023_perfis_constraint_additive_idempotente',

@@ -76,13 +76,13 @@ describe('GATE 4.1 — Gestor de Mídias com Contrato Obrigatório', () => {
       vi.mocked(corporateUsersService.provisionarUsuarioDireto).mockResolvedValue({
         success: true,
         userId: 'gestor-user-uuid-123',
-        email: 'gestor.gate41@sobremidias.com.br',
+        email: 'gestor.gate41@sobremidia.com.br',
         senha_inicial: 'TempPass123!#',
       });
 
       const res = await prospeccaoService.provisionarGestor({
         nome: 'Gestor E2E Gate 4.1',
-        email: 'gestor.gate41@sobremidias.com.br',
+        email: 'gestor.gate41@sobremidia.com.br',
         telefone: '81999997777',
         empresa: 'Gestao Midias Ltda',
         cargo: 'Gerente Operacional',
@@ -91,12 +91,12 @@ describe('GATE 4.1 — Gestor de Mídias com Contrato Obrigatório', () => {
       expect(corporateUsersService.provisionarUsuarioDireto).toHaveBeenCalledWith(
         expect.objectContaining({
           nome: 'Gestor E2E Gate 4.1',
-          email: 'gestor.gate41@sobremidias.com.br',
+          email: 'gestor.gate41@sobremidia.com.br',
           perfilId: 'perfil-gestor-uuid',
         })
       );
 
-      expect(res.email).toBe('gestor.gate41@sobremidias.com.br');
+      expect(res.email).toBe('gestor.gate41@sobremidia.com.br');
       expect(res.senha_inicial).toBe('TempPass123!#');
       expect(res.contrato_id).toBe('ctr-gestor-uuid-999');
     });

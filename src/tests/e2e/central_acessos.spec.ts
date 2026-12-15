@@ -8,12 +8,12 @@ import { E2E_OWNER_EMAIL, E2E_OWNER_PASSWORD, E2E_REP_EMAIL, E2E_REP_PASSWORD, l
 // Emails DETERMINÍSTICOS: módulos são recarregados por worker no Playwright,
 // portanto Date.now() no escopo do módulo geraria sufixos divergentes entre testes.
 const emails = {
-  rep: 'e2e-acc-rep-e2e@sobremidias.com.br',
-  gerente: 'e2e-acc-ger-e2e@sobremidias.com.br',
-  fin: 'e2e-acc-fin-e2e@sobremidias.com.br',
-  admin1: 'e2e-acc-adm1-e2e@sobremidias.com.br',
-  admin2: 'e2e-acc-adm2-e2e@sobremidias.com.br',
-  repAdmin1: 'e2e-acc-rep2-e2e@sobremidias.com.br',
+  rep: 'e2e-acc-rep-e2e@sobremidia.com.br',
+  gerente: 'e2e-acc-ger-e2e@sobremidia.com.br',
+  fin: 'e2e-acc-fin-e2e@sobremidia.com.br',
+  admin1: 'e2e-acc-adm1-e2e@sobremidia.com.br',
+  admin2: 'e2e-acc-adm2-e2e@sobremidia.com.br',
+  repAdmin1: 'e2e-acc-rep2-e2e@sobremidia.com.br',
 };
 // [SECURITY FASE F] Senha dos usuários E2E via variável de ambiente
 // (TEST_USER_PASSWORD). Nunca hardcodar credencial em teste versionado.
@@ -276,7 +276,7 @@ test.describe('CENTRAL CORPORATIVA DE ACESSOS (PROMPT MASTER)', () => {
     await page.getByRole('button', { name: /Novo Usuário/i }).click();
     await expect(page.getByText(/Novo Usuário Corporativo/i)).toBeVisible({ timeout: 15000 });
     await page.fill('#wz-nome', 'Sem Create Admin E2E');
-    await page.fill('#wz-email', 'e2e-acc-nca-e2e@sobremidias.com.br');
+    await page.fill('#wz-email', 'e2e-acc-nca-e2e@sobremidia.com.br');
     await page.getByRole('button', { name: /Avançar/i }).click();
     await expect(page.getByText(/Perfil de acesso/i)).toBeVisible({ timeout: 15000 });
 

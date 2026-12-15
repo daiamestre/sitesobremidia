@@ -14,7 +14,7 @@ import { IntelligentCommercialWizard } from '@/modules/crm/components/forms/Inte
 // Mock contexts and services
 vi.mock('@/contexts/AuthContext', () => ({
   useAuth: () => ({
-    user: { id: 'usr-test-123', email: 'owner@sobremidias.com.br' },
+    user: { id: 'usr-test-123', email: 'owner@sobremidia.com.br' },
     empresaOperadoraId: 'emp-op-123',
     representante: { id: 'rep-123' },
     isOwner: true,

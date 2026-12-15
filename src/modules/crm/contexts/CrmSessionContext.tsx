@@ -34,7 +34,7 @@ export function CrmSessionProvider({ children }: { children: ReactNode }) {
   const [isLoggingOut, setIsLoggingOut] = useState(false);
 
   // Derivação limpa de perfil real sem hardcode
-  const userEmail = user?.email || 'usuario@sobremidias.com.br';
+  const userEmail = user?.email || 'usuario@sobremidia.com.br';
   const repNome = (representante as CrmRepresentante | null)?.nome ?? null;
 
   const userName = useMemo(() => {
@@ -43,7 +43,7 @@ export function CrmSessionProvider({ children }: { children: ReactNode }) {
     if (usuario?.nome) return usuario.nome;
     // Módulo REPRESENTANTE: o nome comercial vive no registro da carteira.
     if (repNome) return repNome;
-    if (userEmail && userEmail !== 'usuario@sobremidias.com.br') {
+    if (userEmail && userEmail !== 'usuario@sobremidia.com.br') {
       return userEmail.split('@')[0];
     }
     return 'Representante Comercial';

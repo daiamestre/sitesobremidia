@@ -38,7 +38,7 @@ export async function runE2ETestSuite(empresaOperadoraId: string, usuarioId?: st
       cidade: 'São Paulo',
       estado: 'SP',
       whatsapp: '11999990000',
-      email: `e2e-${Date.now()}@sobremidias.com.br`,
+      email: `e2e-${Date.now()}@sobremidia.com.br`,
     });
     clienteId = res.clienteId || '';
     steps.push({

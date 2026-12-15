@@ -155,7 +155,7 @@ describe('MICRO-GATE P0.3.3 — Auditoria Forense e Correção Definitiva do Con
 
     const usuarioLogadoMock = {
       nome: 'Sobre Midia ADM',
-      email: 'admin@sobremidias.com.br',
+      email: 'admin@sobremidia.com.br',
     };
 
     // A regra canônica do Micro-Gate P0.3.3:

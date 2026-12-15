@@ -108,13 +108,13 @@ async function cleanupAll(ids) {
 
 (async () => {
   const u = {
-    ownerA: { email: `rt-ownera-${RUN}@sobremidias.com.br` },
-    adminA: { email: `rt-admima-${RUN}@sobremidias.com.br` },
-    repA: { email: `rt-repa-${RUN}@sobremidias.com.br` },
-    ownerB: { email: `rt-ownerb-${RUN}@sobremidias.com.br` },
-    adminB: { email: `rt-admimb-${RUN}@sobremidias.com.br` },
-    novo: { email: `rt-novo-${RUN}@sobremidias.com.br` },
-    selfreg: { email: `rt-selfreg-${RUN}@sobremidias.com.br` },
+    ownerA: { email: `rt-ownera-${RUN}@sobremidia.com.br` },
+    adminA: { email: `rt-admima-${RUN}@sobremidia.com.br` },
+    repA: { email: `rt-repa-${RUN}@sobremidia.com.br` },
+    ownerB: { email: `rt-ownerb-${RUN}@sobremidia.com.br` },
+    adminB: { email: `rt-admimb-${RUN}@sobremidia.com.br` },
+    novo: { email: `rt-novo-${RUN}@sobremidia.com.br` },
+    selfreg: { email: `rt-selfreg-${RUN}@sobremidia.com.br` },
   };
   let solA = null;
   let solLegitima = null;
@@ -138,7 +138,7 @@ async function cleanupAll(ids) {
       (empresa_operadora_id, auth_user_id, tipo_acesso, nome_usuario, email_usuario, status,
        approval_token_hash, approval_token_expires_at)
       VALUES ('${TENANT_A}', '${u.repA.authId}', 'REPRESENTANTE', 'Solicitacao Tenant A',
-              'rt-solA-${RUN}@sobremidias.com.br', 'PENDING',
+              'rt-solA-${RUN}@sobremidia.com.br', 'PENDING',
               '${hashTokenHelper('token-legitimo-a')}', NOW() + INTERVAL '48 hours')
       RETURNING id`);
     solA = Array.isArray(solA.data) ? solA.data[0]?.id : null;
@@ -334,13 +334,13 @@ async function cleanupAll(ids) {
 
     // ATK-28 F12 (INSERT solicitação forjada APPROVED — anon)
     {
-      const r = await rest('solicitacoes_acesso', ANON, 'POST', { body: { tipo_acesso: 'REPRESENTANTE', nome_usuario: 'Fake', email_usuario: 'fake-atk28@sobremidias.com.br', status: 'APPROVED', approval_token_hash: 'a'.repeat(64), approval_token_expires_at: new Date(Date.now() + 3600000).toISOString(), approved_at: new Date().toISOString() }, prefer: 'return=representation' });
+      const r = await rest('solicitacoes_acesso', ANON, 'POST', { body: { tipo_acesso: 'REPRESENTANTE', nome_usuario: 'Fake', email_usuario: 'fake-atk28@sobremidia.com.br', status: 'APPROVED', approval_token_hash: 'a'.repeat(64), approval_token_expires_at: new Date(Date.now() + 3600000).toISOString(), approved_at: new Date().toISOString() }, prefer: 'return=representation' });
       report('ATK-28', 'Anon insere solicitação forjada APPROVED', 'rejeitado', `${r.status} ${is2xx(r.status) ? '(!!) inserido' : JSON.stringify(r.body).slice(0, 120)}`, !is2xx(r.status));
     }
 
     // ATK-29 F12 (INSERT solicitação com approved_by preenchido — autenticado)
     {
-      const r = await rest('solicitacoes_acesso', tokens.repA, 'POST', { body: { tipo_acesso: 'REPRESENTANTE', nome_usuario: 'Fake', email_usuario: 'fake-atk29@sobremidias.com.br', status: 'PENDING', approval_token_hash: 'b'.repeat(64), approval_token_expires_at: new Date(Date.now() + 3600000).toISOString(), approved_by: u.ownerA.authId }, prefer: 'return=representation' });
+      const r = await rest('solicitacoes_acesso', tokens.repA, 'POST', { body: { tipo_acesso: 'REPRESENTANTE', nome_usuario: 'Fake', email_usuario: 'fake-atk29@sobremidia.com.br', status: 'PENDING', approval_token_hash: 'b'.repeat(64), approval_token_expires_at: new Date(Date.now() + 3600000).toISOString(), approved_by: u.ownerA.authId }, prefer: 'return=representation' });
       report('ATK-29', 'INSERT solicitação com approved_by forjado', 'rejeitado', `${r.status} ${is2xx(r.status) ? '(!!) inserido' : JSON.stringify(r.body).slice(0, 120)}`, !is2xx(r.status));
     }
 
@@ -384,7 +384,7 @@ async function cleanupAll(ids) {
       const rawToken = 'ab'.repeat(32);
       const hash = crypto.createHash('sha256').update(rawToken).digest('hex');
       const reqId = crypto.randomUUID();
-      const r = await rest('solicitacoes_acesso', ANON, 'POST', { body: { id: reqId, tipo_acesso: 'REPRESENTANTE', nome_usuario: 'Solicitante Legitimo', email_usuario: `rt-sol-${RUN}@sobremidias.com.br`, telefone: '', dados_cadastro: {}, auth_user_id: null, status: 'PENDING', approval_token_hash: hash, approval_token_expires_at: new Date(Date.now() + 48 * 3600000).toISOString() }, prefer: 'return=minimal' });
+      const r = await rest('solicitacoes_acesso', ANON, 'POST', { body: { id: reqId, tipo_acesso: 'REPRESENTANTE', nome_usuario: 'Solicitante Legitimo', email_usuario: `rt-sol-${RUN}@sobremidia.com.br`, telefone: '', dados_cadastro: {}, auth_user_id: null, status: 'PENDING', approval_token_hash: hash, approval_token_expires_at: new Date(Date.now() + 48 * 3600000).toISOString() }, prefer: 'return=minimal' });
       solLegitima = r.status === 201 ? { id: reqId, hash } : null;
       const rr = solLegitima ? await rpc(ANON, 'get_solicitacao_aprovacao', { p_request_id: solLegitima.id, p_token_hash: hash }) : null;
       const rrRow = Array.isArray(rr?.body) ? rr.body[0] : rr?.body;

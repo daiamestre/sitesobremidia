@@ -6,7 +6,7 @@ import { test, expect } from '@playwright/test';
  * Fluxo: /auth -> signInWithPassword -> redirecionamento por perfil -> /portal
  */
 
-const ANUNCIANTE_EMAIL = process.env.E2E_ANUNCIANTE_EMAIL || 'usuario1anunciante@sobremidias.com.br';
+const ANUNCIANTE_EMAIL = process.env.E2E_ANUNCIANTE_EMAIL || 'usuario1anunciante@sobremidia.com.br';
 const ANUNCIANTE_PASS = process.env.E2E_ANUNCIANTE_PASS || 'Anunciante@2026!';
 
 test.describe('Portal do Anunciante', () => {

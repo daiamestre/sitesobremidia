@@ -16,7 +16,7 @@ if (!PASSWORD) {
 
 async function main() {
   // cria um admin no tenant A temporário p/ testar
-  const email = `rt-dbg-${Date.now()}@sobremidias.com.br`;
+  const email = `rt-dbg-${Date.now()}@sobremidia.com.br`;
   let r = await fetch(`${URL}/auth/v1/admin/users`, { method: 'POST', headers: { apikey: SR, Authorization: 'Bearer ' + SR, 'Content-Type': 'application/json' }, body: JSON.stringify({ email, password: PASSWORD, email_confirm: true }) });
   const au = await r.json();
   const mgmt = await fetch(`https://api.supabase.com/v1/projects/bhwsybgsyvvhqtkdqozb/database/query`, {

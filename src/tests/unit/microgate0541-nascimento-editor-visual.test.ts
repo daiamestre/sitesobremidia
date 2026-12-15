@@ -196,8 +196,8 @@ describe('MICRO-GATE 05.4.1 — Correção Definitiva do Nascimento e Editor Vis
       const dadosMock: any = {
         contrato: { id: 'ctr-0541', numero_contrato: 'CTR-0541-2026', data_inicio: '2026-09-05', data_fim: '2027-09-05', valor_mensal: 1500 },
         proposta: { titulo_campanha: 'Campanha 2026', periodo_veiculacao: '12 meses', dias_semana: 'Seg a Sab', horario_inicio: '08:00', horario_fim: '22:00', pacote_veiculacao: 'Plano Ouro', valor_final: 18000 },
-        empresa: { razao_social: 'EMPRESA REAL TESTE LTDA', nome_fantasia: 'FANTASIA TESTE', cnpj: '12.345.678/0001-99', representante_legal: 'Dr. Testador Real', email: 'testador@sobremidias.com.br', telefone: '(81) 99999-8888', logradouro: 'Rua Real', numero: '500', bairro: 'Centro', cidade: 'Caruaru', estado: 'PE', cep: '55000-000' },
-        contato: { nome: 'Dr. Testador Real', telefone: '(81) 99999-8888', email: 'testador@sobremidias.com.br' },
+        empresa: { razao_social: 'EMPRESA REAL TESTE LTDA', nome_fantasia: 'FANTASIA TESTE', cnpj: '12.345.678/0001-99', representante_legal: 'Dr. Testador Real', email: 'testador@sobremidia.com.br', telefone: '(81) 99999-8888', logradouro: 'Rua Real', numero: '500', bairro: 'Centro', cidade: 'Caruaru', estado: 'PE', cep: '55000-000' },
+        contato: { nome: 'Dr. Testador Real', telefone: '(81) 99999-8888', email: 'testador@sobremidia.com.br' },
         ponto: null,
         template: { codigo_template: 'TPL-ANUNCIANTE-OFICIAL' },
         operadora: { razao_social: 'SOBRE MIDIA DESIGNER LTDA' },
