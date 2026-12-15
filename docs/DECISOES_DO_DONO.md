@@ -203,3 +203,7 @@ Ordem do dono: a logo Sm aparece só onde é grátis: BIMI sem certificado (Yaho
 ## GUIAR O DONO SEMPRE, TELA POR TELA (10/12/2026)
 
 Ordem do dono: em tudo que ele mesmo precisa fazer (Meta/WhatsApp, Registro.br, Google, contas, painéis de terceiros), guiar sempre passo a passo, uma tela por vez: onde clicar, o que escolher e o que digitar, explicando em palavras simples o que é cada coisa. Nunca mandar só uma lista resumida nem perguntar se ele quer ser guiado.
+
+## O SITE É SÓ sobremidias.com.br, COM "S" (15/12/2026)
+
+Ordem do dono: o único endereço do sistema é sobremidias.com.br (com "s"). O domínio sem "s" não é dele, não tem nada na Locaweb e nenhum usuário entra por ele. Nunca citar, verificar, alertar nem pôr no mapa nada sobre o endereço sem "s" (certificado, Locaweb, DNS). Os logins de teste antigos que terminam assim são só nomes de usuário no banco, não site.
