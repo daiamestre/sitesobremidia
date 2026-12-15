@@ -29,6 +29,14 @@ describe('lerEventosSociais', () => {
     ] }] }).map((e) => e.tipo)).toEqual(['outro']);
     expect(lerEventosSociais({ object: 'whatsapp_business_account', entry: [] })).toEqual([]);
   });
+
+  it('clique em anúncio sem mensagem vira entrada de menu (o robô cumprimenta)', () => {
+    const ev = lerEventosSociais({ object: 'page', entry: [{ id: PAGINA, messaging: [
+      { sender: { id: '445566778899' }, timestamp: 9, referral: { source: 'ADS', type: 'OPEN_THREAD', ad_id: '12000' } },
+    ] }] });
+    expect(ev).toEqual([{ canal: 'messenger', chave: '445566778899', msgId: 'ref_445566778899_9', tipo: 'interactive',
+      texto: '[veio de anúncio 12000]', idBotao: 'menu', nome: null }]);
+  });
 });
 
 describe('corpoSocial', () => {

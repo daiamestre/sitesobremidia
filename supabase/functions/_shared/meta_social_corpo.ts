@@ -21,7 +21,9 @@ type EvMessaging = {
   sender?: { id?: string }; recipient?: { id?: string }; timestamp?: number;
   message?: { mid?: string; text?: string; is_echo?: boolean; quick_reply?: { payload?: string }; attachments?: unknown[]; sticker_id?: number };
   postback?: { mid?: string; payload?: string; title?: string };
+  referral?: Referencia;    // clique em anúncio (Click-to-Messenger/Direct) sem mensagem escrita
 };
+type Referencia = { ref?: string; source?: string; type?: string; ad_id?: string };
 type CorpoSocial = { object?: string; entry?: { id?: string; messaging?: EvMessaging[] }[] };
 
 const corta = (t: string, n: number) => String(t ?? "").trim().slice(0, n);
@@ -43,6 +45,14 @@ export function lerEventosSociais(corpo: CorpoSocial): EventoEntrada[] {
         continue;
       }
       const m = ev.message;
+      // Veio de anúncio e ainda não escreveu nada: entra como "menu" para o robô cumprimentar e mostrar as opções.
+      if (!m?.mid && ev.referral) {
+        const r = ev.referral;
+        const origem = r.ad_id ? `anúncio ${corta(r.ad_id, 40)}` : corta(r.source || r.ref || "link", 40);
+        saida.push({ canal, chave: quem, msgId: `ref_${quem}_${ev.timestamp || Date.now()}`, tipo: "interactive",
+          texto: `[veio de ${origem}]`, idBotao: "menu", nome: null });
+        continue;
+      }
       if (!m?.mid) continue;
       const payload = corta(m.quick_reply?.payload || "", 256);
       const texto = corta(m.text || "", 4000);

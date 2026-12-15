@@ -1,7 +1,7 @@
 # Revisão do app na Meta — "Sobre Mídia Atendimento" (F-407)
 
 App id 1176720934828464 · Página 1522787934243447 · Instagram @sobremidiadesigner.
-**15/12: app PUBLICADO** (Ao vivo), empresa verificada, permissões em **Acesso Padrão** (todas "Pronto para teste", chamadas de teste feitas). Acesso Padrão pode bastar para as contas da própria empresa; se alguém sem função no app não receber resposta, precisa do **Acesso Avançado** por esta revisão. Para atender páginas de **outras empresas** (vender o app) também precisa dela.
+**15/12: app PUBLICADO** (Ao vivo), empresa verificada, permissões em **Acesso Padrão** (todas "Pronto para teste", chamadas de teste feitas). Acesso Padrão pode bastar para as contas da própria empresa; se alguém sem função no app não receber resposta, precisa do **Acesso Avançado** por esta revisão. Para atender páginas de **outras empresas** (vender o app) também precisa dela. **Decisão do dono (15/12): não vender o app por enquanto**; o app só atende a Página e o Instagram da Sobre Mídia (anúncios e mensagens diretas). Esta revisão fica guardada para depois.
 
 ## O que já está pronto (15/12)
 - Política de privacidade, termos e exclusão de dados no ar e gravados no app:
