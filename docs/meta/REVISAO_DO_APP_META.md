@@ -1,7 +1,7 @@
 # Revisão do app na Meta — "Sobre Mídia Atendimento" (F-407)
 
 App id 1176720934828464 · Página 1522787934243447 · Instagram @sobremidiadesigner.
-Hoje o app está em **modo de desenvolvimento**: o agente só responde a quem tem função no app (você). Para responder a qualquer cliente precisa: (1) empresa verificada, (2) esta revisão aprovada, (3) modo Ao vivo (só com seu OK).
+**15/12: app PUBLICADO** (Ao vivo), empresa verificada, permissões em **Acesso Padrão** (todas "Pronto para teste", chamadas de teste feitas). Acesso Padrão pode bastar para as contas da própria empresa; se alguém sem função no app não receber resposta, precisa do **Acesso Avançado** por esta revisão. Para atender páginas de **outras empresas** (vender o app) também precisa dela.
 
 ## O que já está pronto (15/12)
 - Política de privacidade, termos e exclusão de dados no ar e gravados no app:
@@ -11,8 +11,9 @@ Hoje o app está em **modo de desenvolvimento**: o agente só responde a quem te
 - Token da Página no Supabase (META_PAGE_TOKEN); leitura das conversas do Instagram funcionando.
 
 ## Falta antes de enviar
-- **Ícone do app** (1024x1024): Painel do app → Configurações → Básico → Ícone do app → enviar `public/marca/logos-sobre-midia/icone-oficial.png` → Salvar.
-- Empresa verificada (em andamento).
+- Ícone e verificação da empresa: **feitos**.
+- **Virar Provedor de Tecnologia** (só com OK do dono, **irreversível**): no painel novo, Casos de uso → Personalizar → Ações → "Adicionar à análise do app" abre esse aviso. Sem aceitar, nenhuma permissão entra na análise.
+- Gravar os vídeos abaixo.
 
 ## Permissões a pedir e texto de uso (colar em cada uma)
 | Permissão | Texto para a Meta |
