@@ -12,6 +12,7 @@ import { accessRequestService } from '@/services/accessRequest.service';
 import { resolverPortalSolicitado, podeAcessarPortal, rotuloPortal, areaDoPerfil, loginDoPerfil } from '@/lib/portalAccess';
 import { Loader2, Mail, Lock, User, Building } from 'lucide-react';
 import { CampoDeSenha } from '@/components/auth/CampoDeSenha';
+import { TurnstileWidget, type TurnstileHandle } from '@/components/auth/TurnstileWidget';
 import { Checkbox } from '@/components/ui/checkbox';
 import { registrarLembrarAcesso } from '@/lib/lembrarAcesso';
 import { z } from 'zod';
@@ -30,6 +31,11 @@ const signUpSchema = z.object({
 
 export default function Auth() {
   const [isLoading, setIsLoading] = useState(false);
+  // F-402: tokens do captcha (cada um vale uma tentativa)
+  const [tokenLogin, setTokenLogin] = useState<string | null>(null);
+  const [tokenCadastro, setTokenCadastro] = useState<string | null>(null);
+  const captchaLogin = useRef<TurnstileHandle>(null);
+  const captchaCadastro = useRef<TurnstileHandle>(null);
   const [activeTab, setActiveTab] = useState('login');
   
   // Login form
@@ -112,8 +118,9 @@ export default function Auth() {
 
     setIsLoading(true);
     // F-104: e-mail sem espaços/maiúsculas vindos do teclado do celular
-    const { error, role, routeRedirect } = await signIn(loginEmail.trim().toLowerCase(), loginPassword);
+    const { error, role, routeRedirect } = await signIn(loginEmail.trim().toLowerCase(), loginPassword, tokenLogin);
     setIsLoading(false);
+    captchaLogin.current?.reset();
 
     if (error) {
       toast({
@@ -160,7 +167,8 @@ export default function Auth() {
     }
 
     setIsLoading(true);
-    const { error, data } = await signUp(signUpEmail, signUpPassword, fullName, companyName);
+    const { error, data } = await signUp(signUpEmail, signUpPassword, fullName, companyName, tokenCadastro);
+    captchaCadastro.current?.reset();
     
     if (error) {
       setIsLoading(false);
@@ -334,6 +342,7 @@ export default function Auth() {
                     Esqueci minha senha
                   </button>
                 </div>
+                <TurnstileWidget ref={captchaLogin} acao="login" onToken={setTokenLogin} />
                 <Button type="submit" className="w-full gradient-primary" disabled={isLoading}>
                   {isLoading ? (
                     <>
@@ -398,6 +407,7 @@ export default function Auth() {
                   <Label htmlFor="signup-password">Senha</Label>
                   <CampoDeSenha id="signup-password" value={signUpPassword} onChange={setSignUpPassword} placeholder="Mínimo 8 caracteres" autoComplete="new-password" required />
                 </div>
+                <TurnstileWidget ref={captchaCadastro} acao="cadastro" onToken={setTokenCadastro} />
                 <Button type="submit" className="w-full gradient-primary" disabled={isLoading}>
                   {isLoading ? (
                     <>

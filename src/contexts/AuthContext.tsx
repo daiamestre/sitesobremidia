@@ -6,6 +6,8 @@ import { User, Session } from '@supabase/supabase-js';
 import { supabase } from '@/integrations/supabase/client';
 import { securityAuditService } from '@/services/securityAudit.service';
 import { minutosBloqueado, registrarFalha, limparFalhas } from '@/lib/travaLogin';
+import { captchaAtivo } from '@/components/auth/TurnstileWidget';
+import { conferirCaptchaLogin, cadastrarComCaptcha } from '@/services/turnstile.service';
 
 export interface UsuarioRecord {
   id: string;
@@ -78,8 +80,8 @@ interface AuthContextType {
   loading: boolean;
   // Alias legado: mapeado a partir de usuario para compatibilidade com DashboardLayout, Sidebar, DashboardHome, Settings
   profile: LegacyProfile | null;
-  signIn: (email: string, password: string) => Promise<{ error: Error | null; status?: string; role?: string | null; routeRedirect?: string }>;
-  signUp: (email: string, password: string, fullName: string, companyName: string) => Promise<{ error: Error | null; data: { user: User | null } | null }>;
+  signIn: (email: string, password: string, captchaToken?: string | null) => Promise<{ error: Error | null; status?: string; role?: string | null; routeRedirect?: string }>;
+  signUp: (email: string, password: string, fullName: string, companyName: string, captchaToken?: string | null) => Promise<{ error: Error | null; data: { user: User | null } | null }>;
   signOut: () => Promise<void>;
   /** Recarrega usuarios/representantes/status do banco (ex.: após troca obrigatória de senha) */
   refreshUserData: () => Promise<void>;
@@ -230,11 +232,17 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     return () => { clearTimeout(vigia); subscription.unsubscribe(); };
   }, []);
 
-  const signIn = async (email: string, password: string): Promise<{ error: Error | null; status?: string; role?: string | null; routeRedirect?: string }> => {
+  const signIn = async (email: string, password: string, captchaToken?: string | null): Promise<{ error: Error | null; status?: string; role?: string | null; routeRedirect?: string }> => {
     // F-400 (8.12): 5 senhas erradas em 15 min para o mesmo e-mail travam a entrada neste aparelho
     const espera = minutosBloqueado(email);
     if (espera > 0) {
       return { error: new Error(`Muitas tentativas com senha errada. Aguarde ${espera} min ou use "Esqueci minha senha".`) };
+    }
+
+    // F-402: captcha Turnstile conferido no servidor antes da senha (só no site publicado)
+    if (captchaAtivo()) {
+      const erroCaptcha = await conferirCaptchaLogin(captchaToken);
+      if (erroCaptcha) return { error: new Error(erroCaptcha) };
     }
 
     // FASE 2: AUTENTICAÇÃO REAL E RIGOROSA VIA SUPABASE AUTH
@@ -348,8 +356,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     return { error: null, status, role, routeRedirect };
   };
 
-  const signUp = async (email: string, password: string, fullName: string, companyName: string) => {
+  const signUp = async (email: string, password: string, fullName: string, companyName: string, captchaToken?: string | null) => {
     const redirectUrl = `${window.location.origin}/representantes/login`;
+    // F-402: no site publicado o cadastro passa pela função que confere o captcha
+    if (captchaAtivo()) {
+      return cadastrarComCaptcha({ token: captchaToken, email, password, fullName, companyName, redirectTo: redirectUrl });
+    }
     
     const { data, error } = await supabase.auth.signUp({
       email,

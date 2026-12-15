@@ -1,6 +1,7 @@
 import { CampoDeSenha } from '@/components/auth/CampoDeSenha';
 import { registrarLembrarAcesso } from '@/lib/lembrarAcesso';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import { TurnstileWidget, type TurnstileHandle } from '@/components/auth/TurnstileWidget';
 import { Link, useNavigate } from 'react-router-dom';
 import { podeAcessarPortal, rotuloPortal, areaDoPerfil, loginDoPerfil, type PortalEntrada } from '@/lib/portalAccess';
 import { Button } from '@/components/ui/button';
@@ -27,6 +28,11 @@ export default function RepresentantesAuth() {
   const [password, setPassword] = useState('');
   const [rememberMe, setRememberMe] = useState(true);
   const [isLoading, setIsLoading] = useState(false);
+  // F-402: tokens do captcha (cada um vale uma tentativa)
+  const [tokenLogin, setTokenLogin] = useState<string | null>(null);
+  const [tokenCadastro, setTokenCadastro] = useState<string | null>(null);
+  const captchaLogin = useRef<TurnstileHandle>(null);
+  const captchaCadastro = useRef<TurnstileHandle>(null);
   const [resetEmail, setResetEmail] = useState('');
   const [isEnviandoReset, setIsEnviandoReset] = useState(false);
   const [resetEnviado, setResetEnviado] = useState(false);
@@ -77,8 +83,9 @@ export default function RepresentantesAuth() {
     }
     setIsLoading(true);
 
-    const { error, status, role, routeRedirect } = await signIn(email, password);
+    const { error, status, role, routeRedirect } = await signIn(email, password, tokenLogin);
     setIsLoading(false);
+    captchaLogin.current?.reset();
 
     if (error) {
       toast({
@@ -126,7 +133,8 @@ export default function RepresentantesAuth() {
 
     setIsSubmittingReg(true);
     // 1. Cria conta de usuário real no Supabase Auth
-    const { error: signUpError, data: authData } = await signUp(regEmail, regPassword, regNome, 'REPRESENTANTE COMERCIAL');
+    const { error: signUpError, data: authData } = await signUp(regEmail, regPassword, regNome, 'REPRESENTANTE COMERCIAL', tokenCadastro);
+    captchaCadastro.current?.reset();
     if (signUpError) {
       setIsSubmittingReg(false);
       toast({
@@ -334,6 +342,7 @@ export default function RepresentantesAuth() {
               </Label>
             </div>
 
+            <TurnstileWidget ref={captchaLogin} acao="login" onToken={setTokenLogin} />
             {/* Botão Principal Entrar */}
             <Button
               type="submit"
@@ -405,6 +414,7 @@ export default function RepresentantesAuth() {
                     onChange={(e) => setRegCidade(e.target.value)}
                     className="bg-slate-900 border-white/10 text-white" 
                   />
+                  <TurnstileWidget ref={captchaCadastro} acao="cadastro" onToken={setTokenCadastro} />
                   <Button
                     disabled={isSubmittingReg}
                     className="w-full gradient-primary glow-primary font-bold mt-2"
