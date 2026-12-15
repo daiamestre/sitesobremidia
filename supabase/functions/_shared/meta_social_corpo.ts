@@ -53,12 +53,36 @@ export function lerEventosSociais(corpo: CorpoSocial): EventoEntrada[] {
   return saida;
 }
 
-/** Monta o corpo da Send API para uma Saida. Botões e listas viram respostas rápidas (até 13, título 20). */
+/** Títulos curtos (até 20 letras) para Instagram/Messenger, onde o botão corta o resto. O WhatsApp segue com o título longo. */
+export const TITULO_CURTO: Record<string, string> = {
+  estabelecimento: "Tenho uma loja",
+  perfil_sistema: "Conhecer o sistema",
+  cli_anuncio: "Trocar anúncio",
+  gestor: "Sou gestor de mídia",
+  r_divulgar: "Divulgar meu negócio",
+  r_ganhar: "Ganhar com anúncios",
+};
+
+/** Cabe em 20 letras sem cortar palavra no meio (tira palavras do fim). */
+export function tituloBotao(id: string, titulo: string, max = 20): string {
+  const curto = TITULO_CURTO[id];
+  if (curto && [...curto].length <= max) return curto;
+  const t = String(titulo ?? "").trim().replace(/\s+/g, " ");
+  if ([...t].length <= max) return t;
+  const palavras = t.split(" ");
+  while (palavras.length > 1 && [...palavras.join(" ")].length > max) palavras.pop();
+  const soltas = /^(e|ou|de|da|do|das|dos|com|para|o|a|um|uma|meu|minha|no|na)$/i;
+  while (palavras.length > 1 && soltas.test(palavras[palavras.length - 1])) palavras.pop();
+  const r = palavras.join(" ").replace(/[,;:.\-–]+$/, "").trim();
+  return [...(r || t)].slice(0, max).join("");
+}
+
+/** Monta o corpo da Send API para uma Saida. Botões e listas viram respostas rápidas (até 13, título 20 sem cortar palavra). */
 export function corpoSocial(destino: string, s: Saida, canal: Exclude<Canal, "whatsapp">): Record<string, unknown> {
   const base = { recipient: { id: destino }, messaging_type: "RESPONSE" };
   const lim = canal === "instagram" ? 1000 : 2000;
   const rapidas = (itens: { id: string; titulo: string }[]) =>
-    itens.slice(0, 13).map((b) => ({ content_type: "text", title: corta(b.titulo, 20), payload: corta(b.id, 1000) }));
+    itens.slice(0, 13).map((b) => ({ content_type: "text", title: tituloBotao(b.id, b.titulo), payload: corta(b.id, 1000) }));
   if (s.tipo === "texto") return { ...base, message: { text: corta(s.texto, lim) } };
   if (s.tipo === "botoes") return { ...base, message: { text: corta(s.texto, lim), quick_replies: rapidas(s.botoes) } };
   if (s.tipo === "lista") return { ...base, message: { text: corta(s.texto, lim), quick_replies: rapidas(s.linhas) } };

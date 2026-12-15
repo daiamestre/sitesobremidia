@@ -32,10 +32,20 @@ describe('lerEventosSociais', () => {
 });
 
 describe('corpoSocial', () => {
+  it('botões do Instagram/Messenger cabem em 20 letras sem cortar palavra', () => {
+    const s = { tipo: 'botoes', texto: 'O que você procura?', botoes: [
+      { id: 'perfil_sistema', titulo: 'Quero conhecer o sistema' }, { id: 'estabelecimento', titulo: 'Tenho um estabelecimento' },
+      { id: 'x', titulo: 'Falar com um atendente agora' }] } as never;
+    const q = (corpoSocial('1', s, 'instagram') as any).message.quick_replies.map((r: any) => r.title);
+    expect(q).toEqual(['Conhecer o sistema', 'Tenho uma loja', 'Falar']);
+    for (const t of q) expect([...t].length).toBeLessThanOrEqual(20);
+  });
+
+
   it('lista do menu vira respostas rápidas com título até 20', () => {
     const c = corpoSocial('123456', { tipo: 'lista', texto: 'Escolha', botao: 'Ver', linhas: [{ id: 'planos', titulo: 'Planos e preços da SOBRE MÍDIA' }] } as never, 'messenger') as any;
     expect(c.recipient.id).toBe('123456');
-    expect(c.message.quick_replies[0]).toEqual({ content_type: 'text', title: 'Planos e preços da S', payload: 'planos' });
+    expect(c.message.quick_replies[0]).toEqual({ content_type: 'text', title: 'Planos e preços', payload: 'planos' });
   });
 
   it('link: botão no Messenger, endereço no texto no Instagram', () => {
