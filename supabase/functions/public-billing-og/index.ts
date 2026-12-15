@@ -67,7 +67,7 @@ serve(async (req) => {
     const serviceName = (data as any).service_name || (data as any).servico_faturado || "Aluguel de Software de Mídia";
     const issuer = (data as any).issuer_name || "Sobre Mídia Designer Ltda";
     const codigoOp = (data as any).codigo_operacional || codigo;
-    const estabSlug = (data as any).establishment_slug || slugify(establishment);
+    const estabSlug = slugify(String((data as any).establishment_slug || establishment));
     const invoiceSlug = invoiceMonth ? `fatura-${String(MESES_TITULO[invoiceMonth-1]).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'')}` : "fatura-mensal";
     const canonicalPath = `/cobranca/${estabSlug}/${invoiceSlug}/${encodeURIComponent(codigoOp)}`;
     const origin = "https://sobremidias.com.br";
@@ -75,25 +75,28 @@ serve(async (req) => {
     const ogTitle = `${establishment.toUpperCase()} — ${faturaTitle}`;
     const ogDesc = `${serviceName} — Cobrança ${codigoOp} emitida por ${issuer}. Acesse e pague com PIX ou Boleto.`;
 
+    // F-423: tudo que vem do banco é escapado antes de entrar no HTML
+    const esc = (v: unknown) => String(v ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c] as string));
+    const eTitle = esc(ogTitle), eDesc = esc(ogDesc), eUrl = esc(canonicalUrl), eIssuer = esc(issuer);
     const html = `<!doctype html>
 <html lang="pt-BR">
 <head>
 <meta charset="utf-8">
-<title>${ogTitle} | ${issuer}</title>
-<meta name="description" content="${ogDesc}">
-<meta property="og:title" content="${ogTitle}">
-<meta property="og:description" content="${ogDesc}">
-<meta property="og:url" content="${canonicalUrl}">
+<title>${eTitle} | ${eIssuer}</title>
+<meta name="description" content="${eDesc}">
+<meta property="og:title" content="${eTitle}">
+<meta property="og:description" content="${eDesc}">
+<meta property="og:url" content="${eUrl}">
 <meta property="og:type" content="website">
-<meta property="og:site_name" content="${issuer}">
+<meta property="og:site_name" content="${eIssuer}">
 <meta name="twitter:card" content="summary">
-<meta name="twitter:title" content="${ogTitle}">
-<meta name="twitter:description" content="${ogDesc}">
-<link rel="canonical" href="${canonicalUrl}">
-<meta http-equiv="refresh" content="0; url=${canonicalUrl}">
+<meta name="twitter:title" content="${eTitle}">
+<meta name="twitter:description" content="${eDesc}">
+<link rel="canonical" href="${eUrl}">
+<meta http-equiv="refresh" content="0; url=${eUrl}">
 </head>
 <body>
-<p>Redirecionando para <a href="${canonicalUrl}">${canonicalUrl}</a></p>
+<p>Redirecionando para <a href="${eUrl}">${eUrl}</a></p>
 </body>
 </html>`;
 
