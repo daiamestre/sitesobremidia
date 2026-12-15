@@ -78,7 +78,8 @@ describe('Arquivos, caminho de busca e senhas (F-130/F-131)', () => {
     expect(auth).toContain("password: z.string().min(6, 'Senha deve ter pelo menos 6 caracteres'),\n});\n\nconst signUpSchema");
     expect(auth).toContain("password: z.string().min(8, 'Senha deve ter pelo menos 8 caracteres'),");
     expect(ler('src/pages/ResetPassword.tsx')).toContain('if (newPassword.length < 8) {');
-    expect(ler('supabase/functions/handle-password-reset/index.ts')).toContain('if (newPassword.length < 8) {');
+    // F-422: a função antiga foi desativada; a troca de senha passa só pelo Supabase Auth.
+    expect(ler('supabase/functions/handle-password-reset/index.ts')).toContain('DESATIVADA (F-422)');
   });
   it('site publica cabeçalhos de segurança', () => {
     const cab = JSON.parse(ler('vercel.json')).headers[0].headers.map((h: { key: string }) => h.key);

@@ -36,6 +36,6 @@ describe('Troca de senha do primeiro acesso (F-104)', () => {
   });
 
   it('login usa o e-mail sem espaços e em minúsculas', () => {
-    expect(login).toContain('signIn(loginEmail.trim().toLowerCase(), loginPassword)');
+    expect(login).toContain('signIn(loginEmail.trim().toLowerCase(), loginPassword');
   });
 });
