@@ -4249,6 +4249,7 @@ Cadeia auditada: `ScreenDetails` (Lista de Reprodução) e `PlaylistItemsDialog`
 - **Causa:** `npm audit --omit=dev` acusa 23 falhas: 1 crítica (cross-spawn) e 9 altas (react-router, dompurify, vite, tar, sharp, zod, brace-expansion, source-map-js, @huggingface/transformers).
 - **Correção:** PENDENTE. Plano: `npm audit fix` sem --force numa branch, rodar testes e build, conferir o painel; só então publicar.
 - **Teste:** npm audit sem críticas e altas; testes e build verdes.
+- **15/12/2026:** `npm audit fix` sem --force já aplicado no main (commit 92d12129). Pacotes grandes (react-router 7, zod 4, vite 8, transformers 4) testados no ramo `seguranca/pacotes-grandes-1512` (commit a0f46cda): `npm audit --omit=dev` 0 falhas, build e tsc ok. NÃO enviado nem publicado: aguarda OK do dono para juntar ao main.
 
 ### F-393 — Hotel Maxsuel cadastrado só como gestor; cliente não via as telas (04/12/2026)
 - **Causa:** o Hotel Maxsuel (cliente real) existia só como GESTOR. As 4 telas não tinham cliente_id, e a RLS de screens (externo_so_o_permitido) não considera cliente_id para perfil externo.
@@ -4421,3 +4422,10 @@ Cadeia auditada: `ScreenDetails` (Lista de Reprodução) e `PlaylistItemsDialog`
 - **Mudança:** migração `20261406_buckets_privados.sql`: `avatars`, `redes_sociais`, `screenshots` e `proof_of_play` privadas, com limite de tamanho e tipo; listagem sem login removida de todas; leitura só para logado (e gestão Sobre Mídia nas pastas internas). O painel abre esses arquivos por link temporário (`src/lib/arquivoPrivado.ts`, `ImagemPrivada.tsx`); `publicar-redes-sociais` assina link de 24 h para a Meta baixar a peça.
 - **Prova:** sonda anônima antes: link 206 e listagem com itens em `avatars`/`media`; depois: link 400 nas 4 pastas fechadas, listagem 0 em todas. `comparar-telas`: idêntica; `contrato-player`: ÍNTEGRO.
 - **Fica público de propósito:** `media`, `campanhas_midia` e `escudos-times` (só o arquivo pelo endereço exato, sem listagem) porque o Player 5.7.10 em uso nas telas baixa os vídeos por link público. Fecham quando o APK 593 (5.8.23) substituir o 5.7.10.
+
+### F-425 — Agente volta a responder após 24 h, botões com sentido e boas-vindas — DONE (15/12/2026)
+- **Causa:** no WhatsApp, Instagram e Messenger, o contato que pedia atendente (`quer_humano`), era atendido por pessoa (`humano`) ou mandava "parar" (`parou`) ficava calado para sempre: o robô nunca mais respondia, mesmo dias depois. Os botões do Instagram/Messenger saíam cortados ("Tenho", "Gestor") porque o `TITULO_CURTO` usava ids que não eram os do menu (`perfil_*`), e o corte tirava palavras do fim até caber em 20 letras.
+- **Mudança:** `roboVoltaAResponder` (motor.ts): passadas 24 h sem resposta da equipe ou do pedido de atendente, ou 24 h depois do "parar", o cliente que escreve é atendido na hora e o contato volta para `conversando`. `TITULO_CURTO` com os ids reais: "Tenho um negócio", "Sou gestor de mídia", "Quero anunciar", "Ser ponto parceiro", "Ser representante", "Já sou cliente". Boas-vindas nova (quem somos, como ajudo, próximo passo) no motor e em `wa_config.boas_vindas`.
+- **Custo:** conversa iniciada pelo cliente não é cobrada pela Meta (janela de 24 h de atendimento); Instagram e Messenger não cobram.
+- **Prova:** vitest metaSocialCorpo + whatsappMotor + whatsappRoteiro: 36 ok (novos: 4 casos do `roboVoltaAResponder`, botões ≤20 letras com mais de uma palavra). `deno check` ok.
+- **Publicação:** edge function `whatsapp-webhook` publicada (commit 32d7b2c2). Contatos presos (1 Instagram, 2 WhatsApp) são liberados sozinhos na próxima mensagem.
