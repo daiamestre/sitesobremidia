@@ -4368,3 +4368,15 @@ Cadeia auditada: `ScreenDetails` (Lista de Reprodução) e `PlaylistItemsDialog`
 - **Mudança:** `supabase/functions/whatsapp-webhook/roteiro.ts` (novo: 5 perfis — gestor de mídia, anunciante, ponto parceiro, estabelecimento, representante — com intro, perguntas e fechamento, sem preço inventado); `motor.ts` (boas-vindas por nome e hora, perfil, passo a passo, "continuar de onde parou", menu de cliente); `index.ts` (lê/grava perfil, passo, respostas, cliente; `wa_e_cliente`); migração `20261404_atendimento_perfis.sql` (colunas em `wa_contatos` + RPC `wa_e_cliente`); `src/hooks/useSoAtendente.ts` + `WorkspaceLayout`/`DashboardLayout` (atendente ativo que não é dono nem ADMIN só vê `/workspace/central-atendimento`, sem menu).
 - **Prova:** vitest `whatsappRoteiro.test.ts` + `whatsappMotor.test.ts` 23/23; tsc sem erro nos arquivos tocados; função publicada e respondendo (403 com token errado). Nenhuma mensagem enviada a cliente real.
 - **Publicação:** commit f4bb0ef0, `publicar-main.mjs` (main), Edge Function `whatsapp-webhook` deployada.
+
+### F-416 — Limpeza de boletos de teste e APKs de teste antigos — DONE
+- **Pedido do dono:** apagar boletos antigos e versões do App sem necessidade, garantindo que as versões novas funcionam.
+- **Mudança:** workflow `.github/workflows/limpar-apks-r2.yml` apagou do R2 os APKs de teste v568–v591; ficaram 5.7.10 (567, comercial), 5.8.22 (592) e 5.8.23 (593). Boletos de teste removidos do banco.
+- **Prova:** v567/v592/v593 respondem 200 com sha256 conferido; v568–v591 dão 404; `contrato-player.mjs` → "CONTRATO DO PLAYER 5.7.10 ÍNTEGRO". Evidência no commit 6305bea5.
+- **Publicação:** commit 6305bea5 (sem build de site).
+
+### F-417 — Agente de criação de anúncios da SOBRE MÍDIA (Meta Ads) — DONE (aguarda papel no BM)
+- **Pedido do dono:** estrutura completa de anúncios da SOBRE MÍDIA com o mesmo cartão e um agente que cria os anúncios.
+- **Mudança:** `scripts/ads/criar-campanha.mjs` (sobe vídeo e cria campanha → conjunto → criativo → anúncio, tudo PAUSADO; `--objetivo mensagens|trafego`, `--orcamento` 6–200 R$/dia, `--simular`; público PE 24–60, donos de negócio/marketing) e skill `.claude/skills/criar-anuncios/SKILL.md`. Conta usada: act_914388855749666 (única do BM, cartão já cadastrado); a Meta bloqueia 2ª conta até haver gasto.
+- **Prova:** `--simular` monta tudo sem gravar; criação real bloqueada só pela falta do papel "Gerenciar campanhas" do usuário de sistema "Publicador Automatico" na conta (o dono concede no BM; está em `docs/ACOES_DO_DONO.md`).
+- **Publicação:** commit deste registro; nenhuma campanha criada nem dinheiro gasto.
