@@ -12,6 +12,9 @@ Os 3 planos usam ESTE motor — muda só o roteiro:
 - **Plano B — venda do produto (redes):** formato `9:16`, reel curto vendendo o "painel/mídia indoor" para Instagram/Facebook.
 - **Plano C — editor automático:** é esta skill. O Claude escreve o roteiro JSON e roda o motor.
 
+## Regra de produto (obrigatória)
+**Regra do dono (16/12/2026), vale para TODO vídeo, encarte e arte:** produto mostrado é SEMPRE o recorte sem fundo que já está no catálogo do sistema. Nunca buscar produto no Pixabay, Pexels, Wikimedia, Openverse, Google ou qualquer outro banco, nem gerar produto com IA. Se o produto não existe no catálogo, pedir a foto pelo fluxo de pedidos de foto e avisar o dono; nunca trocar por outro parecido.
+
 ## Como criar (poucos passos)
 
 1. **Escrever o roteiro JSON** (ver formato abaixo). Guardar em `scripts/studio/roteiros/<nome>.json`. Modelos prontos: `plano-a-conteudo.json`, `plano-b-venda.json`, `modelo-divulgacao-cliente.json` (9:16, divulgar o negócio de um cliente), `modelo-institucional.json` (16:9, o que é a SOBRE MÍDIA) e `modelo-shorts-dica.json` (9:16, dica em 3 passos para Shorts/Reels).
@@ -80,7 +83,7 @@ Padrão "agência" e "supermercado" que o dono mandou: **corte a cada 2–3 s**,
 ## Recriar um vídeo de referência (fiel, grátis, sem copiar)
 `scripts/studio/recriar-referencia.mjs <arquivo.mp4 | URL> --saida <pasta>` mede a **estrutura** da referência (cortes de cena, duração/ritmo de cada cena, quadros-chave e, se houver Whisper, a fala) e grava `briefing.json` + `roteiro-rascunho.json`. O Claude então troca textos/fundos pelos **assets do dono** (`public/studio/...`) mantendo o ritmo, e roda `criar-video.mjs`.
 - URL só baixa se `yt-dlp` estiver instalado; senão o dono manda o arquivo.
-- **Nunca republicar o vídeo de terceiro.** Recriação = mesmo estilo/estrutura/ritmo/mensagem com material do dono ou livre (Pexels/Pixabay).
+- **Nunca republicar o vídeo de terceiro.** Recriação = mesmo estilo/estrutura/ritmo/mensagem com material do dono. Produtos: só recortes sem fundo do catálogo do sistema (nunca banco de imagens).
 
 ### Onde cada formato vai
 - **Instagram/Facebook Reels e Stories:** 9:16, de 15 a 30 s · **feed:** 4:5 (ocupa mais tela) ou 1:1
@@ -105,5 +108,5 @@ Não são programas separados: são os 8 chapéus que o Claude veste, um por vez
 
 ## Ferramentas grátis que dá para somar (quando o dono pedir)
 - **Legenda automática:** Whisper local (`github.com/openai/whisper`) gera `.srt`; dá para gravar como cena ou queimar com FFmpeg.
-- **Vídeo de referência:** `yt-dlp` (`github.com/yt-dlp/yt-dlp`) baixa referência; **nunca** republicar vídeo de terceiro — usar só material livre (Pexels/Pixabay) ou do dono.
+- **Vídeo de referência:** `yt-dlp` (`github.com/yt-dlp/yt-dlp`) baixa referência; **nunca** republicar vídeo de terceiro — usar só material do dono e produtos do catálogo sem fundo.
 - **Roteiro a partir de vídeo:** rea-video (`github.com/JuneYaooo/rea-video`) e youtube-agent-skill (`github.com/Jakeschincariol/youtube-agent-skill`).

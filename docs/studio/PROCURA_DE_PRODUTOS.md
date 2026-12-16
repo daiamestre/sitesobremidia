@@ -1,5 +1,7 @@
 # Procura de produtos — como achar a foto OFICIAL (manual para qualquer conversa)
 
+> **Regra do dono (16/12/2026), vale para TODO vídeo, encarte e arte:** produto mostrado é SEMPRE o recorte sem fundo que já está no catálogo do sistema. Nunca buscar produto no Pixabay, Pexels, Wikimedia, Openverse, Google ou qualquer outro banco, nem gerar produto com IA. Se o produto não existe no catálogo, pedir a foto pelo fluxo de pedidos de foto e avisar o dono; nunca trocar por outro parecido.
+
 > Ordem do dono: a foto do produto vem do **site OFICIAL da marca**. Se não achar no site oficial, vem dos **sites
 > parceiros**: as lojas que vendem aquela marca, com a mesma foto de embalagem. Nunca foto aleatória, nunca foto de
 > outra marca, nunca imagem inventada por IA para produto embalado. Este arquivo reúne como fizemos (F-252..F-295).

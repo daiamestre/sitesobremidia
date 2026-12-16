@@ -78,6 +78,7 @@
 - Foto CERTA (tipo, marca, medida, tradicional), ordem das fontes e qualidade: `docs/studio/PROCURA_DE_PRODUTOS.md` e
   `docs/studio/ENCARTES_E_FOTOS_DE_PRODUTO.md`. Teste da busca: `buscaProdutoCerto282.test.ts`.
 - Produto embalado nunca recebe imagem de IA nem foto de banco de imagens. Hortifrúti sem marca: só a foto conferida (`hortifruti.ts`).
+- **Regra do dono (16/12/2026), vale para TODO vídeo, encarte e arte:** produto mostrado é SEMPRE o recorte sem fundo que já está no catálogo do sistema. Nunca buscar produto no Pixabay, Pexels, Wikimedia, Openverse, Google ou qualquer outro banco, nem gerar produto com IA. Se o produto não existe no catálogo, pedir a foto pelo fluxo de pedidos de foto e avisar o dono; nunca trocar por outro parecido.
 - Farmácia: só remédio isento de prescrição e sempre o aviso "A PERSISTIREM OS SINTOMAS, O MÉDICO DEVERÁ SER CONSULTADO"
   (`AVISO_DE_REMEDIO`). Adega: "BEBA COM MODERAÇÃO. VENDA PROIBIDA PARA MENORES DE 18 ANOS".
 
