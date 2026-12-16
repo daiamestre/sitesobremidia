@@ -61,6 +61,17 @@ Cada camada tem `tipo` (`texto` | `titulo` | `pilula` | `imagem`), posição `x`
 - **`camera` da cena:** `zoom-in` `zoom-out` `pan-esq` `pan-dir` `parado`
 - **`efeito: "brilho"`:** passada de luz (bom em CTA/preço)
 
+### Nível das referências do dono (F-427) — reels para redes e anúncios
+Padrão "agência" e "supermercado" que o dono mandou: **corte a cada 2–3 s**, título gigante com contorno preto, palco escuro com luz, celular/cards entrando com chicote, som em cada corte e chamada no fim.
+- **Camadas novas:** `celular` (`telas`: lista de imagens/textos que trocam com zoom-blur) · `card` (produto com foto e nome) · `beneficio` (`texto`, `destaque`, `icone`, `tam`) · `botao` (estilo WhatsApp; `texto`, `tam`).
+- **Anims novas:** `chicote-esq` `chicote-dir` `zoom-blur` `impacto`.
+- **Cena:** `holofote: true` (luz girando) · `piso: true` (reflexo no chão) · `moldura: "neon"` · `icones: "sociais"` (curtidas/corações) · `particulas` (`fumaca` | `estilhacos` | brilho).
+- **Sons por corte:** no roteiro, `"sons": [{ "src": "public/studio/sons/whoosh.mp3", "inicio": 2.4, "vol": 0.8 }]` (sirene, whoosh, impacto).
+- **Modelos prontos:** `modelo-agencia-vitrine.json` (10 s, vitrine da empresa) e `modelo-supermercado-vender-mais.json` (~19 s, setores + CTA). Copiar e trocar textos/fotos/logo do cliente.
+- **No Studio do usuário:** editor de vídeo (`/studio/video`) → botão **"Modelos p/ redes"** abre os mesmos 2 modelos editáveis (`src/lib/studio/video/modelosDeVideo.ts`).
+- **Regras do dono:** sem fundo de fogo, sem preço (salvo pedido), música só livre/licenciada; copiar estilo e ritmo, **nunca** a marca, a arte ou a música da referência.
+- **Anúncio:** depois do MP4 conferido, usar a skill `criar-anuncios` — campanha sempre **PAUSADA**; postar nas redes só com OK do dono.
+
 ### Classes de texto prontas
 - `.mega` — gigante (chamada principal) · `.titulo` — título grande · `.sub` — linha de apoio
 - `.destaque` — amarelo p/ realçar uma palavra (`<span class='destaque'>…</span>`)

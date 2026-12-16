@@ -4436,3 +4436,20 @@ Cadeia auditada: `ScreenDetails` (Lista de Reprodução) e `PlaylistItemsDialog`
 - **Mudança:** `src/components/entrada/VitrineDaEntrada.tsx` (novo, carregado sob demanda) monta um banner com borda viva: à esquerda o logo, o título, Entrar, Cadastre-se e Instalar App; à direita 3 TVs em loop (a vertical com Black Friday). Embaixo, 2 carrosséis (16:9 e 9:16) com os modelos prontos do Studio. Os modelos vêm do catálogo estático (`montarPastas([])`), então o visitante não faz nenhuma consulta ao banco. `src/pages/Index.tsx` troca o bloco antigo pelo banner; "Escolha seu acesso", rede pública e rodapé ficam iguais. Se a vitrine demorar, o texto e os botões aparecem sozinhos.
 - **Prova:** vitest painelCompacto + telaInicialAcessos + travaVercel: 24 ok. Navegador: 1440 px e 375 px sem rolagem para o lado; no ar, banner e carrossel presentes, 4 opções de acesso, 12 imagens carregadas.
 - **Publicação:** commit 0b74931e, deploy dpl_DFG5h95EAz8d91EVmN7CFHiiYJMT (READY); `conferir-site` NO AR. Player 5.7.10 e arquivos estáticos intactos.
+
+### F-427 — Vídeos no nível das referências do dono (redes e anúncios) — DONE (16/12/2026)
+- **Pedido:** o dono mandou 2 vídeos de referência (agência e supermercado) e quer que o usuário e o agente criem vídeos nesse nível para redes e anúncios.
+- **Análise:** cortes de 2–3 s; título gigante com contorno preto; palco escuro com luz e reflexo; celular e cards entrando com chicote ou zoom-blur; som em cada corte; chamada no fim. Copiado só o estilo e o ritmo, sem marca, arte nem música da referência; sem fundo de fogo e sem preço.
+- **Motor do agente** (`scripts/studio/criar-video.mjs`):
+  - camadas `celular`, `card`, `beneficio`, `botao`;
+  - anims `chicote-esq/dir`, `zoom-blur`, `impacto`;
+  - cena com `holofote`, `piso`, `moldura neon`, `icones sociais`, `particulas`;
+  - sons por corte.
+  - O arquivo já tinha linhas de outra sessão (`gsap.set(el,{x:0,y:0,xPercent:-50,yPercent:-50})`), que entraram juntas neste commit.
+- **Roteiros:** `modelo-agencia-vitrine.json` (10 s) e `modelo-supermercado-vender-mais.json` (~19 s).
+- **Studio do usuário:** `src/lib/studio/video/modelosDeVideo.ts` (2 projetos editáveis) e o botão "Modelos p/ redes" no editor de vídeo (`VideoEditorPage.tsx`).
+- **Agente:** a skill `criar-video` e o manual (seção 6) explicam o padrão. Anúncios via `criar-anuncios`, sempre PAUSADOS.
+- **Prova:**
+  - vitest `modelosDeVideo`: 5 ok;
+  - os 2 MP4 renderizados e conferidos;
+  - no navegador, com a conta de teste, o botão abre a janela e o modelo carrega em 9:16 (00:18:27).

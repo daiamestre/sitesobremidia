@@ -1,0 +1,302 @@
+{
+  "titulo": "Modelo supermercado vender mais (cortes rápidos)",
+  "formato": "9:16",
+  "fps": 30,
+  "trilha": "public/studio/trilhas/varejo-dinamico.mp3",
+  "sons": [
+    {
+      "src": "public/studio/sons/impacto.mp3",
+      "inicio": 0.2,
+      "vol": 0.7
+    },
+    {
+      "src": "public/studio/sons/whoosh.mp3",
+      "inicio": 2.8,
+      "vol": 0.7
+    },
+    {
+      "src": "public/studio/sons/whoosh.mp3",
+      "inicio": 5.3,
+      "vol": 0.7
+    },
+    {
+      "src": "public/studio/sons/whoosh.mp3",
+      "inicio": 7.8,
+      "vol": 0.7
+    },
+    {
+      "src": "public/studio/sons/whoosh.mp3",
+      "inicio": 10.3,
+      "vol": 0.7
+    },
+    {
+      "src": "public/studio/sons/whoosh.mp3",
+      "inicio": 12.8,
+      "vol": 0.7
+    },
+    {
+      "src": "public/studio/sons/subida.mp3",
+      "inicio": 15.3,
+      "vol": 0.6
+    },
+    {
+      "src": "public/studio/sons/whoosh.mp3",
+      "inicio": 17.8,
+      "vol": 0.7
+    },
+    {
+      "src": "public/studio/sons/brilho.mp3",
+      "inicio": 20.4,
+      "vol": 0.7
+    }
+  ],
+  "cenas": [
+    {
+      "duracao_s": 3,
+      "camera": "zoom-in",
+      "fundo": "public/studio/palco/ofertas-fogo-vermelho-v.webp",
+      "holofote": true,
+      "marca": false,
+      "camadas": [
+        {
+          "tipo": "imagem",
+          "src": "public/logo-3d.png",
+          "x": "50%",
+          "y": "30%",
+          "w": "58%",
+          "anim": "impacto",
+          "inicio": 0.1
+        },
+        {
+          "tipo": "texto",
+          "classe": "titulo-3d",
+          "texto": "SEU SUPERMERCADO<span class='g vermelho'>PRECISA</span>VENDER MAIS?",
+          "x": "50%",
+          "y": "64%",
+          "w": "92%",
+          "anim": "chicote-esq",
+          "inicio": 0.5,
+          "enfase": "pulsa"
+        }
+      ]
+    },
+    {
+      "duracao_s": 2.5,
+      "camera": "pan-dir",
+      "entrada": "chicote-dir",
+      "fundo": "public/studio/fotos/supermercado-cesta.webp",
+      "veu": true,
+      "marca": false,
+      "camadas": [
+        {
+          "tipo": "texto",
+          "classe": "titulo-3d",
+          "texto": "ENCARTES QUE<span class='g vermelho'>VENDEM</span>",
+          "x": "50%",
+          "y": "22%",
+          "w": "92%",
+          "anim": "zoom-blur",
+          "inicio": 0.1
+        },
+        {
+          "tipo": "imagem",
+          "src": "public/studio/logos/alerta-de-oferta.webp",
+          "x": "50%",
+          "y": "66%",
+          "w": "74%",
+          "anim": "pop",
+          "inicio": 0.5,
+          "neon": true
+        }
+      ]
+    },
+    {
+      "duracao_s": 2.5,
+      "camera": "zoom-in",
+      "entrada": "zoom-blur",
+      "fundo": "public/studio/palco/ofertas-fogo-vermelho-v.webp",
+      "marca": false,
+      "camadas": [
+        {
+          "tipo": "imagem",
+          "src": "public/studio/logos/ofertas-acougue.webp",
+          "x": "50%",
+          "y": "38%",
+          "w": "86%",
+          "anim": "impacto",
+          "inicio": 0.1,
+          "enfase": "pulsa"
+        },
+        {
+          "tipo": "texto",
+          "classe": "titulo-3d",
+          "texto": "DIA DA<span class='g vermelho'>CARNE</span>",
+          "x": "50%",
+          "y": "76%",
+          "w": "90%",
+          "anim": "chicote-esq",
+          "inicio": 0.5
+        }
+      ]
+    },
+    {
+      "duracao_s": 2.5,
+      "camera": "zoom-in",
+      "entrada": "chicote-esq",
+      "fundo": "public/studio/palco/palco-neon-vermelho-v.webp",
+      "piso": true,
+      "marca": false,
+      "camadas": [
+        {
+          "tipo": "card",
+          "src": "public/studio/fotos/acougue-costela.webp",
+          "selo": "Oferta",
+          "nome": "Costela bovina",
+          "preco": "29,90",
+          "unidade": "/kg",
+          "x": "50%",
+          "y": "43%",
+          "w": "60%",
+          "anim": "zoom-blur",
+          "inicio": 0.1
+        },
+        {
+          "tipo": "beneficio",
+          "icone": "local",
+          "texto": "RUA DAS FLORES, 123",
+          "destaque": "CENTRO",
+          "x": "50%",
+          "y": "84%",
+          "anim": "sobe",
+          "inicio": 0.6,
+          "tam": "56px"
+        }
+      ]
+    },
+    {
+      "duracao_s": 2.5,
+      "camera": "zoom-in",
+      "entrada": "chicote-dir",
+      "fundo": "public/studio/palco/palco-neon-vermelho-v.webp",
+      "piso": true,
+      "marca": false,
+      "camadas": [
+        {
+          "tipo": "card",
+          "src": "public/studio/fotos/horti-frutas.webp",
+          "selo": "Hortifruti",
+          "nome": "Frutas da estação",
+          "preco": "4,99",
+          "unidade": "/kg",
+          "x": "50%",
+          "y": "43%",
+          "w": "60%",
+          "anim": "chicote-dir",
+          "inicio": 0.1
+        },
+        {
+          "tipo": "beneficio",
+          "icone": "local",
+          "texto": "RUA DAS FLORES, 123",
+          "destaque": "CENTRO",
+          "x": "50%",
+          "y": "84%",
+          "anim": "sobe",
+          "inicio": 0.6,
+          "tam": "56px"
+        }
+      ]
+    },
+    {
+      "duracao_s": 3,
+      "camera": "zoom-out",
+      "entrada": "zoom-blur",
+      "fundo": "public/studio/palco/palco-neon-vermelho-v.webp",
+      "icones": "sociais",
+      "marca": false,
+      "camadas": [
+        {
+          "tipo": "texto",
+          "classe": "titulo-3d",
+          "texto": "SUA OFERTA CHEGANDO A<span class='g vermelho'>MAIS PESSOAS!</span>",
+          "x": "50%",
+          "y": "20%",
+          "w": "92%",
+          "anim": "chicote-esq",
+          "inicio": 0.1,
+          "tam": "118px"
+        },
+        {
+          "tipo": "celular",
+          "x": "50%",
+          "y": "63%",
+          "w": "44%",
+          "anim": "sobe-forte",
+          "inicio": 0.4,
+          "telas": [
+            {
+              "src": "public/studio/fotos/acougue-kit.webp",
+              "nome": "Kit churrasco",
+              "preco": "89,90"
+            },
+            {
+              "titulo": "CURTIU? PEÇA JÁ",
+              "botao": "CHAME NO WHATSAPP"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "duracao_s": 2.5,
+      "camera": "zoom-in",
+      "entrada": "chicote-esq",
+      "fundo": "public/studio/fotos/bf-mercado.webp",
+      "veu": true,
+      "marca": false,
+      "camadas": [
+        {
+          "tipo": "texto",
+          "classe": "titulo-3d",
+          "texto": "MAIS CLIENTES<span class='g vermelho'>NA SUA LOJA</span>",
+          "x": "50%",
+          "y": "76%",
+          "w": "92%",
+          "anim": "zoom-blur",
+          "inicio": 0.15
+        }
+      ]
+    },
+    {
+      "duracao_s": 3,
+      "camera": "zoom-in",
+      "entrada": "zoom-blur",
+      "fundo": "public/studio/palco/ofertas-fogo-vermelho-v.webp",
+      "holofote": true,
+      "efeito": "brilho",
+      "marca": false,
+      "camadas": [
+        {
+          "tipo": "imagem",
+          "src": "public/logo-3d.png",
+          "x": "50%",
+          "y": "36%",
+          "w": "64%",
+          "anim": "impacto",
+          "inicio": 0.1,
+          "enfase": "pulsa"
+        },
+        {
+          "tipo": "botao",
+          "texto": "CHAME NO WHATSAPP",
+          "x": "50%",
+          "y": "70%",
+          "anim": "pop",
+          "inicio": 0.6,
+          "enfase": "pulsa",
+          "tam": "64px"
+        }
+      ]
+    }
+  ]
+}

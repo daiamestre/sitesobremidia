@@ -50,6 +50,7 @@ import { listarProjetos, meuSaldo, obterProjeto, salvarNasMidias, salvarProjeto 
 import { baixar, nomeDoArquivo } from '@/lib/studioai/exportar';
 import type { PastaDaGaleria } from '@/lib/galeria';
 import { CHAVE_PROJETO_DO_CORE } from '@/lib/studio/video/doCore';
+import { MODELOS_DE_VIDEO, projetoDoModeloDeVideo } from '@/lib/studio/video/modelosDeVideo';
 import { cn } from '@/lib/utils';
 import { useIsMobile } from '@/hooks/use-mobile';
 
@@ -147,6 +148,7 @@ export function EditorDeVideo({ embutido = false, projetoInicial = null, nomeIni
   const celular = useIsMobile();
   const [prontoAberto, setProntoAberto] = useState(false);
   const [escolher, setEscolher] = useState<null | 'galeria' | 'arte' | 'elementos'>(null);
+  const [verModelos, setVerModelos] = useState(false);
   const [carregado, setCarregado] = useState(!projetoId);
   const tela = useRef<HTMLCanvasElement | null>(null);
   const motor = useRef<MotorDeVideo | null>(null);
@@ -388,6 +390,7 @@ export function EditorDeVideo({ embutido = false, projetoInicial = null, nomeIni
     motor.current?.pausar(); setTocando(false);
   };
   const ferramentasAdd: { n: string; I: typeof Type; f: () => void; id: string }[] = [
+    { id: 'modelos', n: 'Modelos p/ redes', I: Clapperboard, f: () => setVerModelos(true) },
     { id: 'midia', n: 'Vídeo/Foto', I: Film, f: () => arqMidia.current?.click() },
     { id: 'galeria', n: 'Galeria', I: FolderOpen, f: () => setEscolher('galeria') },
     { id: 'arte', n: 'Arte do Studio', I: Sparkles, f: () => setEscolher('arte') },
@@ -663,6 +666,21 @@ export function EditorDeVideo({ embutido = false, projetoInicial = null, nomeIni
   );
   const janelas = (
     <>
+      <Dialog open={verModelos} onOpenChange={setVerModelos}>
+        <DialogContent className="max-h-[92dvh] w-[calc(100vw-1rem)] max-w-lg overflow-y-auto border-[#FFD400]/40 bg-[#140632] p-4 text-white" data-testid="video-modelos-janela">
+          <DialogHeader><DialogTitle>Modelos para redes e anúncios</DialogTitle><DialogDescription className="text-slate-400">Vídeo vertical pronto, com cortes rápidos, textos animados, sons e música. Depois troque textos, fotos e logo.</DialogDescription></DialogHeader>
+          <div className="grid gap-2">
+            {MODELOS_DE_VIDEO.map((m) => (
+              <button key={m.id} type="button" data-testid={`video-modelo-${m.id}`}
+                onClick={() => { lembrar(); setP(projetoDoModeloDeVideo(m.id)); setNome(m.nome); setExportado(null); setSel(null); setVerModelos(false); toast.success(`Modelo "${m.nome}" aberto. Edite à vontade.`); }}
+                className="rounded-xl border border-white/10 bg-white/5 p-3 text-left hover:border-[#FFD400]/60 hover:bg-white/10">
+                <span className="block text-sm font-bold">{m.nome}</span>
+                <span className="block text-xs text-slate-400">{m.descricao} · {m.formato} · {Math.round(m.duracao)} s</span>
+              </button>
+            ))}
+          </div>
+        </DialogContent>
+      </Dialog>
       <EscolherDialog aberto={escolher} onFechar={() => setEscolher(null)} clienteId={clienteId} userId={user?.id ?? null} formato={p.formato}
         onMidias={async (lista) => {
           const novos: Clipe[] = [];

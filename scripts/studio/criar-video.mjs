@@ -97,6 +97,47 @@ function htmlDoEfeito(cena) {
   return `<video id="efxvid" src="${vid}" muted playsinline preload="auto" style="mix-blend-mode:${blend};opacity:${op}"></video>`;
 }
 
+// F-427 — ícones (SVG 24x24, sem depender de fonte nem de internet) para pílulas, botões e telas.
+const _p = (d, cor = 'currentColor') => `<path fill="${cor}" d="${d}"/>`;
+const ICONES = {
+  coracao: _p('M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z'),
+  like: _p('M1 21h4V9H1v12zm22-11c0-1.1-.9-2-2-2h-6.31l.95-4.57.03-.32c0-.41-.17-.79-.44-1.06L14.17 1 7.59 7.59C7.22 7.95 7 8.45 7 9v10c0 1.1.9 2 2 2h9c.83 0 1.54-.5 1.84-1.22l3.02-7.05c.09-.23.14-.47.14-.73v-2z'),
+  carrinho: _p('M7 18c-1.1 0-1.99.9-1.99 2S5.9 22 7 22s2-.9 2-2-.9-2-2-2zM1 2v2h2l3.6 7.59-1.35 2.45c-.16.28-.25.61-.25.96 0 1.1.9 2 2 2h12v-2H7.42c-.14 0-.25-.11-.25-.25l.03-.12.9-1.63h7.45c.75 0 1.41-.41 1.75-1.03l3.58-6.49A1.003 1.003 0 0020 4H5.21l-.94-2H1zm16 16c-1.1 0-1.99.9-1.99 2s.89 2 1.99 2 2-.9 2-2-.9-2-2-2z'),
+  microfone: _p('M12 14c1.66 0 2.99-1.34 2.99-3L15 5c0-1.66-1.34-3-3-3S9 3.34 9 5v6c0 1.66 1.34 3 3 3zm5.3-3c0 3-2.54 5.1-5.3 5.1S6.7 14 6.7 11H5c0 3.41 2.72 6.23 6 6.72V21h2v-3.28c3.28-.48 6-3.3 6-6.72h-1.7z'),
+  caminhao: _p('M20 8h-3V4H3c-1.1 0-2 .9-2 2v11h2c0 1.66 1.34 3 3 3s3-1.34 3-3h6c0 1.66 1.34 3 3 3s3-1.34 3-3h2v-5l-3-4zM6 18.5c-.83 0-1.5-.67-1.5-1.5s.67-1.5 1.5-1.5 1.5.67 1.5 1.5-.67 1.5-1.5 1.5zm13.5-9l1.96 2.5H17V9.5h2.5zm-1.5 9c-.83 0-1.5-.67-1.5-1.5s.67-1.5 1.5-1.5 1.5.67 1.5 1.5-.67 1.5-1.5 1.5z'),
+  local: _p('M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7zm0 9.5c-1.38 0-2.5-1.12-2.5-2.5s1.12-2.5 2.5-2.5 2.5 1.12 2.5 2.5-1.12 2.5-2.5 2.5z'),
+  megafone: _p('M18 11v2h4v-2h-4zm-2 6.61c.96.71 2.21 1.65 3.2 2.39.4-.53.8-1.07 1.2-1.6-.99-.74-2.24-1.68-3.2-2.4-.4.54-.8 1.08-1.2 1.61zM20.4 5.6c-.4-.53-.8-1.07-1.2-1.6-.99.74-2.24 1.68-3.2 2.4.4.53.8 1.07 1.2 1.6.96-.72 2.21-1.65 3.2-2.4zM4 9c-1.1 0-2 .9-2 2v2c0 1.1.9 2 2 2h1v4h2v-4h1l5 3V6L8 9H4zm11.5 3c0-1.33-.58-2.53-1.5-3.35v6.69c.92-.81 1.5-2.01 1.5-3.34z'),
+  estrela: _p('M12 17.27L18.18 21l-1.64-7.03L22 9.24l-7.19-.61L12 2 9.19 8.63 2 9.24l5.46 4.73L5.82 21z'),
+  relogio: _p('M11.99 2C6.47 2 2 6.48 2 12s4.47 10 9.99 10C17.52 22 22 17.52 22 12S17.52 2 11.99 2zM12 20c-4.42 0-8-3.58-8-8s3.58-8 8-8 8 3.58 8 8-3.58 8-8 8zm.5-13H11v6l5.25 3.15.75-1.23-4.5-2.67z'),
+  check: _p('M9 16.17L4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z'),
+  whatsapp: `<path fill="#fff" d="M12 2a10 10 0 00-8.66 15L2 22l5.13-1.32A10 10 0 1012 2z"/><g transform="translate(6.3 6.3) scale(.475)">${_p('M6.62 10.79c1.44 2.83 3.76 5.14 6.59 6.59l2.2-2.2c.27-.27.67-.36 1.02-.24 1.12.37 2.33.57 3.57.57.55 0 1 .45 1 1V20c0 .55-.45 1-1 1-9.39 0-17-7.61-17-17 0-.55.45-1 1-1h3.5c.55 0 1 .45 1 1 0 1.25.2 2.45.57 3.57.11.35.03.74-.25 1.02l-2.2 2.2z', '#25d366')}</g>`,
+  'rede-social': '<rect x="3" y="3" width="18" height="18" rx="5" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="12" cy="12" r="4" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="17.5" cy="6.5" r="1.3" fill="currentColor"/>',
+};
+function icone(nome) {
+  if (!nome) return '';
+  if (!ICONES[nome]) return `<span class="ico">${nome}</span>`;   // nome desconhecido: usa o próprio texto (emoji)
+  return `<svg viewBox="0 0 24 24" class="ico">${ICONES[nome]}</svg>`;
+}
+
+// Cartão de produto (foto + nome + preço vermelho). Usado como camada "card" e dentro do celular.
+function htmlCartao(c) {
+  const foto = c.src ? `<img class="cp-foto" src="${arquivoParaUrl(c.src)}">` : '';
+  const de = c.de ? `<s>R$ ${c.de}</s>` : '';
+  const preco = c.preco ? `<div class="preco">${de}<span class="rs">R$</span><b>${c.preco}</b>${c.unidade ? `<i>${c.unidade}</i>` : ''}</div>` : '';
+  return `<div class="cp">${c.selo ? `<div class="cp-selo">${c.selo}</div>` : ''}${foto}${c.nome ? `<div class="cp-nome">${c.nome}</div>` : ''}${preco}</div>`;
+}
+
+// Uma tela do celular: texto HTML livre ou {fundo, selo, titulo, src/nome/preco, botao, cor}.
+function htmlDaTela(t) {
+  if (typeof t === 'string') return `<div class="tela-c">${t}</div>`;
+  const fundo = t.fundo ? `<img class="tela-fundo" src="${arquivoParaUrl(t.fundo)}">` : '';
+  const selo = t.selo ? `<img class="tela-selo" src="${arquivoParaUrl(t.selo)}">` : '';
+  const tit = t.titulo ? `<div class="tela-tit">${t.titulo}</div>` : '';
+  const card = (t.src || t.preco) ? `<div class="tela-card">${htmlCartao(t)}</div>` : '';
+  const botao = t.botao ? `<div class="botao-whats">${icone(t.icone || 'whatsapp')}<span>${t.botao}</span></div>` : '';
+  return `<div class="tela-c" style="${t.cor ? `background:${t.cor};` : ''}">${fundo}${selo}${tit}${card}${botao}</div>`;
+}
+
 function htmlDaCamada(L, i) {
   const x = L.x || '50%';
   const y = L.y || '50%';
@@ -104,7 +145,24 @@ function htmlDaCamada(L, i) {
   if (L.tipo === 'imagem') {
     const u = arquivoParaUrl(L.src);
     const w = L.w || '40%';
-    return `<img id="cam${i}" class="camada" src="${u}" style="${estiloPos}width:${w};height:auto;border-radius:${L.raio || '0'};${L.sombra === false ? '' : 'filter:drop-shadow(0 18px 40px rgba(0,0,0,.45));'}">`;
+    const sombra = L.neon ? 'filter:drop-shadow(0 0 22px rgba(255,40,40,.95)) drop-shadow(0 18px 40px rgba(0,0,0,.5));'
+      : (L.sombra === false ? '' : 'filter:drop-shadow(0 18px 40px rgba(0,0,0,.45));');
+    return `<img id="cam${i}" class="camada" src="${u}" style="${estiloPos}width:${w};height:auto;border-radius:${L.raio || '0'};${sombra}">`;
+  }
+  // F-427 — celular com borda neon trocando de tela (estilo vitrine das referências).
+  if (L.tipo === 'celular') {
+    const telas = (L.telas || []).map((t, k) => `<div class="tela-item" style="z-index:${k + 1}">${htmlDaTela(t)}</div>`).join('');
+    return `<div id="cam${i}" class="camada celular" style="${estiloPos}width:${L.w || '46%'}"><div class="cel"><div class="tela">${telas}</div><div class="entalhe"></div></div></div>`;
+  }
+  if (L.tipo === 'card') {
+    return `<div id="cam${i}" class="camada card-produto" style="${estiloPos}width:${L.w || '56%'}">${htmlCartao(L)}</div>`;
+  }
+  if (L.tipo === 'beneficio') {
+    const linha2 = L.destaque ? `<br><b>${L.destaque}</b>` : '';
+    return `<div id="cam${i}" class="camada pilula-icone" style="${estiloPos}${L.w ? `width:${L.w};` : ''}${L.tam ? `font-size:${L.tam};` : ''}"><span class="pi-ico">${icone(L.icone || 'check')}</span><span class="pi-txt">${L.texto || ''}${linha2}</span></div>`;
+  }
+  if (L.tipo === 'botao') {
+    return `<div id="cam${i}" class="camada botao-whats" style="${estiloPos}${L.tam ? `font-size:${L.tam};` : ''}">${icone(L.icone || 'whatsapp')}<span>${L.texto || 'CHAME NO WHATSAPP'}</span></div>`;
   }
   const classe = L.classe || (L.tipo === 'pilula' ? 'pilula' : L.tipo === 'fita' ? 'fita' : 'texto');
   // conteúdo fica CRU (ex.: <span class='destaque'>...</span>); o fatiamento em palavras,
@@ -158,10 +216,59 @@ function htmlDaCena(cena, { w, h }) {
     background:radial-gradient(circle at 50% 42%,rgba(255,60,60,.55),rgba(255,0,0,.12) 38%,rgba(0,0,0,0) 65%)}
   #particulas{position:absolute;inset:0;z-index:3;pointer-events:none}
   #flash{position:absolute;inset:0;z-index:7;background:#fff;opacity:0;pointer-events:none;mix-blend-mode:screen}
+  /* F-427: estilo "agência" (título 3D, celular com telas, cartão de preço, pílulas com ícone, botão WhatsApp) */
+  .titulo-3d{font-family:Impact,'Arial Black','Segoe UI',sans-serif;font-weight:900;font-style:italic;text-transform:uppercase;
+    line-height:.95;letter-spacing:.01em;font-size:${Math.round(fonteBase * 1.5)}px;color:#fff;-webkit-text-stroke:2px #1a0000;
+    text-shadow:1px 1px 0 #5a0000,2px 2px 0 #5a0000,3px 3px 0 #4a0000,4px 4px 0 #4a0000,5px 5px 0 #3a0000,6px 6px 0 #3a0000,7px 7px 0 #2a0000,8px 8px 0 #2a0000,10px 16px 26px rgba(0,0,0,.75)}
+  .titulo-3d .g{display:block;font-size:1.75em}
+  .vermelho{color:#ff2b2b}
+  .celular{max-width:none}
+  .cel{position:relative;width:100%;aspect-ratio:9/19;border-radius:12%/5.7%;border:.9cqw solid #111;background:#111;overflow:hidden;
+    container-type:inline-size;box-shadow:0 0 0 4px #ff2a2a,0 0 38px 8px rgba(255,30,30,.75),0 30px 60px rgba(0,0,0,.7)}
+  .tela,.tela-item{position:absolute;inset:0}
+  .tela-c{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4cqw;padding:7cqw;
+    background:radial-gradient(circle at 50% 30%,#5a0505,#1a0000 70%);text-shadow:none}
+  .tela-fundo{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:0}
+  .tela-selo{width:88cqw;position:relative;z-index:1}
+  .tela-tit{font-size:9cqw;font-weight:900;text-transform:uppercase;position:relative;z-index:1;line-height:1}
+  .entalhe{position:absolute;top:2.2%;left:50%;width:30%;height:3.2%;transform:translateX(-50%);background:#000;border-radius:999px;z-index:20}
+  .cp{background:#fff;color:#111;border-radius:1em;padding:.6em .7em .8em;display:flex;flex-direction:column;align-items:center;gap:.3em;
+    text-shadow:none;box-shadow:0 18px 40px rgba(0,0,0,.55);position:relative;z-index:1}
+  .cp-selo{background:#ffd21e;color:#111;font-weight:900;font-size:.7em;padding:.2em .8em;border-radius:999px;text-transform:uppercase}
+  .cp-foto{width:100%;max-height:9em;object-fit:contain}
+  .cp-nome{font-weight:900;text-transform:uppercase;font-size:.95em;line-height:1.05}
+  .preco{display:inline-flex;align-items:baseline;gap:.12em;background:#e10600;color:#fff;font-weight:900;border-radius:.4em;padding:.12em .5em;
+    box-shadow:0 8px 20px rgba(225,6,0,.45);white-space:nowrap}
+  .preco s{font-size:.45em;opacity:.8;margin-right:.3em}.preco .rs{font-size:.55em}.preco b{font-size:1.7em;line-height:1}.preco i{font-size:.45em;font-style:normal;opacity:.9}
+  .card-produto{font-size:${fonteBase}px}
+  .cel .cp{font-size:7.2cqw;width:86cqw}
+  .cel .cp-foto{max-height:78cqw}
+  .cel .botao-whats{font-size:6.5cqw}
+  .pilula-icone{display:flex;align-items:center;gap:.6em;text-align:left;background:rgba(10,10,14,.88);border:1px solid rgba(255,255,255,.14);
+    border-radius:999px;padding:.35em 1.1em .35em .4em;font-size:${Math.round(fonteBase * 0.74)}px;font-weight:700;line-height:1.1;white-space:nowrap;
+    box-shadow:0 10px 30px rgba(0,0,0,.5)}
+  .pilula-icone b{color:#ff2b2b;font-weight:900}
+  .pi-ico{flex:none;width:2.3em;height:2.3em;border-radius:50%;border:2px solid #ff2b2b;background:#1a0000;display:flex;align-items:center;justify-content:center;
+    box-shadow:0 0 14px rgba(255,40,40,.6)}
+  .pi-ico svg,.pi-ico .ico{width:1.25em;height:1.25em}
+  .botao-whats{display:inline-flex;align-items:center;gap:.45em;background:#25d366;color:#fff;font-weight:900;border-radius:999px;padding:.45em 1.1em;
+    box-shadow:0 0 24px rgba(37,211,102,.6),0 10px 24px rgba(0,0,0,.4);white-space:nowrap;text-shadow:none;font-size:${Math.round(fonteBase * 0.9)}px}
+  .botao-whats svg{width:1.3em;height:1.3em}
+  .ico{width:1em;height:1em;display:inline-block;vertical-align:middle}
+  #cena{position:absolute;inset:0}
+  #moldura{position:absolute;inset:2.2%;border:3px solid #ff2a2a;border-radius:2%;z-index:5;pointer-events:none;
+    box-shadow:0 0 22px 4px rgba(255,30,30,.8),inset 0 0 22px 4px rgba(255,30,30,.6)}
+  #piso{position:absolute;left:-10%;right:-10%;bottom:0;height:32%;z-index:1;pointer-events:none;
+    background:radial-gradient(ellipse at 50% 100%,rgba(255,40,40,.55),rgba(255,0,0,.12) 45%,rgba(0,0,0,0) 70%)}
+  .ic-social{position:absolute;left:0;top:0;z-index:3;width:${Math.round(w * 0.055)}px;height:${Math.round(w * 0.055)}px;pointer-events:none;color:#ff2b2b;opacity:0}
+  .ic-social svg{width:100%;height:100%;filter:drop-shadow(0 0 10px rgba(255,40,40,.8))}
+  .ic-social.b{color:#fff}
   </style></head><body>
-  <div id="palco">${htmlDoFundo(cena)}${cena.holofote ? '<div id="holofote"></div>' : ''}<div id="veu"></div>${htmlCamadas}
+  <div id="palco"><div id="cena">${htmlDoFundo(cena)}${cena.holofote ? '<div id="holofote"></div>' : ''}${cena.piso ? '<div id="piso"></div>' : ''}<div id="veu"></div>${htmlCamadas}
     ${cena.particulas ? `<canvas id="particulas" width="${w}" height="${h}"></canvas>` : ''}
-    ${htmlDoEfeito(cena)}
+    ${cena.icones === 'sociais' ? Array.from({ length: 16 }, (_, k) => '<div class="ic-social' + (k % 3 === 0 ? ' b' : '') + '">' + icone(k % 2 ? 'like' : 'coracao') + '</div>').join('') : ''}
+    ${htmlDoEfeito(cena)}</div>
+    ${cena.moldura === 'neon' ? '<div id="moldura"></div>' : ''}
     ${cena.efeito === 'brilho' ? '<div id="brilho"></div>' : ''}
     ${cena.flash ? '<div id="flash"></div>' : ''}
     ${cena.marca === false ? '' : `<div class="marca">${cena.marca || 'SOBRE MÍDIA'}</div>`}</div>
@@ -179,7 +286,11 @@ function htmlDaCena(cena, { w, h }) {
       dir:{opacity:0,x:140,duration:.6,ease:'power3.out'},
       pop:{opacity:0,scale:0,duration:.65,ease:'back.out(1.7)'},
       zoom:{opacity:0,scale:1.45,duration:.7,ease:'power2.out'},
-      girar:{opacity:0,rotation:-12,scale:.8,duration:.65,ease:'back.out(1.6)'}
+      girar:{opacity:0,rotation:-12,scale:.8,duration:.65,ease:'back.out(1.6)'},
+      'chicote-esq':{opacity:0,x:-500,filter:'blur(30px)',duration:.5,ease:'power4.out'},
+      'chicote-dir':{opacity:0,x:500,filter:'blur(30px)',duration:.5,ease:'power4.out'},
+      'zoom-blur':{opacity:0,scale:2,filter:'blur(25px)',duration:.55,ease:'power3.out'},
+      impacto:{opacity:0,scale:2.4,duration:.45,ease:'back.out(1.4)'}
     };
     var SAIDA = { some:{opacity:0,duration:.4,ease:'power1.in'}, cai:{opacity:0,y:70,duration:.45,ease:'power2.in'}, encolhe:{opacity:0,scale:.8,duration:.4,ease:'power2.in'} };
     var ENFASE = { pulsa:{scale:1.06,dur:.7}, flutua:{y:-16,dur:1.2} };
@@ -201,6 +312,9 @@ function htmlDaCena(cena, { w, h }) {
     camadas.forEach(function(L,i){
       var el = document.getElementById('cam'+i);
       if(!el) return;
+      // Centraliza em % (não em px): a imagem pode ainda não ter carregado quando a timeline nasce,
+      // e o GSAP converteria translate(-50%,-50%) de uma imagem com altura 0 em 0px (camada descentralizada).
+      gsap.set(el,{x:0,y:0,xPercent:-50,yPercent:-50});
       if(L.palavras){ envolverPalavras(el); }
       var inicio = (L.inicio==null?0:L.inicio);
       var pre = ENTRADA[L.anim||'sobe'] || ENTRADA.sobe;
@@ -208,8 +322,26 @@ function htmlDaCena(cena, { w, h }) {
       if(L.palavras){ var pals = el.querySelectorAll('.pal'); if(pals.length) alvos = pals; }
       var vars = Object.assign({}, pre);
       if(L.palavras && alvos!==el) vars.stagger = 0.07;
+      if(pre.filter) gsap.set(alvos,{filter:'blur(0px)'});
       tl.from(alvos, vars, inicio);
       var fimEntrada = inicio + (pre.duration||.6);
+      // Preço "estoura" logo depois que o cartão entra (estilo anúncio de varejo).
+      var precos = Array.prototype.filter.call(el.querySelectorAll('.preco'), function(p){ return !p.closest('.tela-item'); });
+      if(precos.length) tl.from(precos,{scale:0,rotation:-14,duration:.45,ease:'back.out(2.4)'}, inicio+.35);
+      // Celular: troca de tela com zoom-blur, uma por vez, até o fim da cena.
+      if(L.tipo==='celular'){
+        var items = el.querySelectorAll('.tela-item'), nIt = items.length;
+        var span = (DUR-inicio-.6)/Math.max(1,nIt);
+        Array.prototype.forEach.call(items, function(item,k){
+          var t0 = k===0 ? inicio+.2 : inicio+.5+k*span;
+          if(k>0){
+            gsap.set(item,{opacity:0});
+            tl.fromTo(item,{opacity:0,scale:1.5,filter:'blur(16px)'},{opacity:1,scale:1,filter:'blur(0px)',duration:.4,ease:'power3.out'}, t0);
+          }
+          var pr = item.querySelectorAll('.preco');
+          if(pr.length) tl.from(pr,{scale:0,rotation:-14,duration:.45,ease:'back.out(2.4)'}, t0+.3);
+        });
+      }
       if(L.enfase && ENFASE[L.enfase]){
         var e = ENFASE[L.enfase];
         var ciclo = e.dur*2, reps = Math.max(1, Math.ceil((DUR-fimEntrada)/ciclo));
@@ -232,7 +364,27 @@ function htmlDaCena(cena, { w, h }) {
     if(document.getElementById('holofote')){
       tl.fromTo('#holofote',{rotation:-9,scale:1},{rotation:9,scale:1.14,duration:DUR,ease:'sine.inOut'},0);
     }
-    var PART = ${JSON.stringify(cena.particulas || null)};
+    var CENT = ${JSON.stringify(cena.entrada || null)};
+    if(CENT && ENTRADA[CENT]){
+      if(ENTRADA[CENT].filter) gsap.set('#cena',{filter:'blur(0px)'});
+      tl.from('#cena', Object.assign({}, ENTRADA[CENT]), 0);
+    }
+    if(document.getElementById('moldura')){
+      tl.to('#moldura',{opacity:.55,duration:.5,repeat:Math.ceil(DUR/0.5),yoyo:true,ease:'sine.inOut'},0);
+    }
+    var _ics = document.querySelectorAll('.ic-social'), _icd = [];
+    (function(){ var sd=777; var r=function(){ sd=(sd*1664525+1013904223)>>>0; return sd/4294967296; };
+      for(var k=0;k<_ics.length;k++) _icd.push({x:r(),v:r(),ofs:r(),a:r()}); })();
+    function desenhaIcones(t){
+      var W=${w}, H=${h};
+      for(var k=0;k<_ics.length;k++){ var d=_icd[k];
+        var prog=((t*0.22*(0.6+d.v)+d.ofs)%1);
+        var y=H*(1.05-1.2*prog), x=W*(0.06+0.88*d.x)+Math.sin(t*1.5+d.a*6.28)*W*0.03;
+        _ics[k].style.opacity = Math.sin(Math.PI*prog).toFixed(3);
+        _ics[k].style.transform = 'translate('+x+'px,'+y+'px) scale('+(0.7+0.6*d.v)+')';
+      }
+    }
+    var PART =${JSON.stringify(cena.particulas || null)};
     var _parts = [];
     if(PART){
       var _seed = 20260101;
@@ -317,6 +469,7 @@ function htmlDaCena(cena, { w, h }) {
       var pal = document.getElementById('palco');
       pal.style.transform = 'translate('+tx+'px,0) scale('+s+')';
       desenhaParticulas(Math.max(0, Math.min(t, DUR)));
+      desenhaIcones(Math.max(0, Math.min(t, DUR)));
       await Promise.all([_seek(_bgv, t), _seekEfx(_efx, t)]);
     };
     window.quadro(0, DUR, 'parado');

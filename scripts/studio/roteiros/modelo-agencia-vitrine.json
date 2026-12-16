@@ -1,0 +1,132 @@
+{
+  "titulo": "Modelo agência vitrine (celular neon + título 3D)",
+  "formato": "9:16",
+  "fps": 30,
+  "trilha": "public/studio/trilhas/mega-promocao.mp3",
+  "sons": [
+    {
+      "src": "public/studio/sons/whoosh.mp3",
+      "inicio": 0.1,
+      "vol": 0.8
+    },
+    {
+      "src": "public/studio/sons/impacto.mp3",
+      "inicio": 0.55,
+      "vol": 0.7
+    },
+    {
+      "src": "public/studio/sons/whoosh.mp3",
+      "inicio": 3.6,
+      "vol": 0.6
+    },
+    {
+      "src": "public/studio/sons/whoosh.mp3",
+      "inicio": 6.1,
+      "vol": 0.6
+    },
+    {
+      "src": "public/studio/sons/brilho.mp3",
+      "inicio": 8.4,
+      "vol": 0.6
+    }
+  ],
+  "cenas": [
+    {
+      "duracao_s": 10,
+      "camera": "zoom-in",
+      "fundo": "public/studio/palco/palco-neon-vermelho-v.webp",
+      "veu": false,
+      "piso": true,
+      "holofote": true,
+      "moldura": "neon",
+      "marca": false,
+      "camadas": [
+        {
+          "tipo": "texto",
+          "classe": "titulo-3d",
+          "texto": "CRIAMOS<span class='g vermelho'>VÍDEOS</span>PROFISSIONAIS<br>PARA SUA LOJA",
+          "x": "50%",
+          "y": "16%",
+          "w": "92%",
+          "anim": "chicote-esq",
+          "inicio": 0.1,
+          "tam": "128px"
+        },
+        {
+          "tipo": "celular",
+          "x": "30%",
+          "y": "58%",
+          "w": "42%",
+          "anim": "zoom-blur",
+          "inicio": 0.6,
+          "telas": [
+            {
+              "selo": "public/studio/logos/mega-oferta.webp",
+              "titulo": "OFERTAS DA SEMANA"
+            },
+            {
+              "selo": "public/studio/logos/ofertas-acougue-emblema.webp",
+              "src": "public/studio/fotos/acougue-picanha.webp",
+              "nome": "Picanha bovina",
+              "preco": "49,90",
+              "unidade": "/kg"
+            },
+            {
+              "src": "public/studio/fotos/cat-coca-2l.png",
+              "nome": "Refrigerante 2 L",
+              "de": "12,99",
+              "preco": "8,99"
+            },
+            {
+              "titulo": "PEÇA JÁ O SEU",
+              "botao": "CHAME NO WHATSAPP"
+            }
+          ]
+        },
+        {
+          "tipo": "beneficio",
+          "icone": "microfone",
+          "texto": "LOCUÇÃO",
+          "destaque": "PROFISSIONAL",
+          "x": "73%",
+          "y": "46%",
+          "anim": "chicote-dir",
+          "inicio": 1.2,
+          "tam": "46px"
+        },
+        {
+          "tipo": "beneficio",
+          "icone": "caminhao",
+          "texto": "ENTREGA",
+          "destaque": "RÁPIDA",
+          "x": "73%",
+          "y": "58%",
+          "anim": "chicote-dir",
+          "inicio": 1.5,
+          "tam": "46px"
+        },
+        {
+          "tipo": "beneficio",
+          "icone": "whatsapp",
+          "texto": "PEDIDO PELO",
+          "destaque": "WHATSAPP",
+          "x": "73%",
+          "y": "70%",
+          "anim": "chicote-dir",
+          "inicio": 1.8,
+          "tam": "46px"
+        },
+        {
+          "tipo": "imagem",
+          "src": "public/logo-3d.png",
+          "x": "50%",
+          "y": "91%",
+          "w": "34%",
+          "anim": "pop",
+          "inicio": 2.2,
+          "enfase": "flutua"
+        }
+      ]
+    }
+  ]
+}

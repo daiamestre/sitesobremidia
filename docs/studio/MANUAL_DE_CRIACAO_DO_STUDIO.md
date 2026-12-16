@@ -163,6 +163,7 @@ Resumo do pedido do dono (F-367): o vídeo inicia com QUALQUER logo que o user q
 - **Locução:** 6 vozes ElevenLabs (inclusive a voz do dono por conversão). Roteiro: abertura + "{produto}, por apenas {preço}" + fechamento.
 - **Concorrente de referência** (vídeo com IA): `docs/ANALISE_DE_CONCORRENTES.md`, `docs/CATALOGO_IMPACTO_CONCORRENTE.md`,
   `docs/SONS_DO_CONCORRENTE.md`. Copiar o FUNCIONAMENTO, nunca a arte, a música ou a voz deles.
+- **Modelos p/ redes (F-427):** no editor de vídeo, botão "Modelos p/ redes" abre reels 9:16 prontos (vitrine da empresa; supermercado venda mais) com cortes de 2–3 s, textos animados, sons e música. Código: `src/lib/studio/video/modelosDeVideo.ts`; versão do agente: skill `criar-video` (roteiros `modelo-agencia-vitrine` e `modelo-supermercado-vender-mais`).
 - Testes: `padraoDeVideo353`, `blindagemFundoDoVideo350`, `videoSemCenaVazia352`, `produtoSemFundo351` (todos na trava do `publicar-main`).
 
 ---
