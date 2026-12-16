@@ -4453,3 +4453,7 @@ Cadeia auditada: `ScreenDetails` (Lista de Reprodução) e `PlaylistItemsDialog`
   - vitest `modelosDeVideo`: 5 ok;
   - os 2 MP4 renderizados e conferidos;
   - no navegador, com a conta de teste, o botão abre a janela e o modelo carrega em 9:16 (00:18:27).
+- **Publicação:**
+  - commit 7c783eb8, deploy dpl_66GRiZsWe8R6MHsLGuUw39u32Hhy, READY em produção;
+  - conferir-site: "Modelos p/ redes" NO AR;
+  - mapa atualizado no site e no artefato.
