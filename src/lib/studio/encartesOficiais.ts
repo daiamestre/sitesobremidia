@@ -5,7 +5,7 @@
 // Fundo novo do dono = uma entrada em ENCARTES_OFICIAIS + as imagens em public/studio/encartes-oficiais/.
 import { TAMANHO_DOC, forma, imagem, larguraDoTexto, redesSociais, texto, vagaDaLogo, type Camada, type Documento, type FormatoArte, type FormatoDoc } from './documento';
 import { AVISO_DE_REMEDIO, ESTILOS_DE_BALAO, avisoLegal, etiquetaDePreco, nomeDoProduto, type Caixa, type CoresDaEtiqueta, type SegmentoDoStudio } from './palco';
-import { LOGO_MEGA_OFERTA, LOGO_OFERTAS_DE_FARMACIA, LOGO_SEMANA_DO_FRANGO, logoOficialDoSegmento, type LogoDaPasta } from './logos';
+import { LOGO_MEGA_OFERTA, LOGO_OFERTAS_DE_FARMACIA, LOGO_SEMANA_DO_FRANGO, logoPadraoDoSegmento, type LogoDaPasta } from './logos';
 import { SEGMENTOS_DE_OFERTA, idDaArte, pastaDeEncartesDe } from './segmentosDeOferta';
 import { camadasDaLogoDoSegmento, ehSegmentoComLogoEditavel, type SegmentoComLogo } from './logoEditavel';
 import { COMPOSICOES_DOS_ENCARTES, type AreaDaComposicao, type FormatoDaComposicao } from './composicoesDosSegmentos';
@@ -239,13 +239,13 @@ const BASES: EncarteOficial[] = [
           cartao: 0.8,
         },
       },
-      logoPadrao: logoOficialDoSegmento(sg.id),
+      logoPadrao: logoPadraoDoSegmento(sg.id),
       corTelefone: sg.corTelefone, corEndereco: sg.corEndereco, corRedes: sg.corRedes, corTema: sg.corBotao,
     };
   }),
   // F-296 (pedido do dono): MODELOS COMPLEMENTARES — mais um modelo por segmento, com composição própria (os de cima ficam como eram)
   encarteDaComposicao('farmacia', 'Ofertas de Farmácia – vitrine clínica', LOGO_OFERTAS_DE_FARMACIA, AVISO_DE_REMEDIO),
-  ...SEGMENTOS_DE_OFERTA.map((sg) => encarteDaComposicao(sg.id, `Ofertas – ${sg.nome} (modelo 2)`, logoOficialDoSegmento(sg.id), sg.aviso)),
+  ...SEGMENTOS_DE_OFERTA.map((sg) => encarteDaComposicao(sg.id, `Ofertas – ${sg.nome} (modelo 2)`, logoPadraoDoSegmento(sg.id), sg.aviso)),
 ];
 /**
  * F-246 — o MESMO encarte nos outros tamanhos: título, logo e rodapé só mudam de escala (por igual); apenas a faixa de fundo
@@ -403,7 +403,8 @@ export function documentoDoEncarteOficial(e: EncarteOficial, produtos: Produto[]
   // F-248: a logo do encarte é uma camada (troca pela pasta Logos e fica nítida em qualquer tamanho)
   const logoTitulo = d.logoDoEncarte ?? e.logoPadrao;
   // F-286: nos segmentos a logo é EDITÁVEL (textos e o círculo para a logo do cliente); a logo escolhida na pasta Logos vale inteira
-  if (!d.logoDoEncarte && ehSegmentoComLogoEditavel(e.segmento)) c.push(...camadasDaLogoDoSegmento(e.segmento, lay.titulo));
+  // F-428: logo de promoção do dono como padrão do segmento (hortifrúti = Feirinha) vale inteira, como imagem trocável
+  if (!d.logoDoEncarte && ehSegmentoComLogoEditavel(e.segmento) && !e.logoPadrao.id.startsWith('promocao-')) c.push(...camadasDaLogoDoSegmento(e.segmento, lay.titulo));
   else c.push({ ...imagem('Logo do encarte', logoTitulo.url, lay.titulo.x, lay.titulo.y, lay.titulo.w, lay.titulo.h, { ajuste: 'conter' }), animacao: ani('zoom', 0, 0.6) });
   if (d.logo) c.push(...camadasDaLogo(d.logo, lay.logo));
   else c.push({ ...vagaDaLogo(lay.logo.x, lay.logo.y, lay.logo.w, lay.logo.h), animacao: ani('zoom', 0.1, 0.6) });

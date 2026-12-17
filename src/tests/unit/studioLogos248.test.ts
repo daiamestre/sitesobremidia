@@ -42,7 +42,7 @@ describe.each(ENCARTES_OFICIAIS)('logo do encarte $id', (e) => {
     for (const f of formatosDoEncarte(e)) {
       const d = documentoDoEncarteOficial(e, [produto, produto], {}, f);
       // F-286/F-288: a logo criada por nós (farmácia e segmentos) vem em camadas editáveis; a base fica no lugar da logo
-      const emCamadas = ehSegmentoComLogoEditavel(e.segmento);
+      const emCamadas = ehSegmentoComLogoEditavel(e.segmento) && !e.logoPadrao.id.startsWith('promocao-'); // F-428: logo de promoção do dono vale inteira
       const l = d.camadas.find((c) => c.nome === (emCamadas ? 'Logo – base' : 'Logo do encarte'))!;
       expect(l, f).toMatchObject({ tipo: 'imagem', src: emCamadas ? `/studio/logos/ofertas-${e.segmento}-base.webp` : e.logoPadrao.url, ajuste: 'conter' });
       expect(l.x >= -1 && l.y >= -1 && l.x + l.w <= TAMANHO_DOC[f].w + 1 && l.y + l.h <= TAMANHO_DOC[f].h + 1, f).toBe(true);

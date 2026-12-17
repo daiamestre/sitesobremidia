@@ -16,6 +16,9 @@ export const LOGO_OFERTAS_DE_FARMACIA: LogoDaPasta = { id: 'oficial-ofertas-de-f
 /** Logo oficial nova do dono = o arquivo em scripts/studio/preparar-logos.mjs e uma entrada aqui. */
 /** F-277: a logo de cada segmento (padaria, adega, açougue...), gerada em scripts/studio/gerar-segmentos.mjs */
 export const logoOficialDoSegmento = (s: SegmentoNovo): LogoDaPasta => ({ id: `oficial-ofertas-${s}`, nome: `Ofertas – ${SEGMENTOS_DE_OFERTA.find((x) => x.id === s)?.nome ?? s}`, url: logoDoSegmento(s), largura: 1500, altura: 1050, oficial: true, pasta: s });
+/** F-428 (dono, 16/12/2026): a logo padrão do encarte de cada segmento; hortifrúti abre com a "Feirinha do Hortifrúti" (troca pela pasta Logos) */
+export const LOGO_FEIRINHA_DO_HORTIFRUTI = LOGOS_DE_PROMOCAO.find((l) => l.id === 'promocao-feirinha-do-hortifruti-verde-amarelo');
+export const logoPadraoDoSegmento = (s: SegmentoNovo): LogoDaPasta => (s === 'hortifruti' && LOGO_FEIRINHA_DO_HORTIFRUTI) || logoOficialDoSegmento(s);
 /** F-355: as logos de promoção enviadas pelo dono vêm primeiro (scripts/studio/logos-de-promocao.mjs) e aparecem para todos */
 export const LOGOS_OFICIAIS: LogoDaPasta[] = [...LOGOS_DE_PROMOCAO, LOGO_MEGA_OFERTA, LOGO_SEMANA_DO_FRANGO, LOGO_ALERTA_DE_OFERTA, LOGO_OFERTAS_DE_FARMACIA, ...SEGMENTOS_DE_OFERTA.map((x) => logoOficialDoSegmento(x.id))];
 

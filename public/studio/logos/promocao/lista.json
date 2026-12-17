@@ -1,5 +1,13 @@
 [
   {
+    "id": "feirinha-do-hortifruti-verde-amarelo",
+    "nome": "Feirinha do Hortifrúti",
+    "arquivo": "feirinha-do-hortifruti-verde-amarelo-31917beb.png",
+    "mini": "feirinha-do-hortifruti-verde-amarelo-31917beb-mini.webp",
+    "largura": 1774,
+    "altura": 887
+  },
+  {
     "id": "liquida-ano-novo-dourado",
     "nome": "Liquida Ano Novo",
     "arquivo": "liquida-ano-novo-dourado-2fb1df10.png",
