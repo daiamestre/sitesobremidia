@@ -4457,3 +4457,13 @@ Cadeia auditada: `ScreenDetails` (Lista de Reprodução) e `PlaylistItemsDialog`
   - commit 7c783eb8, deploy dpl_66GRiZsWe8R6MHsLGuUw39u32Hhy, READY em produção;
   - conferir-site: "Modelos p/ redes" NO AR;
   - mapa atualizado no site e no artefato.
+
+### F-428 — Logo "Feirinha do Hortifrúti" para todos os encartes e padrão do hortifrúti — DONE (publicação aguardando liberação)
+- **Pedido do dono (17/12/2026):** "Adicione essa logo, para todos os encartes e principalmente para o encarte do hortifruti." Placa de madeira com alface, fundo transparente, 1774x887.
+- **Mudança:**
+  - logo de promoção nova `promocao-feirinha-do-hortifruti-verde-amarelo` (receita `logos-de-promocao.mjs`, pasta `hortifruti` em `pastas-das-logos.json`): aparece na troca de logo de TODOS os encartes;
+  - `logos.ts`: `LOGO_FEIRINHA_DO_HORTIFRUTI` e `logoPadraoDoSegmento` (hortifrúti abre com a Feirinha; os outros segmentos seguem com a logo oficial);
+  - `encartesOficiais.ts`: modelos 1 e 2 do hortifrúti usam `logoPadraoDoSegmento`; logo `promocao-*` entra inteira como a camada "Logo do encarte" (não passa por `camadasDaLogoDoSegmento`), continua trocável.
+  - Palcos não mudaram (seguem com a logo editável do segmento).
+- **Prova:** vitest `studioLogos248` 50/50; encarte do hortifrúti conferido em pé (1080x1920) e deitado (1920x1080) no navegador com a conta de teste, imagens enviadas ao dono. Falha em `studioMesaDeEdicao297` é de outra sessão, não desta mudança.
+- **Publicação:** commit 5d555fc4. `publicar-main.mjs` foi barrado pela checagem de permissão do modo automático: aguarda o dono liberar ou rodar.

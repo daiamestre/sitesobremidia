@@ -309,3 +309,4 @@ Situação: 🟥 depende do dono · 🟧 dá para fazer já · 🟨 melhoria pla
 
   - **sites que bloqueiam robôs** (não contornar): Buscopan.com.br, Aspirina, Bepantol, Redoxon, Dramin, Tylenol, Listerine, Band-Aid, Cimed, Nestlé, Barilla, Grupo Petrópolis.
 - **P-36 🟥 LOGOS E FUNDOS DO DONO (F-355/F-357/F-358), espera o dono:** 43 logos da fila PUBLICADAS em 23/11/2026 (111 no ar). O dono continua mandando logos: cada uma vai para a fila, passa pela receita, é commitada e espera o próximo "publique". Meta 15 por pasta: 10 de 22 completas, próxima Dia das Mães; quando todas baterem, lembrar o dono dos FUNDOS. Ponto exato: `docs/PONTO_DE_RETOMADA.md`; manual: `docs/studio/LOGOS_E_FUNDOS_DO_DONO.md`.
+- **F-428 (17/12/2026):** logo Feirinha do Hortifrúti em todos os encartes e padrão do hortifrúti (commit 5d555fc4); publicação aguardando liberação do dono.

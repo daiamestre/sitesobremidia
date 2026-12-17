@@ -207,3 +207,7 @@ Ordem do dono: em tudo que ele mesmo precisa fazer (Meta/WhatsApp, Registro.br, 
 ## O SITE É SÓ sobremidias.com.br, COM "S" (15/12/2026)
 
 Ordem do dono: o único endereço do sistema é sobremidias.com.br (com "s"). O domínio sem "s" não é dele, não tem nada na Locaweb e nenhum usuário entra por ele. Nunca citar, verificar, alertar nem pôr no mapa nada sobre o endereço sem "s" (certificado, Locaweb, DNS). Os logins de teste antigos que terminam assim são só nomes de usuário no banco, não site.
+
+## HORTIFRÚTI ABRE COM A LOGO FEIRINHA (17/12/2026)
+
+Ordem do dono: a logo "Feirinha do Hortifrúti" (placa de madeira com alface) fica disponível para todos os encartes e é a logo padrão dos encartes de hortifrúti (modelos 1 e 2). Continua sendo camada trocável. Fundos de encarte nunca são feitos por IA nem esticados: o dono cria no tamanho certo (em pé 1080x1920, deitado 1920x1080).
