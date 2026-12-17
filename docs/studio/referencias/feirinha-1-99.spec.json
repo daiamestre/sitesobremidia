@@ -1,0 +1,38 @@
+{
+  "id": "feirinha-1-99",
+  "referencia": "Encarte de referência enviado pelo dono: Feirinha do 1,99 (1024x1536, retrato 2:3)",
+  "dimensoes": { "w": 1024, "h": 1536, "proporcao": 0.6667 },
+  "regioes": [
+    { "id": "fundo", "estado": "LOCKED", "caixa": [0, 0, 1, 1], "camada": "Fundo oficial", "hierarquia": 0, "estilo": "foto de feira com frutas e legumes, madeira e céu; nunca esticar" },
+    { "id": "logo", "estado": "REPLACEABLE", "caixa": [0.25, 0.04, 0.55, 0.22], "camada": "Logo do encarte", "hierarquia": 1, "estilo": "destaque máximo, centro do topo, encaixada entre as frutas; camada trocável" },
+    { "id": "placa-lateral", "estado": "EDITABLE", "caixa": [0.02, 0.07, 0.23, 0.15], "camada": "Texto da placa", "hierarquia": 3, "estilo": "placa roxa inclinada à esquerda; última linha em amarelo" },
+    { "id": "oval-lateral", "estado": "EDITABLE", "caixa": [0.77, 0.07, 0.21, 0.10], "camada": "Texto do oval", "hierarquia": 3, "estilo": "oval à direita; linha 1 verde, linha 2 roxa" },
+    { "id": "faixa-madeira", "estado": "LOCKED", "caixa": [0.04, 0.26, 0.92, 0.07], "camada": "Faixa de madeira", "hierarquia": 2, "estilo": "faixa marrom com chamada branca e amarela (texto editável)" },
+    { "id": "grade", "estado": "LOCKED", "caixa": [0.04, 0.33, 0.92, 0.52], "camada": "Painel dos produtos", "hierarquia": 2, "estilo": "painel creme, 4 colunas x 4 linhas, cartões brancos com borda dourada grossa e preço em barra vermelha" },
+    { "id": "produtos", "estado": "REPLACEABLE", "caixa": [0.04, 0.33, 0.92, 0.52], "camada": "Produto", "hierarquia": 2, "estilo": "recorte sem fundo do catálogo, preço e nome trocáveis" },
+    { "id": "tabua", "estado": "LOCKED", "caixa": [0, 0.86, 1, 0.06], "camada": "Fundo oficial", "hierarquia": 4, "estilo": "tábua de madeira do fundo" },
+    { "id": "rodape", "estado": "EDITABLE", "caixa": [0, 0.925, 1, 0.075], "camada": "Rodapé", "hierarquia": 4, "estilo": "faixa roxa: endereço | WhatsApp | ACEITAMOS: cartões e pix" }
+  ],
+  "grade": { "colunas": 4, "linhas": 4, "slots": 16, "caixa": [0.04, 0.33, 0.92, 0.52] },
+  "camadas_preservadas": ["Fundo oficial", "Faixa de madeira", "Painel dos produtos", "Rodapé", "Texto da placa", "Texto do oval"],
+  "camadas_substituidas": ["Logo do encarte", "Produto"],
+  "alteracoes_autorizadas": [
+    "trocar a logo pela Feirinha do Hortifrúti do dono (ordem do dono)",
+    "trocar os produtos pelos recortes sem fundo do catálogo",
+    "trocar preços, nomes, endereço e WhatsApp pelos do cliente",
+    "usar o fundo de hortifrúti do dono no lugar da foto da referência (ordem do dono)"
+  ],
+  "formatos_autorizados": [
+    { "nome": "referencia", "w": 1024, "h": 1536 },
+    { "nome": "a4", "w": 1240, "h": 1754 },
+    { "nome": "a4-h", "w": 1754, "h": 1240 },
+    { "nome": "16x9", "w": 1920, "h": 1080 },
+    { "nome": "9x16", "w": 1080, "h": 1920 }
+  ],
+  "aceite": {
+    "proporcao_tolerancia": 0.01,
+    "posicao_tolerancia": 0.03,
+    "area_minima": { "logo": 0.08 },
+    "slots": 16
+  }
+}
