@@ -11,7 +11,7 @@ import { toast } from 'sonner';
 import { PreviaDocumento } from '@/components/studio/PreviaDocumento';
 import { enderecoDaArtePronta } from '@/lib/studio/artePronta';
 import { animarTudo, temAnimacao } from '@/lib/studio/animacao';
-import { documentoDoEncarteOficial, formatosDoEncarte, PASTAS_DE_ENCARTE, type DadosDoEncarte, type EncarteOficial as Encarte, type LogoDoCliente } from '@/lib/studio/encartesOficiais';
+import { documentoDoEncarteOficial, formatosDoEncarte, opcaoPadraoDoUso, opcoesDoUso, PASTAS_DE_ENCARTE, temEscolhaDeUso, type UsoDoEncarte, type DadosDoEncarte, type EncarteOficial as Encarte, type LogoDoCliente } from '@/lib/studio/encartesOficiais';
 import { OPCOES_DE_FORMATO, TAMANHO_DOC, telaDoFormato, type Documento, type FormatoArte } from '@/lib/studio/documento';
 import { quantidadeCompleta } from '@/lib/studio/gradeInteligente';
 import { gravarLogoDoEncarte, lerLogoDoEncarte, type LogoDaPasta } from '@/lib/studio/logos';
@@ -95,6 +95,11 @@ export function EncarteOficialCartao({ e, produtos, quantos, aoGravar }: { e: En
   const formatos = useMemo(() => formatosDoEncarte(e), [e]);
   // F-246: a escolha é por opção (Totem e Story têm a mesma medida)
   const [opcao, setOpcao] = useState('totem');
+  // F-429 (dono): primeiro escolhe se é para impressão ou para stories/telas e redes
+  const escolheUso = temEscolhaDeUso(e);
+  const [uso, setUso] = useState<UsoDoEncarte | null>(null);
+  const grupos = useMemo(() => opcoesDoUso(e, uso), [e, uso]);
+  const escolherUso = (u: UsoDoEncarte) => { setUso(u); setOpcao(opcaoPadraoDoUso(e, u)); };
   const formato: FormatoArte = OPCOES_DE_FORMATO.flatMap((g) => g.itens).find((o) => o.id === opcao)?.formato ?? formatos[0];
   const docs = useMemo(() => Object.fromEntries(formatos.map((f) => [f, documentoDoEncarteOficial(e, produtos, { ...dados, quantos, logoDoEncarte }, f)])) as Partial<Record<FormatoArte, Documento>>, [e, formatos, produtos, dados, quantos, logoDoEncarte]);
   const doc = docs[formato] ?? docs[formatos[0]]!;
@@ -116,6 +121,7 @@ export function EncarteOficialCartao({ e, produtos, quantos, aoGravar }: { e: En
   const nome = `${e.nome.split(' – ')[0]} – encarte`;
   const pasta = PASTAS_DE_ENCARTE[e.segmento ?? 'mercado'];
   const editar = () => {
+    if (escolheUso && !uso) { toast.info('Antes de editar, escolha: Impressão (A4) ou Stories / telas e redes.'); return; }
     aoGravar();
     try { navegar(enderecoDaArtePronta({ id: e.id, docs, formato: doc.formato, nome, pasta, voltar: `/studio/pasta/${pasta.chave}?modelo=${encodeURIComponent(e.id)}` })); }
     catch { toast.error('Não foi possível abrir o editor (a imagem da logo é grande demais). Use uma logo menor.'); }
@@ -132,12 +138,23 @@ export function EncarteOficialCartao({ e, produtos, quantos, aoGravar }: { e: En
       <div className="flex min-w-0 flex-col gap-3">
         <div>
           <p className="flex items-center gap-1.5 text-sm font-bold text-white"><Sparkles className="h-4 w-4 text-[#FFD400]" />{e.nome} <span className="rounded bg-[#FFD400]/15 px-1.5 text-[10px] font-semibold text-[#FFD400]">OFICIAL</span></p>
-          <label className="my-2 block max-w-xs text-xs font-semibold text-slate-200">Tamanho do encarte
+          {escolheUso && (
+            <div className="my-2" role="group" aria-label="Para que é o encarte?" data-testid="encarte-uso">
+              <p className="mb-1 text-xs font-semibold text-slate-200">Para que é o encarte?</p>
+              <div className="flex flex-wrap gap-2">
+                {([['impressao', 'Impressão (A4)'], ['telas', 'Stories / telas e redes']] as const).map(([u, rotulo]) => (
+                  <button key={u} type="button" onClick={() => escolherUso(u)} aria-pressed={uso === u} data-testid={`encarte-uso-${u}`}
+                    className={cn('h-9 rounded-lg border px-3 text-xs font-semibold', uso === u ? 'border-[#FFD400] bg-[#FFD400]/15 text-[#FFD400]' : 'border-white/15 text-white hover:bg-white/5')}>{rotulo}</button>
+                ))}
+              </div>
+            </div>
+          )}
+          {(!escolheUso || uso) && <label className="my-2 block max-w-xs text-xs font-semibold text-slate-200">Tamanho do encarte
             <select value={opcao} onChange={(ev) => setOpcao(ev.target.value)} aria-label="Tamanho do encarte" data-testid="encarte-oficial-formato"
               className="mt-1 h-10 w-full rounded-lg border border-white/10 bg-black/30 px-2 text-sm font-semibold text-white focus:border-[#B04DFF] focus:outline-none [&_optgroup]:bg-[#14062f] [&_option]:bg-[#14062f]">
-              {OPCOES_DE_FORMATO.map((g) => <optgroup key={g.grupo} label={g.grupo}>{g.itens.filter((o) => formatos.includes(o.formato)).map((o) => <option key={o.id} value={o.id}>{o.nome} ({TAMANHO_DOC[o.formato].w} × {TAMANHO_DOC[o.formato].h})</option>)}</optgroup>)}
+              {grupos.map((g) => <optgroup key={g.grupo} label={g.grupo}>{g.itens.map((o) => <option key={o.id} value={o.id}>{o.nome} ({TAMANHO_DOC[o.formato].w} × {TAMANHO_DOC[o.formato].h})</option>)}</optgroup>)}
             </select>
-          </label>
+          </label>}
           <p className="text-xs text-slate-400">Grade com {naGrade} produtos, organizada sozinha nos dois lados. Escolha a quantidade em “Seus produtos”.</p>
         </div>
 

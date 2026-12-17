@@ -11,6 +11,8 @@ import { QUANTIDADES } from '@/lib/studio/gradeInteligente';
 
 const FORMATOS_ARTE: FormatoArte[] = ['16:9', '9:16', '1:1', '4:5', 'a4', 'a4-h', 'a3'];
 const produto = (i: number) => ({ nome: `Produto ${i} 1kg`, preco: 2 + i, precoDe: null, unidade: null, imagem: null });
+// F-429: encarte só para IMPRESSÃO (sem 9:16) existe só nos próprios tamanhos (nunca esticado para os outros)
+const formatosDe = (e: (typeof ENCARTES_OFICIAIS)[number]) => (e.formatos['1:1'] ? FORMATOS_ARTE : formatosDoEncarte(e));
 const dentro = (c: { x: number; y: number; w: number; h: number }, f: FormatoArte) => c.x >= -1 && c.y >= -1 && c.x + c.w <= TAMANHO_DOC[f].w + 1 && c.y + c.h <= TAMANHO_DOC[f].h + 1;
 
 describe('as opções', () => {
@@ -29,8 +31,8 @@ describe('as opções', () => {
 
 describe.each(ENCARTES_OFICIAIS)('encarte oficial $id', (e) => {
   it('existe em todos os tamanhos, com o próprio fundo adaptado', () => {
-    expect(formatosDoEncarte(e)).toEqual(['9:16', '16:9', '1:1', '4:5', 'a4', 'a4-h', 'a3']);
-    for (const f of FORMATOS_ARTE) {
+    if (e.formatos['1:1']) expect(formatosDoEncarte(e)).toEqual(['9:16', '16:9', '1:1', '4:5', 'a4', 'a4-h', 'a3']);
+    for (const f of formatosDe(e)) {
       const l = layoutDoEncarte(e, f);
       expect(fs.existsSync(`public${l.fundo}`), `${f} ${l.fundo}`).toBe(true);
       expect(fs.existsSync(`public${l.fundoLimpo}`), `${f} ${l.fundoLimpo}`).toBe(true);
@@ -43,7 +45,7 @@ describe.each(ENCARTES_OFICIAIS)('encarte oficial $id', (e) => {
     }
   });
   it('a grade fica dentro da arte em todo tamanho e quantidade, com cartões proporcionais', () => {
-    for (const f of FORMATOS_ARTE) for (const q of QUANTIDADES) {
+    for (const f of formatosDe(e)) for (const q of QUANTIDADES) {
       const d = documentoDoEncarteOficial(e, Array.from({ length: 24 }, (_, i) => produto(i)), { quantos: q, telefone: '(11) 99999-1234', endereco: 'Avenida Brasil, 1500 – Centro' }, f);
       expect(d.formato).toBe(f);
       const placas = d.camadas.filter((c) => c.nome.startsWith('Placa '));
@@ -57,7 +59,7 @@ describe.each(ENCARTES_OFICIAIS)('encarte oficial $id', (e) => {
   });
   it('o fundo da arte tem a medida exata do formato (nada de esticar a imagem inteira)', async () => {
     const sharp = (await import('sharp')).default;
-    for (const f of FORMATOS_ARTE) {
+    for (const f of formatosDe(e)) {
       const m = await sharp(`public${layoutDoEncarte(e, f).fundo}`).metadata();
       expect({ w: m.width, h: m.height }, f).toEqual(TAMANHO_DOC[f]);
     }

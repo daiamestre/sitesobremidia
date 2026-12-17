@@ -29,7 +29,8 @@ describe.each(ENCARTES_OFICIAIS)('contatos do encarte $id', (e) => {
   it('telefone com o ícone verde e endereço com o ícone de localização, dentro da faixa', () => {
     expect(fs.existsSync('public/studio/encartes-oficiais/icone-whatsapp.svg')).toBe(true);
     expect(fs.existsSync('public/studio/encartes-oficiais/icone-local.svg')).toBe(true);
-    for (const f of ['9:16', '16:9'] as const) {
+    // F-429: encarte só para impressão é conferido no próprio tamanho
+    for (const f of ['9:16', '16:9'] as ('9:16' | '16:9')[]) {
       const r = layoutDoEncarte(e, f).rodape;
       const d = documentoDoEncarteOficial(e, [produto(1), produto(2)], { telefone: '(11) 99999-1234', endereco: 'Avenida Brasil, 1500 – Centro – São Paulo/SP' }, f);
       for (const n of ['Ícone do telefone', 'Ícone do endereço', 'Telefone', 'Endereço']) {

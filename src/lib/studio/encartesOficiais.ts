@@ -3,9 +3,10 @@
 // vermelho e lado azul, alternando), a logo do cliente vai no lugar do "SUA LOGO AQUI" e o rodapé recebe telefone e
 // endereço. O resultado é uma arte de camadas do Studio (abre no editor, anima, vira vídeo e vai para as telas).
 // Fundo novo do dono = uma entrada em ENCARTES_OFICIAIS + as imagens em public/studio/encartes-oficiais/.
-import { TAMANHO_DOC, forma, imagem, larguraDoTexto, redesSociais, texto, vagaDaLogo, type Camada, type Documento, type FormatoArte, type FormatoDoc } from './documento';
+import { OPCOES_DE_FORMATO, TAMANHO_DOC, forma, imagem, larguraDoTexto, redesSociais, texto, vagaDaLogo, type Camada, type Documento, type FormatoArte, type FormatoDoc } from './documento';
 import { AVISO_DE_REMEDIO, ESTILOS_DE_BALAO, avisoLegal, etiquetaDePreco, nomeDoProduto, type Caixa, type CoresDaEtiqueta, type SegmentoDoStudio } from './palco';
 import { LOGO_MEGA_OFERTA, LOGO_OFERTAS_DE_FARMACIA, LOGO_SEMANA_DO_FRANGO, logoPadraoDoSegmento, type LogoDaPasta } from './logos';
+import { LOGOS_DE_PROMOCAO } from './logosDePromocao';
 import { SEGMENTOS_DE_OFERTA, idDaArte, pastaDeEncartesDe } from './segmentosDeOferta';
 import { camadasDaLogoDoSegmento, ehSegmentoComLogoEditavel, type SegmentoComLogo } from './logoEditavel';
 import { COMPOSICOES_DOS_ENCARTES, type AreaDaComposicao, type FormatoDaComposicao } from './composicoesDosSegmentos';
@@ -74,6 +75,8 @@ const AZUL = { etiqueta: ESTILOS_DE_BALAO['placa-vermelha'], sombraNome: 'rgba(0
 const AZUL_CLARO = { etiqueta: ESTILOS_DE_BALAO['oval-vermelho'], sombraNome: 'rgba(0,30,90,.75)', corPlaca: 'rgba(0,40,120,.22)', bordaPlaca: 'rgba(255,255,255,.4)' };
 // F-259: farmácia — lado verde com placa amarela e lado azul com placa vermelha (os mesmos balões do Mega Oferta)
 const VERDE = { etiqueta: ESTILOS_DE_BALAO['placa-amarela'], sombraNome: 'rgba(0,50,20,.75)' };
+// F-429: cartão BRANCO (pedido do dono) sobre o fundo cheio de frutas do A4 do hortifrúti
+const CARTAO_BRANCO = { etiqueta: ESTILOS_DE_BALAO['oval-vermelho'], sombraNome: 'transparent', corNome: '#1a3d12', corPlaca: 'rgba(255,255,255,.96)', bordaPlaca: 'rgba(44,154,39,.55)' };
 const CARTAO_AMARELO = { etiqueta: ESTILOS_DE_BALAO['oval-vermelho'], sombraNome: 'transparent', corNome: '#6e0010', corPlaca: 'rgba(255,255,255,.5)', bordaPlaca: 'rgba(255,255,255,.75)' };
 
 /** F-296: estilo da área de produtos: fundo claro = nome escuro sem sombra; fundo escuro = nome branco com sombra */
@@ -243,6 +246,52 @@ const BASES: EncarteOficial[] = [
       corTelefone: sg.corTelefone, corEndereco: sg.corEndereco, corRedes: sg.corRedes, corTema: sg.corBotao,
     };
   }),
+  // F-429 (fundo do dono): Feirinha do Hortifrúti em A4 (1240×1754) para IMPRESSÃO — só o formato a4, sem adaptação (nunca esticar).
+  // A logo do encarte é camada na placa de madeira; a do cliente, no oval branco; contatos no balcão de madeira de baixo.
+  {
+    id: 'feirinha-do-hortifruti-a4', nome: 'Feirinha do Hortifrúti', segmento: 'hortifruti',
+    // F-429: fundos do dono em cada tamanho (nada esticado). Impressão: a4 / a4-h. Telas e redes: 9:16 / 16:9.
+    formatos: {
+      'a4': {
+        fundo: '/studio/encartes-oficiais/feirinha-do-hortifruti-a4.webp', fundoLimpo: '/studio/encartes-oficiais/feirinha-do-hortifruti-a4.webp',
+        titulo: { x: 305, y: 175, w: 640, h: 410 },
+        colunas: [{ x: 40, y: 640, w: 570, h: 850, ...CARTAO_BRANCO }, { x: 630, y: 640, w: 570, h: 850, ...CARTAO_BRANCO }],
+        logo: { x: 980, y: 135, w: 215, h: 140 },
+        redes: { x: 40, y: 212, w: 245, h: 70 },
+        rodape: { x: 250, y: 1605, w: 770, h: 130 },
+        cartao: 0.9,
+      },
+      'a4-h': {
+        fundo: '/studio/encartes-oficiais/feirinha-do-hortifruti-a4-h.webp', fundoLimpo: '/studio/encartes-oficiais/feirinha-do-hortifruti-a4-h.webp',
+        titulo: { x: 235, y: 105, w: 405, h: 285 },
+        colunas: [{ x: 700, y: 200, w: 510, h: 910, ...CARTAO_BRANCO }, { x: 1230, y: 200, w: 510, h: 910, ...CARTAO_BRANCO }],
+        logo: { x: 668, y: 57, w: 190, h: 122 },
+        redes: { x: 28, y: 122, w: 180, h: 56 },
+        rodape: { x: 710, y: 1140, w: 600, h: 92 },
+        cartao: 0.9,
+      },
+      '16:9': {
+        fundo: '/studio/encartes-oficiais/feirinha-do-hortifruti-16x9.webp', fundoLimpo: '/studio/encartes-oficiais/feirinha-do-hortifruti-16x9.webp',
+        titulo: { x: 320, y: 90, w: 410, h: 275 },
+        colunas: [{ x: 1030, y: 180, w: 425, h: 800, ...CARTAO_BRANCO }, { x: 1475, y: 180, w: 425, h: 800, ...CARTAO_BRANCO }],
+        logo: { x: 772, y: 58, w: 213, h: 122 },
+        redes: { x: 33, y: 128, w: 248, h: 66 },
+        rodape: { x: 820, y: 1000, w: 715, h: 74 },
+        cartao: 0.9,
+      },
+      '9:16': {
+        fundo: '/studio/encartes-oficiais/feirinha-do-hortifruti-9x16.webp', fundoLimpo: '/studio/encartes-oficiais/feirinha-do-hortifruti-9x16.webp',
+        titulo: { x: 305, y: 85, w: 470, h: 210 },
+        colunas: [{ x: 30, y: 380, w: 500, h: 1160, ...CARTAO_BRANCO }, { x: 550, y: 380, w: 500, h: 1160, ...CARTAO_BRANCO }],
+        logo: { x: 840, y: 122, w: 213, h: 135 },
+        redes: { x: 30, y: 168, w: 238, h: 64 },
+        rodape: { x: 270, y: 1615, w: 585, h: 205 },
+        cartao: 0.9,
+      },
+    },
+    logoPadrao: LOGOS_DE_PROMOCAO.find((l) => l.id === 'promocao-feirinha-do-hortifruti-verde-amarelo') ?? logoPadraoDoSegmento('hortifruti'),
+    corTelefone: '#ffffff', corEndereco: '#ffe9a8', sombraContato: true, corRedes: '#ffffff', corTema: '#2c9a27',
+  },
   // F-296 (pedido do dono): MODELOS COMPLEMENTARES — mais um modelo por segmento, com composição própria (os de cima ficam como eram)
   encarteDaComposicao('farmacia', 'Ofertas de Farmácia – vitrine clínica', LOGO_OFERTAS_DE_FARMACIA, AVISO_DE_REMEDIO),
   ...SEGMENTOS_DE_OFERTA.map((sg) => encarteDaComposicao(sg.id, `Ofertas – ${sg.nome} (modelo 2)`, logoPadraoDoSegmento(sg.id), sg.aviso)),
@@ -288,6 +337,23 @@ export const ehModeloComplementar = (e: Pick<EncarteOficial, 'id'>) => Object.va
 export const encartesDoSegmento = (s: SegmentoDoStudio) => ENCARTES_OFICIAIS.filter((e) => (e.segmento ?? 'mercado') === s);
 export const encarteOficialPorId = (id: string | null | undefined) => ENCARTES_OFICIAIS.find((e) => e.id === id) ?? null;
 export const formatosDoEncarte = (e: EncarteOficial) => (['9:16', '16:9', '1:1', '4:5', 'a4', 'a4-h', 'a3'] as FormatoArte[]).filter((f) => e.formatos[f]);
+/**
+ * F-429 (dono): antes de editar, o cliente escolhe PARA QUE é o encarte — impressão (A4) ou stories/telas e redes.
+ * Só aparece no encarte que tem tamanho de imprimir; cada uso lista só os seus tamanhos.
+ */
+export type UsoDoEncarte = 'impressao' | 'telas';
+export const ehFormatoDeImprimir = (f: FormatoArte) => f === 'a4' || f === 'a4-h' || f === 'a3';
+export const temEscolhaDeUso = (e: EncarteOficial) => formatosDoEncarte(e).some(ehFormatoDeImprimir) && formatosDoEncarte(e).some((f) => !ehFormatoDeImprimir(f));
+export function opcoesDoUso(e: EncarteOficial, uso: UsoDoEncarte | null) {
+  const formatos = formatosDoEncarte(e);
+  const serve = (f: FormatoArte) => formatos.includes(f) && (!uso || !temEscolhaDeUso(e) || ehFormatoDeImprimir(f) === (uso === 'impressao'));
+  return OPCOES_DE_FORMATO.map((g) => ({ ...g, itens: g.itens.filter((o) => serve(o.formato)) })).filter((g) => g.itens.length > 0);
+}
+/** A opção que já vem marcada em cada uso: impressão → A4 em pé; telas → Totem/Story (9:16). */
+export const opcaoPadraoDoUso = (e: EncarteOficial, uso: UsoDoEncarte | null) => {
+  const itens = opcoesDoUso(e, uso).flatMap((g) => g.itens);
+  return (itens.find((o) => o.id === (uso === 'impressao' ? 'a4' : 'totem')) ?? itens[0])?.id ?? 'totem';
+};
 export const layoutDoEncarte = (e: EncarteOficial, formato?: FormatoArte): LayoutDoEncarte => e.formatos[formato ?? formatosDoEncarte(e)[0]] ?? e.formatos[formatosDoEncarte(e)[0]]!;
 
 type Ani = NonNullable<Camada['animacao']>;

@@ -4467,3 +4467,8 @@ Cadeia auditada: `ScreenDetails` (Lista de Reprodução) e `PlaylistItemsDialog`
   - Palcos não mudaram (seguem com a logo editável do segmento).
 - **Prova:** vitest `studioLogos248` 50/50; encarte do hortifrúti conferido em pé (1080x1920) e deitado (1920x1080) no navegador com a conta de teste, imagens enviadas ao dono. Falha em `studioMesaDeEdicao297` é de outra sessão, não desta mudança.
 - **Publicação:** commit 5d555fc4. `publicar-main.mjs` foi barrado pela checagem de permissão do modo automático: aguarda o dono liberar ou rodar.
+
+### F-429 — Encarte oficial "Feirinha do Hortifrúti" (A4, A4 deitado, TV 16:9, Stories 9:16) + escolha Impressão ou Telas — DONE (publicação aguardando OK do dono)
+- **Pedido:** fundo de hortifrúti do dono em A4 (1240×1754) para impressão e, antes de editar, o usuário escolher se é encarte para impressão ou stories/telas e redes. Depois: mais dois formatos (16:9 e 9:16).
+- **Mudança:** entrada `feirinha-do-hortifruti-a4` em `encartesOficiais.ts` com um fundo exato por formato (nunca esticado), cartões brancos e a logo como camada trocável. Nova escolha "Para que é o encarte?" em `EncarteOficial.tsx` (`temEscolhaDeUso`, `opcoesDoUso`, `opcaoPadraoDoUso`): Impressão mostra só A4/A4 deitado; Telas mostra TV, totem e stories. "Editar e publicar" pede a escolha antes. Logo Feirinha trocada pela nova versão do dono.
+- **Prova:** `studioUsoDoEncarte429.test.ts` (4) + studio/regra: 668 passaram (só o F-297 de outra sessão falha); tipos sem erro nos arquivos mudados; 4 artes conferidas em tamanho grande.

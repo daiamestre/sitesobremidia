@@ -7,6 +7,8 @@ import { ENCARTES_OFICIAIS, documentoDoEncarteOficial, formatosDoEncarte, layout
 import { TAMANHO_DOC } from '@/lib/studio/documento';
 
 const FORMATOS = ['9:16', '16:9'] as const;
+// F-429: encarte só para IMPRESSÃO (sem 9:16, ex.: A4 do hortifrúti) é conferido só nos próprios tamanhos
+const formatosDe = (e: (typeof ENCARTES_OFICIAIS)[number]) => (e.formatos['1:1'] ? FORMATOS : formatosDoEncarte(e)) as unknown as typeof FORMATOS;
 const produto = (i: number) => ({ nome: `Produto ${i} 1kg`, preco: 2 + i, precoDe: i % 2 ? 5 + i : null, unidade: null, imagem: { url: `https://x/${i}.png`, fonte: 'OPENFOODFACTS' as const } });
 const cruza = (a: { x: number; y: number; w: number; h: number }, b: { x: number; y: number; w: number; h: number }) => a.x < b.x + b.w && a.x + a.w > b.x && a.y < b.y + b.h && a.y + a.h > b.y;
 
@@ -34,8 +36,8 @@ describe('F-243 — Semana do Frango', () => {
 
 describe.each(ENCARTES_OFICIAIS)('encarte oficial $id', (e) => {
   it('tem os dois formatos e os fundos existem (com a caixa "SUA LOGO AQUI" e sem ela)', () => {
-    expect(formatosDoEncarte(e)).toEqual(expect.arrayContaining(['9:16', '16:9']));
-    for (const f of FORMATOS) {
+    if (e.formatos['9:16']) expect(formatosDoEncarte(e)).toEqual(expect.arrayContaining(['9:16', '16:9']));
+    for (const f of formatosDe(e)) {
       const l = layoutDoEncarte(e, f);
       expect(fs.existsSync(`public${l.fundo}`), f).toBe(true);
       expect(fs.existsSync(`public${l.fundoLimpo}`), f).toBe(true);
@@ -44,7 +46,7 @@ describe.each(ENCARTES_OFICIAIS)('encarte oficial $id', (e) => {
   });
 
   it('cada produto fica dentro do seu lado, sem passar da curva nem entrar no rodapé, e nada se sobrepõe (em pé e deitado)', () => {
-    for (const f of FORMATOS) {
+    for (const f of formatosDe(e)) {
       const l = layoutDoEncarte(e, f);
       for (const n of [2, 4, 6, 8, 10, 12, 16, 20]) {
         const d = documentoDoEncarteOficial(e, Array.from({ length: n }, (_, i) => produto(i)), { quantos: n }, f);
@@ -72,7 +74,7 @@ describe.each(ENCARTES_OFICIAIS)('encarte oficial $id', (e) => {
   });
 
   it('logo: sem logo nasce a VAGA "SUA LOGO AQUI" (F-278, elemento que se arrasta); recortada fica solta; com fundo vai num cartão', () => {
-    for (const f of FORMATOS) {
+    for (const f of formatosDe(e)) {
       const l = layoutDoEncarte(e, f);
       const sem = documentoDoEncarteOficial(e, [produto(1)], {}, f);
       expect(sem.camadas[0]).toMatchObject({ src: l.fundoLimpo, bloqueada: true });
@@ -91,7 +93,7 @@ describe.each(ENCARTES_OFICIAIS)('encarte oficial $id', (e) => {
   });
 
   it('rodapé amarelo: telefone e endereço dentro da faixa (em pé um embaixo do outro, deitado lado a lado)', () => {
-    for (const f of FORMATOS) {
+    for (const f of formatosDe(e)) {
       const l = layoutDoEncarte(e, f);
       const d = documentoDoEncarteOficial(e, [produto(1)], { telefone: '(11) 99999-1234', endereco: 'Av. Brasil, 1500 – Centro – São Paulo/SP' }, f);
       const tel = d.camadas.find((c) => c.nome === 'Telefone')!, end = d.camadas.find((c) => c.nome === 'Endereço')!;
