@@ -311,7 +311,7 @@ const BASES: EncarteOficial[] = [
     formatos: {
       'a4': {
         fundo: '/studio/encartes-oficiais/roleta-de-ofertas-a4.webp', fundoLimpo: '/studio/encartes-oficiais/roleta-de-ofertas-a4.webp',
-        titulo: { x: 480, y: 188, w: 286, h: 266 }, redes: { x: 459, y: 491, w: 321, h: 55 },
+        titulo: { x: 367, y: 69, w: 517, h: 413 }, redes: { x: 459, y: 491, w: 321, h: 55 },
         colunas: [{ x: 54, y: 612, w: 1132, h: 948, ...CARTAO_ROLETA }],
         logo: { x: 206, y: 302, w: 34, h: 34 },
         rodape: { x: 24, y: 1634, w: 1192, h: 76 },
@@ -319,7 +319,7 @@ const BASES: EncarteOficial[] = [
       },
       '9:16': {
         fundo: '/studio/encartes-oficiais/roleta-de-ofertas-9x16.webp', fundoLimpo: '/studio/encartes-oficiais/roleta-de-ofertas-9x16.webp',
-        titulo: { x: 418, y: 163, w: 250, h: 232 }, redes: { x: 400, y: 428, w: 280, h: 48 },
+        titulo: { x: 320, y: 60, w: 450, h: 360 }, redes: { x: 400, y: 428, w: 280, h: 48 },
         colunas: [{ x: 47, y: 533, w: 986, h: 1218, ...CARTAO_ROLETA }],
         logo: { x: 179, y: 263, w: 30, h: 30 },
         rodape: { x: 21, y: 1816, w: 1038, h: 66 },
@@ -327,7 +327,7 @@ const BASES: EncarteOficial[] = [
       },
       '4:5': {
         fundo: '/studio/encartes-oficiais/roleta-de-ofertas-4x5.webp', fundoLimpo: '/studio/encartes-oficiais/roleta-de-ofertas-4x5.webp',
-        titulo: { x: 418, y: 163, w: 250, h: 232 }, redes: { x: 400, y: 428, w: 280, h: 48 },
+        titulo: { x: 320, y: 60, w: 450, h: 360 }, redes: { x: 400, y: 428, w: 280, h: 48 },
         colunas: [{ x: 47, y: 533, w: 986, h: 648, ...CARTAO_ROLETA }],
         logo: { x: 179, y: 263, w: 30, h: 30 },
         rodape: { x: 21, y: 1246, w: 1038, h: 66 },

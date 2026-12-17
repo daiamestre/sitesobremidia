@@ -211,3 +211,7 @@ Ordem do dono: o único endereço do sistema é sobremidias.com.br (com "s"). O 
 ## HORTIFRÚTI ABRE COM A LOGO FEIRINHA (17/12/2026)
 
 Ordem do dono: a logo "Feirinha do Hortifrúti" (placa de madeira com alface) fica disponível para todos os encartes e é a logo padrão dos encartes de hortifrúti (modelos 1 e 2). Continua sendo camada trocável. Fundos de encarte nunca são feitos por IA nem esticados: o dono cria no tamanho certo (em pé 1080x1920, deitado 1920x1080).
+
+## LOGO DO ENCARTE OCUPA O ESPAÇO TODO (17/12/2026)
+
+Ordem do dono: a logo do encarte é sempre do tamanho do espaço que ela pode ocupar (na Roleta de Ofertas, a roleta inteira), encaixada e fazendo parte da composição. Nunca logo pequena no meio do espaço. Continua camada trocável.

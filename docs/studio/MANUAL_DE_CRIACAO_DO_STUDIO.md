@@ -19,7 +19,7 @@
    e `seloDoPreco`/`balaoDePreco`. Nunca posicionar texto de preço à mão (seção 3).
 4. **Tudo editável ao toque:** produto, nome, balão, botão, logo, faixa e fundo. Mover, aumentar, girar, trocar, texto, fonte,
    cor e movimento (repete 2 vezes). Base: `components/studio/editor` (Palco + Paineis), com a edição na LATERAL DIREITA (seção 4).
-5. **Logo nunca gravada no fundo:** é sempre camada trocável (pasta Logos). As logos do dono entram IGUAIS à original
+5. **Logo do tamanho do espaço (dono, 17/12):** a caixa da logo ocupa todo o espaço reservado a ela (ex.: a roleta inteira), encaixada na composição, nunca pequena no meio. **Logo nunca gravada no fundo:** é sempre camada trocável (pasta Logos). As logos do dono entram IGUAIS à original
    (`docs/studio/LOGOS_E_FUNDOS_DO_DONO.md`).
 6. **Modelo existente não se redesenha sem pedido.** Desenho novo é um modelo A MAIS, com id novo (`<seg>-em-oferta-<estilo>`).
 7. **Foto do produto certo:** a oficial da marca, a da loja parceira ou o pedido de foto. Nunca foto aleatória e nunca IA em
