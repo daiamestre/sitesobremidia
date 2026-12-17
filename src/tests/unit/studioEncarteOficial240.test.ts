@@ -36,7 +36,7 @@ describe('F-243 — Semana do Frango', () => {
 
 describe.each(ENCARTES_OFICIAIS)('encarte oficial $id', (e) => {
   it('tem os dois formatos e os fundos existem (com a caixa "SUA LOGO AQUI" e sem ela)', () => {
-    if (e.formatos['9:16']) expect(formatosDoEncarte(e)).toEqual(expect.arrayContaining(['9:16', '16:9']));
+    if (e.formatos['9:16'] && !e.roleta) expect(formatosDoEncarte(e)).toEqual(expect.arrayContaining(['9:16', '16:9'])); // F-431: a roleta é só em pé (deitada deformaria)
     for (const f of formatosDe(e)) {
       const l = layoutDoEncarte(e, f);
       expect(fs.existsSync(`public${l.fundo}`), f).toBe(true);

@@ -42,7 +42,7 @@ describe('encarte de farmácia', () => {
     expect(e.id).toBe('saude-em-oferta');
     expect(e.logoPadrao).toBe(LOGO_OFERTAS_DE_FARMACIA);
     expect(PASTAS_DE_ENCARTE.farmacia).toMatchObject({ chave: PASTA_ENCARTES_FARMACIA, nome: 'Encartes de Farmácia' });
-    expect(encartesDoSegmento('mercado').map((x) => x.id)).toEqual(['mega-oferta-bicolor', 'semana-do-frango']);
+    expect(encartesDoSegmento('mercado').map((x) => x.id)).toEqual(['mega-oferta-bicolor', 'semana-do-frango', 'roleta-de-ofertas']); // F-431: Roleta de Ofertas
   });
   it.each(['9:16', '16:9', '1:1', '4:5', 'a4', 'a4-h', 'a3'] as const)('%s: fundos existem e o aviso de remédio vai na faixa de baixo, sem bater nos produtos', (f) => {
     expect(formatosDoEncarte(e)).toContain(f);

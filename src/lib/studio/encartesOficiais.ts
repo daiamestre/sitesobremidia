@@ -62,6 +62,8 @@ export interface EncarteOficial {
   corTema?: string;
   /** F-430: encarte Feirinha do Hortifrúti — grade 4×4 única, logo grande no topo, faixa, placa, oval e rodapé fixos */
   feirinha?: true;
+  /** F-431: Roleta de Ofertas (logo na roleta, logo no peito da boneca, data, frase no papel rasgado e rodapé em 3 partes) */
+  roleta?: true;
 }
 
 export const PASTA_ENCARTES_OFICIAIS = 'encartes-de-mercado';
@@ -85,6 +87,7 @@ const VERDE = { etiqueta: ESTILOS_DE_BALAO['placa-amarela'], sombraNome: 'rgba(0
 const CARTAO_BRANCO = { etiqueta: ESTILOS_DE_BALAO['oval-vermelho'], sombraNome: 'transparent', corNome: '#1a3d12', corPlaca: 'rgba(255,255,255,.96)', bordaPlaca: 'rgba(44,154,39,.55)' };
 // F-430: cartão BRANCO com moldura DOURADA grossa e preço na faixa vermelha (referência do dono)
 const CARTAO_DOURADO = { etiqueta: ESTILOS_DE_BALAO['placa-vermelha'], sombraNome: 'transparent', corNome: '#1a3d12', corPlaca: '#ffffff', bordaPlaca: '#f5c518', larguraBorda: 6, vertical: true };
+const CARTAO_ROLETA = { etiqueta: ESTILOS_DE_BALAO['oval-vermelho'], sombraNome: 'transparent', corNome: '#8a0010', corPlaca: '#ffffff', bordaPlaca: '#e3141f', larguraBorda: 3, vertical: true };
 const CARTAO_AMARELO = { etiqueta: ESTILOS_DE_BALAO['oval-vermelho'], sombraNome: 'transparent', corNome: '#6e0010', corPlaca: 'rgba(255,255,255,.5)', bordaPlaca: 'rgba(255,255,255,.75)' };
 
 /** F-296: estilo da área de produtos: fundo claro = nome escuro sem sombra; fundo escuro = nome branco com sombra */
@@ -300,6 +303,40 @@ const BASES: EncarteOficial[] = [
     logoPadrao: LOGOS_DE_PROMOCAO.find((l) => l.id === 'promocao-feirinha-do-hortifruti-verde-amarelo') ?? logoPadraoDoSegmento('hortifruti'),
     corTelefone: '#ffffff', corEndereco: '#ffe9a8', sombraContato: true, corRedes: '#4b1a9c', corTema: '#2c9a27',
   },
+  // F-431 (fundo e pedido do dono): Roleta de Ofertas — mercado. Na roleta vai QUALQUER logo (camada trocável; padrão: logo de mercado);
+  // no peito da boneca, a logo do cliente; no cartão vermelho, a data da promoção; no papel rasgado, uma frase livre; produtos e balões
+  // no cartão branco; rodapé branco em 3 partes: endereço, contato e formas de pagamento. Fundo só nos tamanhos que não deformam.
+  {
+    id: 'roleta-de-ofertas', nome: 'Roleta de Ofertas', segmento: 'mercado', roleta: true,
+    formatos: {
+      'a4': {
+        fundo: '/studio/encartes-oficiais/roleta-de-ofertas-a4.webp', fundoLimpo: '/studio/encartes-oficiais/roleta-de-ofertas-a4.webp',
+        titulo: { x: 480, y: 188, w: 286, h: 266 }, redes: { x: 459, y: 491, w: 321, h: 55 },
+        colunas: [{ x: 54, y: 612, w: 1132, h: 948, ...CARTAO_ROLETA }],
+        logo: { x: 206, y: 302, w: 34, h: 34 },
+        rodape: { x: 24, y: 1634, w: 1192, h: 76 },
+        cartao: 1,
+      },
+      '9:16': {
+        fundo: '/studio/encartes-oficiais/roleta-de-ofertas-9x16.webp', fundoLimpo: '/studio/encartes-oficiais/roleta-de-ofertas-9x16.webp',
+        titulo: { x: 418, y: 163, w: 250, h: 232 }, redes: { x: 400, y: 428, w: 280, h: 48 },
+        colunas: [{ x: 47, y: 533, w: 986, h: 1218, ...CARTAO_ROLETA }],
+        logo: { x: 179, y: 263, w: 30, h: 30 },
+        rodape: { x: 21, y: 1816, w: 1038, h: 66 },
+        cartao: 0.9,
+      },
+      '4:5': {
+        fundo: '/studio/encartes-oficiais/roleta-de-ofertas-4x5.webp', fundoLimpo: '/studio/encartes-oficiais/roleta-de-ofertas-4x5.webp',
+        titulo: { x: 418, y: 163, w: 250, h: 232 }, redes: { x: 400, y: 428, w: 280, h: 48 },
+        colunas: [{ x: 47, y: 533, w: 986, h: 648, ...CARTAO_ROLETA }],
+        logo: { x: 179, y: 263, w: 30, h: 30 },
+        rodape: { x: 21, y: 1246, w: 1038, h: 66 },
+        cartao: 0.8,
+      },
+    },
+    logoPadrao: LOGOS_DE_PROMOCAO.find((l) => l.id === 'promocao-dia-de-economizar-muito') ?? LOGO_MEGA_OFERTA,
+    corTelefone: '#8a0010', corEndereco: '#8a0010', corTema: '#c8102e',
+  },
   // F-296 (pedido do dono): MODELOS COMPLEMENTARES — mais um modelo por segmento, com composição própria (os de cima ficam como eram)
   encarteDaComposicao('farmacia', 'Ofertas de Farmácia – vitrine clínica', LOGO_OFERTAS_DE_FARMACIA, AVISO_DE_REMEDIO),
   ...SEGMENTOS_DE_OFERTA.map((sg) => encarteDaComposicao(sg.id, `Ofertas – ${sg.nome} (modelo 2)`, logoPadraoDoSegmento(sg.id), sg.aviso)),
@@ -341,7 +378,7 @@ export const ENCARTES_OFICIAIS: EncarteOficial[] = BASES.map((e) => ({
 }));
 /** F-296: os modelos complementares (galeria de modelos de cada segmento) */
 // a Feirinha (F-430) também tem a sua própria divisão: um painel só, 4×4 com 16 produtos
-export const ehModeloComplementar = (e: Pick<EncarteOficial, 'id'> & { feirinha?: true }) => !!e.feirinha || Object.values(COMPOSICOES_DOS_ENCARTES).some((c) => c.id === e.id);
+export const ehModeloComplementar = (e: Pick<EncarteOficial, 'id'> & { feirinha?: true; roleta?: true }) => !!e.feirinha || !!e.roleta || Object.values(COMPOSICOES_DOS_ENCARTES).some((c) => c.id === e.id);
 /** F-259: os encartes de uma pasta (mercado ou farmácia) */
 export const encartesDoSegmento = (s: SegmentoDoStudio) => ENCARTES_OFICIAIS.filter((e) => (e.segmento ?? 'mercado') === s);
 export const encarteOficialPorId = (id: string | null | undefined) => ENCARTES_OFICIAIS.find((e) => e.id === id) ?? null;
@@ -503,6 +540,50 @@ function rodapeDaFeirinha(r: Caixa, d: DadosDoEncarte): Camada[] {
   return out;
 }
 
+// ───── F-431: Roleta de Ofertas ─────
+// Caixas medidas no fundo de cada formato: miolo do cartão vermelho (data) e papel rasgado (frase, inclinado como o papel).
+const ROLETA: Partial<Record<FormatoArte, { data: Caixa; papel: Caixa }>> = {
+  'a4': { data: { x: 48, y: 421, w: 266, h: 121 }, papel: { x: 1000, y: 266, w: 206, h: 128 } },
+  '9:16': { data: { x: 42, y: 367, w: 232, h: 105 }, papel: { x: 871, y: 232, w: 179, h: 112 } },
+  '4:5': { data: { x: 42, y: 367, w: 232, h: 105 }, papel: { x: 871, y: 232, w: 179, h: 112 } },
+};
+function textosDaRoleta(x: { data: Caixa; papel: Caixa }): Camada[] {
+  const { data, papel } = x;
+  return [
+    { ...textoCentrado('Data da promoção', ['OFERTAS VÁLIDAS', 'DE 00/00 A 00/00'], data.x + data.w / 2, data.y + data.h / 2, data.w * 0.9, data.h * 0.78,
+      { fonte: 'anton', cor: '#ffffff', coresLinhas: ['#ffffff', '#ffd21f'], escalaLinhas: [0.85, 1] }), animacao: ani('zoom', 0.1, 0.5) },
+    { ...textoCentrado('Frase do papel', ['Qualidade e', 'preço baixo', 'é aqui!'], papel.x + papel.w / 2, papel.y + papel.h / 2, papel.w * 0.82, papel.h * 0.8,
+      { fonte: 'poppins', peso: 900, cor: '#1a1a1a', corUltimaLinha: '#c8102e', escalaLinhas: [1, 1, 1.1] }), rot: -15, animacao: ani('zoom', 0.15, 0.5) },
+  ];
+}
+/** Rodapé branco do fundo em 3 partes editáveis: endereço, contato e formas de pagamento (sem dados inventados). */
+function rodapeDaRoleta(r: Caixa, d: DadosDoEncarte): Camada[] {
+  const endDado = d.endereco?.trim(), telDado = d.telefone?.trim();
+  const end = endDado || 'Seu endereço aqui', tel = telDado || '(00) 00000-0000';
+  const cor = '#8a0010', cy = r.y + r.h / 2, ic = Math.round(r.h * 0.58), vao = Math.round(ic * 0.25);
+  const out: Camada[] = [];
+  const zona = (ini: number, fim: number) => ({ x: r.x + r.w * ini, w: r.w * (fim - ini) });
+  const parte = (z: { x: number; w: number }, icone: string | null, nomeIcone: string, nome: string, t: string, fonte: string, peso: number, atraso: number) => {
+    const larg = icone ? ic + vao : 0, wt = z.w * 0.94 - larg;
+    const tx = textoCentrado(nome, [t], 0, cy, wt, r.h * 0.5, { fonte, peso, cor, alinhamento: 'left', caber: true });
+    const largReal = Math.min(wt, larguraDoTexto(t, fonte, tx.tamanho, peso) + 8);
+    const x0 = z.x + (z.w - (larg + largReal)) / 2;
+    if (icone) out.push({ ...imagem(nomeIcone, icone, x0, cy - ic / 2, ic, ic, { ajuste: 'conter' }), animacao: ani('zoom', atraso, 0.5) });
+    out.push({ ...tx, x: Math.round(x0 + larg), w: Math.round(largReal), animacao: ani('subir', atraso, 0.5) });
+  };
+  const divisoria = (fr: number) => {
+    const x = r.x + r.w * fr, h = Math.round(r.h * 0.6);
+    out.push({ ...forma('Rodapé — divisória', x - 1, cy - h / 2, 3, h, { cor: '#e3141f' }), animacao: ani('surgir', 0.5, 0.4) });
+  };
+  // 1º endereço, 2º contato, 3º formas de pagamento
+  parte(zona(0, 0.42), ICONE_LOCAL, endDado ? 'Ícone do endereço' : 'Rodapé — ícone do endereço', endDado ? 'Endereço' : 'Rodapé — endereço', end, 'poppins', 800, 0.45);
+  divisoria(0.42);
+  parte(zona(0.42, 0.68), ICONE_FONE, telDado ? 'Ícone do telefone' : 'Rodapé — ícone do WhatsApp', telDado ? 'Telefone' : 'Rodapé — telefone', tel, 'anton', 400, 0.5);
+  divisoria(0.68);
+  parte(zona(0.68, 1), null, '', 'Rodapé — formas de pagamento', 'Aceitamos: Pix · Cartões · Dinheiro', 'poppins', 800, 0.55);
+  return out;
+}
+
 function camadasDoRodape(e: EncarteOficial, r: Caixa, d: DadosDoEncarte): Camada[] {
   const tel = d.telefone?.trim(), end = d.endereco?.trim();
   if (!tel && !end) return [];
@@ -559,6 +640,8 @@ export function documentoDoEncarteOficial(e: EncarteOficial, produtos: Produto[]
   if (!d.logoDoEncarte && ehSegmentoComLogoEditavel(e.segmento) && !e.logoPadrao.id.startsWith('promocao-')) c.push(...camadasDaLogoDoSegmento(e.segmento, lay.titulo));
   else c.push({ ...imagem('Logo do encarte', logoTitulo.url, lay.titulo.x, lay.titulo.y, lay.titulo.w, lay.titulo.h, { ajuste: 'conter' }), animacao: ani('zoom', 0, 0.6) });
   if (fixos) c.push(...faixaDeMadeira(fixos.faixa), ...textosDaFeirinha(fixos));
+  const roleta = e.roleta ? ROLETA[f] : undefined;
+  if (roleta) c.push(...textosDaRoleta(roleta));
   if (d.logo) c.push(...camadasDaLogo(d.logo, lay.logo));
   else c.push({ ...vagaDaLogo(lay.logo.x, lay.logo.y, lay.logo.w, lay.logo.h), animacao: ani('zoom', 0.1, 0.6) });
   if (lay.redes) c.push({ ...redesSociais(lay.redes.x, lay.redes.y, lay.redes.w, lay.redes.h, e.corRedes ?? '#1046c8'), animacao: ani('subir', 0.2, 0.5) });
@@ -569,7 +652,7 @@ export function documentoDoEncarteOficial(e: EncarteOficial, produtos: Produto[]
   const grupos = dividirPorCotas(lista, plano.map((g) => g.n));
   let n = 0;
   grupos.forEach((ps, k) => c.push(...produtosDaColuna(ps, lay.colunas[k], plano[k], () => ++n, 0.3 + k * 0.12)));
-  c.push(...(fixos ? rodapeDaFeirinha(lay.rodape, d) : camadasDoRodape(e, lay.rodape, d)));
+  c.push(...(fixos ? rodapeDaFeirinha(lay.rodape, d) : e.roleta ? rodapeDaRoleta(lay.rodape, d) : camadasDoRodape(e, lay.rodape, d)));
   if (e.aviso && lay.aviso) c.push({ ...avisoLegal(e.aviso, lay.aviso), animacao: ani('surgir', 0.5, 0.5) });
   // F-296: o fundo do documento é a cor DESTE encarte (antes era o azul do Mega Oferta em todos)
   return { versao: 2, formato: f, fundo: e.corTema ?? '#1e3fd0', corTema: e.corTema ?? '#1e3fd0', camadas: c, video: { duracao: 8 } };
