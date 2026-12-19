@@ -104,7 +104,9 @@ describe.each(ENCARTES_OFICIAIS)('encarte oficial $id', (e) => {
         expect(c.x >= 0 && c.x + c.w <= TAMANHO_DOC[f].w, `${f} ${c.nome}`).toBe(true);
       }
       expect(cruza(tel, end), f).toBe(false);
-      if (f === '16:9') expect(end.x).toBeGreaterThan(tel.x + tel.w - 1);
+      // F-431: na Roleta o rodapé vai em 3 partes na ordem do dono (endereço, contato, pagamento)
+      const tres = e.roleta || e.acougue; // F-432: o açougue usa o mesmo rodapé em 3 partes
+      if (f === '16:9') expect(tres ? tel.x : end.x).toBeGreaterThan(tres ? end.x + end.w - 1 : tel.x + tel.w - 1);
       expect(documentoDoEncarteOficial(e, [produto(1)], {}, f).camadas.some((c) => c.nome === 'Telefone' || c.nome === 'Endereço')).toBe(false);
     }
   });

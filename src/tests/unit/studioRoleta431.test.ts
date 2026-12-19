@@ -13,12 +13,12 @@ const e = ENCARTES_OFICIAIS.find((x) => x.id.startsWith('roleta-de-ofertas'))!;
 const lista = Array.from({ length: 12 }, (_, i) => ({ nome: `Produto ${i} 1kg`, preco: 1.99 + i, precoDe: null, unidade: null, imagem: { url: `/studio/fotos/p${i}.webp` } }));
 
 describe('F-431: Roleta de Ofertas', () => {
-  it('existe em A4, 9:16 e 4:5', () => {
+  it('existe em A4, 9:16, 16:9 e 4:5', () => {
     expect(e).toBeTruthy();
-    expect(formatosDoEncarte(e)).toEqual(expect.arrayContaining(['a4', '9:16', '4:5']));
+    expect(formatosDoEncarte(e)).toEqual(expect.arrayContaining(['a4', '9:16', '16:9', '4:5']));
   });
 
-  it.each(['a4', '9:16', '4:5'] as const)('%s: editável, logo trocável, data, frase, rodapé em 3 partes e nada esticado', async (f) => {
+  it.each(['a4', '9:16', '16:9', '4:5'] as const)('%s: editável, logo trocável, data, frase, rodapé em 3 partes e nada esticado', async (f) => {
     const d = documentoDoEncarteOficial(e, lista as never, { quantos: 12 }, f);
     const { w: W, h: H } = TAMANHO_DOC[f];
 
