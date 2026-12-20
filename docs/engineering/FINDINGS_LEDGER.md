@@ -4485,3 +4485,26 @@ Cadeia auditada: `ScreenDetails` (Lista de Reprodução) e `PlaylistItemsDialog`
 - **Mudança:** rotina das 08:00 (Brasília) em `.github/workflows/redes-fabrica-diaria.yml`, sem `npm ci`, com 3 robôs: `analisar-concorrentes.mjs` (lê os perfis ativos de `redes_concorrentes` pela via oficial do Instagram, baixa o vídeo, conta os cortes, mede o ritmo e guarda a receita e a folha de quadros na nuvem privada; diz se segue o nosso padrão e como adaptar), `desempenho-postagens.mjs` (novo: mede curtidas e comentários das nossas e analisa as melhores) e `fabrica-diaria.mjs` (refeito: 1 reel, 1 imagem de feed, 1 vídeo de story e 1 imagem de story por dia, com o ritmo da receita escolhida e telas, modelos e produtos do nosso sistema).
 - **Regras gravadas:** copia-se estrutura, ritmo, gancho e estratégia; nunca a filmagem, a logo, a voz, a música ou o texto do concorrente. Só mídia indoor, nunca outdoor. Produtos só do catálogo, nunca banco de fotos nem IA. Nada é postado sem a aprovação do dono; ao aprovar, sai na hora no Instagram e no Facebook. Sem "clique aqui" nem "link"; só a foto entra sozinha, o preço é a loja que informa. Sem locução (ElevenLabs só com ordem).
 - **Concorrentes acompanhados:** video_de_ofertas.app, propaganda_de_supermercados, hellieltonmarketing, lg_publicidade (este não é conta comercial: a via oficial não deixa ler). Para acrescentar: linha nova em `redes_concorrentes`.
+- **Prova:** peças geradas e vistas em 20/12 (reel de 26,8 s, story de 15,4 s, imagem de feed e imagem de story).
+- **Publicação:** `e45a3771` no ar. A execução 50579101498 no GitHub FALHOU (`ENOENT public/studio/motor/gsap.min.js`); correção em `a56a468d`, aguardando publicação e nova execução.
+
+### F-436 — Frases do vídeo ajustáveis e segundo modelo de letras — DONE (publicação aguardando OK do dono)
+- **Pedido:** tudo o que o usuário escolhe precisa poder ser ajustado: tamanho, largura, fonte, cores, posição com o dedo, quebra de linha por palavra; segundo modelo com letra de uma cor e borda de outra; apagar o modelo antigo.
+- **Divergência antiga (conferida):** a frase 3D do vídeo era fixa e usava o modelo antigo criado pelo sistema.
+- **Mudança:** controles de frase (tamanho, largura, fonte, cor, borda, posição, arrastar), quebra sempre por palavra, campo de texto define as linhas, letras 3D arredondadas com cor do rosto e da borda separadas, modelo antigo fora do vídeo.
+- **Prova:** `tsc` sem erros; Vitest do assunto 41/41. Arrastar com o dedo, celular e gravação NÃO conferidos na tela.
+- **Publicação:** `a8212faa`, aguardando OK. Os modelos antigos de logo (1 a 4 e 6 a 17 da imagem numerada) só saem quando o dono disser os números.
+
+### F-437 — Concorrente por link ou nome e análise quadro a quadro — DONE (publicação aguardando OK do dono)
+- **Pedido:** mandar só o link ou o nome e o sistema descobrir e analisar; vídeo destrinchado quadro a quadro; redes só com logos e fundos 3D do dono.
+- **Divergência antiga (conferida):** concorrente só entrava por script com o usuário exato; a criação diária usava logos feitas pelo sistema.
+- **Mudança:** `descobrir-concorrente.mjs`, migração `20261407` (fila de pedidos), campo em Aprovar postagens, robô a cada 2 h, análise quadro a quadro e `gsap.min.js` versionado.
+- **Prova:** descoberta real de hellieltonmarketing (40 posts lidos) e análise de um mp4 enviado pelo dono. Migração, robô de 2 h e `--pendentes` ainda NÃO executados.
+- **Publicação:** `a56a468d`, aguardando OK (site e migração juntos).
+
+### F-438 — Modelos de vídeo por segmento — DONE (publicação aguardando OK do dono)
+- **Pedido:** pasta de modelos para qualquer nicho; o usuário escolhe o segmento e depois o modelo.
+- **Divergência antiga (conferida):** o editor abria uma lista única, sem segmento.
+- **Mudança:** `modelosDeVideo.ts` com 3 modelos (Carrossel de Impacto, Cortes Rápidos, Vitrine) para 14 segmentos, diálogo em 2 passos, só logos, fundos e recortes do dono.
+- **Prova:** Vitest 44/44, `tsc` sem erros, quadros vistos de mercado, padaria, adega e Sobre Mídia. Diálogo NÃO conferido no navegador.
+- **Publicação:** `8e56a519`, aguardando OK.
