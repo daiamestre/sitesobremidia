@@ -570,9 +570,12 @@ function rodapeDaFeirinha(r: Caixa, d: DadosDoEncarte): Camada[] {
   const cy = r.y + r.h / 2, ic = Math.round(r.h * 0.44), vao = Math.round(ic * 0.25), m = Math.round(r.w * 0.02);
   const out: Camada[] = [{ ...forma('Rodapé', r.x, r.y, r.w, r.h, { cor: '#4b1a9c', borda: { cor: '#f5c518', largura: 4 } }), animacao: ani('subir', 0.35, 0.5) }];
   const zona = (ini: number, fim: number) => ({ x: r.x + r.w * ini, w: r.w * (fim - ini) });
-  const contato = (z: { x: number; w: number }, icone: string, nomeIcone: string, nome: string, t: string, fonte: string, peso: number, atraso: number) => {
+  // F-434: o endereço nunca fica maior que o telefone (no máximo 85% do tamanho dele)
+  const tamTel = tamanhoQueCabe([tel], [1], 'anton', 400, zona(0.01, 0.3).w - ic - vao, r.h * 0.5, 1.05);
+  const contato = (z: { x: number; w: number }, icone: string, nomeIcone: string, nome: string, t: string, fonte: string, peso: number, atraso: number, teto = Infinity) => {
     const wt = z.w - ic - vao;
-    const tx = textoCentrado(nome, [t], 0, cy, wt, r.h * 0.5, { fonte, peso, cor: '#ffffff', alinhamento: 'left', caber: true, sombra: SOMBRA_FEIRINHA });
+    const tx0 = textoCentrado(nome, [t], 0, cy, wt, r.h * 0.5, { fonte, peso, cor: '#ffffff', alinhamento: 'left', caber: true, sombra: SOMBRA_FEIRINHA });
+    const tx = tx0.tamanho > teto ? textoCentrado(nome, [t], 0, cy, wt, r.h * 0.5, { fonte, peso, cor: '#ffffff', alinhamento: 'left', caber: true, sombra: SOMBRA_FEIRINHA, tamanho: Math.floor(teto) }) : tx0;
     const largReal = Math.min(wt, larguraDoTexto(t, fonte, tx.tamanho, peso) + 8);
     const x0 = z.x + (z.w - (ic + vao + largReal)) / 2;
     out.push({ ...imagem(nomeIcone, icone, x0, cy - ic / 2, ic, ic, { ajuste: 'conter' }), animacao: ani('zoom', atraso, 0.5) },
@@ -580,7 +583,7 @@ function rodapeDaFeirinha(r: Caixa, d: DadosDoEncarte): Camada[] {
   };
   // telefone à esquerda e endereço ao lado, como nos demais encartes
   contato(zona(0.01, 0.3), ICONE_FONE, telDado ? 'Ícone do telefone' : 'Rodapé — ícone do WhatsApp', telDado ? 'Telefone' : 'Rodapé — telefone', tel, 'anton', 400, 0.45);
-  contato(zona(0.3, 0.66), ICONE_LOCAL, endDado ? 'Ícone do endereço' : 'Rodapé — ícone do endereço', endDado ? 'Endereço' : 'Rodapé — endereço', end, 'poppins', 800, 0.5);
+  contato(zona(0.3, 0.66), ICONE_LOCAL, endDado ? 'Ícone do endereço' : 'Rodapé — ícone do endereço', endDado ? 'Endereço' : 'Rodapé — endereço', end, 'poppins', 800, 0.5, tamTel * 0.85);
   const z = zona(0.67, 0.99), my = Math.round(r.h * 0.14);
   out.push({ ...forma('Rodapé — caixa de pagamento', z.x, r.y + my, z.w - m / 2, r.h - 2 * my, { cor: 'rgba(255,255,255,.14)', raio: 14, borda: { cor: '#f5c518', largura: 3 } }), animacao: ani('surgir', 0.55, 0.5) },
     { ...textoCentrado('Rodapé — aceitamos', ['ACEITAMOS:', 'VISA · elo · Mastercard · pix'], z.x + (z.w - m / 2) / 2, cy, (z.w - m / 2) * 0.9, (r.h - 2 * my) * 0.82,
@@ -626,9 +629,12 @@ function rodapeDaRoleta(r: Caixa, d: DadosDoEncarte): Camada[] {
   const cor = '#8a0010', cy = r.y + r.h / 2, ic = Math.round(r.h * 0.58), vao = Math.round(ic * 0.25);
   const out: Camada[] = [];
   const zona = (ini: number, fim: number) => ({ x: r.x + r.w * ini, w: r.w * (fim - ini) });
-  const parte = (z: { x: number; w: number }, icone: string | null, nomeIcone: string, nome: string, t: string, fonte: string, peso: number, atraso: number) => {
+  // F-434: endereço e pagamento nunca ficam maiores que o telefone (no máximo 85% do tamanho dele)
+  const tamTel = tamanhoQueCabe([tel], [1], 'anton', 400, zona(0.42, 0.68).w * 0.94 - ic - vao, r.h * 0.5, 1.05);
+  const parte = (z: { x: number; w: number }, icone: string | null, nomeIcone: string, nome: string, t: string, fonte: string, peso: number, atraso: number, teto = Infinity) => {
     const larg = icone ? ic + vao : 0, wt = z.w * 0.94 - larg;
-    const tx = textoCentrado(nome, [t], 0, cy, wt, r.h * 0.5, { fonte, peso, cor, alinhamento: 'left', caber: true });
+    const tx0 = textoCentrado(nome, [t], 0, cy, wt, r.h * 0.5, { fonte, peso, cor, alinhamento: 'left', caber: true });
+    const tx = tx0.tamanho > teto ? textoCentrado(nome, [t], 0, cy, wt, r.h * 0.5, { fonte, peso, cor, alinhamento: 'left', caber: true, tamanho: Math.floor(teto) }) : tx0;
     const largReal = Math.min(wt, larguraDoTexto(t, fonte, tx.tamanho, peso) + 8);
     const x0 = z.x + (z.w - (larg + largReal)) / 2;
     if (icone) out.push({ ...imagem(nomeIcone, icone, x0, cy - ic / 2, ic, ic, { ajuste: 'conter' }), animacao: ani('zoom', atraso, 0.5) });
@@ -639,11 +645,11 @@ function rodapeDaRoleta(r: Caixa, d: DadosDoEncarte): Camada[] {
     out.push({ ...forma('Rodapé — divisória', x - 1, cy - h / 2, 3, h, { cor: '#e3141f' }), animacao: ani('surgir', 0.5, 0.4) });
   };
   // 1º endereço, 2º contato, 3º formas de pagamento
-  parte(zona(0, 0.42), ICONE_LOCAL, endDado ? 'Ícone do endereço' : 'Rodapé — ícone do endereço', endDado ? 'Endereço' : 'Rodapé — endereço', end, 'poppins', 800, 0.45);
+  parte(zona(0, 0.42), ICONE_LOCAL, endDado ? 'Ícone do endereço' : 'Rodapé — ícone do endereço', endDado ? 'Endereço' : 'Rodapé — endereço', end, 'poppins', 800, 0.45, tamTel * 0.85);
   divisoria(0.42);
   parte(zona(0.42, 0.68), ICONE_FONE, telDado ? 'Ícone do telefone' : 'Rodapé — ícone do WhatsApp', telDado ? 'Telefone' : 'Rodapé — telefone', tel, 'anton', 400, 0.5);
   divisoria(0.68);
-  parte(zona(0.68, 1), null, '', 'Rodapé — formas de pagamento', 'Aceitamos: Pix · Cartões · Dinheiro', 'poppins', 800, 0.55);
+  parte(zona(0.68, 1), null, '', 'Rodapé — formas de pagamento', 'Aceitamos: Pix · Cartões · Dinheiro', 'poppins', 800, 0.55, tamTel * 0.85);
   return out;
 }
 
