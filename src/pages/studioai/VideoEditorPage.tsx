@@ -50,7 +50,7 @@ import { listarProjetos, meuSaldo, obterProjeto, salvarNasMidias, salvarProjeto 
 import { baixar, nomeDoArquivo } from '@/lib/studioai/exportar';
 import type { PastaDaGaleria } from '@/lib/galeria';
 import { CHAVE_PROJETO_DO_CORE } from '@/lib/studio/video/doCore';
-import { MODELOS_DE_VIDEO, projetoDoModeloDeVideo } from '@/lib/studio/video/modelosDeVideo';
+import { SEGMENTOS_DE_VIDEO, modelosDoSegmento, projetoDoModeloDeVideo } from '@/lib/studio/video/modelosDeVideo';
 import { cn } from '@/lib/utils';
 import { useIsMobile } from '@/hooks/use-mobile';
 
@@ -149,6 +149,7 @@ export function EditorDeVideo({ embutido = false, projetoInicial = null, nomeIni
   const [prontoAberto, setProntoAberto] = useState(false);
   const [escolher, setEscolher] = useState<null | 'galeria' | 'arte' | 'elementos'>(null);
   const [verModelos, setVerModelos] = useState(false);
+  const [segVideo, setSegVideo] = useState<string | null>(null); // F-438: segmento escolhido na janela de modelos
   const [carregado, setCarregado] = useState(!projetoId);
   const tela = useRef<HTMLCanvasElement | null>(null);
   const motor = useRef<MotorDeVideo | null>(null);
@@ -390,7 +391,7 @@ export function EditorDeVideo({ embutido = false, projetoInicial = null, nomeIni
     motor.current?.pausar(); setTocando(false);
   };
   const ferramentasAdd: { n: string; I: typeof Type; f: () => void; id: string }[] = [
-    { id: 'modelos', n: 'Modelos p/ redes', I: Clapperboard, f: () => setVerModelos(true) },
+    { id: 'modelos', n: 'Modelos p/ redes', I: Clapperboard, f: () => { setSegVideo(null); setVerModelos(true); } },
     { id: 'midia', n: 'Vídeo/Foto', I: Film, f: () => arqMidia.current?.click() },
     { id: 'galeria', n: 'Galeria', I: FolderOpen, f: () => setEscolher('galeria') },
     { id: 'arte', n: 'Arte do Studio', I: Sparkles, f: () => setEscolher('arte') },
@@ -668,17 +669,30 @@ export function EditorDeVideo({ embutido = false, projetoInicial = null, nomeIni
     <>
       <Dialog open={verModelos} onOpenChange={setVerModelos}>
         <DialogContent className="max-h-[92dvh] w-[calc(100vw-1rem)] max-w-lg overflow-y-auto border-[#FFD400]/40 bg-[#140632] p-4 text-white" data-testid="video-modelos-janela">
-          <DialogHeader><DialogTitle>Modelos para redes e anúncios</DialogTitle><DialogDescription className="text-slate-400">Vídeo vertical pronto, com cortes rápidos, textos animados, sons e música. Depois troque textos, fotos e logo.</DialogDescription></DialogHeader>
-          <div className="grid gap-2">
-            {MODELOS_DE_VIDEO.map((m) => (
-              <button key={m.id} type="button" data-testid={`video-modelo-${m.id}`}
-                onClick={() => { lembrar(); setP(projetoDoModeloDeVideo(m.id)); setNome(m.nome); setExportado(null); setSel(null); setVerModelos(false); toast.success(`Modelo "${m.nome}" aberto. Edite à vontade.`); }}
-                className="rounded-xl border border-white/10 bg-white/5 p-3 text-left hover:border-[#FFD400]/60 hover:bg-white/10">
-                <span className="block text-sm font-bold">{m.nome}</span>
-                <span className="block text-xs text-slate-400">{m.descricao} · {m.formato} · {Math.round(m.duracao)} s</span>
-              </button>
-            ))}
-          </div>
+          <DialogHeader><DialogTitle>{segVideo ? `Modelos para ${SEGMENTOS_DE_VIDEO.find((s) => s.id === segVideo)?.nome}` : 'Qual é o segmento?'}</DialogTitle><DialogDescription className="text-slate-400">{segVideo ? 'Escolha o modelo. Depois é só trocar textos, produtos, preços e a sua marca.' : 'Passo 1 de 2: escolha o tipo do negócio para ver os modelos de vídeo dele.'}</DialogDescription></DialogHeader>
+          {!segVideo ? (
+            <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
+              {SEGMENTOS_DE_VIDEO.map((s) => (
+                <button key={s.id} type="button" data-testid={`video-segmento-${s.id}`} onClick={() => setSegVideo(s.id)}
+                  className="flex flex-col items-center gap-2 rounded-xl border border-white/10 bg-white/5 p-3 text-center hover:border-[#FFD400]/60 hover:bg-white/10">
+                  <img src={s.logos[0].src} alt="" loading="lazy" className="h-16 w-full object-contain" />
+                  <span className="text-xs font-bold leading-tight">{s.nome}</span>
+                </button>
+              ))}
+            </div>
+          ) : (
+            <div className="grid gap-2">
+              {modelosDoSegmento(segVideo).map((m) => (
+                <button key={m.id} type="button" data-testid={`video-modelo-${m.id}`}
+                  onClick={() => { const novo = projetoDoModeloDeVideo(m.id, segVideo); lembrar(); setP(novo); setNome(`${m.nome} - ${SEGMENTOS_DE_VIDEO.find((s) => s.id === segVideo)?.nome ?? ''}`); setExportado(null); setSel(null); setVerModelos(false); toast.success(`Modelo "${m.nome}" aberto. Edite à vontade.`); }}
+                  className="rounded-xl border border-white/10 bg-white/5 p-3 text-left hover:border-[#FFD400]/60 hover:bg-white/10">
+                  <span className="block text-sm font-bold">{m.nome}</span>
+                  <span className="block text-xs text-slate-400">{m.descricao} · {m.formato} · {Math.round(duracaoTotal(projetoDoModeloDeVideo(m.id, segVideo)))} s</span>
+                </button>
+              ))}
+              <button type="button" data-testid="video-modelos-voltar" onClick={() => setSegVideo(null)} className="rounded-xl border border-white/10 p-2 text-sm font-semibold text-slate-300 hover:bg-white/10">Trocar segmento</button>
+            </div>
+          )}
         </DialogContent>
       </Dialog>
       <EscolherDialog aberto={escolher} onFechar={() => setEscolher(null)} clienteId={clienteId} userId={user?.id ?? null} formato={p.formato}
