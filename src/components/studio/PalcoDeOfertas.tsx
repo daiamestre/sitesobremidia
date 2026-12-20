@@ -34,6 +34,8 @@ import { FUNDOS_DO_PALCO, SEGUNDOS_POR_PRODUTO, chaveDaCena, impactoDoPalco, vin
 import { comAlfa, corDoDocumento, coresDosEfeitos } from '@/lib/studio/corDaArte';
 import { EscolhaDeModelo } from './GaleriaDeModelos';
 import { PainelDeLocucao } from './PainelDeLocucao';
+import { PreviaDaFrase, type QualFrase } from './AjusteDasFrases';
+import { useIsMobile } from '@/hooks/use-mobile';
 import { ComecoDoVideo, FimDoVideo, FrasesDoVideo, MusicaDoVideo, PainelDeImpacto } from './PainelDeImpacto';
 import { EscolhaDoBalao } from './EscolhaDoBalao';
 import type { ImpactoDoPalco } from '@/lib/studio/impacto';
@@ -505,10 +507,20 @@ export function PalcoDeOfertas({ segmento = 'mercado' }: { segmento?: SegmentoDo
     try { sessionStorage.setItem(CHAVE_PROJETO_DO_CORE, JSON.stringify({ projeto, nome: `${info.tituloPalco} – ${fundo ? textoBotao : titulo}` })); } catch { toast.error('Não foi possível abrir o editor de vídeo.'); return; }
     navegar('/studio/video');
   };
+  const [fraseEmEdicao, setFraseEmEdicao] = useState<QualFrase>('abertura');
+  const [ajustandoFrase, setAjustandoFrase] = useState(true);
+  const noCelular = useIsMobile();
   const mover = (k: keyof MovimentoDoPalco, v: string) => setMovimento((m) => ({ ...m, [k]: v }));
   // P-34: o pacote de impacto (trilha, sons, efeitos, abertura e fechamento) fica guardado junto do movimento, por modelo
   const mudarImpacto = (mudou: Partial<ImpactoDoPalco>) => setMovimento((m) => ({ ...m, impacto: { ...(m.impacto ?? {}), ...mudou } }));
-  const painelDeImpacto = <PainelDeImpacto impacto={movimento.impacto} segmento={segmento} loja={nomeDaLoja} aoMudar={mudarImpacto} />;
+  // F-436 (pedido do dono): a frase fica parada na prévia para ser arrastada; "Ver o vídeo" volta a tocar
+  const previaDaFrase = (produto: Parameters<typeof vinhetaDoPalco>[1] | undefined, aoVerVideo?: () => void) => produto && (
+    <PreviaDaFrase qual={fraseEmEdicao} aoQual={setFraseEmEdicao} aoVerVideo={aoVerVideo}
+      doc={vinhetaDoPalco(fraseEmEdicao, produto, formato, { titulo, logoTitulo: logoSalvaDoStudio(), fundo, textoBotao, movimento, logoDoPalco, ajustes, loja: nomeDaLoja, logoDaLoja, logoUrl: logoDaLoja?.url ?? null }, fraseEmEdicao === 'abertura' ? 2.8 : 3.4)}
+      aoMover={(x, y) => mudarImpacto(fraseEmEdicao === 'abertura' ? { ajusteAbertura: { ...movimento.impacto?.ajusteAbertura, x, y } } : { ajusteFechamento: { ...movimento.impacto?.ajusteFechamento, x, y } })} />
+  );
+  const editarFrase = (q: QualFrase) => { setFraseEmEdicao(q); setAjustandoFrase(true); };
+  const painelDeImpacto = <PainelDeImpacto impacto={movimento.impacto} segmento={segmento} loja={nomeDaLoja} aoMudar={mudarImpacto} previaDaFrase={previaDaFrase(comPreco[0])} aoEditarFrase={editarFrase} />;
   // F-292: o EDITOR DE VÍDEO fica embaixo da arte, já com um clipe por produto, acompanhando o palco (meio segundo depois de cada mudança)
   const projetoDoPalco = useMemo(() => (comPreco.length ? projetoDoCarrossel(comPreco, formato, { titulo, logoTitulo: logoSalvaDoStudio(), fundo, textoBotao, movimento, logoDoPalco, ajustes, locucao, loja: nomeDaLoja, logoDaLoja, logoUrl: logoDaLoja?.url ?? null }) : null), [comPreco, formato, titulo, fundo, textoBotao, movimento, logoDoPalco, ajustes, locucao, nomeDaLoja, logoDaLoja]);
   const [projetoNoEditor, setProjetoNoEditor] = useState(projetoDoPalco);
@@ -588,15 +600,21 @@ export function PalcoDeOfertas({ segmento = 'mercado' }: { segmento?: SegmentoDo
       if (passo === 'produtos' || passo === 'locucao' || passo === 'modelo') {
         for (const p of amostraDoVideo) cenas.push({ doc: palcoDoProduto(p, formato, oVideo), dur: SEGUNDOS_POR_PRODUTO });
       }
-      if (passo !== 'visual') cenas.push({ doc: vinhetaDoPalco('fechamento', amostraDoVideo[0], formato, oVideo, 3.4), dur: 3.4 });
+      if (passo !== 'visual' || movimento.impacto?.modeloDeTexto) cenas.push({ doc: vinhetaDoPalco('fechamento', amostraDoVideo[0], formato, oVideo, 3.4), dur: 3.4 });
       return cenas;
     };
+    const comFrase = !!movimento.impacto?.modeloDeTexto;
     const caixaDaPrevia = (passo: string, primeiro: boolean) => {
+      const ajustar = passo === 'visual' && comFrase;
+      if (ajustar && ajustandoFrase) return !noCelular && (
+        <div className="mx-auto w-full max-w-[300px]" data-testid="assistente-previa">{previaDaFrase(amostraDoVideo[0], () => setAjustandoFrase(false))}</div>
+      );
       const cenas = cenasAte(passo);
       return cenas.length > 0 && (
         <div className={primeiro ? 'order-first sm:order-none' : undefined}>
           <div className="mx-auto w-full max-w-[260px] sm:max-w-[300px]" data-testid="assistente-previa">
             <PreviaDoVideo cenas={cenas} />
+            {ajustar && <button type="button" onClick={() => setAjustandoFrase(true)} data-testid="ajustar-a-frase" className="mt-1.5 h-11 w-full rounded-xl bg-[#FFD400] text-sm font-bold text-black">Ajustar a frase</button>}
           </div>
         </div>
       );
@@ -685,7 +703,8 @@ export function PalcoDeOfertas({ segmento = 'mercado' }: { segmento?: SegmentoDo
               {/* F-353: as frases do início e do fim (letra 3D) */}
               <div className="space-y-3 rounded-xl border border-white/10 bg-black/20 p-2.5" data-testid="assistente-campanha">
                 <FimDoVideo impacto={movimento.impacto} segmento={segmento} loja={nomeDaLoja} aoMudar={mudarImpacto} />
-                <FrasesDoVideo impacto={movimento.impacto} segmento={segmento} loja={nomeDaLoja} aoMudar={mudarImpacto} />
+                <FrasesDoVideo impacto={movimento.impacto} segmento={segmento} loja={nomeDaLoja} aoMudar={mudarImpacto} aoEditar={editarFrase}
+                  previa={noCelular && ajustandoFrase ? previaDaFrase(amostraDoVideo[0], () => setAjustandoFrase(false)) : undefined} />
               </div>
             </div>
             {caixaDaPrevia('visual', false)}

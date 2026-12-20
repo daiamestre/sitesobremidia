@@ -85,10 +85,6 @@ export interface ImpactoDoPalco {
   fim?: 'ofertas' | 'loja';
   /** F-353: som de DINHEIRO (caixa registradora) a cada troca de produto — opcional, padrão ligado */
   dinheiro?: boolean;
-  /** F-353: frases do início e do fim em letra 3D (padrão ligado) */
-  frases3d?: boolean;
-  /** F-374: frases do início e do fim no texto chapado antigo (Anton) em vez das letras "Oferta amarela" (padrão desligado) */
-  frasesChapadas?: boolean;
   /** F-380 (pedido do dono): o MODELO DE TEXTO das frases do início e do fim. Sem modelo escolhido = o vídeo NÃO tem frase. */
   modeloDeTexto?: string | null;
   /** F-382 (pedido do dono): mostrar a CÁPSULA "OFERTAS" nas cenas dos produtos (padrão ligado) e o texto próprio dela */
@@ -96,10 +92,28 @@ export interface ImpactoDoPalco {
   textoCapsula?: string;
   /** F-382: cores do texto 1 (nome da loja) e do texto 2 (chamada) — vazio = cores do segmento */
   corTexto1?: string; bordaTexto1?: string; corTexto2?: string; bordaTexto2?: string;
+  /** F-436: a fonte do modelo "Letras arredondadas 3D" (id de FONTES_ARREDONDADAS) */
+  fonteDoTexto?: string;
+  /** F-436 (pedido do dono): tamanho, quebra de linha, lugar e alinhamento de cada frase */
+  ajusteAbertura?: AjusteDaFrase; ajusteFechamento?: AjusteDaFrase;
 }
-/** F-380: os modelos de texto que o cliente escolhe no passo a passo (por enquanto só o padrão: letras 3D nas cores do segmento) */
+/** F-436: o que o cliente ajusta numa frase. Vazio = automático (do jeito que sempre foi). */
+export interface AjusteDaFrase {
+  /** 1 = o tamanho automático */ tamanho?: number;
+  /** largura da linha: 0 = uma palavra por linha … 1 = do jeito digitado. A quebra é sempre por palavra inteira. */ quebra?: number;
+  /** o CENTRO da frase na tela (0 a 1) */ x?: number; y?: number;
+  alinhamento?: 'left' | 'center' | 'right';
+}
+export const TAMANHO_DA_FRASE = { min: 0.4, max: 2 } as const;
+/** F-436: o centro (0 a 1) que mantém a frase INTEIRA na tela. A prévia (arrasto) e o vídeo gravado usam a mesma conta. */
+export function centroNaTela(v: number, medida: number, tela: number): number {
+  const metade = Math.min(0.5, medida / tela / 2 + 0.01);
+  return Math.max(metade, Math.min(1 - metade, v));
+}
+/** F-380: os modelos de texto que o cliente escolhe no passo a passo (as letras 3D do segmento e as letras arredondadas) */
 export const MODELOS_DE_TEXTO = [
   { id: 'oferta-amarela', nome: 'Letras 3D do segmento', desc: 'Texto 3D profissional nas cores do segmento' },
+  { id: 'letras-arredondadas', nome: 'Letras arredondadas 3D', desc: 'Letras redondas: uma cor na letra e outra na borda' },
 ] as const;
 export interface ImpactoResolvido {
   ligado: boolean; chamas: boolean; estrelas: boolean; camera: boolean; explosao: boolean;
@@ -111,6 +125,7 @@ export interface ImpactoResolvido {
   modeloDeTexto: string | null;
   capsula: boolean; textoCapsula: string;
   corTexto1: string | null; bordaTexto1: string | null; corTexto2: string | null; bordaTexto2: string | null;
+  fonteDoTexto: string | null; ajusteAbertura: AjusteDaFrase; ajusteFechamento: AjusteDaFrase;
 }
 /**
  * F-369 (pedido do dono, 30/11/2026): CADA SEGMENTO (modelo) tem a SUA chamada no início e no fim, no clima do ramo, com o nome
@@ -137,6 +152,8 @@ function chamadasDoSegmento(segmento: SegmentoDoStudio | undefined, l: string): 
 }
 
 const cor = (c: string | undefined) => (c && /^#[0-9a-f]{6}$/i.test(c) ? c : null);
+/** F-436: os espaços do começo da linha e as quebras digitadas são o ESTILO do texto: só o que sobra no fim sai */
+const fraseDigitada = (f: string | undefined) => (f?.trim() ? f.replace(/^(?:[ \t]*\n)+/, '').replace(/[ \t]+$/gm, '').trimEnd() : '');
 export function impactoResolvido(i: ImpactoDoPalco | undefined, segmento: SegmentoDoStudio | undefined, loja = ''): ImpactoResolvido {
   const ligado = !i?.desligado;
   const l = loja.trim().toUpperCase();
@@ -149,8 +166,8 @@ export function impactoResolvido(i: ImpactoDoPalco | undefined, segmento: Segmen
     trilha: !ligado || i?.trilha === null ? null : (trilhaPorId(i?.trilha) ?? trilhaDoSegmento(segmento)),
     volumeTrilha: Math.max(0, Math.min(1, i?.volumeTrilha ?? 0.7)),
     vinhetas: ligado && i?.vinhetas !== false,
-    textoAbertura: (i?.textoAbertura ?? '').trim() || chamadaAbertura,
-    textoFechamento: (i?.textoFechamento ?? '').trim() || chamadaFechamento,
+    textoAbertura: fraseDigitada(i?.textoAbertura) || chamadaAbertura,
+    textoFechamento: fraseDigitada(i?.textoFechamento) || chamadaFechamento,
     campanha: ligado && i?.vinhetas !== false && i?.campanha ? campanhaPorId(i.campanha) : null,
     complemento: (i?.complemento ?? '').trim().toUpperCase(),
     // F-353: TODA logo do início cai e bate no fundo (mesma batida e mesmo som); o fogo na logo fica desligado por padrão
@@ -162,5 +179,6 @@ export function impactoResolvido(i: ImpactoDoPalco | undefined, segmento: Segmen
     modeloDeTexto: MODELOS_DE_TEXTO.some((m) => m.id === i?.modeloDeTexto) ? i!.modeloDeTexto! : null,
     capsula: i?.capsula !== false, textoCapsula: (i?.textoCapsula ?? '').trim().toUpperCase(),
     corTexto1: cor(i?.corTexto1), bordaTexto1: cor(i?.bordaTexto1), corTexto2: cor(i?.corTexto2), bordaTexto2: cor(i?.bordaTexto2),
+    fonteDoTexto: i?.fonteDoTexto ?? null, ajusteAbertura: i?.ajusteAbertura ?? {}, ajusteFechamento: i?.ajusteFechamento ?? {},
   };
 }

@@ -2,7 +2,7 @@
 // textos, selo, lista com ícones) em 16:9 (1920×1080) E 9:16 (1080×1920). Cada camada pode ser arrastada, girada,
 // redimensionada, recolorida e trocada de fonte no editor; o mesmo desenho (desenhar.ts) faz a prévia e o PNG.
 // A foto sempre ocupa uma área quadrada (1080×1080) nos dois formatos: a foto quadrada 1024 px não perde qualidade.
-import { MEDIDAS, alturaDoBloco, quebrarParaBloco, type OpcoesDeLetras } from './letrasDeImagem';
+import { MEDIDAS, alturaDoBloco, medidaDe, quebrarParaBloco, type OpcoesDeLetras } from './letrasDeImagem';
 import { fonteCanvas, fonteDoStudio } from './fontes';
 import type { ModeloDeArte } from './modelos';
 import type { Animacao } from './animacao';
@@ -181,7 +181,7 @@ type PedacoDeTexto = Pick<CamadaTexto, 'texto' | 'fonte' | 'tamanho' | 'peso' | 
  *  tamanho e todas as suas linhas herdam aquela escala; senão, tudo no mesmo tamanho (escalas = null). */
 export function linhasComEscala(c: PedacoDeTexto): { linhas: string[]; escalas: number[] | null; cores: (string | null)[] | null } {
   // F-372: letras do dono — o bloco é quebrado pelo estilo da foto, não pela largura da fonte normal
-  if (c.estilo3d && MEDIDAS[c.estilo3d]) return { linhas: quebrarParaBloco(c.texto, MEDIDAS[c.estilo3d], c.opcoesLetras), escalas: null, cores: null };
+  if (c.estilo3d && MEDIDAS[c.estilo3d]) return { linhas: quebrarParaBloco(c.texto, medidaDe(c.estilo3d, c.opcoesLetras), c.opcoesLetras), escalas: null, cores: null };
   const largura = Math.max(10, c.w - 2 * (c.fundo?.margem ?? 0));
   const paragrafos = (c.maiusculas ? c.texto.toLocaleUpperCase('pt-BR') : c.texto).split('\n');
   const esc = c.escalaLinhas && c.escalaLinhas.length === paragrafos.length ? c.escalaLinhas : null;
@@ -213,7 +213,7 @@ export function linhasDoTexto(c: PedacoDeTexto): string[] {
 export function alturaDoTexto(c: CamadaTexto) {
   if (c.letreiro) return c.h; // a faixa tem a altura dela
   const { linhas, escalas } = linhasComEscala(c);
-  if (c.estilo3d && MEDIDAS[c.estilo3d]) return alturaDoBloco(linhas, MEDIDAS[c.estilo3d], c.w, c.opcoesLetras);
+  if (c.estilo3d && MEDIDAS[c.estilo3d]) return alturaDoBloco(linhas, medidaDe(c.estilo3d, c.opcoesLetras), c.w, c.opcoesLetras);
   const soma = escalas ? escalas.reduce((s, v) => s + v, 0) : linhas.length;
   return soma * c.tamanho * c.entrelinha + 2 * (c.fundo?.margem ?? 0) * (c.fundo ? 0.55 : 0);
 }

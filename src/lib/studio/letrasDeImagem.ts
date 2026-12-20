@@ -2,6 +2,9 @@
 // As letras são os pixels ORIGINAIS da folha (scripts/studio/recortar-letras.mjs): digitou a frase, ela sai com as mesmas letras.
 
 import medidasAmarela from './letras/oferta-amarela.json';
+import medidasRedondas from './letras/letras-arredondadas.json';
+import medidasEstreitas from './letras/letras-arredondadas-estreitas.json';
+import medidasAltas from './letras/letras-arredondadas-altas.json';
 
 export type LetraDeImagem = {
   x: number; y: number; w: number; h: number;
@@ -11,12 +14,34 @@ export type LetraDeImagem = {
   b: number;
   /** contorno esquerdo e direito por faixa de altura */
   esq: (number | null)[]; dir: (number | null)[];
+  /** F-436 (letra desenhada): margem esquerda, quanto a próxima anda e o traço da letra */
+  l?: number; a?: number; d?: string;
 };
-export type ModeloDeLetras = { cap: number; espaco: number; letras: Record<string, LetraDeImagem> };
+/** F-436: forma do bloco das letras desenhadas (retas, arredondadas, borda grossa e fundo 3D). Medidas com maiúscula = 200. */
+export type FormaDasLetras = { vao: number; linhas: number; borda: number; fundo: number };
+export type ModeloDeLetras = { cap: number; espaco: number; letras: Record<string, LetraDeImagem>; forma?: FormaDasLetras };
 export type LetraPosta = { ch: string; x: number; y: number; w: number; h: number };
 
 /** medidas das letras de cada modelo (a imagem fica em public/studio/letras/<modelo>/folha.webp) */
-export const MEDIDAS: Record<string, ModeloDeLetras> = { 'oferta-amarela': medidasAmarela as ModeloDeLetras };
+const REDONDA: FormaDasLetras = { vao: 10, linhas: 34, borda: 21, fundo: 22 };
+export const MEDIDAS: Record<string, ModeloDeLetras> = {
+  'oferta-amarela': medidasAmarela as ModeloDeLetras,
+  'letras-arredondadas': { ...(medidasRedondas as ModeloDeLetras), forma: REDONDA },
+  'letras-arredondadas-estreitas': { ...(medidasEstreitas as ModeloDeLetras), forma: REDONDA },
+  'letras-arredondadas-altas': { ...(medidasAltas as ModeloDeLetras), forma: { ...REDONDA, vao: 16 } },
+};
+/** F-436: fontes que o segundo modelo aceita (o primeiro usa as letras originais do dono, que são imagem). */
+export const FONTES_ARREDONDADAS = [
+  { id: 'letras-arredondadas', nome: 'Redonda' },
+  { id: 'letras-arredondadas-estreitas', nome: 'Redonda estreita' },
+  { id: 'letras-arredondadas-altas', nome: 'Alta' },
+];
+/** Letras que o texto usa de verdade: o modelo, ou a fonte escolhida dentro do modelo desenhado. */
+export function idDasLetras(modelo: string, op?: OpcoesDeLetras | null): string {
+  const f = op?.fonte;
+  return f && MEDIDAS[modelo]?.forma && MEDIDAS[f]?.forma ? f : modelo;
+}
+export function medidaDe(modelo: string, op?: OpcoesDeLetras | null): ModeloDeLetras { return MEDIDAS[idDasLetras(modelo, op)]; }
 
 const FOLGA = 3; // vão entre as letras (altura da maiúscula = 200)
 
@@ -45,8 +70,16 @@ export function arranjarLinha(texto: string, m: ModeloDeLetras, aperto = 0): { p
     const ch = m.letras[bruto] ? bruto : bruto === '–' || bruto === '—' ? '-' : bruto.normalize('NFD')[0];
     const g = m.letras[ch];
     if (!g) continue;
-    if (ant) x += avanco(ant, g, aperto);
     const w = g.w * g.e, h = g.h * g.e;
+    if (m.forma && g.a != null) { // letra desenhada: anda pela medida da própria fonte, mais o vão da borda
+      const px = x + (postas.length ? g.l ?? 0 : 0);
+      postas.push({ ch, x: px, y: -g.b - h, w, h });
+      fim = Math.max(fim, px + w);
+      x = px - (g.l ?? 0) + g.a + m.forma.vao;
+      ant = g;
+      continue;
+    }
+    if (ant) x += avanco(ant, g, aperto);
     postas.push({ ch, x, y: -g.b - h, w, h });
     fim = Math.max(fim, x + w);
     ant = g;
@@ -79,7 +112,13 @@ export type OpcoesDeLetras = {
   /** F-382: letras mais apertadas e esticadas (frases do início/fim do vídeo, como o SUPER OFERTA) */
   compacto?: boolean | null;
   /** frase principal (maior): 'auto' = regra, 'igual' = todas do mesmo tamanho, número = aquela linha (0 = primeira) */
-  destaque?: 'auto' | 'igual' | number | null;
+  destaque?: 'auto' | 'igual' | number | number[] | null;
+  /** F-436: fonte do modelo desenhado (FONTES_ARREDONDADAS) */
+  fonte?: string | null;
+  /** F-436: lado em que as linhas se encostam; vazio = centro, ou esquerda quando há espaço no começo de uma linha */
+  alinhamento?: 'left' | 'center' | 'right' | null;
+  /** F-436: as linhas e os espaços do começo valem exatamente como foram digitados */
+  comoDigitado?: boolean | null;
 };
 export const COR_DA_LETRA = '#ffe600', COR_DO_CONTORNO = '#f40000', COR_DAS_MENORES = '#ffffff';
 /** tamanho das frases menores em relação à principal */
@@ -92,6 +131,7 @@ export type Papel = 'p' | 's' | 'n';
 export function papeisDasLinhas(linhas: string[], destaque?: OpcoesDeLetras['destaque']): Papel[] {
   const n = linhas.length, igual = linhas.map((): Papel => 'n');
   if (n < 2 || destaque === 'igual') return igual;
+  if (Array.isArray(destaque)) { const p = linhas.map((_, i): Papel => (destaque.includes(i) ? 'p' : 's')); return p.includes('p') && p.includes('s') ? p : igual; }
   if (typeof destaque === 'number') return destaque >= 0 && destaque < n ? linhas.map((_, i) => (i === destaque ? 'p' : 's')) : igual;
   const preco = linhas.map((l) => /R\$|\d/.test(l));
   if (preco.some(Boolean) && !preco.every(Boolean)) return preco.map((p) => (p ? 'p' : 's'));
@@ -103,16 +143,29 @@ export function papeisDasLinhas(linhas: string[], destaque?: OpcoesDeLetras['des
 export type LetraMontada = { ch: string; x: number; y: number; w: number; h: number; giro: number; papel: Papel };
 export type Montagem = { letras: LetraMontada[]; largura: number; altura: number };
 
+const espacosDoComeco = (l: string) => /^[ \t]*/.exec(l)![0].length;
+/** F-436: a frase foi digitada com espaço no começo de alguma linha? (o desenho do campo é o desenho do vídeo) */
+export function temRecuo(linhas: string[]): boolean { return linhas.some((l) => l.trim() && espacosDoComeco(l) > 0); }
+/** Lado em que as linhas se encostam de verdade. */
+export function ladoDoTexto(linhas: string[], alinhamento?: OpcoesDeLetras['alinhamento']): 'left' | 'center' | 'right' {
+  return alinhamento ?? (temRecuo(linhas) ? 'left' : 'center');
+}
+
 /** Monta o bloco inteiro no estilo da foto. Medidas com o canto superior esquerdo do bloco em (0,0). */
 export function montarBloco(linhas: string[], m: ModeloDeLetras, op?: OpcoesDeLetras | null): Montagem {
   const papeis = papeisDasLinhas(linhas, op?.destaque);
+  const fm = m.forma, lado = op?.comoDigitado ? ladoDoTexto(linhas, op?.alinhamento) : op?.alinhamento ?? 'center';
+  const recuado = !!op?.comoDigitado && lado !== 'right' && temRecuo(linhas);
+  const media = [...'AEOSRN'].reduce((s, c) => s + (m.letras[c] ? m.letras[c].w * m.letras[c].e : 0), 0) / 6; // largura média da letra
+  let vazias = 0;
   const arr = linhas.map((l, i) => {
-    const r = arranjarLinha(l, m, op?.compacto ? APERTO + 7 : APERTO);
-    return { postas: r.postas, largura: r.largura, k: 1, papel: papeis[i] };
+    const r = arranjarLinha(l.trim(), m, op?.compacto ? APERTO + 7 : APERTO), antes = vazias;
+    vazias = r.postas.length ? 0 : vazias + 1;
+    return { postas: r.postas, largura: r.largura, k: 1, papel: papeis[i], recuo: recuado ? espacosDoComeco(l) * media * 0.42 : 0, antes };
   }).filter((a) => a.postas.length);
   if (!arr.length) return { letras: [], largura: 1, altura: 1 };
   const princ = arr.filter((a) => a.papel === 'p');
-  if (princ.length && princ.length < arr.length) {
+  if (recuado) { /* com espaços no começo, todas as linhas ficam do mesmo tamanho: igual ao que foi digitado */ } else if (princ.length && princ.length < arr.length) {
     // frase principal maior; as outras menores. A principal cresce até ficar da largura das menores (até 45%).
     const kMenor = op?.menor && op.menor > 0.3 && op.menor <= 1 ? op.menor : null;
     arr.forEach((a) => { if (a.papel === 's') a.k = kMenor ?? MENOR; });
@@ -125,8 +178,9 @@ export function montarBloco(linhas: string[], m: ModeloDeLetras, op?: OpcoesDeLe
     // linha curta cresce um pouco (até 18%), como o bloco da foto
     arr.forEach((a) => { a.k = Math.min(1.18, (maior * 0.94) / a.largura); if (a.k < 1) a.k = 1; });
   }
-  const bloco = Math.max(...arr.map((a) => a.largura * a.k));
-  const alto = op?.compacto ? ALTO * 1.1 : ALTO; // F-382: compacto = letra mais esticada
+  const bloco = Math.max(...arr.map((a) => a.recuo + a.largura * a.k));
+  const alto = fm ? 1 : op?.compacto ? ALTO * 1.1 : ALTO; // F-382: compacto = letra mais esticada
+  const CRESCE_ = fm ? 0 : CRESCE, SUBIDA_ = fm ? 0 : SUBIDA, INCLINA_ = fm ? 0 : INCLINA;
   const CORPO = m.cap * 1.03;
   const ys: number[] = [];
   arr.forEach((a, i) => {
@@ -135,21 +189,23 @@ export function montarBloco(linhas: string[], m: ModeloDeLetras, op?: OpcoesDeLe
     const fundo = Math.max(0, ...ant.postas.map((p) => p.y + p.h)) * ant.k, topo = Math.max(...a.postas.map((p) => -p.y)) * a.k;
     const rabo = fundo > CORPO * 0.12, acento = topo > CORPO * a.k * 1.12; // cedilha/vírgula não é coberta; o acento pousa na lateral vermelha de cima
     const enc = Math.min(1, ant.k, a.k); // linha menor encaixa menos
-    ys.push(ys[i - 1] + (fundo + topo - (rabo ? 4 : acento ? ENCAIXE + 10 : ENCAIXE) * enc) * alto);
+    const junta = fm ? (rabo ? 8 : acento ? fm.linhas - 14 : fm.linhas) : -(rabo ? 4 : acento ? ENCAIXE + 10 : ENCAIXE) * enc;
+    ys.push(ys[i - 1] + (fundo + topo + junta + (i ? a.antes : 0) * CORPO * 0.7) * alto);
   });
   const meio = ys[ys.length - 1] / 2;
-  const X = (x: number) => x + (CRESCE / 2) * ((x * x) / bloco - x);
+  const X = (x: number) => x + (CRESCE_ / 2) * ((x * x) / bloco - x);
   const letras: LetraMontada[] = [];
   arr.forEach((a, i) => {
-    const ox = (bloco - a.largura * a.k) / 2;
+    const sobra = bloco - a.largura * a.k, ox = recuado ? (lado === 'center' ? sobra / 2 : 0) + a.recuo * (lado === 'center' ? 0.5 : 1) : lado === 'left' ? 0 : lado === 'right' ? sobra : sobra / 2;
     for (const p of a.postas) {
-      const x0 = X(ox + p.x * a.k), x1 = X(ox + (p.x + p.w) * a.k), f = 1 + CRESCE * ((ox + (p.x + p.w / 2) * a.k) / bloco - 0.5);
-      const base = (ys[i] - meio) * f - ((x0 + x1) / 2) * SUBIDA; // linha de base no meio da letra
-      letras.push({ ch: p.ch, x: x0, y: base + p.y * a.k * alto * f, w: x1 - x0, h: p.h * a.k * alto * f, giro: INCLINA, papel: a.papel });
+      const x0 = X(ox + p.x * a.k), x1 = X(ox + (p.x + p.w) * a.k), f = 1 + CRESCE_ * ((ox + (p.x + p.w / 2) * a.k) / bloco - 0.5);
+      const base = (ys[i] - meio) * f - ((x0 + x1) / 2) * SUBIDA_; // linha de base no meio da letra
+      letras.push({ ch: p.ch, x: x0, y: base + p.y * a.k * alto * f, w: x1 - x0, h: p.h * a.k * alto * f, giro: INCLINA_, papel: a.papel });
     }
   });
   let ax = Infinity, ay = Infinity, bx = -Infinity, by = -Infinity;
   for (const l of letras) { const d = (l.w / 2) * l.giro * 0.4; ax = Math.min(ax, l.x); bx = Math.max(bx, l.x + l.w); ay = Math.min(ay, l.y - d); by = Math.max(by, l.y + l.h + d); }
+  if (fm) { ax -= fm.borda; bx += fm.borda; ay -= fm.borda; by += fm.borda + fm.fundo; } // a borda e o fundo 3D fazem parte do tamanho
   for (const l of letras) { l.x -= ax; l.y -= ay; }
   return { letras, largura: bx - ax, altura: by - ay };
 }
@@ -162,6 +218,7 @@ export function alturaDoBloco(linhas: string[], m: ModeloDeLetras, w: number, op
 
 /** Quebra a frase em linhas como na foto (bloco compacto). Se o cliente apertou Enter, vale o que ele digitou. */
 export function quebrarParaBloco(texto: string, m: ModeloDeLetras, op?: OpcoesDeLetras | null): string[] {
+  if (op?.comoDigitado) return texto.replace(/\s+$/, '').toLocaleUpperCase('pt-BR').split('\n');
   const t = texto.trim().toLocaleUpperCase('pt-BR');
   if (t.includes('\n')) return t.split('\n');
   const pal = t.split(/\s+/).filter(Boolean);
@@ -177,6 +234,26 @@ export function quebrarParaBloco(texto: string, m: ModeloDeLetras, op?: OpcoesDe
     if (n < nota) { nota = n; melhor = ls; }
   }
   return melhor;
+}
+
+/** F-436: quebra por PALAVRA, nunca por letra (como no Instagram). `f` vai de 0 (uma palavra por linha) a 1 (a linha inteira).
+ *  Cada linha digitada é quebrada sozinha e guarda os espaços do começo. `origem` diz de qual linha digitada veio cada uma. */
+export function quebrarPorLargura(linhas: string[], m: ModeloDeLetras, f: number): { linhas: string[]; origem: number[] } {
+  const larg = (t: string) => arranjarLinha(t, m).largura;
+  const palavras = linhas.map((l) => l.trim().replace(/R\$\s+(?=\d)/gi, 'R$\u00a0').split(/[ \t]+/).filter(Boolean)); // "R$" não se separa do valor
+  const menor = Math.max(1, ...palavras.flat().map(larg)), maior = Math.max(menor, ...linhas.map((l) => larg(l.trim())));
+  const alvo = menor + (maior - menor) * Math.max(0, Math.min(1, f)) + 0.5;
+  const saida: string[] = [], origem: number[] = [];
+  palavras.forEach((ps, i) => {
+    const recuo = ' '.repeat(espacosDoComeco(linhas[i]));
+    let atual = '';
+    for (const p of ps) {
+      const junto = atual ? `${atual} ${p}` : p;
+      if (atual && larg(junto) > alvo) { saida.push(recuo + atual); origem.push(i); atual = p; } else atual = junto;
+    }
+    saida.push(atual ? recuo + atual : ''); origem.push(i);
+  });
+  return { linhas: saida.map((l) => l.replace(/\u00a0/g, ' ')), origem };
 }
 
 function carregarFolha(src: string): Promise<HTMLImageElement | null> {
@@ -258,8 +335,50 @@ function pintada(modelo: string, folha: HTMLImageElement, face: string | null | 
   return p;
 }
 
+const misturar = (c: RGB, com: number, q: number) => `rgb(${c.map((v) => Math.round(v + (com - v) * q)).join(',')})`;
+
+/** F-436: SEGUNDO MODELO — letras arredondadas desenhadas: uma cor na letra, outra na borda, fio fino entre as duas e fundo 3D. */
+function desenharArredondadas(g: CanvasRenderingContext2D, b: Montagem, m: ModeloDeLetras, k: number, ox: number, oy: number, op?: OpcoesDeLetras | null): void {
+  const fm = m.forma!;
+  const itens = b.letras.map((p) => {
+    const l = m.letras[p.ch], s = p.papel === 's';
+    const face = rgb(s ? op?.cor2 : op?.cor) ?? ([255, 255, 255] as RGB), borda = rgb((s ? op?.contorno2 : null) ?? op?.contorno) ?? ([238, 238, 243] as RGB);
+    return { p, traco: new Path2D(l.d), q: (p.w * k) / l.w, v: (p.h * k) / l.h, w: l.w, h: l.h, face, borda };
+  });
+  const por = (it: (typeof itens)[number], dy = 0) => g.setTransform(it.q, 0, 0, it.v, ox + it.p.x * k, oy + (it.p.y + dy) * k);
+  g.lineJoin = 'round'; g.lineCap = 'round';
+  const passos = Math.max(4, Math.min(26, Math.round(fm.fundo * k)));
+  for (let i = passos; i >= 1; i--) for (const it of itens) { // fundo 3D: do mais longe para o mais perto
+    por(it, (fm.fundo * i) / passos);
+    g.strokeStyle = misturar(it.borda, 0, 0.5 - 0.16 * (1 - i / passos)); g.lineWidth = (fm.borda * 2 * k) / it.q; g.stroke(it.traco);
+  }
+  for (const it of itens) { por(it); const c = g.createLinearGradient(0, 0, 0, it.h); c.addColorStop(0, misturar(it.borda, 255, 0.22)); c.addColorStop(1, misturar(it.borda, 0, 0.08)); g.strokeStyle = c; g.lineWidth = (fm.borda * 2 * k) / it.q; g.stroke(it.traco); }
+  for (const it of itens) { por(it); g.strokeStyle = misturar(it.borda, 0, 0.34); g.lineWidth = (9 * k) / it.q; g.stroke(it.traco); }
+  for (const it of itens) {
+    por(it);
+    const c = g.createLinearGradient(0, 0, 0, it.h);
+    c.addColorStop(0, misturar(it.face, 255, 0.28)); c.addColorStop(0.5, misturar(it.face, 0, 0)); c.addColorStop(1, misturar(it.face, 0, 0.1));
+    g.fillStyle = c; g.fill(it.traco);
+    g.save(); g.clip(it.traco); g.lineWidth = 9;
+    g.translate(-3, -4); g.strokeStyle = 'rgba(0,0,0,.13)'; g.stroke(it.traco);
+    g.translate(6, 8); g.strokeStyle = 'rgba(255,255,255,.6)'; g.stroke(it.traco);
+    g.restore();
+  }
+  g.setTransform(1, 0, 0, 1, 0, 0);
+}
+
 /** Desenha o bloco com as letras do modelo, no maior tamanho que cabe na caixa, centralizado. */
 export async function desenharComLetras(linhas: string[], modelo: string, w: number, h: number, ss: number, op?: OpcoesDeLetras | null): Promise<HTMLCanvasElement | null> {
+  const desenhada = medidaDe(modelo, op);
+  if (desenhada?.forma) {
+    const cv = document.createElement('canvas');
+    cv.width = Math.round(w * ss); cv.height = Math.round(h * ss);
+    const g = cv.getContext('2d');
+    if (!g) return null;
+    const b = montarBloco(linhas, desenhada, op), k = Math.min(cv.width / b.largura, cv.height / b.altura);
+    desenharArredondadas(g, b, desenhada, k, (cv.width - b.largura * k) / 2, (cv.height - b.altura * k) / 2, op);
+    return cv;
+  }
   const r = await carregar(modelo);
   if (!r) return null;
   const { m } = r;

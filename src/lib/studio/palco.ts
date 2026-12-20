@@ -13,8 +13,8 @@ import { corDoDocumento, escurecer } from './corDaArte';
 import { chaveCanonica } from '@/lib/tabloide/chave';
 import { camadasDaLogoDoSegmento, ehSegmentoComLogoEditavel, type SegmentoComLogo } from './logoEditavel';
 import { formatarPreco, type ProdutoTabloide } from '@/lib/tabloide/parseProdutos';
-import { enderecoDoLogo3D, fraseEm3D } from './logo3d';
-import { DURACAO_DA_SUBIDA, SONS, impactoResolvido, type ImpactoDoPalco, type ImpactoResolvido, type SomNoVideo } from './impacto';
+import { medidaDe, papeisDasLinhas, quebrarPorLargura, temRecuo, type OpcoesDeLetras } from './letrasDeImagem';
+import { DURACAO_DA_SUBIDA, SONS, TAMANHO_DA_FRASE, centroNaTela, impactoResolvido, type AjusteDaFrase, type ImpactoDoPalco, type ImpactoResolvido, type SomNoVideo } from './impacto';
 
 export interface OpcoesDoPalco {
   titulo?: string; logoUrl?: string | null; segundos?: number;
@@ -621,38 +621,6 @@ export function palcoDoProduto(p: ProdutoNoPalco, formato: FormatoDoc, o: Opcoes
 /** P-34: a chave do que o cliente editou num elemento DA ABERTURA ou DO FECHAMENTO (só naquela cena) */
 export const chaveDaCena = (nome: string, cena: 'abertura' | 'fechamento') => `${nome}|${cena}`;
 
-/** P-34 (padrão do dono): a frase grande da abertura/fechamento — Anton branca BEM GRANDE, com contorno na cor do palco e
- *  sombra forte para o nome do estabelecimento ficar MUITO visível e organizado, no maior tamanho que cabe na caixa. */
-function fraseDeImpacto(nome: string, frase: string, b: Caixa, cor: string, loja = '', corNome = '#ffd21f'): Camada {
-  const linhas = frase.toUpperCase().split('\n').filter(Boolean);
-  // F-369: sobre uma FAIXA translúcida arredondada (lower-third), para o nome ficar organizado e destacado do fundo — cara de
-  // arte pronta. A faixa come uma margem lateral, então o texto cabe em ~82% da caixa (deixa respiro dentro da faixa).
-  const margem = Math.round(b.h * 0.07);
-  const alvo = b.w - 2 * margem;
-  // F-369 (dono, 30/11): o NOME DO ESTABELECIMENTO é o destaque — fica MAIOR que a chamada ("OFERTAS IMPERDÍVEIS") e ganha uma
-  // COR diferente (do segmento/estilo). A chamada NÃO encolhe: continua no tamanho normal (1). O nome = 1,35 (maior) e com a cor
-  // de destaque; as outras linhas = 1, cor branca. Só quando há nome e mais de uma linha.
-  const nomeU = loja.trim().toUpperCase();
-  const ehNome = (l: string) => nomeU.length > 0 && l === nomeU;
-  const destaque = linhas.length > 1 && linhas.some(ehNome);
-  const escalas = destaque ? linhas.map((l) => (ehNome(l) ? 1.35 : 1)) : null;
-  const coresLinhas = destaque ? linhas.map((l) => (ehNome(l) ? corNome : null)) : null;
-  const peso = escalas ? escalas.reduce((s, v) => s + v, 0) : linhas.length;
-  let tam = Math.round(Math.min((b.h - 2 * margem) / (peso * 1.14), b.w * 0.3));
-  while (tam > 40 && Math.max(...linhas.map((l, i) => larguraDoTexto(l, 'anton', tam * (escalas ? escalas[i] : 1), 400))) > alvo * 0.98) tam -= 4;
-  const t = texto(nome, linhas.join('\n'), b.x, b.y, b.w, {
-    fonte: 'anton', tamanho: tam, maiusculas: true, alinhamento: 'center', cor: '#ffffff', entrelinha: 1.12,
-    escalaLinhas: escalas,
-    coresLinhas,
-    // F-370 (dono, 30/11): letra 3D DE VERDADE — profundidade, brilho e borda grossa. A cor de CADA linha vira a face (nome
-    // dourado, chamada branca), e a lateral/borda saem dela sozinhas; adapta a qualquer nome que o cliente digitar.
-    relevo3d: { profundidade: 0.16, brilho: true, bordaLargura: 0.1 },
-    fundo: { cor: 'rgba(14,14,20,.5)', raio: Math.round(tam * 0.32), margem },
-  });
-  // encolhe sozinha para caber na largura quando o cliente escreve uma frase maior
-  return { ...t, y: b.y + (b.h - t.h) / 2, caber: true } as Camada;
-}
-
 /** F-374: cor (0–1 de luz) de um hex #rrggbb */
 const luzDaCor = (c: string) => { const m = /^#?([0-9a-f]{6})$/i.exec(c.trim()); if (!m) return 0.5; const n = parseInt(m[1], 16); return (0.299 * (n >> 16) + 0.587 * ((n >> 8) & 255) + 0.114 * (n & 255)) / 255; };
 /** F-374: o contorno/lateral das letras na cor do SEGMENTO. Vermelho = as letras originais da folha (sem repintar, qualidade
@@ -666,23 +634,45 @@ export function coresDaFraseDoSegmento(corTema: string, corBotao?: string | null
   return { cor: null, contorno, cor2: '#ffffff' };
 }
 
-/** F-374 (pedido do dono): a frase do início/fim com as letras "Oferta amarela" (estilo SUPER OFERTA), nas cores do segmento.
- *  O nome do estabelecimento é a linha PRINCIPAL (maior); a chamada ("OFERTAS IMPERDÍVEIS") fica menor, em branco. */
-function fraseDeLetras(nome: string, frase: string, b: Caixa, corTema: string, loja = '', corBotao?: string | null, cores?: Pick<ImpactoResolvido, 'corTexto1' | 'bordaTexto1' | 'corTexto2' | 'bordaTexto2'>): Camada {
-  const linhas = frase.toUpperCase().split('\n').map((l) => l.trim()).filter(Boolean);
+/** F-374 (pedido do dono): a frase do início/fim com as letras do modelo escolhido, nas cores do segmento. O nome do
+ *  estabelecimento é a linha PRINCIPAL (maior); a chamada ("OFERTAS IMPERDÍVEIS") fica menor, em branco.
+ *  F-436 (pedido do dono): o cliente ajusta tamanho, quebra de linha (por palavra), lugar e alinhamento; e as quebras e os
+ *  espaços que ele digita aparecem do mesmo jeito na prévia e no vídeo gravado (os dois usam esta função). */
+export function fraseDeLetras(nome: string, frase: string, b: Caixa, tela: { w: number; h: number }, corTema: string, i: Pick<ImpactoResolvido, 'modeloDeTexto' | 'corTexto1' | 'bordaTexto1' | 'corTexto2' | 'bordaTexto2' | 'fonteDoTexto'>, aj: AjusteDaFrase = {}, loja = '', corBotao?: string | null): Camada {
+  const digitadas = frase.toUpperCase().split('\n').map((l) => l.trimEnd());
+  const recuada = temRecuo(digitadas), comVazia = digitadas.some((l) => !l.trim());
+  let linhas = recuada || comVazia ? digitadas : digitadas.map((l) => l.trim());
   const nomeU = loja.trim().toUpperCase();
-  const iNome = nomeU ? linhas.indexOf(nomeU) : -1;
-  const seg = coresDaFraseDoSegmento(corTema, corBotao);
+  const iNome = nomeU && linhas.length > 1 ? linhas.findIndex((l) => l.trim() === nomeU) : -1;
+  const redondas = i.modeloDeTexto === 'letras-arredondadas';
+  const estilo3d = redondas ? 'letras-arredondadas' : 'oferta-amarela';
+  const seg = redondas ? { cor: null, contorno: null, cor2: null } : coresDaFraseDoSegmento(corTema, corBotao);
   // F-382 (pedido do dono): texto 1 (nome da loja) só UM POUCO maior que o texto 2, letras esticadas e coladas; cores do cliente
-  const opcoesLetras = {
-    cor: cores?.corTexto1 ?? seg.cor, contorno: cores?.bordaTexto1 ?? seg.contorno,
-    cor2: cores?.corTexto2 ?? seg.cor2, contorno2: cores?.bordaTexto2 ?? null,
-    destaque: (linhas.length > 1 && iNome >= 0 ? iNome : 'auto') as 'auto' | number, menor: 0.8, compacto: true,
+  const opcoesLetras: OpcoesDeLetras = {
+    cor: i.corTexto1 ?? seg.cor, contorno: i.bordaTexto1 ?? seg.contorno,
+    cor2: i.corTexto2 ?? seg.cor2, contorno2: i.bordaTexto2 ?? null,
+    destaque: iNome >= 0 ? iNome : 'auto', menor: 0.8, compacto: true,
+    ...(redondas && i.fonteDoTexto ? { fonte: i.fonteDoTexto } : {}), ...(aj.alinhamento ? { alinhamento: aj.alinhamento } : {}),
   };
-  let t = texto(nome, linhas.join('\n'), b.x, b.y, b.w, { estilo3d: 'oferta-amarela', opcoesLetras, maiusculas: true, alinhamento: 'center', cor: '#ffffff' });
+  const m = medidaDe(estilo3d, opcoesLetras);
+  const fixar = (novas: string[], origem: number[]) => {
+    const papeis = papeisDasLinhas(linhas, opcoesLetras.destaque);
+    opcoesLetras.destaque = novas.map((_, k) => k).filter((k) => papeis[origem[k]] === 'p');
+    opcoesLetras.comoDigitado = true; linhas = novas;
+  };
+  if (aj.quebra != null && aj.quebra < 1) { const q = quebrarPorLargura(linhas, m, aj.quebra); fixar(q.linhas, q.origem); }
+  else if (aj.quebra != null || recuada || comVazia) fixar(linhas, linhas.map((_, k) => k));
+  const op = { estilo3d, opcoesLetras, maiusculas: true, alinhamento: 'center' as const, cor: '#ffffff' };
+  const montar = (w: number) => texto(nome, linhas.join('\n'), 0, 0, Math.round(w), op);
   // cabe na caixa: se ficou alta demais, estreita (o bloco mantém a proporção) e centraliza
-  if (t.h > b.h) { const w = Math.round(b.w * b.h / t.h); t = texto(nome, t.texto, b.x + (b.w - w) / 2, b.y, w, { estilo3d: 'oferta-amarela', opcoesLetras, maiusculas: true, alinhamento: 'center', cor: '#ffffff' }); }
-  return { ...t, y: b.y + (b.h - t.h) / 2 } as Camada;
+  let t = montar(b.w);
+  if (t.h > b.h) t = montar(b.w * b.h / t.h);
+  if (aj.tamanho != null && aj.tamanho !== 1) {
+    const k = Math.max(TAMANHO_DA_FRASE.min, Math.min(TAMANHO_DA_FRASE.max, aj.tamanho));
+    t = montar(Math.min(t.w * k, tela.w * 0.98, t.w * tela.h * 0.9 / t.h));
+  }
+  const cx = aj.x != null ? centroNaTela(aj.x, t.w, tela.w) * tela.w : b.x + b.w / 2, cy = aj.y != null ? centroNaTela(aj.y, t.h, tela.h) * tela.h : b.y + b.h / 2;
+  return { ...t, x: cx - t.w / 2, y: cy - t.h / 2 } as Camada;
 }
 
 /**
@@ -722,15 +712,9 @@ export function vinhetaDoPalco(tipo: 'abertura' | 'fechamento', base: ProdutoNoP
   const fraseTopo = area.y + area.h * 0.6;
   const fraseAlta = Math.max(area.h * 0.34, Math.min(area.h * 0.52, H - fraseTopo - H * 0.045));
   const caixaFrase: Caixa = srcDaLogo || logoDaLoja ? { x: (W - fraseLarga) / 2, y: fraseTopo, w: fraseLarga, h: fraseAlta } : area;
-  // F-374 (PADRÃO DO DONO): a frase do início/fim usa as letras "Oferta amarela" nas cores do segmento. A letra 3D (frases3d)
-  // e o chapado antigo em Anton (frasesChapadas) ficam como opção.
   const nomeDaFrase = tipo === 'abertura' ? 'Frase da abertura' : 'Frase do fechamento';
   const textoDaFrase = tipo === 'abertura' ? i.textoAbertura : i.textoFechamento;
-  const frase: Camada = o.movimento?.impacto?.frases3d === true
-    ? imagem(nomeDaFrase, enderecoDoLogo3D(fraseEm3D(textoDaFrase)), caixaFrase.x, caixaFrase.y, caixaFrase.w, caixaFrase.h, { ajuste: 'conter' })
-    : o.movimento?.impacto?.frasesChapadas === true
-      ? fraseDeImpacto(nomeDaFrase, textoDaFrase, caixaFrase, cor, o.loja ?? '')
-      : fraseDeLetras(nomeDaFrase, textoDaFrase, caixaFrase, cor, o.loja ?? '', f?.corBotao, i);
+  const frase = fraseDeLetras(nomeDaFrase, textoDaFrase, caixaFrase, { w: W, h: H }, cor, i, tipo === 'abertura' ? i.ajusteAbertura : i.ajusteFechamento, o.loja ?? '', f?.corBotao);
   const fora = new Set<string>(['Produto', 'Nome do produto', 'Preço', EF.preco, 'Logo do estabelecimento', ...(logoDoInicio || fechar ? ['Logo do palco'] : [])]);
   const camadas: Camada[] = d.camadas.filter((c) => !fora.has(c.nome)).map((c) => {
     // a logo gravada no fundo vira camada (para chegar gigante): o fundo passa a ser o sem logo

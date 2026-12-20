@@ -3,9 +3,11 @@
  * whoosh, impacto), efeitos visuais (chamas, estrelas, câmera na mão, explosão no preço) e a abertura/fechamento com a logo.
  * Tudo já vem LIGADO (o vídeo sai pronto, como no concorrente que gera vídeos com IA); o cliente só desliga ou troca.
  */
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Flame, Music2, Pause, Play, Sparkles, Volume2, Zap } from 'lucide-react';
 import { cn } from '@/lib/utils';
+import { CampoDaFrase, type QualFrase } from './AjusteDasFrases';
+import { FONTES_ARREDONDADAS } from '@/lib/studio/letrasDeImagem';
 import { MODELOS_DE_TEXTO, SONS, TRILHAS, impactoResolvido, type ImpactoDoPalco, type SomDeImpacto } from '@/lib/studio/impacto';
 import { CAMPANHAS_DE_IMPACTO, mesAtual } from '@/lib/studio/logo3d';
 import type { SegmentoDoStudio } from '@/lib/studio/palco';
@@ -24,7 +26,7 @@ function Chave({ ligado, aoMudar, rotulo, testid }: { ligado: boolean; aoMudar: 
   );
 }
 
-export function PainelDeImpacto({ impacto, segmento, loja, aoMudar, compacto = false, semCampanha = false }: { impacto: ImpactoDoPalco | undefined; segmento: SegmentoDoStudio; loja: string; /** recebe só o que mudou (a tela soma ao que já está guardado: toques seguidos não se perdem) */ aoMudar: (mudou: Partial<ImpactoDoPalco>) => void; compacto?: boolean; /** F-349: a logo da campanha já foi escolhida na 1ª etapa do passo a passo */ semCampanha?: boolean }) {
+export function PainelDeImpacto({ impacto, segmento, loja, aoMudar, compacto = false, semCampanha = false, previaDaFrase, aoEditarFrase }: { previaDaFrase?: ReactNode; aoEditarFrase?: (q: QualFrase) => void; impacto: ImpactoDoPalco | undefined; segmento: SegmentoDoStudio; loja: string; /** recebe só o que mudou (a tela soma ao que já está guardado: toques seguidos não se perdem) */ aoMudar: (mudou: Partial<ImpactoDoPalco>) => void; compacto?: boolean; /** F-349: a logo da campanha já foi escolhida na 1ª etapa do passo a passo */ semCampanha?: boolean }) {
   const i = impactoResolvido(impacto, segmento, loja);
   const mudar = (p: Partial<ImpactoDoPalco>) => aoMudar(p);
   // ouvir uma trilha ou um efeito antes de escolher (um de cada vez)
@@ -135,18 +137,7 @@ export function PainelDeImpacto({ impacto, segmento, loja, aoMudar, compacto = f
               <Chave ligado={i.vinhetas} aoMudar={(v) => mudar({ vinhetas: v })} rotulo="Abertura e fechamento" testid="impacto-vinhetas" />
             </div>
             {i.vinhetas && !semCampanha && <ComecoDoVideo impacto={impacto} segmento={segmento} loja={loja} aoMudar={aoMudar} />}
-            {i.vinhetas && (
-              <div className="grid gap-2 sm:grid-cols-2">
-                <label className="block text-[11px] text-slate-300">Frase da abertura
-                  <textarea rows={2} maxLength={60} value={impacto?.textoAbertura ?? ''} placeholder={i.textoAbertura} onChange={(e) => mudar({ textoAbertura: e.target.value })} data-testid="impacto-texto-abertura"
-                    className="mt-1 w-full resize-none rounded-lg border border-white/10 bg-black/30 px-2 py-1.5 text-sm font-bold uppercase text-white placeholder:text-slate-500 focus:border-[#B04DFF] focus:outline-none" />
-                </label>
-                <label className="block text-[11px] text-slate-300">Frase do fechamento
-                  <textarea rows={2} maxLength={60} value={impacto?.textoFechamento ?? ''} placeholder={i.textoFechamento} onChange={(e) => mudar({ textoFechamento: e.target.value })} data-testid="impacto-texto-fechamento"
-                    className="mt-1 w-full resize-none rounded-lg border border-white/10 bg-black/30 px-2 py-1.5 text-sm font-bold uppercase text-white placeholder:text-slate-500 focus:border-[#B04DFF] focus:outline-none" />
-                </label>
-              </div>
-            )}
+            {i.vinhetas && <FrasesDoVideo impacto={impacto} segmento={segmento} loja={loja} aoMudar={aoMudar} previa={previaDaFrase} aoEditar={aoEditarFrase} />}
           </section>
         </>
       )}
@@ -224,10 +215,13 @@ export function FimDoVideo({ impacto, segmento, loja, aoMudar }: { impacto: Impa
 }
 
 /** F-353: as FRASES do início e do fim (letra 3D profissional por padrão) — no 1º passo do passo a passo */
-export function FrasesDoVideo({ impacto, segmento, loja, aoMudar }: { impacto: ImpactoDoPalco | undefined; segmento: SegmentoDoStudio; loja: string; aoMudar: (mudou: Partial<ImpactoDoPalco>) => void }) {
+const CORES_ARREDONDADAS = { cor: '#ffffff', borda: '#eeeef3' };
+
+export function FrasesDoVideo({ impacto, segmento, loja, aoMudar, previa, aoEditar }: { impacto: ImpactoDoPalco | undefined; segmento: SegmentoDoStudio; loja: string; aoMudar: (mudou: Partial<ImpactoDoPalco>) => void; previa?: ReactNode; aoEditar?: (q: QualFrase) => void }) {
   const i = impactoResolvido(impacto, segmento, loja);
   const campo = 'mt-1 w-full resize-none rounded-xl border border-white/10 bg-black/30 px-3 py-2 text-base font-bold uppercase text-white placeholder:text-slate-500 focus:border-[#B04DFF] focus:outline-none';
   const sel = i.modeloDeTexto;
+  const redonda = sel === 'letras-arredondadas';
   return (
     <div className="space-y-2" data-testid="impacto-frases">
       {/* F-380 (pedido do dono): a LISTA DE MODELOS DE TEXTO. Tocar seleciona; tocar de novo tira. Sem modelo = sem frase. */}
@@ -239,7 +233,7 @@ export function FrasesDoVideo({ impacto, segmento, loja, aoMudar }: { impacto: I
             <button key={m.id} type="button" aria-pressed={sel === m.id} onClick={() => aoMudar({ modeloDeTexto: sel === m.id ? null : m.id })} data-testid={`modelo-de-texto-${m.id}`}
               className={cn('flex min-h-12 items-center gap-2 rounded-xl border px-3 py-2 text-left', sel === m.id ? 'border-[#FFD400] bg-[#FFD400]/15' : 'border-white/10 bg-black/20')}>
               <span className={cn('flex h-5 w-5 shrink-0 items-center justify-center rounded border text-[11px] font-black', sel === m.id ? 'border-[#FFD400] bg-[#FFD400] text-black' : 'border-white/30')}>{sel === m.id ? '✓' : ''}</span>
-              <span className="min-w-0"><span className="block text-sm font-black italic text-[#FFD400] [text-shadow:2px_2px_0_#c80000]">{m.nome}</span><span className="block text-[11px] text-slate-400">{m.desc}</span></span>
+              <span className="min-w-0"><span className={cn('block text-sm font-black', m.id === 'letras-arredondadas' ? 'text-white [text-shadow:2px_2px_0_#8a8a94]' : 'italic text-[#FFD400] [text-shadow:2px_2px_0_#c80000]')}>{m.nome}</span><span className="block text-[11px] text-slate-400">{m.desc}</span></span>
             </button>
           ))}
         </div>
@@ -263,18 +257,26 @@ export function FrasesDoVideo({ impacto, segmento, loja, aoMudar }: { impacto: I
           {([['Texto 1', 'corTexto1', 'bordaTexto1', '#ffe600'], ['Texto 2', 'corTexto2', 'bordaTexto2', '#ffffff']] as const).map(([nome, kc, kb, padrao]) => (
             <div key={kc} className="flex flex-wrap items-center gap-2 text-xs text-slate-300">
               <span className="w-14 font-bold text-white">{nome}</span>
-              <label className="flex items-center gap-1">Cor<input type="color" value={i[kc] ?? padrao} onChange={(e) => aoMudar({ [kc]: e.target.value })} data-testid={`impacto-${kc}`} className="h-9 w-11 cursor-pointer rounded border border-white/20 bg-transparent" /></label>
-              <label className="flex items-center gap-1">Borda<input type="color" value={i[kb] ?? '#c80000'} onChange={(e) => aoMudar({ [kb]: e.target.value })} data-testid={`impacto-${kb}`} className="h-9 w-11 cursor-pointer rounded border border-white/20 bg-transparent" /></label>
+              <label className="flex items-center gap-1">Cor<input type="color" value={i[kc] ?? (redonda ? CORES_ARREDONDADAS.cor : padrao)} onChange={(e) => aoMudar({ [kc]: e.target.value })} data-testid={`impacto-${kc}`} className="h-9 w-11 cursor-pointer rounded border border-white/20 bg-transparent" /></label>
+              <label className="flex items-center gap-1">Borda<input type="color" value={i[kb] ?? (redonda ? CORES_ARREDONDADAS.borda : '#c80000')} onChange={(e) => aoMudar({ [kb]: e.target.value })} data-testid={`impacto-${kb}`} className="h-9 w-11 cursor-pointer rounded border border-white/20 bg-transparent" /></label>
               {(i[kc] || i[kb]) ? <button type="button" onClick={() => aoMudar({ [kc]: undefined, [kb]: undefined })} className="h-9 rounded-md bg-white/10 px-2 text-[11px]">Padrão do segmento</button> : <span className="text-[11px] text-slate-500">cor do segmento</span>}
             </div>
           ))}
         </div>
-        <label className="block text-sm text-slate-200">Frase do início (opcional)
-          <textarea rows={2} maxLength={60} value={impacto?.textoAbertura ?? ''} placeholder={i.textoAbertura} onChange={(e) => aoMudar({ textoAbertura: e.target.value })} data-testid="assistente-frase-inicio" className={campo} />
-        </label>
-        <label className="block text-sm text-slate-200">Frase do fim (opcional)
-          <textarea rows={2} maxLength={60} value={impacto?.textoFechamento ?? ''} placeholder={i.textoFechamento} onChange={(e) => aoMudar({ textoFechamento: e.target.value })} data-testid="assistente-frase-fim" className={campo} />
-        </label>
+        {/* F-436: fonte do 2º modelo e os ajustes de cada frase */}
+        {redonda && (
+          <label className="block text-sm text-slate-200">Fonte
+            <select value={i.fonteDoTexto ?? 'letras-arredondadas'} onChange={(e) => aoMudar({ fonteDoTexto: e.target.value })} data-testid="impacto-fonte" className={cn(campo, 'h-11 normal-case')}>
+              {FONTES_ARREDONDADAS.map((f) => <option key={f.id} value={f.id} className="bg-[#140632]">{f.nome}</option>)}
+            </select>
+          </label>
+        )}
+        {/* a prévia acompanha as réguas no celular */}
+        {previa && <div className="sticky top-2 z-10 mx-auto w-full max-w-[200px] rounded-xl bg-[#140632] p-2 sm:max-w-[260px]">{previa}</div>}
+        <CampoDaFrase titulo="Frase do início (opcional)" valor={impacto?.textoAbertura ?? ''} sugestao={i.textoAbertura} ajuste={i.ajusteAbertura} idTeste="assistente-frase-inicio"
+          aoTexto={(v) => aoMudar({ textoAbertura: v })} aoAjuste={(a) => aoMudar({ ajusteAbertura: a })} aoTocar={() => aoEditar?.('abertura')} />
+        <CampoDaFrase titulo="Frase do fim (opcional)" valor={impacto?.textoFechamento ?? ''} sugestao={i.textoFechamento} ajuste={i.ajusteFechamento} idTeste="assistente-frase-fim"
+          aoTexto={(v) => aoMudar({ textoFechamento: v })} aoAjuste={(a) => aoMudar({ ajusteFechamento: a })} aoTocar={() => aoEditar?.('fechamento')} />
       </>)}
     </div>
   );

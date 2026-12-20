@@ -11,7 +11,6 @@ import { describe, expect, it } from 'vitest';
 import { ESTILOS_DE_BALAO, FUNDOS_DO_PALCO, palcoDoProduto, projetoDoCarrossel, vinhetaDoPalco } from '@/lib/studio/palco';
 import { impactoResolvido } from '@/lib/studio/impacto';
 import { FOGO_PROIBIDO } from '@/lib/studio/desenhar';
-import { fraseEm3D } from '@/lib/studio/logo3d';
 import { inicios } from '@/lib/studio/video/linha';
 
 const prod = (nome: string, preco: number) => ({ nome, preco, precoDe: null as number | null, unidade: 'UN', imagem: { url: 'https://x/y.png', fonte: 'MARCA' as const } });
@@ -73,11 +72,8 @@ describe('F-353: padrão de vídeo do dono', () => {
   });
 
   it('as frases do início e do fim em letra 3D profissional', () => {
-    const cfg = fraseEm3D('Vem pra cá\neconomizar!');
-    expect(cfg.linhas.map((l) => l.texto)).toEqual(['VEM PRA CÁ', 'ECONOMIZAR!']);
-    expect(cfg.fonte).toBe('archivo');
-    const fe = vinhetaDoPalco('fechamento', produtos[0], '9:16', { ...o, movimento: { impacto: { textoFechamento: 'VEM PRA CÁ\nECONOMIZAR!', modeloDeTexto: 'oferta-amarela', frases3d: true } } }, 3.4);
-    expect(decodeURIComponent((fe.camadas.find((c) => c.nome === 'Frase do fechamento') as { src: string }).src)).toContain('ECONOMIZAR!');
+    const fe = vinhetaDoPalco('fechamento', produtos[0], '9:16', { ...o, movimento: { impacto: { textoFechamento: 'VEM PRA CÁ\nECONOMIZAR!', modeloDeTexto: 'oferta-amarela' } } }, 3.4);
+    expect((fe.camadas.find((c) => c.nome === 'Frase do fechamento') as { texto: string }).texto).toContain('ECONOMIZAR!');
   });
 
   it('balões novos da referência: a estrela OFERTA!!! e variações, um objeto só, escolhidos e trocados', () => {

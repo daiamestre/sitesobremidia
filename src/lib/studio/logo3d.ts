@@ -455,14 +455,3 @@ export async function logoParaImagem(cfg: ConfigLogo3D, largura = 1600, altura =
   } catch { return null; }
 }
 
-/**
- * F-353 (pedido do dono): as FRASES do início e do fim do vídeo em LETRA 3D profissional — a mesma técnica das logos (face com
- * degradê, chanfro, volume e contorno), fonte larga e conhecida (Archivo Black), uma linha por quebra; a 1ª linha em ouro e as
- * outras em branco com volume vermelho (lê em qualquer fundo). Sem enfeites: é texto, não logo.
- */
-export const PINTURAS_DA_FRASE = { ouro: OURO_FORTE, branco: BRANCO_VERMELHO, vermelho: VERMELHO_FORTE, fogo: FOGO } as const;
-export function fraseEm3D(frase: string, fonte: 'archivo' | 'anton' | 'bebas' | 'baloo' = 'archivo'): ConfigLogo3D {
-  const linhas = frase.toUpperCase().split('\n').map((l) => l.trim()).filter(Boolean).slice(0, 4);
-  const maior = Math.max(1, ...linhas.map((l) => l.length));
-  return C('frase-3d', linhas.map((l, i) => L(l, Math.max(0.55, Math.min(1, (l.length / maior) * 1.05)), i === 0 ? OURO_FORTE : BRANCO_VERMELHO)), { fonte, profundidade: 16, direcao: 92, inclinacao: -3, arco: 0, enfeites: [] });
-}

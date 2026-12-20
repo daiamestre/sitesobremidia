@@ -70,13 +70,13 @@ describe('P-34: vídeo com impacto', () => {
     expect((ab.camadas.find((c) => c.nome === 'Fundo oficial') as { src: string }).src).toContain('-st.webp');
     const fe = vinhetaDoPalco('fechamento', produtos[0], '9:16', { ...o, movimento: comFrase }, 3.4);
     expect((fe.camadas.find((c) => c.nome === 'Frase do fechamento') as { texto: string }).texto).toBe('APROVEITE!\nMERCADO BOM PREÇO');
-    // com o 3D LIGADO, a frase vira letra 3D (imagem)
-    const fe2 = vinhetaDoPalco('fechamento', produtos[0], '9:16', { ...o, movimento: { impacto: { modeloDeTexto: 'oferta-amarela', frases3d: true } } }, 3.4);
-    expect(decodeURIComponent((fe2.camadas.find((c) => c.nome === 'Frase do fechamento') as { src: string }).src)).toContain('MERCADO BOM PREÇO');
+    // F-436: o 2º modelo (letras arredondadas) mostra a mesma frase
+    const fe2 = vinhetaDoPalco('fechamento', produtos[0], '9:16', { ...o, movimento: { impacto: { modeloDeTexto: 'letras-arredondadas' } } }, 3.4);
+    expect((fe2.camadas.find((c) => c.nome === 'Frase do fechamento') as { texto: string }).texto).toContain('MERCADO BOM PREÇO');
   });
 
   it('F-380: modelo de texto selecionável — sem modelo, nem a frase do início nem a do fim; prévia com a listra', () => {
-    expect(MODELOS_DE_TEXTO.map((m) => m.id)).toEqual(['oferta-amarela']);
+    expect(MODELOS_DE_TEXTO.map((m) => m.id)).toEqual(['oferta-amarela', 'letras-arredondadas']);
     for (const t of ['abertura', 'fechamento'] as const) {
       const sem = vinhetaDoPalco(t, produtos[0], '9:16', o, 3).camadas.map((c) => c.nome);
       expect(sem.some((n) => n.startsWith('Frase'))).toBe(false);

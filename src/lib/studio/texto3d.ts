@@ -85,6 +85,21 @@ export const ESTILOS_TEXTO_3D: EstiloTexto3D[] = [
     margem: 1,
   },
   {
+    id: 'letras-arredondadas', // F-436: 2º modelo do dono (letras redondas 3D: uma cor na letra, outra na borda)
+    nome: 'Letras arredondadas (cor e borda)',
+    letras: 'letras-arredondadas',
+    cores: ['#ffffff'],
+    geo: GEO_PLASTICO,
+    metal: PLASTICO,
+    luz: LUZ_PLASTICO,
+    ital: 0,
+    rotX: 0,
+    rotY: 0,
+    rotZ: 0,
+    exposure: 1,
+    margem: 1,
+  },
+  {
     id: 'super-ofertas',
     nome: 'Super Ofertas (azul + laranja)',
     cores: ['#1a2cc8', '#f26a0a'],
