@@ -1,14 +1,13 @@
-// F-410 — Fábrica diária de postagens (SOBRE MÍDIA).
-// Todo dia cria 4 peças NOVAS e deixa AGUARDANDO aprovação do dono em /workspace/postagens:
-//   feed: 1 vídeo (Reels 9:16) + 1 imagem (4:5)   ·   stories: 1 vídeo (9:16) + 1 imagem (9:16)
-// Como: pega a "receita" dos vídeos de concorrentes mais engajados (analisados quadro a quadro por
-// analisar-concorrentes.mjs) + as referências que o dono mandou (texto e imagem), e recria a MESMA
-// estrutura (gancho, ritmo de cortes, texto na tela, chamada final) para a SOBRE MÍDIA.
-// Direito autoral: copia só a estrutura e o ritmo. Imagens e vídeos vêm do Pexels/Pixabay (licença livre).
-//
+// FÁBRICA DIÁRIA DE POSTAGENS (F-404, refeita na F-435).
+// Todo dia cria 4 peças sobre o NOSSO sistema — 1 reel, 1 imagem de feed, 1 vídeo de story e 1 imagem de
+// story — e manda para o dono aprovar em /workspace/postagens. Nada é publicado sem a aprovação dele.
+//   1. pega a receita (gancho, ritmo, estrutura) de um vídeo de concorrente que dá para adaptar e a de um
+//      vídeo nosso que deu certo (scripts/ops/analisar-concorrentes.mjs e desempenho-postagens.mjs);
+//   2. lê o que o dono aprovou, o que recusou (e por quê) e os pedidos dele;
+//   3. escreve o roteiro do dia com a mesma fórmula e o nosso assunto;
+//   4. monta tudo SÓ com material nosso: modelos do Studio na TV, telas do passo a passo e recortes do
+//      catálogo. Nunca banco de imagens, nunca imagem de IA, nunca imagem, logo ou texto do concorrente.
 // Uso: node scripts/ops/fabrica-diaria.mjs [--sem-enviar] [--forcar] [--saida pasta]
-//   --sem-enviar  gera os arquivos e não grava nada no banco (teste)
-//   --forcar      gera mesmo se a fábrica já rodou hoje
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -16,6 +15,7 @@ import { pathToFileURL } from 'node:url';
 import { spawn } from 'node:child_process';
 import { rest, enviarArquivo, iaTexto } from './redes-comum.mjs';
 import { FFMPEG } from './analisar-video.mjs';
+import { licoes } from './desempenho-postagens.mjs';
 import { criarVideo } from '../studio/criar-video.mjs';
 
 const args = process.argv.slice(2);
@@ -23,87 +23,125 @@ const tem = (n) => args.includes(`--${n}`);
 const arg = (n) => { const i = args.indexOf(`--${n}`); return i >= 0 ? args[i + 1] : null; };
 const SEM_ENVIAR = tem('sem-enviar');
 const PASTA = arg('saida') || fs.mkdtempSync(path.join(os.tmpdir(), 'fabrica-'));
+fs.mkdirSync(PASTA, { recursive: true });
 const log = (...m) => console.log('[fábrica]', ...m);
 
+const NOSSO_PERFIL = 'sobremidiadesigner';
 const TRILHAS = ['comercial-animado', 'varejo-dinamico', 'ukulele-feliz', 'festa-boa', 'mega-promocao', 'grande-liquidacao'];
 const LOGO = 'public/logo-3d-white.png';
-const SOBRE = `SOBRE MÍDIA: mídia indoor (TVs dentro de comércios: mercados, farmácias e padarias) e o SISTEMA que controla essas telas.
-No sistema o dono do comércio cria sozinho, em poucos toques, vídeos de ofertas para a TV da loja: escolhe o modelo e o fundo,
-coloca o nome da loja, cola a lista de produtos (a foto de cada produto entra sozinha), escolhe locutor e música e toca em
-"Criar meu vídeo". O vídeo fica pronto com foto e preço de cada produto e já entra na TV da loja.
+const CAPAS = 'public/studio/capas';
+const RECORTES = 'https://pub-560b3bffe687403695c61035c8c8f7a7.r2.dev/catalogo/recortes';
+const SOBRE = `SOBRE MÍDIA: mídia indoor (TVs dentro de comércios: mercados, farmácias e padarias) e o SISTEMA que controla essas telas. No sistema o dono do comércio cria sozinho, em poucos toques, vídeos de ofertas para a TV da loja: escolhe o modelo e o fundo, coloca o nome da loja, cola a lista de produtos (a foto de cada produto entra sozinha), escolhe locutor e música e toca em "Criar meu vídeo". O vídeo fica pronto com foto e preço de cada produto e já entra na TV da loja.
 Público: donos de mercado, farmácia e padaria. NUNCA falar de outdoor, painel de LED na rua ou mídia externa: só mídia indoor.`;
-// Um assunto por dia, sempre sobre o funcionamento do sistema (pedido do dono, F-411).
+
 const SEGMENTOS = [
-  { nome: 'mercado', busca: 'supermarket aisle shoppers' },
-  { nome: 'farmácia', busca: 'pharmacy store interior' },
-  { nome: 'padaria', busca: 'bakery shop bread counter' },
+  { nome: 'donos de mercado', capas: ['acougue', 'hortifruti', 'adega', 'padaria'], produtos: ['arroz', 'feijao', 'coca', 'oleo', 'cafe', 'acucar', 'macarrao', 'nescau'] },
+  { nome: 'donos de farmácia', capas: ['farmacia', 'saude', 'beleza'], produtos: [] },
+  { nome: 'donos de padaria', capas: ['padaria'], produtos: ['cafe', 'leite', 'requeijao', 'margarina', 'biscoito', 'nescau'] },
 ];
+const PRODUTOS = {
+  arroz: ['Arroz Camil 5kg', 'cfeca14f55fb0c38'], feijao: ['Feijão Camil 1kg', '5360430757cacd79'], coca: ['Coca-Cola 2L', '0cdf10ada779710c'],
+  oleo: ['Óleo Liza 900ml', '459c582b6ab04cc2'], cafe: ['Café Pilão 500g', '58af14e60cb00e9b'], acucar: ['Açúcar União 1kg', 'c7de109d972283f3'],
+  macarrao: ['Espaguete Renata 500g', 'c7ccfdc672b8edde'], nescau: ['Nescau 400g', 'f226a832d772f292'], leite: ['Leite Italac 1L', '53f5281bfd526eac'],
+  requeijao: ['Requeijão Itambé 200g', 'f2f12d0223405e80'], margarina: ['Margarina Qualy 500g', '25a947b1e4c6fd8a'], biscoito: ['Biscoito Maria 400g', '82bf2506d58ab820'],
+};
 const ASSUNTOS = [
-  'como criar em 1 minuto um vídeo de ofertas para a TV da loja, passo a passo',
+  'como criar em poucos toques um vídeo de ofertas para a TV da loja, passo a passo',
   'a foto do produto entra sozinha: é só colar a lista de produtos e preços',
   'locutor e música no vídeo de ofertas, sem contratar ninguém',
   'trocar as ofertas da TV da loja do celular, na hora',
   'a TV da loja vendendo sozinha: o cliente vê a oferta enquanto compra',
   'vídeo pronto com foto e preço de cada produto, feito pelo sistema',
 ];
-function assuntoDoDia(d = new Date()) {
-  const n = Math.floor(d.getTime() / 864e5);
-  const seg = SEGMENTOS[n % SEGMENTOS.length];
-  return { seg, texto: `${ASSUNTOS[n % ASSUNTOS.length]} (para ${seg.nome})` };
+const ADIANTAR = Number(process.argv[process.argv.indexOf('--adiantar') + 1]) || 0; // só para teste: simula daqui a N dias
+const DIA = Math.floor((Date.now() - 3 * 36e5) / 864e5) + ADIANTAR; // dia de Brasília
+
+function assuntoDoDia() {
+  const seg = SEGMENTOS[DIA % SEGMENTOS.length];
+  return { seg, texto: `${ASSUNTOS[(DIA + Math.floor(DIA / ASSUNTOS.length)) % ASSUNTOS.length]} (para ${seg.nome})` };
 }
 
+// ---------- utilidades ----------
 function rodar(bin, a) {
-  return new Promise((ok, falha) => {
+  return new Promise((ok, erro) => {
     const p = spawn(bin, a, { stdio: ['ignore', 'ignore', 'pipe'] });
-    let err = '';
-    p.stderr.on('data', (d) => { err = (err + d).slice(-4000); });
-    p.on('error', falha);
-    p.on('close', (c) => (c === 0 ? ok() : falha(new Error(`ffmpeg ${c}: ${err.slice(-500)}`))));
+    let fim = '';
+    p.stderr.on('data', (d) => { fim = (fim + d).slice(-1500); });
+    p.on('error', erro);
+    p.on('close', (c) => (c === 0 ? ok() : erro(new Error(`${path.basename(bin)} saiu com ${c}: ${fim.slice(-400)}`))));
   });
 }
-
 const esc = (s) => String(s || '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const limpo = (s) => String(s || '').replace(/\s+/g, ' ').trim();
 function comDestaque(texto, destaque) {
-  const t = esc(texto);
-  const d = esc(destaque).trim();
-  if (!d || !t.toLowerCase().includes(d.toLowerCase())) return t;
-  const i = t.toLowerCase().indexOf(d.toLowerCase());
-  return `${t.slice(0, i)}<span class='destaque'>${t.slice(i, i + d.length)}</span>${t.slice(i + d.length)}`;
+  const t = limpo(texto); const d = limpo(destaque);
+  const i = d ? t.toLowerCase().indexOf(d.toLowerCase()) : -1;
+  if (i < 0) return esc(t);
+  return `${esc(t.slice(0, i))}<span class='destaque'>${esc(t.slice(i, i + d.length))}</span>${esc(t.slice(i + d.length))}`;
 }
+// Maior letra em que o texto cabe na caixa sem cortar palavra (a letra é bem pesada: ~0,62 da altura por caractere).
+function ajustar(texto, { w, h, max, min = 40 }) {
+  const palavras = limpo(texto).split(' ');
+  for (let f = max; f >= min; f -= 2) {
+    const larg = (s) => s.length * f * 0.62;
+    if (palavras.some((p) => larg(p) > w)) continue;
+    let linhas = 1; let atual = '';
+    for (const p of palavras) {
+      const junto = atual ? `${atual} ${p}` : p;
+      if (larg(junto) > w) { linhas += 1; atual = p; } else atual = junto;
+    }
+    if (linhas * f * 1.18 <= h) return f;
+  }
+  return min;
+}
+const urlLocal = (f) => pathToFileURL(path.resolve(f)).href;
 
-// ---------- 1. receitas e referências ----------
+// ---------- 1. receitas ----------
 async function jaRodouHoje() {
-  const hoje = new Date(Date.now() - 3 * 3600e3).toISOString().slice(0, 10); // dia de Brasília
-  const r = await rest(`redes_postagens?select=id&origem=eq.fabrica&criado_em=gte.${hoje}T03:00:00Z&limit=1`);
-  return r.length > 0;
+  const hoje = new Date(Date.now() - 3 * 36e5).toISOString().slice(0, 10);
+  return (await rest(`redes_postagens?select=id&origem=eq.fabrica&criado_em=gte.${hoje}T03:00:00Z&limit=1`)).length > 0;
 }
 
-async function escolherReceitas() {
-  const posts = await rest('redes_concorrentes_posts?select=id,link,legenda,engajamento,analise,redes_concorrentes(usuario)&analise=not.is.null&order=engajamento.desc&limit=30');
-  const usados = await rest(`redes_postagens?select=receita&origem=eq.fabrica&criado_em=gte.${new Date(Date.now() - 10 * 864e5).toISOString()}`);
-  const jaUsado = new Set(usados.map((u) => u.receita?.post_id).filter(Boolean));
-  const livres = posts.filter((p) => !jaUsado.has(p.id) && !p.analise?.erro_ia);
-  const lista = livres.length >= 2 ? livres : posts; // se acabou, recomeça pelos melhores
-  if (!lista.length) throw new Error('Nenhum vídeo de concorrente analisado ainda. Rode: node scripts/ops/analisar-concorrentes.mjs --analisar 5');
-  const a = lista[0];
-  const b = lista.find((p) => p.id !== a.id && p.redes_concorrentes?.usuario !== a.redes_concorrentes?.usuario)
-    || lista.find((p) => p.id !== a.id) || a;
-  return [a, b];
+const daParaAdaptar = (a) => a && !a.erro_ia && a.adaptavel !== false && !/^n/i.test(String(a.adaptavel ?? 'sim'));
+
+async function escolherReceitas(aprendido) {
+  const desde = new Date(Date.now() - 12 * 864e5).toISOString();
+  const [posts, feitas] = await Promise.all([
+    rest('redes_concorrentes_posts?select=id,link,legenda,engajamento,analise,redes_concorrentes(usuario,segmento)&analise=not.is.null&order=engajamento.desc&limit=80'),
+    rest(`redes_postagens?select=receita&origem=eq.fabrica&criado_em=gte.${desde}`),
+  ]);
+  const usados = new Set(); const vezes = {};
+  for (const { receita: r } of feitas) { if (r?.post_id) usados.add(r.post_id); if (r?.concorrente) vezes[r.concorrente] = (vezes[r.concorrente] || 0) + 1; }
+  const servem = posts.filter((p) => p.redes_concorrentes?.segmento !== 'outdoor' && daParaAdaptar(p.analise));
+  const livres = (lista) => { const l = lista.filter((p) => !usados.has(p.id)); return l.length ? l : lista; };
+  // Perfil menos usado primeiro; dentro dele, o post com mais resultado.
+  const porVez = (a, b) => (vezes[a.redes_concorrentes.usuario] || 0) - (vezes[b.redes_concorrentes.usuario] || 0) || b.engajamento - a.engajamento;
+  const deles = livres(servem.filter((p) => p.redes_concorrentes?.usuario !== NOSSO_PERFIL)).sort(porVez);
+  // Nossos: primeiro as peças aprovadas (da que mais rendeu para a que menos rendeu), depois os reels antigos do perfil.
+  const nossas = [
+    ...aprendido.melhores.filter((p) => p.receita?.estilo?.gancho).map((p) => ({ id: p.id, link: null, analise: { resumo: p.receita.estilo.assunto, ...p.receita.estilo }, redes_concorrentes: { usuario: NOSSO_PERFIL } })),
+    ...servem.filter((p) => p.redes_concorrentes?.usuario === NOSSO_PERFIL),
+  ];
+  const a = deles[0] || nossas[0];
+  if (!a) throw new Error('nenhum vídeo estudado serve de receita; rode analisar-concorrentes.mjs --analisar 5');
+  const b = livres(nossas).find((p) => p.id !== a.id) || deles.find((p) => p.redes_concorrentes.usuario !== a.redes_concorrentes.usuario) || deles[1] || a;
+  const jaDito = [...new Set(feitas.map((f) => f.receita?.tema).filter(Boolean))].slice(0, 12);
+  return { par: DIA % 3 === 2 ? [b, a] : [a, b], jaDito }; // a cada 3 dias o reel segue um vídeo nosso
 }
 
 async function descreverImagem(urlImg) {
   if (!process.env.GEMINI_API_KEY) return null;
   try {
-    const r = await fetch(urlImg);
-    if (!r.ok) return null;
-    const b64 = Buffer.from(await r.arrayBuffer()).toString('base64');
-    const tipo = r.headers.get('content-type') || 'image/jpeg';
-    const g = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-flash-lite-latest:generateContent?key=${process.env.GEMINI_API_KEY}`, {
-      method: 'POST', headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ contents: [{ parts: [{ inline_data: { mime_type: tipo, data: b64 } }, { text: 'Descreva em português, em até 60 palavras, o estilo desta arte de rede social: cores, tipo de foto, onde fica o texto, tamanho das letras, clima. Só a descrição.' }] }] }),
+    const img = await fetch(urlImg, { signal: AbortSignal.timeout(60_000) });
+    if (!img.ok) return null;
+    const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-flash-lite-latest:generateContent?key=${process.env.GEMINI_API_KEY}`, {
+      method: 'POST', headers: { 'Content-Type': 'application/json' }, signal: AbortSignal.timeout(90_000),
+      body: JSON.stringify({ contents: [{ parts: [
+        { inline_data: { mime_type: img.headers.get('content-type') || 'image/jpeg', data: Buffer.from(await img.arrayBuffer()).toString('base64') } },
+        { text: 'Descreva em português, em até 60 palavras, o estilo desta arte de rede social: cores, onde fica o texto, tamanho das letras, clima. Só a descrição.' },
+      ] }] }),
     });
-    const j = await g.json();
-    return j.candidates?.[0]?.content?.parts?.[0]?.text?.trim() || null;
+    return (await r.json()).candidates?.[0]?.content?.parts?.[0]?.text?.trim() || null;
   } catch { return null; }
 }
 
@@ -117,214 +155,290 @@ async function lerReferencias() {
   return { refs, texto: linhas.join('\n') };
 }
 
-// ---------- 2. ritmo (cortes) da receita ----------
+// O ritmo do vídeo estudado vira o ritmo do nosso (com piso para dar tempo de ler).
 function duracoes(analise, { maxCenas, alvo }) {
-  const tomadas = (analise?.quadros?.tomadas_s || []).filter((t) => t > 0);
-  const media = analise?.quadros?.tomada_media_s || 2.5;
-  const base = tomadas.length ? tomadas : Array(maxCenas).fill(media);
-  const out = [];
-  let soma = 0;
-  for (const t of [...base, ...base]) {
-    if (out.length >= maxCenas || soma >= alvo) break;
-    const d = Math.round(Math.min(3.5, Math.max(1.8, t)) * 10) / 10;
-    out.push(d); soma += d;
+  const q = analise?.quadros || {};
+  const base = (Array.isArray(q.tomadas_s) && q.tomadas_s.length ? q.tomadas_s : [q.tomada_media_s || 2.8]).map(Number).filter((n) => n > 0);
+  const d = []; let total = 0;
+  for (let i = 0; d.length < maxCenas && total < alvo; i += 1) {
+    const s = Math.round(Math.min(3.5, Math.max(2.2, base[i % base.length] || 2.8)) * 10) / 10;
+    d.push(s); total += s;
   }
-  while (out.length < 3) out.push(2.5);
-  return out;
+  while (d.length < 4) d.push(2.6);
+  return d;
 }
 
-// ---------- 3. texto pela IA ----------
-async function roteirizar(recFeed, recStory, nFeed, nStory, refsTexto) {
-  const resumo = (p) => JSON.stringify({
-    perfil: p.redes_concorrentes?.usuario, gancho: p.analise.gancho, por_que: p.analise.por_que, estrutura: p.analise.estrutura,
-    textos: p.analise.textos, chamada_final: p.analise.chamada_final, tema_para_nos: p.analise.tema_para_nos,
-    tomadas: (p.analise.tomadas || []).slice(0, 10).map((t) => ({ mostra: t.mostra, texto_na_tela: t.texto_na_tela })),
+// ---------- 2. roteiro ----------
+const VISUAIS = ['tv', 'varias_tvs', 'celular_passo', 'produtos', 'so_texto'];
+const PASSOS = ['modelo', 'lista', 'locutor', 'criar', 'pronto'];
+// "Clique aqui" não existe em vídeo nem em imagem; e só a foto entra sozinha, o preço é a loja que informa.
+const PROIBIDO = /outdoor|led na rua|mídia externa|R\$|\bgr[aá]tis\b|gratuit|garanti|meenu|concorrente|\bclica|\bclique|\blink\b|inclus[oa]|\bminutos?\b|\bsegundos?\b|\breal\b|\breais\b|pre[cç]os?( \S+)? entra/i;
+
+const resumo = (p) => ({
+  perfil: p.redes_concorrentes?.usuario === NOSSO_PERFIL ? 'NOSSO vídeo que deu certo' : 'vídeo de outra empresa',
+  do_que_se_trata: p.analise.resumo, gancho: p.analise.gancho, por_que_funciona: p.analise.por_que, estrutura: p.analise.estrutura,
+  textos: p.analise.textos, chamada_final: p.analise.chamada_final, como_adaptar: p.analise.como_adaptar, tema_para_nos: p.analise.tema_para_nos,
+  tomadas: (p.analise.tomadas || []).slice(0, 10).map((t) => ({ mostra: t.mostra, texto_na_tela: t.texto_na_tela })),
+});
+
+function textoAprendido({ melhores, recusadas }, jaDito) {
+  const l = [];
+  for (const p of melhores) l.push(`- APROVADA${p.receita?.desempenho?.pontos ? ` (${p.receita.desempenho.pontos} pontos de resultado)` : ''}: ${p.receita?.estilo?.assunto || p.receita?.tema || limpo(p.legenda).slice(0, 120)}${p.receita?.estilo?.gancho ? ` | gancho: ${p.receita.estilo.gancho}` : ''}`);
+  for (const r of recusadas) l.push(`- RECUSADA pelo dono: ${limpo(r.motivo_recusa).slice(0, 200)} (não repetir esse erro)`);
+  if (jaDito.length) l.push(`- Temas dos últimos dias (faça uma abordagem diferente): ${jaDito.join(' | ')}`);
+  return l.join('\n') || '(ainda sem histórico)';
+}
+
+function problema(ia, seg) {
+  if (!ia?.video_feed?.cenas?.length || !ia?.video_story?.cenas?.length || !ia?.imagem_feed?.titulo || !ia?.imagem_story?.titulo) return 'roteiro incompleto';
+  const ruim = JSON.stringify(ia).match(PROIBIDO);
+  if (ruim) return `usou "${ruim[0]}"`;
+  const curta = [...ia.video_feed.cenas, ...ia.video_story.cenas].find((c) => !limpo(c.texto) || limpo(c.texto).split(' ').length > 10);
+  if (curta) return `frase de cena vazia ou comprida: "${curta.texto || ''}"`;
+  return seg ? null : 'sem segmento';
+}
+
+async function roteirizar({ feed, story, nFeed, nStory, refsTexto, aprendizado, assunto }) {
+  const prompt = `Você é o diretor de criação da SOBRE MÍDIA e escreve em português do Brasil.
+${SOBRE}
+
+ASSUNTO OBRIGATÓRIO DE HOJE: ${assunto.texto}
+
+Estudamos dois vídeos. Recrie a MESMA FÓRMULA de cada um (tipo de gancho, ordem das ideias, ritmo, jeito de chamar para a ação), com o NOSSO sistema, o assunto de hoje e textos NOVOS. Nunca copie frase deles, nunca cite outra empresa.
+VÍDEO A (fórmula do reel): ${JSON.stringify(resumo(feed)).slice(0, 4500)}
+VÍDEO B (fórmula do story): ${JSON.stringify(resumo(story)).slice(0, 3500)}
+
+PEDIDOS DO DONO (prioridade):
+${refsTexto || '(nenhum hoje)'}
+
+O QUE JÁ APRENDEMOS:
+${aprendizado}
+
+Cada cena tem um "visual", escolhido pelo que o vídeo estudado mostra naquele momento e pelo texto da cena:
+- "tv": a TV da loja passando um vídeo de ofertas feito no sistema
+- "varias_tvs": três modelos de vídeo lado a lado (variedade de modelos)
+- "celular_passo": tela do sistema no celular; diga o "passo": modelo (escolher o modelo), lista (colar a lista de produtos), locutor (escolher locutor e música), criar (tocar em Criar meu vídeo), pronto (vídeo pronto na TV)
+${assunto.seg.produtos.length ? '- "produtos": a lista de produtos ganhando a foto sozinha\n' : ''}- "so_texto": só a frase grande (bom para pergunta ou virada)
+Regras: a 1ª cena é o GANCHO e precisa parar a pessoa em 2 segundos: pergunta que incomoda, surpresa ou promessa de mostrar algo (nunca uma frase de propaganda como "sua loja precisa de..."). A chamada final convida a chamar no direct ou conhecer o sistema; nunca "clique aqui" nem "link". Não prometa tempo nem valor (nada de "um minuto", "segundos", "menos de um real"): diga "poucos toques". Só a FOTO entra sozinha: o preço quem informa é a loja. Varie os visuais. O texto da cena tem que combinar com o visual. Frases curtas, concretas, de quem conversa com o dono da loja. Sem preço, sem número inventado, sem promessa de resultado, sem a palavra grátis, sem emoji nas cenas.
+
+Responda SÓ em JSON:
+{"tema":"tema do dia em até 8 palavras",
+"video_feed":{"legenda":"até 500 caracteres, começa com gancho, 1 pergunta ou convite, 5 a 8 hashtags no fim","cenas":[{"texto":"até 7 palavras","destaque":"1 a 3 palavras que estão no texto","visual":"...","passo":"só em celular_passo"}] (exatamente ${nFeed - 1} cenas),"chamada":"até 6 palavras"},
+"video_story":{"cenas":[mesmo formato] (exatamente ${nStory - 1} cenas),"chamada":"até 5 palavras"},
+"imagem_feed":{"titulo":"até 7 palavras","destaque":"1 a 3 palavras do título","itens":["3 vantagens de até 4 palavras cada"],"chamada":"até 4 palavras","legenda":"até 400 caracteres + hashtags"},
+"imagem_story":{"titulo":"até 7 palavras","destaque":"...","sub":"até 12 palavras","chamada":"até 4 palavras"}}`;
+  let aviso = '';
+  for (let t = 1; t <= 4; t += 1) {
+    const ia = await iaTexto(prompt + aviso, { json: true });
+    const p = problema(ia, assunto.seg);
+    if (!p) return arrumar(ia, assunto.seg);
+    log(`roteiro ${t} recusado: ${p}`);
+    aviso = `\n\nATENÇÃO: a resposta anterior foi recusada porque: ${p}. Corrija.`;
+  }
+  throw new Error('a IA não entregou um roteiro válido');
+}
+
+// A tela mostrada tem de ser a da frase: quem manda é o texto da cena, não o palpite da IA.
+function passoDoTexto(texto) {
+  const s = limpo(texto).toLowerCase();
+  if (/foto/.test(s)) return 'foto';
+  if (/locut|narra|\bvoz|vozes|m[uú]sica|trilha/.test(s)) return 'locutor';
+  if (/lista|\bcol(e|ar|a)\b|digit/.test(s)) return 'lista';
+  if (/modelo|layout|\btema\b/.test(s)) return 'modelo';
+  if (/pronto|rodando|no ar\b/.test(s)) return 'pronto';
+  if (/toque|\bcri(e|ar)\b|bot[aã]o/.test(s)) return 'criar';
+  return '';
+}
+
+// Garante visual que existe, sem três iguais seguidos, e os passos do sistema sempre na ordem.
+function arrumar(ia, seg) {
+  for (const v of [ia.video_feed, ia.video_story]) {
+    let passo = -1;
+    v.cenas.forEach((c, i) => {
+      if (!VISUAIS.includes(c.visual) || (c.visual === 'produtos' && !seg.produtos.length)) c.visual = 'tv';
+      if (i > 1 && c.visual === v.cenas[i - 1].visual && c.visual === v.cenas[i - 2].visual && c.visual !== 'celular_passo') c.visual = c.visual === 'tv' ? 'varias_tvs' : 'tv';
+      if (c.visual === 'celular_passo') {
+        const certo = passoDoTexto(c.texto);
+        const quer = PASSOS.indexOf(certo);
+        if (certo === 'foto' && seg.produtos.length) { c.visual = 'produtos'; return; }
+        if (quer <= passo) { c.visual = v.cenas[i - 1]?.visual === 'tv' ? 'varias_tvs' : 'tv'; return; }
+        passo = quer;
+        c.passo = PASSOS[passo];
+      }
+    });
+  }
+  return ia;
+}
+
+// ---------- 3. material nosso ----------
+// Modelos do Studio do segmento do dia. Natal só até 25/12 e Black Friday só em novembro.
+// Só palcos (um produto grande): o encarte em grade começa vazio e numa cena de 3 s fica parecendo defeito.
+const PALCOS_GERAIS = ['palco-natal-luzes-azul', 'palco-natal-verde-dourado', 'palco-ofertas-fogo-vermelho', 'palco-palco-neon-vermelho']; // produtos de mercado
+function capasDoDia(seg) {
+  const d = new Date(Date.now() - 3 * 36e5); const md = (d.getUTCMonth() + 1) * 100 + d.getUTCDate();
+  const natal = md >= 1125 && md <= 1225; const black = md >= 1101 && md <= 1130;
+  const todas = fs.readdirSync(CAPAS).filter((f) => f.startsWith('palco-') && f.endsWith('.mp4')).map((f) => f.slice(0, -4))
+    .filter((f) => (natal || !f.includes('natal')) && (black || !f.includes('black-friday')))
+    .filter((f) => seg.capas.some((s) => f.endsWith(`--${s}`)) || (f.startsWith('palco-saude') && seg.capas.includes('saude')) || (seg.produtos.length > 0 && PALCOS_GERAIS.includes(f)));
+  const nota = (f) => { let h = DIA; for (const c of f) h = (h * 31 + c.charCodeAt(0)) % 1000003; return h; };
+  const ordem = todas.sort((a, b) => nota(a) - nota(b));
+  const naEpoca = ordem.filter((f) => /natal|black-friday/.test(f)); const resto = ordem.filter((f) => !/natal|black-friday/.test(f));
+  const lista = []; // alterna data comemorativa e modelo comum
+  while (naEpoca.length || resto.length) { if (naEpoca.length) lista.push(naEpoca.shift()); if (resto.length) lista.push(resto.shift()); }
+  return lista;
+}
+
+// Uma ou três TVs em pé sobre o próprio modelo desfocado. Sem dur = imagem parada.
+async function comporTvs(capas, destino, { w = 1080, h = 1920, dur, tvs = [] }) {
+  const ext = dur ? 'mp4' : 'jpg';
+  const entradas = [capas[0], ...tvs.map((_, i) => capas[i % capas.length])].flatMap((c) => [...(dur ? ['-stream_loop', '-1'] : []), '-i', `${CAPAS}/${c}.${ext}`]);
+  const par = (n) => Math.round(n / 2) * 2;
+  let f = `[0:v]scale=${w}:${h}:force_original_aspect_ratio=increase,crop=${w}:${h},scale=${w / 4}:-2,boxblur=9:2,scale=${w}:${h},eq=brightness=-0.2:saturation=0.9,drawbox=c=0x080a14@0.5:t=fill[b0]`;
+  tvs.forEach((t, i) => {
+    const tw = par(t.w); const th = par((tw * 16) / 9); const b = par(tw * 0.026); const n = 4;
+    f += `;[${i + 1}:v]scale=${tw}:${th},pad=${tw + 2 * b}:${th + 2 * b}:${b}:${b}:color=0x0a0b10,pad=${tw + 2 * b + 2 * n}:${th + 2 * b + 2 * n}:${n}:${n}:color=0x${t.cor || 'ff3b3b'}[t${i}]`
+      + `;[b${i}][t${i}]overlay=${Math.round(t.x - tw / 2 - b - n)}:${Math.round(t.y - th / 2 - b - n)}${dur ? ':shortest=0' : ''}[b${i + 1}]`;
   });
-  const prompt = `${SOBRE}
-
-Você é o diretor de criação da SOBRE MÍDIA. Recrie para a SOBRE MÍDIA a MESMA fórmula dos vídeos de concorrentes abaixo
-(mesmo tipo de gancho, mesma estrutura, mesmo jeito de escrever na tela, mesma chamada final), mas com tema e texto NOSSOS.
-Nunca cite o concorrente. Português do Brasil, frases curtas e fortes, sem promessas falsas, sem preços.
-ASSUNTO DE HOJE (obrigatório): ${assuntoDoDia().texto}. Mostre o sistema funcionando e o vídeo pronto passando na TV da loja.
-Só mídia indoor: nada de outdoor, rua ou painel de LED.
-${refsTexto ? `\nO DONO PEDIU (tem prioridade sobre a fórmula):\n${refsTexto}\n` : ''}
-RECEITA DO VÍDEO DO FEED: ${resumo(recFeed)}
-RECEITA DO VÍDEO DO STORY: ${resumo(recStory)}
-
-Responda SÓ este JSON:
-{
- "tema": "tema do dia em 5 palavras",
- "video_feed": {
-   "legenda": "legenda do Reels, até 500 caracteres, com 1 pergunta ou chamada e 5 a 8 hashtags no fim",
-   "cenas": [ ${nFeed - 1} itens: {"texto": "até 7 palavras na tela", "destaque": "1 ou 2 palavras do texto", "busca": "busca em INGLÊS de vídeo vertical de banco de imagens que combine (ex.: '${assuntoDoDia().seg.busca}'; sempre DENTRO de loja, nunca rua)"} ],
-   "chamada": "chamada final, até 6 palavras"
- },
- "video_story": {
-   "cenas": [ ${nStory - 1} itens no mesmo formato ],
-   "chamada": "até 5 palavras"
- },
- "imagem_feed": {"titulo": "até 6 palavras", "destaque": "1 ou 2 palavras do título", "sub": "até 14 palavras", "chamada": "até 4 palavras", "busca": "busca em INGLÊS de foto vertical", "legenda": "até 400 caracteres + 5 a 8 hashtags"},
- "imagem_story": {"titulo": "até 6 palavras", "destaque": "1 ou 2 palavras", "sub": "até 12 palavras", "chamada": "até 4 palavras", "busca": "busca em INGLÊS de foto vertical"}
-}
-A primeira cena de cada vídeo é o GANCHO: tem de prender nos primeiros 2 segundos, como na receita.`;
-  const j = await iaTexto(prompt, { json: true });
-  if (!j?.video_feed?.cenas?.length || !j?.imagem_feed?.titulo) throw new Error('A IA não devolveu o roteiro completo.');
-  return j;
-}
-
-// ---------- 4. imagens e vídeos livres ----------
-async function baixar(u, destino) {
-  const r = await fetch(u);
-  if (!r.ok) throw new Error(`download ${r.status}`);
-  fs.writeFileSync(destino, Buffer.from(await r.arrayBuffer()));
+  const saida = dur ? ['-t', String(dur + 0.6), '-an', '-r', '30', '-c:v', 'libx264', '-preset', 'veryfast', '-crf', '19', '-g', '6', '-pix_fmt', 'yuv420p'] : ['-frames:v', '1', '-q:v', '2'];
+  await rodar(FFMPEG, ['-y', ...entradas, '-filter_complex', f, '-map', `[b${tvs.length}]`, ...saida, destino]);
   return destino;
 }
 
-const usadosMidia = new Set();
-async function buscarVideo(busca, pagina = 1) {
-  if (process.env.PEXELS_API_KEY) {
-    try {
-      const r = await fetch(`https://api.pexels.com/videos/search?query=${encodeURIComponent(busca)}&orientation=portrait&size=medium&per_page=15&page=${pagina}`, { headers: { Authorization: process.env.PEXELS_API_KEY } });
-      const j = await r.json();
-      for (const v of j.videos || []) {
-        if (usadosMidia.has(`px${v.id}`) || v.duration < 3) continue;
-        const arq = (v.video_files || []).filter((f) => f.file_type === 'video/mp4' && f.link?.startsWith('https') && f.width >= 540 && f.width <= 1440 && f.height > f.width)
-          .sort((a, b) => Math.abs(a.width - 1080) - Math.abs(b.width - 1080))[0];
-        if (arq) { usadosMidia.add(`px${v.id}`); return arq.link; }
-      }
-    } catch { /* tenta o Pixabay */ }
-  }
-  if (process.env.PIXABAY_API_KEY) {
-    try {
-      const r = await fetch(`https://pixabay.com/api/videos/?key=${process.env.PIXABAY_API_KEY}&q=${encodeURIComponent(busca)}&safesearch=true&video_type=film&per_page=30`);
-      const j = await r.json();
-      for (const v of j.hits || []) {
-        if (usadosMidia.has(`pb${v.id}`)) continue;
-        const arq = v.videos?.medium?.url || v.videos?.small?.url;
-        if (arq) { usadosMidia.add(`pb${v.id}`); return arq; }
-      }
-    } catch { /* sem vídeo */ }
-  }
-  return null;
+const TEXTO_BASE = 'font-weight:900;letter-spacing:-.015em;line-height:1.14;text-align:center;';
+// Legenda grande. "caixa" = faixa preta atrás da frase; "limpa" = letra branca com sombra forte.
+function legenda(c, { estilo, y, h, max, anim, w = 920 }) {
+  const f = ajustar(c.texto, { w: estilo === 'caixa' ? w - 60 : w, h, max });
+  const dentro = comDestaque(c.texto, c.destaque);
+  const html = estilo === 'caixa'
+    ? `<div style="${TEXTO_BASE}display:inline-block;background:rgba(6,7,12,.88);border-radius:.32em;padding:.28em .5em;box-shadow:0 14px 40px rgba(0,0,0,.45)">${dentro}</div>`
+    : `<div style="${TEXTO_BASE}text-shadow:0 4px 0 rgba(0,0,0,.5),0 8px 26px rgba(0,0,0,.85)">${dentro}</div>`;
+  return { tipo: 'texto', classe: 'texto', texto: html, w: `${w + 40}px`, tam: `${f}px`, x: '50%', y, anim, inicio: 0.08 };
 }
 
-async function buscarFoto(busca) {
-  if (!process.env.PEXELS_API_KEY) return null;
-  try {
-    const r = await fetch(`https://api.pexels.com/v1/search?query=${encodeURIComponent(busca)}&orientation=portrait&per_page=15`, { headers: { Authorization: process.env.PEXELS_API_KEY } });
-    const j = await r.json();
-    for (const f of j.photos || []) {
-      if (usadosMidia.has(`pf${f.id}`)) continue;
-      usadosMidia.add(`pf${f.id}`);
-      return f.src?.large2x || f.src?.portrait;
-    }
-  } catch { /* sem foto */ }
-  return null;
-}
-
-// Recorta o clipe já no tamanho da cena (9:16) e com quadros-chave curtos: o motor busca cada quadro rápido.
-async function prepararClipe(busca, dur, nome) {
-  const buscas = [busca, busca.split(' ').slice(0, 2).join(' '), 'business people city'];
-  for (const b of buscas) {
-    const u = await buscarVideo(b);
-    if (!u) continue;
-    try {
-      const bruto = await baixar(u, path.join(PASTA, `${nome}-bruto.mp4`));
-      const saida = path.join(PASTA, `${nome}.mp4`);
-      await rodar(FFMPEG, ['-y', '-ss', '0.3', '-i', bruto, '-t', String(dur + 1), '-an', '-vf', 'scale=1080:1920:force_original_aspect_ratio=increase,crop=1080:1920,fps=30',
-        '-c:v', 'libx264', '-preset', 'veryfast', '-crf', '21', '-g', '6', '-pix_fmt', 'yuv420p', saida]);
-      fs.rmSync(bruto, { force: true });
-      return saida;
-    } catch (e) { log(`clipe "${b}" falhou: ${e.message.slice(0, 120)}`); }
+// Telas do sistema (passo a passo), desenhadas em cqw: acompanham o tamanho do celular.
+function telaDoPasso(passo, capas, seg) {
+  const topo = (n, t) => `<div style="width:100%;text-align:left;font-size:4.6cqw;font-weight:700;color:#ff6b6b">PASSO ${n}</div><div style="width:100%;text-align:left;font-size:8.2cqw;font-weight:900;line-height:1.08;color:#fff;margin-bottom:3cqw">${t}</div>`;
+  const botao = (t, cor = '#e5202b') => `<div style="width:100%;background:${cor};color:#fff;border-radius:4cqw;padding:4.6cqw 0;text-align:center;font-size:6.2cqw;font-weight:900;margin-top:3cqw">${t}</div>`;
+  const tela = (h) => `<div style="position:absolute;inset:0;background:#0e1018;padding:15cqw 6cqw 8cqw;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2.6cqw">${h}</div>`;
+  const img = (c) => urlLocal(`${CAPAS}/${c}.jpg`);
+  if (passo === 'modelo') {
+    const g = [0, 1, 2, 3].map((i) => `<div style="position:relative;border-radius:3cqw;overflow:hidden;border:${i === 1 ? '1.4cqw solid #ff3b3b' : '1.4cqw solid #262a38'}"><img src="${img(capas[i % capas.length])}" style="width:100%;height:58cqw;object-fit:cover;display:block">${i === 1 ? '<div style="position:absolute;right:2cqw;top:2cqw;width:9cqw;height:9cqw;border-radius:50%;background:#ff3b3b;color:#fff;font-size:6cqw;font-weight:900;display:flex;align-items:center;justify-content:center">✓</div>' : ''}</div>`).join('');
+    return tela(`${topo(1, 'Escolha o modelo')}<div style="width:100%;display:grid;grid-template-columns:1fr 1fr;gap:3cqw">${g}</div>`);
   }
-  return null;
+  if (passo === 'lista') {
+    const itens = seg.produtos.length ? seg.produtos.slice(0, 5).map((p) => PRODUTOS[p][0]) : ['Dipirona 500mg', 'Vitamina C', 'Protetor solar', 'Shampoo', 'Creme dental'];
+    return tela(`${topo(2, 'Cole a lista de produtos')}<div style="width:100%;background:#181b27;border:.8cqw solid #343a4e;border-radius:4cqw;padding:5cqw;text-align:left;font-size:5.6cqw;line-height:1.75;font-weight:600;color:#e9ecf6">${itens.map(esc).join('<br>')}<span style="color:#ff3b3b">|</span></div>${botao('Buscar as fotos')}`);
+  }
+  if (passo === 'locutor') {
+    const l = (t, s, on) => `<div style="width:100%;display:flex;align-items:center;gap:4cqw;background:${on ? '#2a1218' : '#181b27'};border:.8cqw solid ${on ? '#ff3b3b' : '#343a4e'};border-radius:4cqw;padding:4.4cqw"><div style="width:11cqw;height:11cqw;border-radius:50%;background:${on ? '#ff3b3b' : '#343a4e'};display:flex;align-items:center;justify-content:center;font-size:5cqw;color:#fff">▶</div><div style="text-align:left"><div style="font-size:6cqw;font-weight:800;color:#fff">${t}</div><div style="font-size:4.2cqw;color:#a9b0c6">${s}</div></div></div>`;
+    return tela(`${topo(3, 'Escolha a voz e a música')}${l('Locutor', 'Voz de oferta', true)}${l('Locutora', 'Voz animada', false)}${l('Música', 'Varejo animado', true)}`);
+  }
+  if (passo === 'criar') {
+    return tela(`${topo(4, 'Toque e pronto')}<img src="${img(capas[1 % capas.length])}" style="width:62cqw;height:104cqw;object-fit:cover;border-radius:4cqw;border:1cqw solid #343a4e">${botao('Criar meu vídeo')}`);
+  }
+  return `<div style="position:absolute;inset:0;background:#000"><img src="${img(capas[1 % capas.length])}" style="width:100%;height:100%;object-fit:cover"><div style="position:absolute;left:6cqw;right:6cqw;bottom:9cqw;background:#12a150;color:#fff;border-radius:4cqw;padding:4.4cqw 0;text-align:center;font-size:6.2cqw;font-weight:900">✓ Vídeo na TV da loja</div></div>`;
 }
 
-// ---------- 5. montagem ----------
-const CAMERAS = ['zoom-in', 'pan-esq', 'zoom-out', 'pan-dir'];
-const ANIMS = ['pop', 'sobe-forte', 'esq', 'zoom', 'dir', 'desce'];
+function linhaDeProduto(chave, i) {
+  const [nome, id] = PRODUTOS[chave];
+  return { tipo: 'texto', classe: 'texto', w: '860px', tam: '46px', x: '50%', y: `${35 + i * 12.6}%`, anim: i % 2 ? 'dir' : 'esq', inicio: 0.25 + i * 0.28,
+    texto: `<div style="display:flex;align-items:center;gap:34px;background:#fff;border-radius:34px;padding:18px 34px;height:212px;box-shadow:0 16px 44px rgba(0,0,0,.45);text-align:left"><img src="${RECORTES}/${id}.png" style="width:176px;height:176px;object-fit:contain;flex:none"><div><div style="font-size:48px;font-weight:900;color:#14161f;line-height:1.1">${esc(nome)}</div><div style="font-size:34px;font-weight:800;color:#12a150;margin-top:8px">✓ foto entrou sozinha</div></div></div>` };
+}
 
-async function montarVideo(nome, cenasIA, chamada, durs, trilha) {
-  const cenas = [];
+// ---------- 4. montagem ----------
+async function montarVideo(nome, cenasIA, chamada, durs, { trilha, capas, seg, estilo }) {
+  const cenas = []; let k = 0;
+  const anims = ['pop', 'sobe-forte', 'zoom', 'desce'];
+  const faixa = { estilo, y: '17.2%', h: 290, max: 92 };
   for (const [i, c] of cenasIA.slice(0, durs.length - 1).entries()) {
-    const d = durs[i];
-    const clipe = await prepararClipe(c.busca || 'shopping people', d, `${nome}-c${i + 1}`);
-    cenas.push({
-      duracao_s: d, camera: CAMERAS[i % CAMERAS.length], cor: '#0b1020', ...(clipe ? { fundoVideo: clipe } : {}),
-      efeito: i === 0 ? 'brilho' : undefined,
-      camadas: [{ tipo: 'texto', classe: i === 0 ? 'mega' : 'titulo', texto: comDestaque(c.texto, c.destaque), x: '50%', y: i === 0 ? '44%' : '40%', anim: ANIMS[i % ANIMS.length], inicio: 0.1, palavras: true, ...(i === 0 ? { enfase: 'pulsa' } : {}) }],
-    });
+    const d = durs[i]; const anim = anims[i % anims.length];
+    const minhas = [0, 1, 2, 3].map((j) => capas[(k + j) % capas.length]);
+    const tvs = c.visual === 'tv' ? [{ w: 590, x: 540, y: 1050 }]
+      : c.visual === 'varias_tvs' ? [{ w: 370, x: 190, y: 1060, cor: '6b7080' }, { w: 370, x: 890, y: 1060, cor: '6b7080' }, { w: 510, x: 540, y: 1040 }] : [];
+    k += c.visual === 'varias_tvs' ? 3 : 1;
+    const fundoVideo = await comporTvs(minhas, path.join(PASTA, `${nome}-c${i + 1}.mp4`), { dur: d, tvs });
+    const camadas = [];
+    if (c.visual === 'so_texto') camadas.push(legenda(c, { estilo, y: '46%', h: 760, max: 150, anim }));
+    else camadas.push(legenda(c, { ...faixa, anim }));
+    if (c.visual === 'celular_passo') camadas.push({ tipo: 'celular', w: '47%', x: '50%', y: '56%', anim: i % 2 ? 'sobe-forte' : 'pop', inicio: 0.05, telas: [telaDoPasso(c.passo, minhas, seg)] });
+    if (c.visual === 'produtos') seg.produtos.slice(0, 4).forEach((p, j) => camadas.push(linhaDeProduto(p, j)));
+    cenas.push({ duracao_s: c.visual === 'produtos' ? Math.max(d, 3) : d, camera: tvs.length ? (i % 2 ? 'zoom-out' : 'zoom-in') : 'zoom-in', cor: '#0b1020', veu: false, fundoVideo, marca: false, efeito: i === 0 ? 'brilho' : undefined, camadas });
   }
+  const fim = limpo(chamada) || 'Conheça o sistema';
   cenas.push({
-    duracao_s: durs[durs.length - 1] < 2.8 ? 3 : durs[durs.length - 1], camera: 'zoom-in', cor: '#0b1020', marca: false, efeito: 'brilho',
+    duracao_s: 3.2, camera: 'zoom-in', cor: '#0b1020', marca: false, veu: false, efeito: 'brilho',
+    fundoVideo: await comporTvs([capas[0]], path.join(PASTA, `${nome}-fim.mp4`), { dur: 3.2 }),
     camadas: [
-      { tipo: 'imagem', src: LOGO, x: '50%', y: '34%', w: '52%', anim: 'pop', inicio: 0.1, sombra: true },
-      { tipo: 'texto', classe: 'titulo', texto: esc(chamada || 'Sua marca nas nossas telas'), x: '50%', y: '58%', anim: 'sobe', inicio: 0.4 },
-      { tipo: 'pilula', texto: 'Chame no direct', x: '50%', y: '74%', anim: 'girar', inicio: 0.8, enfase: 'flutua' },
+      { tipo: 'imagem', src: LOGO, x: '50%', y: '30%', w: '50%', anim: 'pop', inicio: 0.1, sombra: true },
+      legenda({ texto: fim }, { estilo: 'limpa', y: '50%', h: 300, max: 104, anim: 'sobe' }),
+      { tipo: 'botao', icone: 'megafone', texto: 'CHAME NO DIRECT', tam: '52px', x: '50%', y: '66%', anim: 'pop', inicio: 0.6, enfase: 'pulsa' },
     ],
   });
-  const roteiro = { titulo: nome, formato: '9:16', fps: 30, trilha: `public/studio/trilhas/${trilha}.mp3`, cenas };
-  const r = await criarVideo(roteiro, { saida: path.join(PASTA, nome), log: () => {} });
-  log(`${nome}: ${r.info.duracao}s, ${(r.info.tamanho / 1e6).toFixed(1)} MB`);
+  const r = await criarVideo({ titulo: nome, formato: '9:16', fps: 30, trilha: `public/studio/trilhas/${trilha}.mp3`, cenas }, { saida: path.join(PASTA, nome), log: () => {} });
+  log(`${nome}: ${r.info.duracao}s, ${(r.info.tamanho / 1e6).toFixed(1)} MB (${cenasIA.map((c) => c.visual).join(', ')})`);
   return r.video;
 }
 
-async function montarImagem(nome, peca, formato) {
-  const u = await buscarFoto(peca.busca || 'shopping mall people') || await buscarFoto('city street people');
-  const foto = u ? await baixar(u, path.join(PASTA, `${nome}-foto.jpg`)) : null;
+async function montarImagem(nome, peca, formato, capas) {
   const story = formato === '9:16';
-  const logo = pathToFileURL(path.resolve(LOGO)).href;
-  // Um bloco só (coluna flexível): nada se sobrepõe, o texto quebra dentro da largura.
-  const caixa = `width:${story ? 86 : 84}%;max-width:${story ? 86 : 84}%;text-align:center;line-height:1.08`;
-  const html = `<div style="${caixa};display:flex;flex-direction:column;align-items:center;gap:${story ? '.7em' : '.5em'}">`
-    + `<img src="${logo}" style="width:${story ? '3.6em' : '3em'};filter:drop-shadow(0 6px 18px rgba(0,0,0,.5));margin-bottom:.4em">`
-    + `<div style="font-size:${story ? '1.5em' : '1.3em'};font-weight:900;letter-spacing:-.02em;text-shadow:0 4px 18px rgba(0,0,0,.55)">${comDestaque(peca.titulo, peca.destaque)}</div>`
-    + (peca.sub ? `<div style="font-size:.72em;font-weight:500;opacity:.96;text-shadow:0 3px 12px rgba(0,0,0,.6)">${esc(peca.sub)}</div>` : '')
-    + `<div class="pilula" style="white-space:normal;font-size:.7em;margin-top:.5em;max-width:100%">${esc(peca.chamada || 'Fale com a gente')}</div>`
-    + `</div>`;
-  const roteiro = {
-    titulo: nome, formato, fps: 30,
-    cenas: [{
-      duracao_s: 3, camera: 'parado', marca: false, cor: '#0b1020', ...(foto ? { fundo: foto } : {}),
-      camadas: [{ tipo: 'html', html, x: '50%', y: '50%', anim: 'aparece', inicio: 0 }],
-    }],
-  };
-  const r = await criarVideo(roteiro, { saida: path.join(PASTA, nome), gerarVideo: false, log: () => {} });
+  const h = story ? 1920 : 1350;
+  const p = (px) => `${((px / h) * 100).toFixed(2)}%`;
+  const itens = (peca.itens || []).map(limpo).filter(Boolean).slice(0, 3);
+  const lista = !story && itens.length === 3;
+  const tvs = lista ? [{ w: 400, x: 290, y: 770 }]
+    : story ? [{ w: 350, x: 185, y: 1165, cor: '6b7080' }, { w: 350, x: 895, y: 1165, cor: '6b7080' }, { w: 480, x: 540, y: 1145 }]
+      : [{ w: 290, x: 190, y: 790, cor: '6b7080' }, { w: 290, x: 890, y: 790, cor: '6b7080' }, { w: 390, x: 540, y: 780 }];
+  const fundo = await comporTvs(capas, path.join(PASTA, `${nome}-fundo.jpg`), { h, tvs });
+  const fixo = { anim: 'aparece', inicio: 0 };
+  const camadas = [
+    { tipo: 'imagem', src: LOGO, x: '50%', y: p(story ? 205 : 88), w: story ? '24%' : '17%', ...fixo },
+    { ...legenda({ texto: peca.titulo, destaque: peca.destaque }, { estilo: 'limpa', y: p(story ? 420 : 265), h: story ? 270 : 200, max: story ? 104 : 88, w: 960 }), ...fixo },
+  ];
+  if (story && peca.sub) camadas.push({ tipo: 'texto', classe: 'texto', texto: `<div style="text-align:center;font-weight:600;line-height:1.25;text-shadow:0 3px 14px rgba(0,0,0,.8)">${esc(limpo(peca.sub))}</div>`, w: '900px', tam: '42px', x: '50%', y: p(612), ...fixo });
+  if (lista) itens.forEach((t, i) => camadas.push({ tipo: 'texto', classe: 'texto', w: '480px', tam: `${ajustar(t, { w: 340, h: 130, max: 50, min: 30 })}px`, x: '74%', y: p(590 + i * 180), ...fixo,
+    texto: `<div style="display:flex;align-items:center;gap:26px;text-align:left;font-weight:800;line-height:1.14;text-shadow:0 3px 14px rgba(0,0,0,.8)"><span style="flex:none;width:76px;height:76px;border-radius:50%;background:#12a150;color:#fff;font-size:46px;display:flex;align-items:center;justify-content:center;text-shadow:none">✓</span><span>${esc(t)}</span></div>` }));
+  camadas.push({ tipo: 'texto', classe: 'texto', w: '900px', tam: '48px', x: '50%', y: p(story ? 1665 : 1252), ...fixo,
+    texto: `<div style="text-align:center"><span style="display:inline-block;background:#e5202b;color:#fff;font-weight:900;border-radius:999px;padding:.5em 1.1em;box-shadow:0 14px 40px rgba(0,0,0,.45)">${esc(limpo(peca.chamada) || 'Chame no direct')}</span></div>` });
+  const r = await criarVideo({ titulo: nome, formato, fps: 30, cenas: [{ duracao_s: 3, camera: 'parado', marca: false, veu: false, cor: '#0b1020', fundo, camadas }] }, { saida: path.join(PASTA, nome), gerarVideo: false, log: () => {} });
   const jpg = path.join(PASTA, `${nome}.jpg`); // o Instagram só aceita JPEG
   await rodar(FFMPEG, ['-y', '-i', r.cenasPng[0], '-q:v', '2', jpg]);
   return jpg;
 }
 
-// ---------- 6. principal ----------
+// ---------- 5. principal ----------
 async function principal() {
   if (!SEM_ENVIAR && !tem('forcar') && await jaRodouHoje()) { log('Já criei as postagens de hoje. Use --forcar para criar de novo.'); return; }
-  const [recFeed, recStory] = await escolherReceitas();
+  const aprendido = await licoes();
+  const { par: [recFeed, recStory], jaDito } = await escolherReceitas(aprendido);
   const { refs, texto: refsTexto } = await lerReferencias();
-  const dFeed = duracoes(recFeed.analise, { maxCenas: 8, alvo: 22 });
-  const dStory = duracoes(recStory.analise, { maxCenas: 5, alvo: 12 });
-  log(`receitas: @${recFeed.redes_concorrentes?.usuario} (${dFeed.length} cenas) e @${recStory.redes_concorrentes?.usuario} (${dStory.length} cenas); ${refs.length} referência(s) do dono`);
+  const assunto = assuntoDoDia();
+  const dFeed = duracoes(recFeed.analise, { maxCenas: 9, alvo: 24 });
+  const dStory = duracoes(recStory.analise, { maxCenas: 5, alvo: 13 });
+  log(`receitas: @${recFeed.redes_concorrentes?.usuario} (reel, ${dFeed.length} cenas) e @${recStory.redes_concorrentes?.usuario} (story, ${dStory.length} cenas); ${refs.length} pedido(s) do dono; ${aprendido.melhores.length} aprovada(s), ${aprendido.recusadas.length} recusada(s)`);
 
-  const ia = await roteirizar(recFeed, recStory, dFeed.length, dStory.length, refsTexto);
+  const ia = await roteirizar({ feed: recFeed, story: recStory, nFeed: dFeed.length, nStory: dStory.length, refsTexto, aprendizado: textoAprendido(aprendido, jaDito), assunto });
   log(`tema do dia: ${ia.tema}`);
-  const dia = new Date().getDate();
-  const vFeed = await montarVideo('reels-feed', ia.video_feed.cenas, ia.video_feed.chamada, dFeed, TRILHAS[dia % TRILHAS.length]);
-  const vStory = await montarVideo('video-story', ia.video_story?.cenas?.length ? ia.video_story.cenas : ia.video_feed.cenas, ia.video_story?.chamada, dStory, TRILHAS[(dia + 3) % TRILHAS.length]);
-  const iFeed = await montarImagem('imagem-feed', ia.imagem_feed, '4:5');
-  const iStory = await montarImagem('imagem-story', ia.imagem_story || ia.imagem_feed, '9:16');
+  fs.writeFileSync(path.join(PASTA, 'roteiro.json'), JSON.stringify(ia, null, 2));
+  const capas = capasDoDia(assunto.seg); const outras = [...capas.slice(5), ...capas.slice(0, 5)];
+  const comum = { seg: assunto.seg, estilo: DIA % 2 ? 'caixa' : 'limpa' };
+  const vFeed = await montarVideo('reels-feed', ia.video_feed.cenas, ia.video_feed.chamada, dFeed, { ...comum, capas, trilha: TRILHAS[DIA % TRILHAS.length] });
+  const vStory = await montarVideo('video-story', ia.video_story.cenas, ia.video_story.chamada, dStory, { ...comum, capas: outras, trilha: TRILHAS[(DIA + 3) % TRILHAS.length] });
+  const iFeed = await montarImagem('imagem-feed', ia.imagem_feed, '4:5', capas);
+  const iStory = await montarImagem('imagem-story', ia.imagem_story, '9:16', outras);
 
-  if (SEM_ENVIAR) { log(`Teste: arquivos em ${PASTA}`); return { PASTA, ia }; }
+  if (SEM_ENVIAR) { log(`Teste: arquivos em ${PASTA}`); return; }
 
   const carimbo = new Date().toISOString().replace(/[-:T]/g, '').slice(0, 12);
-  const receita = (p) => ({ post_id: p.id, concorrente: p.redes_concorrentes?.usuario, link: p.link, gancho: p.analise.gancho, por_que: p.analise.por_que, tema: ia.tema, referencias: refs.map((r) => r.id) });
+  const receita = (p, peca) => ({ post_id: p.id, concorrente: p.redes_concorrentes?.usuario, link: p.link, gancho: p.analise.gancho, por_que: p.analise.por_que, tema: ia.tema, assunto: assunto.texto, referencias: refs.map((r) => r.id), peca });
   const linhas = [
-    { formato: 'feed', legenda: ia.video_feed.legenda, video_url: await enviarArquivo(`fabrica/${carimbo}-reels.mp4`, vFeed, 'video/mp4'), receita: receita(recFeed) },
-    { formato: 'feed', legenda: ia.imagem_feed.legenda || ia.video_feed.legenda, imagem_url: await enviarArquivo(`fabrica/${carimbo}-feed.jpg`, iFeed, 'image/jpeg'), receita: receita(recFeed) },
-    { formato: 'story', legenda: `Story: ${ia.tema}`, video_url: await enviarArquivo(`fabrica/${carimbo}-story.mp4`, vStory, 'video/mp4'), receita: receita(recStory) },
-    { formato: 'story', legenda: `Story: ${ia.tema}`, imagem_url: await enviarArquivo(`fabrica/${carimbo}-story.jpg`, iStory, 'image/jpeg'), receita: receita(recFeed) },
+    { formato: 'feed', legenda: ia.video_feed.legenda, video_url: await enviarArquivo(`fabrica/${carimbo}-reels.mp4`, vFeed, 'video/mp4'), receita: receita(recFeed, { cenas: ia.video_feed.cenas, chamada: ia.video_feed.chamada }) },
+    { formato: 'feed', legenda: ia.imagem_feed.legenda || ia.video_feed.legenda, imagem_url: await enviarArquivo(`fabrica/${carimbo}-feed.jpg`, iFeed, 'image/jpeg'), receita: receita(recFeed, { ...ia.imagem_feed, legenda: undefined }) },
+    { formato: 'story', legenda: `Story: ${ia.tema}`, video_url: await enviarArquivo(`fabrica/${carimbo}-story.mp4`, vStory, 'video/mp4'), receita: receita(recStory, { cenas: ia.video_story.cenas, chamada: ia.video_story.chamada }) },
+    { formato: 'story', legenda: `Story: ${ia.tema}`, imagem_url: await enviarArquivo(`fabrica/${carimbo}-story.jpg`, iStory, 'image/jpeg'), receita: receita(recStory, ia.imagem_story) },
   ].map((l) => ({ plataformas: ['facebook', 'instagram'], origem: 'fabrica', criado_por: 'claude', ...l }));
   await rest('redes_postagens', { method: 'POST', body: linhas, prefer: 'return=minimal' });
   if (refs.length) await rest(`redes_referencias?id=in.(${refs.map((r) => r.id).join(',')})`, { method: 'PATCH', body: { usado_em: new Date().toISOString() } });
-  log('4 postagens criadas (2 feed + 2 stories), aguardando o dono aprovar em /workspace/postagens.');
+  log('4 postagens criadas (reel, imagem de feed, vídeo e imagem de story), aguardando o dono aprovar em /workspace/postagens.');
   if (!arg('saida')) fs.rmSync(PASTA, { recursive: true, force: true });
 }
 

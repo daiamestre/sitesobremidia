@@ -64,35 +64,34 @@ export async function folhaDeContato(arquivo, quadros, saida) {
   } finally { fs.rmSync(pasta, { recursive: true, force: true }); }
 }
 
-const PEDIDO = `Você é um diretor de criação de redes sociais especializado em mídia exterior (outdoor, painéis de LED), mídia indoor (TVs em comércios) e mídia corporativa.
-Assista a este vídeo de uma empresa do setor e responda SÓ em JSON, em português do Brasil, com estas chaves:
+const PEDIDO = `Você é um diretor de criação de redes sociais da SOBRE MÍDIA, um sistema de mídia indoor: o comércio (mercado, farmácia, padaria, açougue) cria encartes e vídeos de oferta no Studio e mostra nas próprias TVs, trocando tudo pelo celular ou computador. A SOBRE MÍDIA NÃO faz outdoor nem painel de rua.
+Assista a este vídeo de um concorrente e responda SÓ em JSON, em português do Brasil, com estas chaves:
 {
  "resumo": "o que o vídeo mostra, em 1 frase",
  "gancho": "o que acontece nos primeiros 3 segundos que segura quem está rolando o feed",
  "por_que": "por que este vídeo tem mais engajamento que a média (2 frases objetivas)",
  "estrutura": ["gancho", "problema", "solução", "prova", "chamada"]  (as etapas na ordem em que aparecem),
- "tomadas": [{"inicio_s": 0, "fim_s": 1.5, "mostra": "o que aparece (tipo de imagem: painel de LED na avenida, pessoas olhando TV na loja, drone da cidade...)", "texto_na_tela": "texto exato ou null", "movimento": "zoom-in|zoom-out|pan|parado|câmera na mão|drone"}],
+ "tomadas": [{"inicio_s": 0, "fim_s": 1.5, "mostra": "o que aparece (tipo de imagem: encarte de ofertas, tela do sistema, TV na loja, pessoa falando, produto com preço...)", "texto_na_tela": "texto exato ou null", "movimento": "zoom-in|zoom-out|pan|parado|câmera na mão|drone"}],
  "textos": {"estilo": "como os textos aparecem (tamanho, palavra por palavra, caixa alta, cor de destaque)", "quantidade_palavras_por_tela": 5},
  "audio": {"musica": "estilo e energia", "locucao": true, "efeitos": "whoosh, batida no corte..."},
  "chamada_final": "texto ou ação pedida no fim",
  "cores": ["#hex dominante", "#hex destaque"],
- "tema_para_nos": "uma ideia de vídeo para a SOBRE MÍDIA (mídia indoor/outdoor em TVs e painéis) usando a MESMA estrutura e ritmo"
+ "tipo_video": "oferta_animada|demonstracao_do_sistema|antes_e_depois|dica|pessoa_falando|depoimento|institucional|outro",
+ "segue_nosso_padrao": true  (false se for outdoor/rua, se depender de pessoa famosa, meme ou trecho de terceiros, ou se não servir para comércio),
+ "adaptavel": true  (dá para refazer só com telas do nosso sistema, nossos encartes, nossos produtos recortados e texto animado?),
+ "como_adaptar": "passo a passo curto de como refazer com o nosso material, mantendo gancho, ordem e ritmo",
+ "o_que_nao_usar": "marca, voz, música, rosto ou imagem que é do concorrente e precisa ser trocada",
+ "tema_para_nos": "uma ideia de vídeo para a SOBRE MÍDIA usando a MESMA estrutura e ritmo"
 }`;
 
 export async function receitaPorIA(arquivo, contexto = '') {
   const chave = process.env.GEMINI_API_KEY;
   if (!chave) return { erro_ia: 'Sem GEMINI_API_KEY' };
-  // Cópia leve (480p, 15 qps) só para a IA assistir: mantém os tempos dos cortes e cabe no limite grátis.
-  const leve = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'leve-')), 'v.mp4');
-  let bytes;
-  try {
-    await rodar(['-loglevel', 'error', '-y', '-i', arquivo, '-t', '120', '-vf', 'scale=-2:480', '-r', '15', '-c:v', 'libx264', '-preset', 'veryfast', '-crf', '32', '-c:a', 'aac', '-b:a', '48k', '-ac', '1', leve]);
-    bytes = fs.readFileSync(leve);
-  } finally { fs.rmSync(path.dirname(leve), { recursive: true, force: true }); }
+  const bytes = fs.readFileSync(arquivo);
   if (bytes.length > 14 * 1024 * 1024) return { erro_ia: 'Vídeo grande demais para a IA grátis' };
   const corpo = { contents: [{ parts: [{ inline_data: { mime_type: 'video/mp4', data: bytes.toString('base64') } }, { text: `${PEDIDO}\n${contexto}` }] }], generationConfig: { responseMimeType: 'application/json', temperature: 0.4 } };
   for (const modelo of ['gemini-flash-latest', 'gemini-flash-lite-latest']) {
-    const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${modelo}:generateContent?key=${chave}`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(corpo) });
+    const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${modelo}:generateContent?key=${chave}`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(corpo), signal: AbortSignal.timeout(150_000) }).catch(() => ({ status: 503, json: async () => ({}) }));
     const j = await r.json().catch(() => ({}));
     const t = j.candidates?.[0]?.content?.parts?.map((p) => p.text).join('');
     if (t) { try { return { ...JSON.parse(t), modelo_ia: modelo }; } catch { /* tenta o próximo */ } }
@@ -102,21 +101,24 @@ export async function receitaPorIA(arquivo, contexto = '') {
 }
 
 export async function analisarVideo(entrada, { contexto = '', folha } = {}) {
-  let arquivo = entrada; let temp;
-  if (/^https?:/.test(entrada)) {
-    temp = fs.mkdtempSync(path.join(os.tmpdir(), 'video-'));
-    arquivo = path.join(temp, 'v.mp4');
-    const r = await fetch(entrada);
-    if (!r.ok) throw new Error(`download ${r.status}`);
-    fs.writeFileSync(arquivo, Buffer.from(await r.arrayBuffer()));
-  }
+  const temp = fs.mkdtempSync(path.join(os.tmpdir(), 'video-'));
+  let original = entrada;
+  // Cópia leve (480p, 15 qps): cortes, folha e IA usam a mesma, senão um vídeo 1080p leva minutos para ser medido.
+  const arquivo = path.join(temp, 'leve.mp4');
   try {
+  if (/^https?:/.test(entrada)) {
+    original = path.join(temp, 'v.mp4');
+    const r = await fetch(entrada, { signal: AbortSignal.timeout(90_000) });
+    if (!r.ok) throw new Error(`download ${r.status}`);
+    fs.writeFileSync(original, Buffer.from(await r.arrayBuffer()));
+  }
+    await rodar(['-loglevel', 'error', '-y', '-i', original, '-t', '120', '-vf', 'scale=-2:480', '-r', '15', '-c:v', 'libx264', '-preset', 'veryfast', '-crf', '30', '-c:a', 'aac', '-b:a', '48k', '-ac', '1', arquivo]);
     const quadros = await medirCortes(arquivo);
     const ia = await receitaPorIA(arquivo, contexto);
     const out = { quadros, ...ia, analisado_em: new Date().toISOString() };
     if (folha) out.folha = await folhaDeContato(arquivo, quadros, folha);
     return out;
-  } finally { if (temp) fs.rmSync(temp, { recursive: true, force: true }); }
+  } finally { fs.rmSync(temp, { recursive: true, force: true }); }
 }
 
 if (process.argv[1]?.endsWith('analisar-video.mjs')) {

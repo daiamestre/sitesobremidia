@@ -9,7 +9,7 @@
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { rest, graph, nossoInstagram } from './redes-comum.mjs';
+import { rest, graph, nossoInstagram, enviarArquivo } from './redes-comum.mjs';
 import { analisarVideo } from './analisar-video.mjs';
 
 const args = process.argv.slice(2);
@@ -55,22 +55,30 @@ export async function coletar() {
 
 // Analisa os vídeos mais engajados que ainda não têm análise (no máximo `n` por rodada, para não gastar a IA).
 export async function analisarMelhores(n) {
-  const posts = await rest(`redes_concorrentes_posts?analise=is.null&midia=eq.VIDEO&midia_url=not.is.null&order=engajamento.desc&limit=${n}&select=id,midia_url,legenda,curtidas,comentarios,link`);
+  // Só mídia indoor e vídeo para comércio (outdoor fica fora: regra do dono). Um de cada concorrente por vez,
+  // do mais engajado para o menos, para nenhum perfil grande esconder os outros.
+  const contas = (await rest('redes_concorrentes?ativo=eq.true&segmento=neq.outdoor&select=id,usuario')).filter((c) => !so || c.usuario === so);
+  const filas = await Promise.all(contas.map((c) => rest(`redes_concorrentes_posts?concorrente_id=eq.${c.id}&analise=is.null&midia=eq.VIDEO&midia_url=not.is.null&order=engajamento.desc&limit=${n}&select=id,midia_url,legenda,curtidas,comentarios,link`)));
+  const posts = [];
+  for (let i = 0; posts.length < n && filas.some((f) => f[i]); i += 1) for (const f of filas) if (f[i] && posts.length < n) posts.push(f[i]);
   const pasta = fs.mkdtempSync(path.join(os.tmpdir(), 'concorrentes-'));
   const feitos = [];
+  const anotar = (s) => { feitos.push(s); console.log(s); };
   try {
     for (const p of posts) {
       try {
         const arq = path.join(pasta, `${p.id}.mp4`);
-        const r = await fetch(p.midia_url);
+        const r = await fetch(p.midia_url, { signal: AbortSignal.timeout(90_000) });
         if (!r.ok) throw new Error(`download ${r.status}`);
         fs.writeFileSync(arq, Buffer.from(await r.arrayBuffer()));
-        const analise = await analisarVideo(arq, { contexto: `Legenda: ${p.legenda?.slice(0, 600)}\nCurtidas: ${p.curtidas}, comentários: ${p.comentarios}` });
-        delete analise.folha;
+        const folha = path.join(pasta, `${p.id}.jpg`);
+        const analise = await analisarVideo(arq, { folha, contexto: `Legenda: ${p.legenda?.slice(0, 600)}\nCurtidas: ${p.curtidas}, comentários: ${p.comentarios}` });
         if (analise.erro_ia) throw new Error(analise.erro_ia); // não grava: tenta de novo na próxima rodada
+        // O vídeo é apagado; fica na nuvem (pasta fechada) só a folha de quadros, para estudo interno.
+        analise.folha = await enviarArquivo(`estudo-concorrentes/${p.id}.jpg`, folha, 'image/jpeg').catch(() => null);
         await rest(`redes_concorrentes_posts?id=eq.${p.id}`, { method: 'PATCH', body: { analise, analisado_em: new Date().toISOString() } });
-        feitos.push(`${p.link}: ${analise.quadros.cortes} cortes em ${analise.quadros.duracao_s}s — ${analise.por_que || ''}`.slice(0, 220));
-      } catch (e) { feitos.push(`${p.link}: falhou (${e.message.slice(0, 120)})`); }
+        anotar(`${p.link}: ${analise.quadros.cortes} cortes em ${analise.quadros.duracao_s}s, ${analise.tipo_video}, adaptável: ${analise.adaptavel ? 'sim' : 'não'} — ${analise.gancho || ''}`.slice(0, 260));
+      } catch (e) { anotar(`${p.link}: falhou (${e.message.slice(0, 120)})`); }
     }
   } finally { fs.rmSync(pasta, { recursive: true, force: true }); }
   return feitos;
@@ -79,5 +87,5 @@ export async function analisarMelhores(n) {
 if (process.argv[1]?.endsWith('analisar-concorrentes.mjs')) {
   const resumo = await coletar();
   console.log(resumo.join('\n'));
-  if (quantosAnalisar > 0) console.log('\nANÁLISES:\n' + (await analisarMelhores(quantosAnalisar)).join('\n'));
+  if (quantosAnalisar > 0) { console.log('\nANÁLISES:'); await analisarMelhores(quantosAnalisar); }
 }

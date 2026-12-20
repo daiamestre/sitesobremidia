@@ -9,6 +9,9 @@ try { carregarSegredos(); } catch { /* no GitHub Actions os segredos vêm do amb
 export const BASE = `https://${REF()}.supabase.co`;
 export const GRAPH = 'https://graph.facebook.com/v21.0';
 
+// Nenhum pedido pode ficar pendurado: o robô tem hora para acabar no GitHub.
+const fetch = (u, o = {}) => globalThis.fetch(u, { signal: AbortSignal.timeout(90_000), ...o });
+
 let chave;
 export async function chaveServico() {
   if (chave) return chave;
@@ -47,7 +50,7 @@ export async function graph(caminho, params = {}) {
   if (!tok) throw new Error('Falta META_SYSTEM_TOKEN.');
   const u = new URL(`${GRAPH}/${caminho}`);
   for (const [k, v] of Object.entries(params)) u.searchParams.set(k, v);
-  u.searchParams.set('access_token', tok);
+  if (!params.access_token) u.searchParams.set('access_token', tok);
   const r = await fetch(u);
   const j = await r.json();
   if (j.error) throw new Error(j.error.message || 'erro da Meta');
