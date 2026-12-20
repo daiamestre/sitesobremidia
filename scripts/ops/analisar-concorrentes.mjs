@@ -15,11 +15,10 @@ import { analisarVideo } from './analisar-video.mjs';
 const args = process.argv.slice(2);
 const arg = (n) => { const i = args.indexOf(`--${n}`); return i >= 0 ? args[i + 1] : undefined; };
 const quantosAnalisar = Number(arg('analisar') || 0);
-const so = arg('so');
 
 const CAMPOS = 'username,name,followers_count,media_count,media.limit(40){id,media_type,media_product_type,like_count,comments_count,timestamp,permalink,media_url,caption}';
 
-export async function coletar() {
+export async function coletar(so) {
   const ig = await nossoInstagram();
   let lista = await rest('redes_concorrentes?ativo=eq.true&select=id,usuario,nome,tipo');
   if (so) lista = lista.filter((c) => c.usuario === so);
@@ -54,11 +53,12 @@ export async function coletar() {
 }
 
 // Analisa os vídeos mais engajados que ainda não têm análise (no máximo `n` por rodada, para não gastar a IA).
-export async function analisarMelhores(n) {
+export async function analisarMelhores(n, so) {
   // Só mídia indoor e vídeo para comércio (outdoor fica fora: regra do dono). Um de cada concorrente por vez,
-  // do mais engajado para o menos, para nenhum perfil grande esconder os outros.
+  // do mais engajado para o menos, para nenhum perfil grande esconder os outros. Acabaram os novos? Refaz os que
+  // foram estudados antes da medição quadro a quadro (sem `versao`).
   const contas = (await rest('redes_concorrentes?ativo=eq.true&segmento=neq.outdoor&select=id,usuario')).filter((c) => !so || c.usuario === so);
-  const filas = await Promise.all(contas.map((c) => rest(`redes_concorrentes_posts?concorrente_id=eq.${c.id}&analise=is.null&midia=eq.VIDEO&midia_url=not.is.null&order=engajamento.desc&limit=${n}&select=id,midia_url,legenda,curtidas,comentarios,link`)));
+  const filas = await Promise.all(contas.map((c) => rest(`redes_concorrentes_posts?concorrente_id=eq.${c.id}&or=(analise.is.null,analise->>versao.is.null)&midia=eq.VIDEO&midia_url=not.is.null&order=analisado_em.asc.nullsfirst,engajamento.desc&limit=${n}&select=id,midia_url,legenda,curtidas,comentarios,link`)));
   const posts = [];
   for (let i = 0; posts.length < n && filas.some((f) => f[i]); i += 1) for (const f of filas) if (f[i] && posts.length < n) posts.push(f[i]);
   const pasta = fs.mkdtempSync(path.join(os.tmpdir(), 'concorrentes-'));
@@ -85,7 +85,8 @@ export async function analisarMelhores(n) {
 }
 
 if (process.argv[1]?.endsWith('analisar-concorrentes.mjs')) {
-  const resumo = await coletar();
+  const so = arg('so');
+  const resumo = await coletar(so);
   console.log(resumo.join('\n'));
-  if (quantosAnalisar > 0) { console.log('\nANÁLISES:'); await analisarMelhores(quantosAnalisar); }
+  if (quantosAnalisar > 0) { console.log('\nANÁLISES:'); await analisarMelhores(quantosAnalisar, so); }
 }

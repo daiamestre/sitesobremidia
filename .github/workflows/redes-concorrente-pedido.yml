@@ -1,0 +1,40 @@
+name: Redes sociais — descobrir concorrente
+
+# F-437 — o dono escreve o link ou o nome de um concorrente em /workspace/postagens. A cada 2 horas (8h às 20h)
+# este robô olha a fila; se houver pedido, acha o Instagram, cadastra e estuda os vídeos quadro a quadro.
+# Sem pedido, termina em segundos. Não publica nada.
+on:
+  schedule:
+    - cron: '15 11-23/2 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: redes-concorrente-pedido
+  cancel-in-progress: false
+
+jobs:
+  descobrir:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+      META_SYSTEM_TOKEN: ${{ secrets.META_SYSTEM_TOKEN }}
+      GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+      GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - name: Há pedido?
+        id: fila
+        run: echo "n=$(node scripts/ops/descobrir-concorrente.mjs --quantos)" >> "$GITHUB_OUTPUT"
+      - name: FFmpeg
+        if: steps.fila.outputs.n != '0'
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg
+      - name: Descobrir, cadastrar e estudar
+        if: steps.fila.outputs.n != '0'
+        run: node scripts/ops/descobrir-concorrente.mjs --pendentes

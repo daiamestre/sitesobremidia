@@ -292,6 +292,11 @@ function Referencias() {
 type Melhor = { id: string; tipo: string | null; curtidas: number | null; comentarios: number | null; link: string | null; legenda: string | null; por_que: string | null; gancho: string | null; duracao: number | null };
 type Concorrente = { id: string; usuario: string; nome: string | null; tipo: string; segmento: string; seguidores: number | null; total_posts: number | null; coletado_em: string | null; erro: string | null; melhores: Melhor[] };
 
+type Pedido = { id: string; texto: string; situacao: string; resposta: string | null };
+
+// "@empresa" ou link do Instagram entra na hora; nome ou link de outra rede vai para o robô descobrir.
+const ehInstagram = (t: string) => /^@[a-z0-9._]{1,30}$/i.test(t) || /^(https?:\/\/)?(www\.)?instagram\.com\/(?!p\/|reels?\/|tv\/|stories\/|share\/|explore\/)[a-z0-9._]+/i.test(t);
+
 // Concorrentes e empresas de referência (Instagram). O robô diário coleta os posts mais vistos e analisa quadro a quadro.
 function Concorrentes() {
   const [lista, setLista] = useState<Concorrente[] | null>(null);
@@ -299,16 +304,21 @@ function Concorrentes() {
   const [tipo, setTipo] = useState('concorrente');
   const [segmento, setSegmento] = useState('indoor');
   const [msg, setMsg] = useState('');
+  const [pedidos, setPedidos] = useState<Pedido[]>([]);
   const carregar = useCallback(async () => {
-    const { data, error } = await rpc('redes_concorrentes_listar');
+    const [{ data, error }, fila] = await Promise.all([rpc('redes_concorrentes_listar'), rpc('redes_concorrentes_pedidos_listar')]);
     if (error) { setMsg(error.message); return; }
     setLista((data as Concorrente[]) || []);
+    setPedidos((fila.data as Pedido[]) || []);
   }, []);
   useEffect(() => { void carregar(); }, [carregar]);
 
   const adicionar = async () => {
     setMsg('');
-    const { error } = await rpc('redes_concorrente_salvar', { p_usuario: usuario, p_tipo: tipo, p_segmento: segmento });
+    const texto = usuario.trim();
+    const { error } = ehInstagram(texto)
+      ? await rpc('redes_concorrente_salvar', { p_usuario: texto, p_tipo: tipo, p_segmento: segmento })
+      : await rpc('redes_concorrente_pedir', { p_texto: texto, p_tipo: tipo, p_segmento: segmento });
     if (error) { setMsg(error.message); return; }
     setUsuario(''); await carregar();
   };
@@ -321,9 +331,9 @@ function Concorrentes() {
   return (
     <div className="space-y-4">
       <div className="rounded-lg border bg-card p-4 space-y-3">
-        <p className="text-sm">Adicione o @ do Instagram (só contas comerciais ou de criador). Todo dia o robô pega os posts mais vistos e analisa o que chama a atenção.</p>
+        <p className="text-sm">Cole o link da rede social ou do site, ou escreva só o nome do concorrente. O robô descobre o Instagram, pega os posts mais vistos e estuda os vídeos quadro a quadro. Conta pessoal o Instagram não deixa ler.</p>
         <div className="flex flex-wrap gap-2">
-          <Input id="conc-usuario" value={usuario} onChange={(e) => setUsuario(e.target.value)} placeholder="@empresa" className="w-48" aria-label="Instagram da empresa" />
+          <Input id="conc-usuario" value={usuario} onChange={(e) => setUsuario(e.target.value)} placeholder="Link, @empresa ou nome" className="w-full sm:w-72" aria-label="Link ou nome do concorrente" />
           <select id="conc-tipo" value={tipo} onChange={(e) => setTipo(e.target.value)} className={sel} aria-label="Tipo">
             <option value="concorrente">Concorrente</option><option value="referencia">Referência</option>
           </select>
@@ -333,6 +343,13 @@ function Concorrentes() {
           <Button onClick={() => void adicionar()} disabled={!usuario.trim()}><Plus className="h-4 w-4 mr-1" />Adicionar</Button>
         </div>
         {msg && <p className="text-sm text-red-600">{msg}</p>}
+        {pedidos.length > 0 && (
+          <ul className="space-y-1 text-sm" aria-label="Pedidos de concorrente">
+            {pedidos.map((p) => (
+              <li key={p.id}><span className="font-medium break-all">{p.texto}</span>: <span className={p.situacao === 'nao_achado' ? 'text-amber-700' : 'text-muted-foreground'}>{p.situacao === 'pendente' ? 'o robô está procurando (olha a fila a cada 2 horas, das 8h às 20h)' : p.resposta}</span></li>
+            ))}
+          </ul>
+        )}
       </div>
       {!lista && <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />}
       <div className="space-y-3">

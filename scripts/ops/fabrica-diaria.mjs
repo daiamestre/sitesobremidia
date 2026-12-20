@@ -17,6 +17,7 @@ import { rest, enviarArquivo, iaTexto } from './redes-comum.mjs';
 import { FFMPEG } from './analisar-video.mjs';
 import { licoes } from './desempenho-postagens.mjs';
 import { criarVideo } from '../studio/criar-video.mjs';
+import { ASSUNTOS, PRODUTOS, SEGMENTOS, criarCapas } from './capas-do-dia.mjs';
 
 const args = process.argv.slice(2);
 const tem = (n) => args.includes(`--${n}`);
@@ -29,36 +30,17 @@ const log = (...m) => console.log('[fábrica]', ...m);
 const NOSSO_PERFIL = 'sobremidiadesigner';
 const TRILHAS = ['comercial-animado', 'varejo-dinamico', 'ukulele-feliz', 'festa-boa', 'mega-promocao', 'grande-liquidacao'];
 const LOGO = 'public/logo-3d-white.png';
-const CAPAS = 'public/studio/capas';
-const RECORTES = 'https://pub-560b3bffe687403695c61035c8c8f7a7.r2.dev/catalogo/recortes';
-const SOBRE = `SOBRE MÍDIA: mídia indoor (TVs dentro de comércios: mercados, farmácias e padarias) e o SISTEMA que controla essas telas. No sistema o dono do comércio cria sozinho, em poucos toques, vídeos de ofertas para a TV da loja: escolhe o modelo e o fundo, coloca o nome da loja, cola a lista de produtos (a foto de cada produto entra sozinha), escolhe locutor e música e toca em "Criar meu vídeo". O vídeo fica pronto com foto e preço de cada produto e já entra na TV da loja.
-Público: donos de mercado, farmácia e padaria. NUNCA falar de outdoor, painel de LED na rua ou mídia externa: só mídia indoor.`;
+const SOBRE = `SOBRE MÍDIA: mídia indoor (TVs dentro de comércios de qualquer segmento) e o SISTEMA que controla essas telas, para QUALQUER segmento (mercado, farmácia, padaria, adega, pet shop, açougue, beleza, loja). No sistema o dono do comércio cria sozinho, em poucos toques, vídeos no palco de ofertas, cartazes e encartes do segmento dele, para a TV da loja: escolhe o modelo e o fundo, coloca o nome da loja, cola a lista de produtos (a foto de cada produto entra sozinha), escolhe locutor e música e toca em "Criar meu vídeo". O vídeo fica pronto com foto e preço de cada produto e já entra na TV da loja.
+Público: donos de comércio de qualquer segmento. NUNCA falar de outdoor, painel de LED na rua ou mídia externa: só mídia indoor.`;
 
-const SEGMENTOS = [
-  { nome: 'donos de mercado', capas: ['acougue', 'hortifruti', 'adega', 'padaria'], produtos: ['arroz', 'feijao', 'coca', 'oleo', 'cafe', 'acucar', 'macarrao', 'nescau'] },
-  { nome: 'donos de farmácia', capas: ['farmacia', 'saude', 'beleza'], produtos: [] },
-  { nome: 'donos de padaria', capas: ['padaria'], produtos: ['cafe', 'leite', 'requeijao', 'margarina', 'biscoito', 'nescau'] },
-];
-const PRODUTOS = {
-  arroz: ['Arroz Camil 5kg', 'cfeca14f55fb0c38'], feijao: ['Feijão Camil 1kg', '5360430757cacd79'], coca: ['Coca-Cola 2L', '0cdf10ada779710c'],
-  oleo: ['Óleo Liza 900ml', '459c582b6ab04cc2'], cafe: ['Café Pilão 500g', '58af14e60cb00e9b'], acucar: ['Açúcar União 1kg', 'c7de109d972283f3'],
-  macarrao: ['Espaguete Renata 500g', 'c7ccfdc672b8edde'], nescau: ['Nescau 400g', 'f226a832d772f292'], leite: ['Leite Italac 1L', '53f5281bfd526eac'],
-  requeijao: ['Requeijão Itambé 200g', 'f2f12d0223405e80'], margarina: ['Margarina Qualy 500g', '25a947b1e4c6fd8a'], biscoito: ['Biscoito Maria 400g', '82bf2506d58ab820'],
-};
-const ASSUNTOS = [
-  'como criar em poucos toques um vídeo de ofertas para a TV da loja, passo a passo',
-  'a foto do produto entra sozinha: é só colar a lista de produtos e preços',
-  'locutor e música no vídeo de ofertas, sem contratar ninguém',
-  'trocar as ofertas da TV da loja do celular, na hora',
-  'a TV da loja vendendo sozinha: o cliente vê a oferta enquanto compra',
-  'vídeo pronto com foto e preço de cada produto, feito pelo sistema',
-];
 const ADIANTAR = Number(process.argv[process.argv.indexOf('--adiantar') + 1]) || 0; // só para teste: simula daqui a N dias
 const DIA = Math.floor((Date.now() - 3 * 36e5) / 864e5) + ADIANTAR; // dia de Brasília
 
+const FONTE = 'public/studio/fontes/Fredoka.ttf'; // a nuvem não tem a Segoe UI: a letra vai junto, igual à das capas
+
 function assuntoDoDia() {
-  const seg = SEGMENTOS[DIA % SEGMENTOS.length];
-  return { seg, texto: `${ASSUNTOS[(DIA + Math.floor(DIA / ASSUNTOS.length)) % ASSUNTOS.length]} (para ${seg.nome})` };
+  const seg = SEGMENTOS[DIA % SEGMENTOS.length]; const a = ASSUNTOS[DIA % ASSUNTOS.length];
+  return { seg, tipo: a.tipo, texto: `${a.texto} (para ${seg.nome})` };
 }
 
 // ---------- utilidades ----------
@@ -178,8 +160,27 @@ const resumo = (p) => ({
   perfil: p.redes_concorrentes?.usuario === NOSSO_PERFIL ? 'NOSSO vídeo que deu certo' : 'vídeo de outra empresa',
   do_que_se_trata: p.analise.resumo, gancho: p.analise.gancho, por_que_funciona: p.analise.por_que, estrutura: p.analise.estrutura,
   textos: p.analise.textos, chamada_final: p.analise.chamada_final, como_adaptar: p.analise.como_adaptar, tema_para_nos: p.analise.tema_para_nos,
-  tomadas: (p.analise.tomadas || []).slice(0, 10).map((t) => ({ mostra: t.mostra, texto_na_tela: t.texto_na_tela })),
+  modelo: p.analise.modelo ? { nome: p.analise.modelo.nome, abertura: p.analise.modelo.abertura, repete: p.analise.modelo.repete_por_produto, encerramento: p.analise.modelo.encerramento } : undefined,
+  tomadas: (p.analise.tomadas || []).slice(0, 10).map((t) => ({ mostra: t.mostra, texto_na_tela: t.texto_na_tela, camera: t.movimento, entrada: t.entrada, efeitos: t.efeitos, passa_para_a_proxima: t.saida })),
 });
+
+// A composição aprendida quadro a quadro vira movimento no nosso vídeo: como o texto entra, como a câmera anda e onde tem clarão.
+const ENTRADAS = { pop: 'pop', sobe: 'sobe-forte', desce: 'desce', esquerda: 'chicote-esq', direita: 'chicote-dir', zoom: 'zoom', giro: 'girar', borrado: 'zoom-blur', explos: 'impacto' };
+const CAMERAS = { 'zoom-in': 'zoom-in', 'zoom-out': 'zoom-out', pan: 'pan-esq', drone: 'zoom-out', parado: 'parado' };
+export function ritmoDaReferencia(analise, i, total) {
+  const tomadas = analise?.tomadas || [];
+  if (!tomadas.length) return {};
+  const t = tomadas[Math.min(tomadas.length - 1, Math.floor((i / Math.max(1, total)) * tomadas.length))];
+  const entrada = String(t.entrada || '').toLowerCase(); const efeitos = `${(Array.isArray(t.efeitos) ? t.efeitos : []).join(' ')} ${t.saida || ''}`.toLowerCase();
+  const chave = Object.keys(ENTRADAS).find((k) => entrada.includes(k));
+  const claroes = analise.quadros?.quadro_a_quadro?.claroes_s || [];
+  return {
+    anim: chave && ENTRADAS[chave],
+    camera: CAMERAS[Object.keys(CAMERAS).find((k) => String(t.movimento || '').includes(k))],
+    flash: i > 0 && (/explos|clar[aã]o|flash/.test(efeitos) || claroes.some((s) => Math.abs(s - (t.inicio_s ?? -9)) < 0.4)),
+    brilho: /brilho|neon|fa[ií]sca/.test(efeitos),
+  };
+}
 
 function textoAprendido({ melhores, recusadas }, jaDito) {
   const l = [];
@@ -193,7 +194,7 @@ function problema(ia, seg) {
   if (!ia?.video_feed?.cenas?.length || !ia?.video_story?.cenas?.length || !ia?.imagem_feed?.titulo || !ia?.imagem_story?.titulo) return 'roteiro incompleto';
   const ruim = JSON.stringify(ia).match(PROIBIDO);
   if (ruim) return `usou "${ruim[0]}"`;
-  const curta = [...ia.video_feed.cenas, ...ia.video_story.cenas].find((c) => !limpo(c.texto) || limpo(c.texto).split(' ').length > 10);
+  const curta = [...ia.video_feed.cenas, ...ia.video_story.cenas].find((c) => !limpo(c.texto) || limpo(c.texto).split(' ').length > 12);
   if (curta) return `frase de cena vazia ou comprida: "${curta.texto || ''}"`;
   return seg ? null : 'sem segmento';
 }
@@ -227,13 +228,14 @@ Responda SÓ em JSON:
 "video_story":{"cenas":[mesmo formato] (exatamente ${nStory - 1} cenas),"chamada":"até 5 palavras"},
 "imagem_feed":{"titulo":"até 7 palavras","destaque":"1 a 3 palavras do título","itens":["3 vantagens de até 4 palavras cada"],"chamada":"até 4 palavras","legenda":"até 400 caracteres + hashtags"},
 "imagem_story":{"titulo":"até 7 palavras","destaque":"...","sub":"até 12 palavras","chamada":"até 4 palavras"}}`;
-  let aviso = '';
-  for (let t = 1; t <= 4; t += 1) {
+  let aviso = ''; const recusas = [];
+  for (let t = 1; t <= 6; t += 1) {
     const ia = await iaTexto(prompt + aviso, { json: true });
     const p = problema(ia, assunto.seg);
     if (!p) return arrumar(ia, assunto.seg);
     log(`roteiro ${t} recusado: ${p}`);
-    aviso = `\n\nATENÇÃO: a resposta anterior foi recusada porque: ${p}. Corrija.`;
+    if (!recusas.includes(p)) recusas.push(p);
+    aviso = `\n\nATENÇÃO: as respostas anteriores foram recusadas porque: ${recusas.join('; ')}. Não repita nenhum desses erros.`;
   }
   throw new Error('a IA não entregou um roteiro válido');
 }
@@ -273,27 +275,24 @@ function arrumar(ia, seg) {
 // ---------- 3. material nosso ----------
 // Modelos do Studio do segmento do dia. Natal só até 25/12 e Black Friday só em novembro.
 // Só palcos (um produto grande): o encarte em grade começa vazio e numa cena de 3 s fica parecendo defeito.
-const PALCOS_GERAIS = ['palco-natal-luzes-azul', 'palco-natal-verde-dourado', 'palco-ofertas-fogo-vermelho', 'palco-palco-neon-vermelho']; // produtos de mercado
-function capasDoDia(seg) {
-  const d = new Date(Date.now() - 3 * 36e5); const md = (d.getUTCMonth() + 1) * 100 + d.getUTCDate();
-  const natal = md >= 1125 && md <= 1225; const black = md >= 1101 && md <= 1130;
-  const todas = fs.readdirSync(CAPAS).filter((f) => f.startsWith('palco-') && f.endsWith('.mp4')).map((f) => f.slice(0, -4))
-    .filter((f) => (natal || !f.includes('natal')) && (black || !f.includes('black-friday')))
-    .filter((f) => seg.capas.some((s) => f.endsWith(`--${s}`)) || (f.startsWith('palco-saude') && seg.capas.includes('saude')) || (seg.produtos.length > 0 && PALCOS_GERAIS.includes(f)));
-  const nota = (f) => { let h = DIA; for (const c of f) h = (h * 31 + c.charCodeAt(0)) % 1000003; return h; };
-  const ordem = todas.sort((a, b) => nota(a) - nota(b));
-  const naEpoca = ordem.filter((f) => /natal|black-friday/.test(f)); const resto = ordem.filter((f) => !/natal|black-friday/.test(f));
-  const lista = []; // alterna data comemorativa e modelo comum
-  while (naEpoca.length || resto.length) { if (naEpoca.length) lista.push(naEpoca.shift()); if (resto.length) lista.push(resto.shift()); }
-  return lista;
-}
 
 // Uma ou três TVs em pé sobre o próprio modelo desfocado. Sem dur = imagem parada.
+// Fundos que o dono enviou (public/studio/palco). Um por dia; farmácia usa o dela e dezembro usa os de Natal.
+let fundoHoje = 'palco-neon-vermelho';
+function escolherFundo(seg) {
+  const mes = new Date(DIA * 864e5).getUTCMonth() + 1;
+  const lista = /farm/.test(seg.nome) ? ['saude-em-oferta']
+    : mes === 12 && DIA % 2 ? ['natal-verde-dourado', 'natal-luzes-azul']
+      : mes === 11 ? ['black-friday-fita', 'black-friday-fita-selos', 'palco-neon-vermelho']
+        : ['palco-neon-vermelho', 'ofertas-fogo-vermelho', 'alerta-de-oferta'];
+  return lista[Math.floor(DIA / 2) % lista.length];
+}
 async function comporTvs(capas, destino, { w = 1080, h = 1920, dur, tvs = [] }) {
   const ext = dur ? 'mp4' : 'jpg';
-  const entradas = [capas[0], ...tvs.map((_, i) => capas[i % capas.length])].flatMap((c) => [...(dur ? ['-stream_loop', '-1'] : []), '-i', `${CAPAS}/${c}.${ext}`]);
+  const entradas = [...(dur ? ['-loop', '1', '-framerate', '30'] : []), '-i', `public/studio/palco/${fundoHoje}-v-st.webp`,
+    ...tvs.flatMap((_, i) => [...(dur ? ['-stream_loop', '-1'] : []), '-i', `${capas[i % capas.length]}.${ext}`])];
   const par = (n) => Math.round(n / 2) * 2;
-  let f = `[0:v]scale=${w}:${h}:force_original_aspect_ratio=increase,crop=${w}:${h},scale=${w / 4}:-2,boxblur=9:2,scale=${w}:${h},eq=brightness=-0.2:saturation=0.9,drawbox=c=0x080a14@0.5:t=fill[b0]`;
+  let f = `[0:v]scale=${w}:${h}:force_original_aspect_ratio=increase,crop=${w}:${h},drawbox=c=black@0.22:t=fill,format=yuv420p[b0]`;
   tvs.forEach((t, i) => {
     const tw = par(t.w); const th = par((tw * 16) / 9); const b = par(tw * 0.026); const n = 4;
     f += `;[${i + 1}:v]scale=${tw}:${th},pad=${tw + 2 * b}:${th + 2 * b}:${b}:${b}:color=0x0a0b10,pad=${tw + 2 * b + 2 * n}:${th + 2 * b + 2 * n}:${n}:${n}:color=0x${t.cor || 'ff3b3b'}[t${i}]`
@@ -320,13 +319,13 @@ function telaDoPasso(passo, capas, seg) {
   const topo = (n, t) => `<div style="width:100%;text-align:left;font-size:4.6cqw;font-weight:700;color:#ff6b6b">PASSO ${n}</div><div style="width:100%;text-align:left;font-size:8.2cqw;font-weight:900;line-height:1.08;color:#fff;margin-bottom:3cqw">${t}</div>`;
   const botao = (t, cor = '#e5202b') => `<div style="width:100%;background:${cor};color:#fff;border-radius:4cqw;padding:4.6cqw 0;text-align:center;font-size:6.2cqw;font-weight:900;margin-top:3cqw">${t}</div>`;
   const tela = (h) => `<div style="position:absolute;inset:0;background:#0e1018;padding:15cqw 6cqw 8cqw;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2.6cqw">${h}</div>`;
-  const img = (c) => urlLocal(`${CAPAS}/${c}.jpg`);
+  const img = (c) => urlLocal(`${c}.jpg`);
   if (passo === 'modelo') {
     const g = [0, 1, 2, 3].map((i) => `<div style="position:relative;border-radius:3cqw;overflow:hidden;border:${i === 1 ? '1.4cqw solid #ff3b3b' : '1.4cqw solid #262a38'}"><img src="${img(capas[i % capas.length])}" style="width:100%;height:58cqw;object-fit:cover;display:block">${i === 1 ? '<div style="position:absolute;right:2cqw;top:2cqw;width:9cqw;height:9cqw;border-radius:50%;background:#ff3b3b;color:#fff;font-size:6cqw;font-weight:900;display:flex;align-items:center;justify-content:center">✓</div>' : ''}</div>`).join('');
     return tela(`${topo(1, 'Escolha o modelo')}<div style="width:100%;display:grid;grid-template-columns:1fr 1fr;gap:3cqw">${g}</div>`);
   }
   if (passo === 'lista') {
-    const itens = seg.produtos.length ? seg.produtos.slice(0, 5).map((p) => PRODUTOS[p][0]) : ['Dipirona 500mg', 'Vitamina C', 'Protetor solar', 'Shampoo', 'Creme dental'];
+    const itens = seg.produtos.slice(0, 5).map((p) => PRODUTOS[p][0]);
     return tela(`${topo(2, 'Cole a lista de produtos')}<div style="width:100%;background:#181b27;border:.8cqw solid #343a4e;border-radius:4cqw;padding:5cqw;text-align:left;font-size:5.6cqw;line-height:1.75;font-weight:600;color:#e9ecf6">${itens.map(esc).join('<br>')}<span style="color:#ff3b3b">|</span></div>${botao('Buscar as fotos')}`);
   }
   if (passo === 'locutor') {
@@ -340,29 +339,29 @@ function telaDoPasso(passo, capas, seg) {
 }
 
 function linhaDeProduto(chave, i) {
-  const [nome, id] = PRODUTOS[chave];
+  const [nome, recorte] = PRODUTOS[chave];
   return { tipo: 'texto', classe: 'texto', w: '860px', tam: '46px', x: '50%', y: `${35 + i * 12.6}%`, anim: i % 2 ? 'dir' : 'esq', inicio: 0.25 + i * 0.28,
-    texto: `<div style="display:flex;align-items:center;gap:34px;background:#fff;border-radius:34px;padding:18px 34px;height:212px;box-shadow:0 16px 44px rgba(0,0,0,.45);text-align:left"><img src="${RECORTES}/${id}.png" style="width:176px;height:176px;object-fit:contain;flex:none"><div><div style="font-size:48px;font-weight:900;color:#14161f;line-height:1.1">${esc(nome)}</div><div style="font-size:34px;font-weight:800;color:#12a150;margin-top:8px">✓ foto entrou sozinha</div></div></div>` };
+    texto: `<div style="display:flex;align-items:center;gap:34px;background:#fff;border-radius:34px;padding:18px 34px;height:212px;box-shadow:0 16px 44px rgba(0,0,0,.45);text-align:left"><img src="${recorte}" style="width:176px;height:176px;object-fit:contain;flex:none"><div><div style="font-size:48px;font-weight:900;color:#14161f;line-height:1.1">${esc(nome)}</div><div style="font-size:34px;font-weight:800;color:#12a150;margin-top:8px">✓ foto entrou sozinha</div></div></div>` };
 }
 
 // ---------- 4. montagem ----------
-async function montarVideo(nome, cenasIA, chamada, durs, { trilha, capas, seg, estilo }) {
+async function montarVideo(nome, cenasIA, chamada, durs, { trilha, capas, seg, estilo, analise }) {
   const cenas = []; let k = 0;
   const anims = ['pop', 'sobe-forte', 'zoom', 'desce'];
   const faixa = { estilo, y: '17.2%', h: 290, max: 92 };
   for (const [i, c] of cenasIA.slice(0, durs.length - 1).entries()) {
-    const d = durs[i]; const anim = anims[i % anims.length];
+    const d = durs[i]; const ref = ritmoDaReferencia(analise, i, durs.length - 1); const anim = ref.anim || anims[i % anims.length];
     const minhas = [0, 1, 2, 3].map((j) => capas[(k + j) % capas.length]);
     const tvs = c.visual === 'tv' ? [{ w: 590, x: 540, y: 1050 }]
-      : c.visual === 'varias_tvs' ? [{ w: 370, x: 190, y: 1060, cor: '6b7080' }, { w: 370, x: 890, y: 1060, cor: '6b7080' }, { w: 510, x: 540, y: 1040 }] : [];
-    k += c.visual === 'varias_tvs' ? 3 : 1;
+      : c.visual === 'varias_tvs' ? [{ w: 370, x: 190, y: 1060, cor: '6b7080' }, { w: 370, x: 890, y: 1060, cor: '6b7080' }, { w: 510, x: 540, y: 1040 }] : c.visual === 'so_texto' ? [{ w: 270, x: 190, y: 1400, cor: 'ffd34d' }, { w: 270, x: 890, y: 1400, cor: 'ffd34d' }, { w: 330, x: 540, y: 1370, cor: 'ffd34d' }] : [];
+    k += tvs.length === 3 ? 3 : 1;
     const fundoVideo = await comporTvs(minhas, path.join(PASTA, `${nome}-c${i + 1}.mp4`), { dur: d, tvs });
     const camadas = [];
-    if (c.visual === 'so_texto') camadas.push(legenda(c, { estilo, y: '46%', h: 760, max: 150, anim }));
+    if (c.visual === 'so_texto') camadas.push(legenda(c, { estilo, y: '30%', h: 640, max: 150, anim }));
     else camadas.push(legenda(c, { ...faixa, anim }));
     if (c.visual === 'celular_passo') camadas.push({ tipo: 'celular', w: '47%', x: '50%', y: '56%', anim: i % 2 ? 'sobe-forte' : 'pop', inicio: 0.05, telas: [telaDoPasso(c.passo, minhas, seg)] });
     if (c.visual === 'produtos') seg.produtos.slice(0, 4).forEach((p, j) => camadas.push(linhaDeProduto(p, j)));
-    cenas.push({ duracao_s: c.visual === 'produtos' ? Math.max(d, 3) : d, camera: tvs.length ? (i % 2 ? 'zoom-out' : 'zoom-in') : 'zoom-in', cor: '#0b1020', veu: false, fundoVideo, marca: false, efeito: i === 0 ? 'brilho' : undefined, camadas });
+    cenas.push({ duracao_s: c.visual === 'produtos' ? Math.max(d, 3) : d, camera: ref.camera || (tvs.length && i % 2 ? 'zoom-out' : 'zoom-in'), cor: '#0b1020', veu: false, fundoVideo, marca: false, flash: ref.flash || undefined, efeito: i === 0 || ref.brilho ? 'brilho' : undefined, camadas });
   }
   const fim = limpo(chamada) || 'Conheça o sistema';
   cenas.push({
@@ -374,7 +373,7 @@ async function montarVideo(nome, cenasIA, chamada, durs, { trilha, capas, seg, e
       { tipo: 'botao', icone: 'megafone', texto: 'CHAME NO DIRECT', tam: '52px', x: '50%', y: '66%', anim: 'pop', inicio: 0.6, enfase: 'pulsa' },
     ],
   });
-  const r = await criarVideo({ titulo: nome, formato: '9:16', fps: 30, trilha: `public/studio/trilhas/${trilha}.mp3`, cenas }, { saida: path.join(PASTA, nome), log: () => {} });
+  const r = await criarVideo({ titulo: nome, formato: '9:16', fps: 30, fonte: FONTE, trilha: `public/studio/trilhas/${trilha}.mp3`, cenas }, { saida: path.join(PASTA, nome), log: () => {} });
   log(`${nome}: ${r.info.duracao}s, ${(r.info.tamanho / 1e6).toFixed(1)} MB (${cenasIA.map((c) => c.visual).join(', ')})`);
   return r.video;
 }
@@ -399,7 +398,7 @@ async function montarImagem(nome, peca, formato, capas) {
     texto: `<div style="display:flex;align-items:center;gap:26px;text-align:left;font-weight:800;line-height:1.14;text-shadow:0 3px 14px rgba(0,0,0,.8)"><span style="flex:none;width:76px;height:76px;border-radius:50%;background:#12a150;color:#fff;font-size:46px;display:flex;align-items:center;justify-content:center;text-shadow:none">✓</span><span>${esc(t)}</span></div>` }));
   camadas.push({ tipo: 'texto', classe: 'texto', w: '900px', tam: '48px', x: '50%', y: p(story ? 1665 : 1252), ...fixo,
     texto: `<div style="text-align:center"><span style="display:inline-block;background:#e5202b;color:#fff;font-weight:900;border-radius:999px;padding:.5em 1.1em;box-shadow:0 14px 40px rgba(0,0,0,.45)">${esc(limpo(peca.chamada) || 'Chame no direct')}</span></div>` });
-  const r = await criarVideo({ titulo: nome, formato, fps: 30, cenas: [{ duracao_s: 3, camera: 'parado', marca: false, veu: false, cor: '#0b1020', fundo, camadas }] }, { saida: path.join(PASTA, nome), gerarVideo: false, log: () => {} });
+  const r = await criarVideo({ titulo: nome, formato, fps: 30, fonte: FONTE, cenas: [{ duracao_s: 3, camera: 'parado', marca: false, veu: false, cor: '#0b1020', fundo, camadas }] }, { saida: path.join(PASTA, nome), gerarVideo: false, log: () => {} });
   const jpg = path.join(PASTA, `${nome}.jpg`); // o Instagram só aceita JPEG
   await rodar(FFMPEG, ['-y', '-i', r.cenasPng[0], '-q:v', '2', jpg]);
   return jpg;
@@ -419,10 +418,11 @@ async function principal() {
   const ia = await roteirizar({ feed: recFeed, story: recStory, nFeed: dFeed.length, nStory: dStory.length, refsTexto, aprendizado: textoAprendido(aprendido, jaDito), assunto });
   log(`tema do dia: ${ia.tema}`);
   fs.writeFileSync(path.join(PASTA, 'roteiro.json'), JSON.stringify(ia, null, 2));
-  const capas = capasDoDia(assunto.seg); const outras = [...capas.slice(5), ...capas.slice(0, 5)];
+  fundoHoje = escolherFundo(assunto.seg);
+  const capas = await criarCapas(assunto.seg, { DIA, PASTA, rodar, tipo: assunto.tipo }); const outras = [...capas.slice(4), ...capas.slice(0, 4)];
   const comum = { seg: assunto.seg, estilo: DIA % 2 ? 'caixa' : 'limpa' };
-  const vFeed = await montarVideo('reels-feed', ia.video_feed.cenas, ia.video_feed.chamada, dFeed, { ...comum, capas, trilha: TRILHAS[DIA % TRILHAS.length] });
-  const vStory = await montarVideo('video-story', ia.video_story.cenas, ia.video_story.chamada, dStory, { ...comum, capas: outras, trilha: TRILHAS[(DIA + 3) % TRILHAS.length] });
+  const vFeed = await montarVideo('reels-feed', ia.video_feed.cenas, ia.video_feed.chamada, dFeed, { ...comum, capas, analise: recFeed?.analise, trilha: TRILHAS[DIA % TRILHAS.length] });
+  const vStory = await montarVideo('video-story', ia.video_story.cenas, ia.video_story.chamada, dStory, { ...comum, capas: outras, analise: recStory?.analise, trilha: TRILHAS[(DIA + 3) % TRILHAS.length] });
   const iFeed = await montarImagem('imagem-feed', ia.imagem_feed, '4:5', capas);
   const iStory = await montarImagem('imagem-story', ia.imagem_story, '9:16', outras);
 

@@ -172,7 +172,12 @@ function htmlDaCamada(L, i) {
   return `<div id="cam${i}" class="camada ${classe}" style="${estiloPos}${extra}">${conteudo}</div>`;
 }
 
-function htmlDaCena(cena, { w, h }) {
+// Letra própria do roteiro (`fonte`: caminho do .ttf no projeto). Vai dentro da página: igual aqui e na nuvem.
+const letraEmbutida = (fonte) => (fonte
+  ? `@font-face{font-family:Letra;font-weight:300 900;src:url(data:font/ttf;base64,${fs.readFileSync(path.join(RAIZ, fonte)).toString('base64')})}`
+  : '');
+
+function htmlDaCena(cena, { w, h, fonte }) {
   const fonteBase = Math.round(h * 0.052);
   const temVeu = cena.veu !== false && (!!cena.fundo || !!cena.fundoVideo);
   const camadas = cena.camadas || (cena.html ? [{ tipo: 'html', html: cena.html, x: '50%', y: '50%', anim: cena.anim || 'sobe', inicio: 0 }] : []);
@@ -181,10 +186,11 @@ function htmlDaCena(cena, { w, h }) {
     : htmlDaCamada(L, i))).join('\n');
 
   return `<!doctype html><html><head><meta charset="utf-8"><style>
+  ${letraEmbutida(fonte)}
   *{margin:0;padding:0;box-sizing:border-box}
   html,body{width:${w}px;height:${h}px;overflow:hidden;background:#000}
   #palco{position:relative;width:${w}px;height:${h}px;${fundoComoCss(cena.cor)}
-    font-family:'Segoe UI',Arial,sans-serif;color:#fff;will-change:transform}
+    font-family:${fonte ? 'Letra,' : ''}'Segoe UI',Arial,sans-serif;color:#fff;will-change:transform}
   .fundo{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:0}
   #efxvid{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:6;pointer-events:none}
   #veu{position:absolute;inset:0;z-index:1;${temVeu ? 'background:linear-gradient(180deg,rgba(0,0,0,.42),rgba(0,0,0,.12) 42%,rgba(0,0,0,.6));' : ''}pointer-events:none}
@@ -217,7 +223,7 @@ function htmlDaCena(cena, { w, h }) {
   #particulas{position:absolute;inset:0;z-index:3;pointer-events:none}
   #flash{position:absolute;inset:0;z-index:7;background:#fff;opacity:0;pointer-events:none;mix-blend-mode:screen}
   /* F-427: estilo "agência" (título 3D, celular com telas, cartão de preço, pílulas com ícone, botão WhatsApp) */
-  .titulo-3d{font-family:Impact,'Arial Black','Segoe UI',sans-serif;font-weight:900;font-style:italic;text-transform:uppercase;
+  .titulo-3d{font-family:${fonte ? 'Letra,' : ''}Impact,'Arial Black','Segoe UI',sans-serif;font-weight:900;font-style:italic;text-transform:uppercase;
     line-height:.95;letter-spacing:.01em;font-size:${Math.round(fonteBase * 1.5)}px;color:#fff;-webkit-text-stroke:2px #1a0000;
     text-shadow:1px 1px 0 #5a0000,2px 2px 0 #5a0000,3px 3px 0 #4a0000,4px 4px 0 #4a0000,5px 5px 0 #3a0000,6px 6px 0 #3a0000,7px 7px 0 #2a0000,8px 8px 0 #2a0000,10px 16px 26px rgba(0,0,0,.75)}
   .titulo-3d .g{display:block;font-size:1.75em}
@@ -494,7 +500,7 @@ export async function criarVideo(roteiro, { saida, gerarVideo = true, log = cons
       // origem about:blank e o Chromium BLOQUEIA sub-recursos file:// (imagens/vídeos
       // ficam pretos/quebrados). Gravar o HTML num arquivo e navegar nele resolve.
       const htmlCena = path.join(saida, `cena-${n}.html`);
-      fs.writeFileSync(htmlCena, htmlDaCena(cena, { w, h }));
+      fs.writeFileSync(htmlCena, htmlDaCena(cena, { w, h, fonte: roteiro.fonte }));
       await pagina.goto(url.pathToFileURL(htmlCena).href, { waitUntil: 'networkidle', timeout: 60_000 });
       await pagina.evaluate(async () => {
         await document.fonts.ready;
