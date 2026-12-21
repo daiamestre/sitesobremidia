@@ -176,6 +176,10 @@ function htmlDaCamada(L, i) {
 const letraEmbutida = (fonte) => (fonte
   ? `@font-face{font-family:Letra;font-weight:300 900;src:url(data:font/ttf;base64,${fs.readFileSync(path.join(RAIZ, fonte)).toString('base64')})}`
   : '');
+// Letra padrão do NOME DO PRODUTO (a mesma do Palco de Ofertas), só quando a cena usa.
+const letraDoNome = (cena) => (JSON.stringify(cena).includes('font-family:Nome')
+  ? `@font-face{font-family:Nome;font-weight:800;src:url(data:font/ttf;base64,${fs.readFileSync(path.join(RAIZ, 'public/studio/fontes/Poppins-ExtraBold.ttf')).toString('base64')})}`
+  : '');
 
 function htmlDaCena(cena, { w, h, fonte }) {
   const fonteBase = Math.round(h * 0.052);
@@ -186,7 +190,7 @@ function htmlDaCena(cena, { w, h, fonte }) {
     : htmlDaCamada(L, i))).join('\n');
 
   return `<!doctype html><html><head><meta charset="utf-8"><style>
-  ${letraEmbutida(fonte)}
+  ${letraEmbutida(fonte)}${letraDoNome(cena)}
   *{margin:0;padding:0;box-sizing:border-box}
   html,body{width:${w}px;height:${h}px;overflow:hidden;background:#000}
   #palco{position:relative;width:${w}px;height:${h}px;${fundoComoCss(cena.cor)}

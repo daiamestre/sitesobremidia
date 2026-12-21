@@ -50,7 +50,9 @@ import { listarProjetos, meuSaldo, obterProjeto, salvarNasMidias, salvarProjeto 
 import { baixar, nomeDoArquivo } from '@/lib/studioai/exportar';
 import type { PastaDaGaleria } from '@/lib/galeria';
 import { CHAVE_PROJETO_DO_CORE } from '@/lib/studio/video/doCore';
-import { SEGMENTOS_DE_VIDEO, modelosDoSegmento, projetoDoModeloDeVideo } from '@/lib/studio/video/modelosDeVideo';
+import { SEGMENTOS_DE_VIDEO, modelosDoSegmento, projetoDoModeloDeVideo, type ModeloDeVideo } from '@/lib/studio/video/modelosDeVideo';
+import { produtosDoCatalogo } from '@/lib/studio/video/produtosDoSegmento';
+import { VideoDaCapa } from '@/components/studio/VideoDaCapa';
 import { cn } from '@/lib/utils';
 import { useIsMobile } from '@/hooks/use-mobile';
 
@@ -150,6 +152,7 @@ export function EditorDeVideo({ embutido = false, projetoInicial = null, nomeIni
   const [escolher, setEscolher] = useState<null | 'galeria' | 'arte' | 'elementos'>(null);
   const [verModelos, setVerModelos] = useState(false);
   const [segVideo, setSegVideo] = useState<string | null>(null); // F-438: segmento escolhido na janela de modelos
+  const [montandoModelo, setMontandoModelo] = useState<string | null>(null);
   const [carregado, setCarregado] = useState(!projetoId);
   const tela = useRef<HTMLCanvasElement | null>(null);
   const motor = useRef<MotorDeVideo | null>(null);
@@ -665,6 +668,17 @@ export function EditorDeVideo({ embutido = false, projetoInicial = null, nomeIni
       {!(mesa && celular) && painelPronto}
     </>
   );
+  async function abrirModelo(m: ModeloDeVideo) {
+    const seg = SEGMENTOS_DE_VIDEO.find((s) => s.id === segVideo); if (!seg || montandoModelo) return;
+    setMontandoModelo(m.id);
+    try {
+      // o encarte enche com os recortes do catálogo; o palco usa os exemplos do segmento (ou 4 do catálogo, quando não há)
+      const doCatalogo = m.tipo === 'encarte' || !seg.produtos.length ? await produtosDoCatalogo(seg.trilha) : [];
+      const novo = projetoDoModeloDeVideo(m.id, seg.id, m.tipo === 'palco' ? doCatalogo.slice(0, 4) : doCatalogo);
+      lembrar(); setP(novo); setNome(`${m.nome} - ${seg.nome}`); setExportado(null); setSel(null); setVerModelos(false);
+      toast.success(`Modelo "${m.nome}" aberto. Edite à vontade.`);
+    } finally { setMontandoModelo(null); }
+  }
   const janelas = (
     <>
       <Dialog open={verModelos} onOpenChange={setVerModelos}>
@@ -681,15 +695,27 @@ export function EditorDeVideo({ embutido = false, projetoInicial = null, nomeIni
               ))}
             </div>
           ) : (
-            <div className="grid gap-2">
-              {modelosDoSegmento(segVideo).map((m) => (
-                <button key={m.id} type="button" data-testid={`video-modelo-${m.id}`}
-                  onClick={() => { const novo = projetoDoModeloDeVideo(m.id, segVideo); lembrar(); setP(novo); setNome(`${m.nome} - ${SEGMENTOS_DE_VIDEO.find((s) => s.id === segVideo)?.nome ?? ''}`); setExportado(null); setSel(null); setVerModelos(false); toast.success(`Modelo "${m.nome}" aberto. Edite à vontade.`); }}
-                  className="rounded-xl border border-white/10 bg-white/5 p-3 text-left hover:border-[#FFD400]/60 hover:bg-white/10">
-                  <span className="block text-sm font-bold">{m.nome}</span>
-                  <span className="block text-xs text-slate-400">{m.descricao} · {m.formato} · {Math.round(duracaoTotal(projetoDoModeloDeVideo(m.id, segVideo)))} s</span>
-                </button>
-              ))}
+            <div className="grid gap-3">
+              {(['palco', 'encarte'] as const).map((tipo) => {
+                const doTipo = modelosDoSegmento(segVideo).filter((m) => m.tipo === tipo);
+                return doTipo.length > 0 && (
+                  <section key={tipo} className="grid gap-2">
+                    <h3 className="text-sm font-bold text-[#FFD400]">{tipo === 'palco' ? 'Palcos de ofertas' : 'Encartes'}</h3>
+                    <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
+                      {doTipo.map((m) => (
+                        <button key={m.id} type="button" data-testid={`video-modelo-${m.id}`} disabled={!!montandoModelo} onClick={() => void abrirModelo(m)}
+                          className="flex flex-col gap-1 rounded-xl border border-white/10 bg-white/5 p-2 text-left hover:border-[#FFD400]/60 hover:bg-white/10 disabled:opacity-60">
+                          <span className="relative block aspect-[9/16] w-full overflow-hidden rounded-lg bg-black/30">
+                            {m.capa && <VideoDaCapa capa={m.capa} />}
+                            {montandoModelo === m.id && <span className="absolute inset-0 grid place-items-center bg-black/60"><Loader2 className="h-6 w-6 animate-spin" /></span>}
+                          </span>
+                          <span className="text-xs font-bold leading-tight">{m.nome}</span>
+                        </button>
+                      ))}
+                    </div>
+                  </section>
+                );
+              })}
               <button type="button" data-testid="video-modelos-voltar" onClick={() => setSegVideo(null)} className="rounded-xl border border-white/10 p-2 text-sm font-semibold text-slate-300 hover:bg-white/10">Trocar segmento</button>
             </div>
           )}

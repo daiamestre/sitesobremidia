@@ -17,7 +17,7 @@ import { rest, enviarArquivo, iaTexto } from './redes-comum.mjs';
 import { FFMPEG } from './analisar-video.mjs';
 import { licoes } from './desempenho-postagens.mjs';
 import { criarVideo } from '../studio/criar-video.mjs';
-import { ASSUNTOS, PRODUTOS, SEGMENTOS, criarCapas } from './capas-do-dia.mjs';
+import { ASSUNTOS, PRODUTOS, criarCapas, segmentoDoDia } from './capas-do-dia.mjs';
 
 const args = process.argv.slice(2);
 const tem = (n) => args.includes(`--${n}`);
@@ -39,7 +39,7 @@ const DIA = Math.floor((Date.now() - 3 * 36e5) / 864e5) + ADIANTAR; // dia de Br
 const FONTE = 'public/studio/fontes/Fredoka.ttf'; // a nuvem não tem a Segoe UI: a letra vai junto, igual à das capas
 
 function assuntoDoDia() {
-  const seg = SEGMENTOS[DIA % SEGMENTOS.length]; const a = ASSUNTOS[DIA % ASSUNTOS.length];
+  const seg = segmentoDoDia(DIA); const a = ASSUNTOS[DIA % ASSUNTOS.length];
   return { seg, tipo: a.tipo, texto: `${a.texto} (para ${seg.nome})` };
 }
 
@@ -151,7 +151,7 @@ function duracoes(analise, { maxCenas, alvo }) {
 }
 
 // ---------- 2. roteiro ----------
-const VISUAIS = ['tv', 'varias_tvs', 'celular_passo', 'produtos', 'so_texto'];
+const VISUAIS = ['tv', 'varias_tvs', 'encartes', 'celular_passo', 'produtos', 'so_texto'];
 const PASSOS = ['modelo', 'lista', 'locutor', 'criar', 'pronto'];
 // "Clique aqui" não existe em vídeo nem em imagem; e só a foto entra sozinha, o preço é a loja que informa.
 const PROIBIDO = /outdoor|led na rua|mídia externa|R\$|\bgr[aá]tis\b|gratuit|garanti|meenu|concorrente|\bclica|\bclique|\blink\b|inclus[oa]|\bminutos?\b|\bsegundos?\b|\breal\b|\breais\b|pre[cç]os?( \S+)? entra/i;
@@ -218,6 +218,7 @@ ${aprendizado}
 Cada cena tem um "visual", escolhido pelo que o vídeo estudado mostra naquele momento e pelo texto da cena:
 - "tv": a TV da loja passando um vídeo de ofertas feito no sistema
 - "varias_tvs": três modelos de vídeo lado a lado (variedade de modelos)
+- "encartes": encartes prontos do sistema, de vários segmentos e em todos os tamanhos (TV deitada, TV em pé, story, feed, quadrado e folha para imprimir); não diga que é só A4
 - "celular_passo": tela do sistema no celular; diga o "passo": modelo (escolher o modelo), lista (colar a lista de produtos), locutor (escolher locutor e música), criar (tocar em Criar meu vídeo), pronto (vídeo pronto na TV)
 ${assunto.seg.produtos.length ? '- "produtos": a lista de produtos ganhando a foto sozinha\n' : ''}- "so_texto": só a frase grande (bom para pergunta ou virada)
 Regras: a 1ª cena é o GANCHO e precisa parar a pessoa em 2 segundos: pergunta que incomoda, surpresa ou promessa de mostrar algo (nunca uma frase de propaganda como "sua loja precisa de..."). A chamada final convida a chamar no direct ou conhecer o sistema; nunca "clique aqui" nem "link". Não prometa tempo nem valor (nada de "um minuto", "segundos", "menos de um real"): diga "poucos toques". Só a FOTO entra sozinha: o preço quem informa é a loja. Varie os visuais. O texto da cena tem que combinar com o visual. Frases curtas, concretas, de quem conversa com o dono da loja. Sem preço, sem número inventado, sem promessa de resultado, sem a palavra grátis, sem emoji nas cenas.
@@ -268,6 +269,12 @@ function arrumar(ia, seg) {
         c.passo = PASSOS[passo];
       }
     });
+    // Ordem do dono: todo vídeo mostra os encartes prontos do sistema; os modelos, segmentos e tamanhos mudam todo dia até passar por todos.
+    if (!v.cenas.some((c) => c.visual === 'encartes')) {
+      const meio = v.cenas.slice(1);
+      const troca = ['varias_tvs', 'tv', 'so_texto'].map((x) => meio.find((c) => c.visual === x)).find(Boolean) || meio.find((c) => c.visual === 'produtos') || meio.at(-1);
+      if (troca) troca.visual = 'encartes';
+    }
   }
   return ia;
 }
@@ -287,15 +294,54 @@ function escolherFundo(seg) {
         : ['palco-neon-vermelho', 'ofertas-fogo-vermelho', 'alerta-de-oferta'];
   return lista[Math.floor(DIA / 2) % lista.length];
 }
+// Encartes prontos do sistema (criarCapas devolve as folhas do dia, de vários segmentos e tamanhos).
+// Cada cena pega as próximas três da fila, de segmentos diferentes. Com uma deitada: ela em cima e duas embaixo; senão, as três lado a lado.
+// A da frente fica por último.
+function triosDeFolhas(folhas) {
+  const resto = [...folhas]; const trios = [];
+  while (resto.length && trios.length < folhas.length) {
+    const trio = [];
+    for (const serve of [(f) => ['hortifruti', 'mercado', 'acougue'].includes(f.seg), (f) => f.razao >= 0.95 || !trio.some((x) => x.razao < 0.95), () => true]) {
+      const i = resto.findIndex((f) => serve(f) && !trio.some((x) => x.seg === f.seg) && (f.razao >= 0.95 || !trio.some((x) => x.razao < 0.95)));
+      if (i >= 0) trio.push(...resto.splice(i, 1));
+    }
+    if (!trio.length) break;
+    // sobrou menos de três: completa com folhas em pé de outros segmentos
+    for (const f of folhas) if (trio.length < 3 && f.razao >= 0.95 && !trio.some((x) => x.seg === f.seg)) trio.push(f);
+    trios.push(trio);
+  }
+  return trios;
+}
+function comEncartes(folhas, giro, { topo, base }) {
+  const trios = triosDeFolhas(folhas); if (!trios.length) return [];
+  const trio = trios[giro % trios.length];
+  const meio = (topo + base) / 2; const alto = base - topo;
+  const caber = (f, w, h) => Math.min(w, h / f.razao);
+  const deitada = trio.find((f) => f.razao < 0.95);
+  if (deitada) {
+    const dois = trio.filter((f) => f !== deitada);
+    const w = caber(deitada, 880, alto * 0.46); const hd = w * deitada.razao; const sobra = alto - hd - 40;
+    return [{ folha: deitada, w, x: 540, y: topo + hd / 2 }, ...dois.map((f, i) => { const l = caber(f, 450, sobra); return { folha: f, w: l, x: i ? 790 : 290, y: topo + hd + 40 + (l * f.razao) / 2 }; })];
+  }
+  const [f, e, d] = trio;
+  return [e && { folha: e, w: caber(e, 430, alto * 0.72), x: 240, y: meio + 20 }, d && { folha: d, w: caber(d, 430, alto * 0.72), x: 840, y: meio + 20 }, { folha: f, w: caber(f, 600, alto), x: 540, y: meio }].filter(Boolean);
+}
+// Uma folha só, dentro da área
+function umEncarte(folhas, giro, { w, h, x, y }) {
+  const f = folhas[giro % folhas.length];
+  return f ? [{ folha: f, w: Math.min(w, h / f.razao), x, y }] : [];
+}
 async function comporTvs(capas, destino, { w = 1080, h = 1920, dur, tvs = [] }) {
   const ext = dur ? 'mp4' : 'jpg';
   const entradas = [...(dur ? ['-loop', '1', '-framerate', '30'] : []), '-i', `public/studio/palco/${fundoHoje}-v-st.webp`,
-    ...tvs.flatMap((_, i) => [...(dur ? ['-stream_loop', '-1'] : []), '-i', `${capas[i % capas.length]}.${ext}`])];
+    ...tvs.flatMap((t, i) => (t.folha ? [...(dur ? ['-loop', '1', '-framerate', '30'] : []), '-i', `${t.folha.base}.jpg`]
+      : [...(dur ? ['-stream_loop', '-1'] : []), '-i', `${capas[i % capas.length]}.${ext}`]))];
   const par = (n) => Math.round(n / 2) * 2;
   let f = `[0:v]scale=${w}:${h}:force_original_aspect_ratio=increase,crop=${w}:${h},drawbox=c=black@0.22:t=fill,format=yuv420p[b0]`;
   tvs.forEach((t, i) => {
-    const tw = par(t.w); const th = par((tw * 16) / 9); const b = par(tw * 0.026); const n = 4;
-    f += `;[${i + 1}:v]scale=${tw}:${th},pad=${tw + 2 * b}:${th + 2 * b}:${b}:${b}:color=0x0a0b10,pad=${tw + 2 * b + 2 * n}:${th + 2 * b + 2 * n}:${n}:${n}:color=0x${t.cor || 'ff3b3b'}[t${i}]`
+    const tw = par(t.w); const th = par(tw * (t.folha ? t.folha.razao : 16 / 9)); const papel = !!t.folha?.papel;
+    const b = par(papel ? 6 : tw * 0.026); const n = 4; // papel: filete branco; tela: moldura de TV
+    f += `;[${i + 1}:v]scale=${tw}:${th},pad=${tw + 2 * b}:${th + 2 * b}:${b}:${b}:color=0x${papel ? 'ffffff' : '0a0b10'},pad=${tw + 2 * b + 2 * n}:${th + 2 * b + 2 * n}:${n}:${n}:color=0x${t.cor || (t.folha ? '20232e' : 'ff3b3b')}[t${i}]`
       + `;[b${i}][t${i}]overlay=${Math.round(t.x - tw / 2 - b - n)}:${Math.round(t.y - th / 2 - b - n)}${dur ? ':shortest=0' : ''}[b${i + 1}]`;
   });
   const saida = dur ? ['-t', String(dur + 0.6), '-an', '-r', '30', '-c:v', 'libx264', '-preset', 'veryfast', '-crf', '19', '-g', '6', '-pix_fmt', 'yuv420p'] : ['-frames:v', '1', '-q:v', '2'];
@@ -338,21 +384,22 @@ function telaDoPasso(passo, capas, seg) {
   return `<div style="position:absolute;inset:0;background:#000"><img src="${img(capas[1 % capas.length])}" style="width:100%;height:100%;object-fit:cover"><div style="position:absolute;left:6cqw;right:6cqw;bottom:9cqw;background:#12a150;color:#fff;border-radius:4cqw;padding:4.4cqw 0;text-align:center;font-size:6.2cqw;font-weight:900">✓ Vídeo na TV da loja</div></div>`;
 }
 
-function linhaDeProduto(chave, i) {
-  const [nome, recorte] = PRODUTOS[chave];
-  return { tipo: 'texto', classe: 'texto', w: '860px', tam: '46px', x: '50%', y: `${35 + i * 12.6}%`, anim: i % 2 ? 'dir' : 'esq', inicio: 0.25 + i * 0.28,
-    texto: `<div style="display:flex;align-items:center;gap:34px;background:#fff;border-radius:34px;padding:18px 34px;height:212px;box-shadow:0 16px 44px rgba(0,0,0,.45);text-align:left"><img src="${recorte}" style="width:176px;height:176px;object-fit:contain;flex:none"><div><div style="font-size:48px;font-weight:900;color:#14161f;line-height:1.1">${esc(nome)}</div><div style="font-size:34px;font-weight:800;color:#12a150;margin-top:8px">✓ foto entrou sozinha</div></div></div>` };
+// REGRA DO DONO (F-361): o nome fica SEMPRE EM CIMA do produto, a uma distância média, e acompanha o tamanho dele. Letra padrão do Palco de Ofertas.
+function produtoNaCena(chave, i) {
+  const [nome, url] = PRODUTOS[chave]; const recorte = url.startsWith('/') ? urlLocal(`public${url}`) : url;
+  return { tipo: 'texto', classe: 'texto', w: '470px', tam: '42px', x: i % 2 ? '74%' : '26%', y: i < 2 ? '44%' : '72%', anim: i % 2 ? 'dir' : 'esq', inicio: 0.25 + i * 0.28,
+    texto: `<div style="height:480px;display:flex;flex-direction:column;align-items:center;justify-content:flex-end"><div style="flex:none;font-family:Nome,'Segoe UI',sans-serif;font-size:42px;font-weight:800;text-transform:uppercase;color:#fff;line-height:1.05;text-wrap:balance;text-shadow:0 5px 14px rgba(60,0,8,.65);margin-bottom:30px">${esc(nome)}</div><img src="${recorte}" style="flex:none;display:block;max-width:400px;max-height:350px;width:auto;height:auto;filter:drop-shadow(0 10px 14px #0008)"></div>` };
 }
 
 // ---------- 4. montagem ----------
-async function montarVideo(nome, cenasIA, chamada, durs, { trilha, capas, seg, estilo, analise }) {
-  const cenas = []; let k = 0;
+async function montarVideo(nome, cenasIA, chamada, durs, { trilha, capas, folhas, giro = 0, seg, estilo, analise }) {
+  const cenas = []; let k = 0; let g = DIA + giro;
   const anims = ['pop', 'sobe-forte', 'zoom', 'desce'];
   const faixa = { estilo, y: '17.2%', h: 290, max: 92 };
   for (const [i, c] of cenasIA.slice(0, durs.length - 1).entries()) {
     const d = durs[i]; const ref = ritmoDaReferencia(analise, i, durs.length - 1); const anim = ref.anim || anims[i % anims.length];
     const minhas = [0, 1, 2, 3].map((j) => capas[(k + j) % capas.length]);
-    const tvs = c.visual === 'tv' ? [{ w: 590, x: 540, y: 1050 }]
+    const tvs = c.visual === 'encartes' ? comEncartes(folhas, g++, { topo: 520, base: 1600 }) : c.visual === 'tv' ? [{ w: 590, x: 540, y: 1050 }]
       : c.visual === 'varias_tvs' ? [{ w: 370, x: 190, y: 1060, cor: '6b7080' }, { w: 370, x: 890, y: 1060, cor: '6b7080' }, { w: 510, x: 540, y: 1040 }] : c.visual === 'so_texto' ? [{ w: 270, x: 190, y: 1400, cor: 'ffd34d' }, { w: 270, x: 890, y: 1400, cor: 'ffd34d' }, { w: 330, x: 540, y: 1370, cor: 'ffd34d' }] : [];
     k += tvs.length === 3 ? 3 : 1;
     const fundoVideo = await comporTvs(minhas, path.join(PASTA, `${nome}-c${i + 1}.mp4`), { dur: d, tvs });
@@ -360,7 +407,7 @@ async function montarVideo(nome, cenasIA, chamada, durs, { trilha, capas, seg, e
     if (c.visual === 'so_texto') camadas.push(legenda(c, { estilo, y: '30%', h: 640, max: 150, anim }));
     else camadas.push(legenda(c, { ...faixa, anim }));
     if (c.visual === 'celular_passo') camadas.push({ tipo: 'celular', w: '47%', x: '50%', y: '56%', anim: i % 2 ? 'sobe-forte' : 'pop', inicio: 0.05, telas: [telaDoPasso(c.passo, minhas, seg)] });
-    if (c.visual === 'produtos') seg.produtos.slice(0, 4).forEach((p, j) => camadas.push(linhaDeProduto(p, j)));
+    if (c.visual === 'produtos') seg.produtos.slice(0, 4).forEach((p, j) => camadas.push(produtoNaCena(p, j)));
     cenas.push({ duracao_s: c.visual === 'produtos' ? Math.max(d, 3) : d, camera: ref.camera || (tvs.length && i % 2 ? 'zoom-out' : 'zoom-in'), cor: '#0b1020', veu: false, fundoVideo, marca: false, flash: ref.flash || undefined, efeito: i === 0 || ref.brilho ? 'brilho' : undefined, camadas });
   }
   const fim = limpo(chamada) || 'Conheça o sistema';
@@ -378,15 +425,15 @@ async function montarVideo(nome, cenasIA, chamada, durs, { trilha, capas, seg, e
   return r.video;
 }
 
-async function montarImagem(nome, peca, formato, capas) {
+async function montarImagem(nome, peca, formato, capas, folhas) {
   const story = formato === '9:16';
   const h = story ? 1920 : 1350;
   const p = (px) => `${((px / h) * 100).toFixed(2)}%`;
   const itens = (peca.itens || []).map(limpo).filter(Boolean).slice(0, 3);
   const lista = !story && itens.length === 3;
-  const tvs = lista ? [{ w: 400, x: 290, y: 770 }]
-    : story ? [{ w: 350, x: 185, y: 1165, cor: '6b7080' }, { w: 350, x: 895, y: 1165, cor: '6b7080' }, { w: 480, x: 540, y: 1145 }]
-      : [{ w: 290, x: 190, y: 790, cor: '6b7080' }, { w: 290, x: 890, y: 790, cor: '6b7080' }, { w: 390, x: 540, y: 780 }];
+  // A imagem de feed e a de story mostram sempre os encartes prontos do sistema, um arranjo em cada.
+  const [topo, base] = story ? [690, 1570] : [385, 1165];
+  const tvs = lista ? umEncarte(folhas, DIA, { w: 490, h: base - topo, x: 285, y: 775 }) : comEncartes(folhas, DIA + (story ? 1 : 0), { topo, base });
   const fundo = await comporTvs(capas, path.join(PASTA, `${nome}-fundo.jpg`), { h, tvs });
   const fixo = { anim: 'aparece', inicio: 0 };
   const camadas = [
@@ -419,12 +466,12 @@ async function principal() {
   log(`tema do dia: ${ia.tema}`);
   fs.writeFileSync(path.join(PASTA, 'roteiro.json'), JSON.stringify(ia, null, 2));
   fundoHoje = escolherFundo(assunto.seg);
-  const capas = await criarCapas(assunto.seg, { DIA, PASTA, rodar, tipo: assunto.tipo }); const outras = [...capas.slice(4), ...capas.slice(0, 4)];
-  const comum = { seg: assunto.seg, estilo: DIA % 2 ? 'caixa' : 'limpa' };
+  const { capas, folhas } = await criarCapas(assunto.seg, { DIA, PASTA, rodar, tipo: assunto.tipo }); const outras = [...capas.slice(4), ...capas.slice(0, 4)];
+  const comum = { seg: assunto.seg, folhas, estilo: DIA % 2 ? 'caixa' : 'limpa' };
   const vFeed = await montarVideo('reels-feed', ia.video_feed.cenas, ia.video_feed.chamada, dFeed, { ...comum, capas, analise: recFeed?.analise, trilha: TRILHAS[DIA % TRILHAS.length] });
-  const vStory = await montarVideo('video-story', ia.video_story.cenas, ia.video_story.chamada, dStory, { ...comum, capas: outras, analise: recStory?.analise, trilha: TRILHAS[(DIA + 3) % TRILHAS.length] });
-  const iFeed = await montarImagem('imagem-feed', ia.imagem_feed, '4:5', capas);
-  const iStory = await montarImagem('imagem-story', ia.imagem_story, '9:16', outras);
+  const vStory = await montarVideo('video-story', ia.video_story.cenas, ia.video_story.chamada, dStory, { ...comum, giro: 1, capas: outras, analise: recStory?.analise, trilha: TRILHAS[(DIA + 3) % TRILHAS.length] });
+  const iFeed = await montarImagem('imagem-feed', ia.imagem_feed, '4:5', capas, folhas);
+  const iStory = await montarImagem('imagem-story', ia.imagem_story, '9:16', outras, folhas);
 
   if (SEM_ENVIAR) { log(`Teste: arquivos em ${PASTA}`); return; }
 

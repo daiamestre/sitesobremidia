@@ -1,14 +1,17 @@
 // Capas do dia: os modelos que aparecem dentro das TVs dos posts diários.
 // Regra do dono (20/12/2026): só fundos e logos 3D que ELE enviou. Nunca as logos feitas
 // pelo sistema ("ofertas padaria", "ofertas farmácia", "ofertas açougue").
+// ORDEM DO DONO (20/12/2026): as capas são SÓ os palcos e encartes que já existem no Studio, nunca layout desenhado aqui.
+// Nome em cima do produto e balão de preço na lateral já vêm do sistema.
 // Produtos: só recortes sem fundo do catálogo.
 import fs from 'node:fs';
 import path from 'node:path';
+import { spawn } from 'node:child_process';
+import { once } from 'node:events';
 import { chromium } from 'playwright';
 
 const RECORTES = 'https://pub-560b3bffe687403695c61035c8c8f7a7.r2.dev/catalogo/recortes';
-const LOGOS = 'public/studio/logos/promocao';
-const PALCO = 'public/studio/palco';
+const MOTOR = 'public/studio/motor/capas-do-robo.js';
 
 // chave: [nome, recorte, preço de exemplo]
 export const PRODUTOS = {
@@ -48,187 +51,194 @@ export const PRODUTOS = {
   whiskas2: ["Whiskas", "https://sobremidia-tabloide-ia.sobremidia.workers.dev/foto?u=https%3A%2F%2Fsavegnagoio.vteximg.com.br%2Farquivos%2Fids%2F353491%2FAlimentoGatosCastradosWhiskasPeixe1.jpg&s=1&c=191,0,617,1000", '3,49'],
   picanha2: ["Picanha Masterboi Fatiada", "https://sobremidia-tabloide-ia.sobremidia.workers.dev/foto?u=https%3A%2F%2Fwww.masterboi.com.br%2Fmedia%2Fuploads%2F2025%2F04%2Fpicanha-fatiada-.webp&c=102,28,298,456", '69,90'],
   linguica2: ["Linguiça Pif Paf", "https://sobremidia-tabloide-ia.sobremidia.workers.dev/foto?u=https%3A%2F%2Fwww.pifpaf.com.br%2Fwp-content%2Fuploads%2F2024%2F11%2F00-043.841-LINGUICA-TIPO-CALABRESA-500G.png&c=213,28,766,1132", '21,90'],
+  // hortifrúti
+  banana: ["Banana Nanica", "https://sobremidia-tabloide-ia.sobremidia.workers.dev/foto?u=https%3A%2F%2Fhortifrutibr.vteximg.com.br%2Farquivos%2Fids%2F166634%2FBanana-Nanica-Extra-Unidade.jpg&s=1&c=26,258,948,719", '5,99'],
+  tomate: ["Tomate", "https://sobremidia-tabloide-ia.sobremidia.workers.dev/foto?u=https%3A%2F%2Fmuffatosupermercados.vteximg.com.br%2Farquivos%2Fids%2F370722%2F4510-1.jpg&s=1&c=0,195,1000,637", '6,99'],
+  batata: ["Batata", "https://sobremidia-tabloide-ia.sobremidia.workers.dev/foto?u=https%3A%2F%2Fhortifrutibr.vteximg.com.br%2Farquivos%2Fids%2F173576%2FBatata-Inglesa-unidade.jpg.jpg&s=1", '4,99'],
+  cebola: ["Cebola", "https://sobremidia-tabloide-ia.sobremidia.workers.dev/foto?u=https%3A%2F%2Fhortifrutibr.vteximg.com.br%2Farquivos%2Fids%2F173518%2FCebola-Nacional-Unidade.jpg&s=1", '3,99'],
+  cenoura: ["Cenoura", "https://sobremidia-tabloide-ia.sobremidia.workers.dev/foto?u=https%3A%2F%2Fhortifrutibr.vteximg.com.br%2Farquivos%2Fids%2F173583%2FCenoura-unidade.jpg.jpg&s=1", '4,49'],
+  laranja: ["Laranja Pera", "https://sobremidia-tabloide-ia.sobremidia.workers.dev/foto?u=https%3A%2F%2Fhortifrutibr.vteximg.com.br%2Farquivos%2Fids%2F173617%2FLaranja-Pera-unidade.jpg.jpg&s=1", '3,99'],
+  melancia: ["Melancia", "https://sobremidia-tabloide-ia.sobremidia.workers.dev/foto?u=https%3A%2F%2Fsupernossoio.vteximg.com.br%2Farquivos%2Fids%2F1526614%2F112005_0.png&s=1", '2,49'],
+  manga: ["Manga Palmer", "https://sobremidia-tabloide-ia.sobremidia.workers.dev/foto?u=https%3A%2F%2Fmambodelivery.vteximg.com.br%2Farquivos%2Fids%2F224575%2F_--15-.jpg&s=1", '5,99'],
+  macaverde: ["Maçã Verde", "https://sobremidia-tabloide-ia.sobremidia.workers.dev/foto?u=https%3A%2F%2Fgiassi.vteximg.com.br%2Farquivos%2Fids%2F14793463%2FMaca-Verde-Importada-Kg.png&s=1", '9,99'],
+  abacate: ["Abacate", "https://sobremidia-tabloide-ia.sobremidia.workers.dev/foto?u=https%3A%2F%2Fgiassi.vteximg.com.br%2Farquivos%2Fids%2F14793355%2FAbacate-Kg.png&s=1", '7,99'],
+  limao: ["Limão Taiti", "https://sobremidia-tabloide-ia.sobremidia.workers.dev/foto?u=https%3A%2F%2Fgiassi.vteximg.com.br%2Farquivos%2Fids%2F14793808%2FLimao-Taiti-Kg.png&s=1&c=18,176,1164,846", '4,99'],
+  abacaxi: ["Abacaxi Pérola", "https://sobremidia-tabloide-ia.sobremidia.workers.dev/foto?u=https%3A%2F%2Fgiassi.vteximg.com.br%2Farquivos%2Fids%2F14793571%2FAbacaxi-Perola-Unidade.jpg&s=1&c=332,8,320,992", '6,99'],
+  alface: ["Alface Crespa", "https://sobremidia-tabloide-ia.sobremidia.workers.dev/foto?u=https%3A%2F%2Fsupernossoio.vteximg.com.br%2Farquivos%2Fids%2F1571312%2F214753_0.png&s=1&c=178,191,659,586", '2,99'],
+  pimentao: ["Pimentão Vermelho", "https://sobremidia-tabloide-ia.sobremidia.workers.dev/foto?u=https%3A%2F%2Fgiassi.vteximg.com.br%2Farquivos%2Fids%2F1167332%2FPimentao-Vermelho-Kg.png&s=1", '8,99'],
+  beterraba: ["Beterraba", "https://sobremidia-tabloide-ia.sobremidia.workers.dev/foto?u=https%3A%2F%2Fgiassi.vteximg.com.br%2Farquivos%2Fids%2F16291630%2FBeterraba-Kg.png&s=1&c=43,169,1114,862", '4,99'],
+  repolho: ["Repolho Verde", "https://sobremidia-tabloide-ia.sobremidia.workers.dev/foto?u=https%3A%2F%2Fsupernossoio.vteximg.com.br%2Farquivos%2Fids%2F175205%2FRepolho-Verde-500g.jpg&s=1", '3,49'],
+  // açougue
+  picanha: ['Picanha', '/studio/recortes/picanha.webp', '59,90'],
+  costela: ['Costela Bovina', '/studio/recortes/costela.webp', '29,90'],
+  alcatra: ['Alcatra', '/studio/recortes/alcatra.webp', '44,90'],
+  linguica: ['Linguiça Toscana', '/studio/recortes/linguica.webp', '19,90'],
+  frango: ['Frango', '/studio/recortes/frango.webp', '14,90'],
+  patinho: ["Patinho", "https://sobremidia-tabloide-ia.sobremidia.workers.dev/foto?u=https%3A%2F%2Fmambodelivery.vteximg.com.br%2Farquivos%2Fids%2F175549%2Fpatinho-bovino-resfriado-tradicional-em-bife-bandeja.jpg&s=1", '39,90'],
+  bisteca: ["Bisteca Suína", "https://sobremidia-tabloide-ia.sobremidia.workers.dev/foto?u=https%3A%2F%2Fsupernossoio.vteximg.com.br%2Farquivos%2Fids%2F489565%2F91019_0.png&s=1&c=118,58,746,882", '18,90'],
+  passarinho: ["Frango a Passarinho", "https://sobremidia-tabloide-ia.sobremidia.workers.dev/foto?u=https%3A%2F%2Fsavegnagoio.vteximg.com.br%2Farquivos%2Fids%2F443876%2FFrangoPassarinhoSadia1kg1.jpg&s=1", '15,90'],
+  frangointeiro: ["Frango Inteiro", "https://sobremidia-tabloide-ia.sobremidia.workers.dev/foto?u=https%3A%2F%2Fsavegnagoio.vteximg.com.br%2Farquivos%2Fids%2F496155%2FFRANGOSEARAKG1.jpg&s=1&c=204,41,592,916", '12,90'],
+  linguicafrango: ["Linguiça de Frango", "https://sobremidia-tabloide-ia.sobremidia.workers.dev/foto?u=https%3A%2F%2Fsavegnagoio.vteximg.com.br%2Farquivos%2Fids%2F491045%2FLINGUICADEFRANGOSEARA600G1.jpg&s=1", '17,90'],
+  // suplementos, moda e eletrônicos (catálogo do sistema, 20/12/2026)
+  whey: ["Whey Chocolate 900 g", "https://sobremidia-tabloide-ia.sobremidia.workers.dev/foto?u=https%3A%2F%2Flojamaxtitanium.vteximg.com.br%2Farquivos%2Fids%2F161966%2F100--Whey---Chocolate---Frente.png&s=1&c=322,33,771,1328", '119,90'],
+  creatina300: ["Creatina 300 g", "https://sobremidia-tabloide-ia.sobremidia.workers.dev/foto?u=https%3A%2F%2Fcdn.shopify.com%2Fs%2Ffiles%2F1%2F0920%2F1768%2F8874%2Ffiles%2FCARD_PRODUTO_ATLAS_CREATINA_300G_01_BG_BRANCO.jpg&s=1&c=142,90,722,817", '79,90'],
+  pretreino: ["Pré-treino 150 g", "https://sobremidia-tabloide-ia.sobremidia.workers.dev/foto?u=https%3A%2F%2Fcdn.shopify.com%2Fs%2Ffiles%2F1%2F0920%2F1768%2F8874%2Ffiles%2FCARD_PRODUTO_FULL_TILT_PINK_LEMONADE_01_BG_BRANCO.jpg&s=1&c=169,137,662,755", '89,90'],
+  glutamina: ["Glutamina 300 g", "https://sobremidia-tabloide-ia.sobremidia.workers.dev/foto?u=https%3A%2F%2Fvitafor.vteximg.com.br%2Farquivos%2Fids%2F610574%2FGM300-01.jpg&s=1&c=244,107,585,890", '99,90'],
+  bcaa: ["BCAA 300 g", "https://sobremidia-tabloide-ia.sobremidia.workers.dev/foto?u=https%3A%2F%2Fcdn.shopify.com%2Fs%2Ffiles%2F1%2F0740%2F9280%2F6312%2Ffiles%2F001921_bcaa-hydro-300g_c24362ea-be05-45bd-9761-9e13ed35663c.jpg&s=1&c=303,153,848,1012", '69,90'],
+  hiper: ["Hipercalórico 3 kg", "https://sobremidia-tabloide-ia.sobremidia.workers.dev/foto?u=https%3A%2F%2Fcdn.shopify.com%2Fs%2Ffiles%2F1%2F0742%2F9632%2F8446%2Ffiles%2Fcreamass-hipercalorico-integralmedica-3kg-3684304.png%3Fv%3D1771964655", '109,90'],
+  massa: ["Hipercalórico Army 3 kg", "https://sobremidia-tabloide-ia.sobremidia.workers.dev/foto?u=https%3A%2F%2Fcdn.shopify.com%2Fs%2Ffiles%2F1%2F0787%2F8397%2F1577%2Ffiles%2FDesign_sem_nome_-_2026-02-23T165746.178.png", '99,90'],
+  blusa: ["Blusa Jeans", "https://sobremidia-tabloide-ia.sobremidia.workers.dev/foto?u=https%3A%2F%2Fmalwee.vteximg.com.br%2Farquivos%2Fids%2F1302194%2F1000138398_AN68A_1.jpg&s=1&c=296,0,495,1350", '79,90'],
+  tenisbranco: ["Tênis Branco", "https://sobremidia-tabloide-ia.sobremidia.workers.dev/foto?u=https%3A%2F%2Fvulcabras.vteximg.com.br%2Farquivos%2Fids%2F384216%2F43206446_BCOVDM.jpg&s=1&c=0,333,1400,731", '299,90'],
+  tenispreto: ["Tênis Preto", "https://sobremidia-tabloide-ia.sobremidia.workers.dev/foto?u=https%3A%2F%2Fvulcabras.vteximg.com.br%2Farquivos%2Fids%2F328913%2F43758365_3-513-01.jpg&s=1&c=0,327,1400,753", '349,90'],
+  tenisroxo: ["Tênis Feminino", "https://sobremidia-tabloide-ia.sobremidia.workers.dev/foto?u=https%3A%2F%2Fvulcabras.vteximg.com.br%2Farquivos%2Fids%2F270868%2F43779235_2-033-01.jpg&s=1&c=0,225,1000,543", '199,90'],
+  caixasom: ["Caixa de Som Torre", "https://sobremidia-tabloide-ia.sobremidia.workers.dev/foto?u=https%3A%2F%2Flojamultilaser.vteximg.com.br%2Farquivos%2Fids%2F1498731%2F14476_00.jpg&s=1&c=254,22,430,963", '899,90'],
+  fone: ["Fone Bluetooth", "https://sobremidia-tabloide-ia.sobremidia.workers.dev/foto?u=https%3A%2F%2Flojamultilaser.vteximg.com.br%2Farquivos%2Fids%2F1558406%2F21715_00.jpg&s=1", '99,90'],
+  carregador: ["Carregador USB", "https://sobremidia-tabloide-ia.sobremidia.workers.dev/foto?u=https%3A%2F%2Flojamultilaser.vteximg.com.br%2Farquivos%2Fids%2F1551743%2F15774_00.jpg&s=1&c=285,23,433,950", '29,90'],
+  mouse: ["Mouse USB", "https://sobremidia-tabloide-ia.sobremidia.workers.dev/foto?u=https%3A%2F%2Flojamultilaser.vteximg.com.br%2Farquivos%2Fids%2F1511441%2F6219_00.jpg&s=1&c=239,0,509,991", '24,90'],
+  airfryer: ["Air Fryer 6 L", "https://sobremidia-tabloide-ia.sobremidia.workers.dev/foto?u=https%3A%2F%2Flojamultilaser.vteximg.com.br%2Farquivos%2Fids%2F1551906%2F20906_10.jpg&s=1", '349,90'],
+  barbeador: ["Barbeador Elétrico", "https://sobremidia-tabloide-ia.sobremidia.workers.dev/foto?u=https%3A%2F%2Fdrogariaspacheco.vteximg.com.br%2Farquivos%2Fids%2F747046%2F722251---aparelho-barbeador-oneblade-philips-qp262010-2-pentes.jpg&s=1&c=374,26,251,952", '199,90'],
+  bolo: ['Bolo', '/studio/recortes/bolo.webp', '24,90'],
+  bolochocolate: ['Bolo de Chocolate', '/studio/recortes/bolo-chocolate.webp', '29,90'],
+  pao: ['Pão', '/studio/recortes/pao.webp', '9,99'],
+  panetone: ['Panetone', '/studio/recortes/panetone.webp', '19,90'],
 };
 
+// ORDEM DO DONO (20/12/2026): ênfase nos encartes de hortifrúti, mercado e açougue, que o sistema já tem. Os três aparecem todo dia.
+export const ENFASE = ['hortifruti', 'mercado', 'acougue'];
 export const SEGMENTOS = [
-  { nome: 'donos de mercado', produtos: ['arroz', 'feijao', 'coca', 'oleo', 'cafe', 'acucar', 'macarrao', 'nescau'] },
-  { nome: 'donos de farmácia', produtos: ['vitc', 'solar2', 'dental', 'fralda2', 'shampoo', 'dental2', 'hidrat', 'shampoo2'] },
-  { nome: 'donos de adega', produtos: ['vinho', 'heineken', 'whisky2', 'brahma', 'whisky', 'coca'] },
-  { nome: 'donos de padaria', produtos: ['cafe', 'leite', 'requeijao', 'margarina', 'biscoito', 'nescau'] },
-  { nome: 'donos de pet shop', logos: ['preco-baixo-pet'], produtos: ['racao2', 'pedigree', 'whiskas', 'whiskas2'] },
-  { nome: 'donos de loja de beleza e perfumaria', produtos: ['perfume', 'batom', 'esmalte', 'perfume2', 'hidrat', 'batom2', 'shampoo'] },
-  { nome: 'donos de açougue', logos: ['festival-acougue', 'ofertao-da-carne', 'semana-do-acougue', 'ofertas-do-acougue'], produtos: ['picanha2', 'linguica2', 'heineken', 'coca'] },
-  { nome: 'donos de qualquer comércio', produtos: ['coca', 'perfume2', 'racao2', 'vitc', 'picanha2', 'vinho', 'fralda2', 'esmalte'] },
+  { nome: 'donos de hortifrúti', studio: 'hortifruti', produtos: ['banana', 'tomate', 'batata', 'cebola', 'cenoura', 'laranja', 'melancia', 'manga', 'macaverde', 'abacate', 'limao', 'abacaxi', 'alface', 'pimentao', 'beterraba', 'repolho'] },
+  { nome: 'donos de mercado', studio: 'mercado', produtos: ['arroz', 'feijao', 'coca', 'oleo', 'cafe', 'acucar', 'macarrao', 'nescau', 'leite', 'margarina', 'biscoito', 'requeijao'] },
+  { nome: 'donos de açougue', studio: 'acougue', produtos: ['picanha', 'costela', 'alcatra', 'linguica', 'frango', 'patinho', 'bisteca', 'passarinho', 'frangointeiro', 'linguicafrango', 'picanha2', 'linguica2'] },
+  { nome: 'donos de farmácia', studio: 'farmacia', produtos: ['vitc', 'solar2', 'dental', 'fralda2', 'shampoo', 'dental2', 'hidrat', 'shampoo2'] },
+  { nome: 'donos de adega', studio: 'adega', produtos: ['vinho', 'heineken', 'whisky2', 'brahma', 'whisky', 'coca'] },
+  { nome: 'donos de padaria', studio: 'padaria', produtos: ['pao', 'bolo', 'cafe', 'panetone', 'bolochocolate', 'leite', 'requeijao', 'margarina'] },
+  { nome: 'donos de pet shop', studio: 'pet', produtos: ['racao2', 'pedigree', 'whiskas', 'whiskas2'] },
+  { nome: 'donos de loja de beleza e perfumaria', studio: 'beleza', produtos: ['perfume', 'batom', 'esmalte', 'perfume2', 'hidrat', 'batom2', 'shampoo'] },
+  { nome: 'donos de loja de suplementos', studio: 'suplementos', produtos: ['whey', 'creatina300', 'pretreino', 'glutamina', 'bcaa', 'hiper', 'massa'] },
+  { nome: 'donos de loja de eletrônicos', studio: 'eletronicos', produtos: ['caixasom', 'fone', 'airfryer', 'carregador', 'mouse', 'barbeador'] },
+  { nome: 'donos de loja de roupas e calçados', studio: 'moda', produtos: ['tenisbranco', 'blusa', 'tenispreto', 'tenisroxo'] },
+  { nome: 'donos de qualquer comércio', studio: 'servicos', produtos: ['cafe', 'leite', 'nescau', 'margarina', 'coca', 'biscoito', 'macarrao', 'requeijao'] },
 ];
+/** três dias seguidos nos segmentos de ênfase e o quarto dia passando pelos outros */
+export function segmentoDoDia(dia) {
+  const outros = SEGMENTOS.filter((s) => !ENFASE.includes(s.studio));
+  return dia % 4 < 3 ? SEGMENTOS.find((s) => s.studio === ENFASE[dia % 4]) : outros[Math.floor(dia / 4) % outros.length];
+}
 
-// tipo = o que aparece nas TVs. 9 assuntos x 8 segmentos: o par só se repete depois de 72 dias.
+// o assunto de cada dia: só 'palco' ou 'encarte', que são os modelos que o sistema tem
 export const ASSUNTOS = [
+  { tipo: 'encarte', texto: 'o mesmo encarte de ofertas em todos os tamanhos: TV, story, feed e folha para imprimir, sem precisar de designer' },
   { tipo: 'palco', texto: 'criar o vídeo de ofertas da TV em poucos toques, passo a passo' },
-  { tipo: 'cartaz', texto: 'criar cartazes de oferta do seu segmento, prontos para imprimir ou mostrar na TV' },
+  { tipo: 'encarte', texto: 'montar o encarte de ofertas com vários produtos e preços em poucos toques' },
   { tipo: 'palco', texto: 'palco de ofertas: o produto entra no palco com a logo, o nome e o preço, para qualquer segmento' },
-  { tipo: 'encarte', texto: 'montar o encarte de ofertas com vários produtos e preços, sem precisar de designer' },
+  { tipo: 'encarte', texto: 'encartes prontos para cada tipo de loja, como hortifrúti, mercado e açougue, é só trocar os produtos e os preços' },
   { tipo: 'palco', texto: 'a foto do produto entra sozinha, já sem fundo, é só escrever o nome' },
-  { tipo: 'palco', texto: 'o vídeo já sai com locutor e música' },
   { tipo: 'encarte', texto: 'trocar as ofertas da loja pelo celular e atualizar todas as TVs' },
-  { tipo: 'palco', texto: 'a TV da loja vendendo sozinha o dia inteiro' },
-  { tipo: 'cartaz', texto: 'o mesmo produto vira cartaz, encarte e vídeo, tudo no mesmo sistema' },
+  { tipo: 'palco', texto: 'o vídeo já sai com locutor e música' },
+  { tipo: 'encarte', texto: 'o mesmo produto vira encarte e vídeo, tudo no mesmo sistema' },
 ];
 
-// Fundos do dono. topo = altura do tampo do palco (fração da tela); claro = cor do balão de preço.
-const FUNDOS = [
-  { id: 'alerta-de-oferta', topo: 0.735, balao: 'amarelo' },
-  { id: 'palco-neon-vermelho', topo: 0.77, balao: 'amarelo' },
-  { id: 'ofertas-fogo-vermelho', topo: 0.73, balao: 'amarelo' },
-];
-const FUNDOS_NATAL = [
-  { id: 'natal-luzes-azul', topo: 0.73, balao: 'vermelho' },
-  { id: 'natal-verde-dourado', topo: 0.75, balao: 'vermelho' },
-];
-const FUNDOS_BLACK = [{ id: 'black-friday-fita', topo: 0.74, balao: 'amarelo' }];
-
-const LOGOS_GERAIS = ['mega-oferta-azul', 'show-de-ofertas', 'melhor-preco-da-cidade', 'mega-oferta-vermelha', 'saldao-de-ofertas', 'super-ofertas', 'ofertas-da-semana-verde', 'mega-oferta-verde',
-  'sempre-o-menor-preco', 'show-de-ofertas-luzes', 'oferta-do-dia', 'operacao-detona-preco', 'mega-oferta-roxa', 'preco-baixo-e-aqui', 'semana-das-ofertas', 'venha-economizar-de-verdade', 'ofertas-do-dia-carrinho', 'dia-de-economizar-muito'];
-const LOGOS_NATAL = ['natal-de-ofertas-coroa', 'mega-natal-de-ofertas-vermelho', 'dezembro-arrasador', 'ofertas-de-natal-dourado', 'natal-de-ofertas-gorro', 'mega-natal-de-ofertas-verde', 'saldao-de-natal', 'ofertas-natalinas', 'natal-de-ofertas-guirlanda', 'presentes-de-natal'];
-const LOGOS_ANO_NOVO = ['saldao-de-ano-novo', 'ofertas-de-ano-novo-letreiro-vermelho', 'liquida-ano-novo-dourado', 'ofertas-de-fim-de-ano', 'ano-novo-de-ofertas', 'ofertas-fim-de-ano-baloes'];
-const LOGOS_BLACK = ['mes-da-black-friday', 'black-friday-azul', 'black-friday-raios', 'black-friday-megafone', 'semana-black-friday-prata', 'black-friday-redonda'];
-
-const intercalar = (a, b) => { const r = []; for (let i = 0; i < Math.max(a.length, b.length); i++) { if (a[i]) r.push(a[i]); if (b[i]) r.push(b[i]); } return r; };
 const girar = (l, n) => l.map((_, i) => l[(i + n) % l.length]);
 
-function epoca() {
-  const d = new Date(Date.now() - 3 * 36e5); const md = (d.getUTCMonth() + 1) * 100 + d.getUTCDate();
-  if (md >= 1125 && md <= 1225) return { logos: LOGOS_NATAL, fundos: FUNDOS_NATAL };
-  if (md >= 1226 || md <= 105) return { logos: LOGOS_ANO_NOVO, fundos: [] };
-  if (md >= 1101 && md < 1125) return { logos: LOGOS_BLACK, fundos: FUNDOS_BLACK };
-  return { logos: [], fundos: [] };
-}
-
-const b64 = (f) => `data:image/${f.endsWith('.webp') ? 'webp' : f.endsWith('.ttf') ? 'ttf' : 'png'};base64,${fs.readFileSync(f).toString('base64')}`;
-async function baixar(u) {
-  for (let i = 0; i < 3; i++) {
-    try {
-      const r = await fetch(u, { signal: AbortSignal.timeout(30000) });
-      if (r.ok) return `data:${r.headers.get('content-type') || 'image/png'};base64,${Buffer.from(await r.arrayBuffer()).toString('base64')}`;
-    } catch { /* tenta de novo */ }
-    await new Promise((k) => setTimeout(k, 1500));
-  }
-  return null;
-}
-
-const ESTILO = `*{box-sizing:border-box;margin:0}html,body{background:transparent}body{width:1080px;height:1920px;position:relative;overflow:hidden;font-family:'Capa','Segoe UI',Arial,sans-serif;font-weight:900}
-.c{position:absolute;inset:0}.x{position:absolute;display:flex;align-items:center;justify-content:center}
-.nome{background:#fff;color:#14181f;border-radius:22px;padding:14px 34px;text-align:center;line-height:1.08;box-shadow:0 10px 26px #0007}
-.balao{border-radius:46px;display:flex;align-items:center;gap:26px;padding:16px 44px;line-height:.9;box-shadow:0 16px 34px #0008}
-.amarelo{background:linear-gradient(#ffe84a,#ffc400);color:#c4000f;border:7px solid #fff}.vermelho{background:linear-gradient(#f3202c,#b3000c);color:#fff;border:7px solid #ffd21f}
-.por{font-size:34px;line-height:1.05;text-align:left}.v{font-size:150px;letter-spacing:-4px;white-space:nowrap}.v sup{font-size:.5em;vertical-align:top;position:relative;top:.08em;letter-spacing:0}`;
-const preco = (p) => { const [r, c] = p.split(','); return `${r}<sup>,${c}</sup>`; };
-const balao = (p, cor, extra = '') => `<div class="balao ${cor}" style="${extra}"><div class="por">POR<br>APENAS<br>R$</div><div class="v">${preco(p)}</div></div>`;
-
-// Cada camada é um PNG transparente do tamanho da tela; pulso = centro do movimento.
-function camadas(tipo, f, logo, itens) {
-  const topo = Math.round(f.topo * 1920);
-  const logoY = tipo === 'palco' ? 340 : 285; const logoH = tipo === 'palco' ? 580 : 500;
-  const camLogo = { html: `<div class="x" style="left:70px;width:940px;top:${logoY - logoH / 2}px;height:${logoH}px"><img src="${logo}" style="max-width:100%;max-height:100%;filter:drop-shadow(0 12px 22px #0009)"></div>`, cx: 540, cy: logoY, mov: 'logo' };
-  if (tipo === 'palco') {
-    const [nome, img, p] = itens[0];
-    return [
-      { html: `<div class="x" style="left:250px;top:${topo - 34}px;width:580px;height:68px;background:radial-gradient(closest-side,#000b,#0000)"></div>`, mov: 'fixo' },
-      { html: `<div class="x" style="left:160px;top:640px;width:760px;height:${topo - 640}px;align-items:flex-end"><img src="${img}" style="width:100%;height:100%;object-fit:contain;object-position:50% 100%;filter:drop-shadow(0 8px 12px #0007)"></div>`, mov: 'flutua' },
-      camLogo,
-      { html: `<div class="x" style="left:60px;width:960px;top:1500px"><div class="nome" data-cabe="900" style="font-size:60px;white-space:nowrap">${nome}</div></div>`, mov: 'fixo' },
-      { html: `<div class="x" style="left:60px;width:960px;top:1620px">${balao(p, f.balao)}</div>`, cx: 540, cy: 1725, mov: 'preco' },
-    ];
-  }
-  if (tipo === 'cartaz') {
-    const [nome, img, p] = itens[0];
-    return [
-      { html: `<div class="x" style="left:60px;top:560px;width:960px;height:1270px;background:#fff;border-radius:44px;box-shadow:0 24px 60px #000a"></div>
-<div class="x" style="left:60px;width:960px;top:1130px"><div data-cabe="880" style="font-size:78px;color:#14181f;white-space:nowrap">${nome}</div></div>
-<div class="x" style="left:100px;width:880px;top:1250px;height:8px;background:#d90016"></div>`, mov: 'fixo' },
-      { html: `<div class="x" style="left:140px;top:610px;width:800px;height:500px"><img src="${img}" style="width:100%;height:100%;object-fit:contain"></div>`, mov: 'flutua' },
-      camLogo,
-      { html: `<div class="x" style="left:60px;width:960px;top:1290px;color:#d90016;gap:24px;height:500px"><div style="font-size:64px;line-height:1.05">POR<br>R$</div><div class="v" data-cabe="730" style="font-size:380px;letter-spacing:-14px;line-height:1">${preco(p)}</div></div>`, cx: 540, cy: 1540, mov: 'preco' },
-    ];
-  }
-  const cel = itens.slice(0, 6).map(([nome, img, p], i) => {
-    const l = 60 + (i % 2) * 490; const t = 560 + Math.floor(i / 2) * 440;
-    return { caixa: `<div class="x" style="left:${l}px;top:${t}px;width:470px;height:420px;background:#fff;border-radius:34px;box-shadow:0 14px 30px #0008"></div>
-<div class="x" style="left:${l}px;width:470px;top:${t + 14}px"><div data-cabe="430" style="font-size:38px;color:#14181f;white-space:nowrap">${nome}</div></div>`,
-    foto: `<div class="x" style="left:${l + 20}px;top:${t + 72}px;width:430px;height:220px"><img src="${img}" style="width:100%;height:100%;object-fit:contain"></div>`,
-    preco: `<div class="x" style="left:${l}px;width:470px;top:${t + 300}px"><div style="background:#d90016;color:#ffe84a;border-radius:24px;padding:8px 26px 10px;font-size:84px;line-height:1;white-space:nowrap;letter-spacing:-2px"><span style="font-size:34px;letter-spacing:0">R$ </span>${preco(p).replace('<sup>', '<sup style="font-size:.5em;vertical-align:top;position:relative;top:.06em">')}</div></div>` };
+// ORDEM DO DONO (20/12/2026): os vídeos mostram TODAS as opções do sistema: todos os encartes, em todos os tamanhos, de todos os segmentos.
+const TAMANHOS = ['a4', '16:9', '1:1', 'a4-h', '4:5', '9:16', 'a3'];
+/** cada encarte em cada tamanho que ele tem; os tamanhos vão alternando */
+const opcoes = (seg, modelos) => TAMANHOS.flatMap((formato) => modelos.filter((m) => m.formatos.includes(formato)).map((modelo) => ({ seg, modelo, formato })));
+/**
+ * As folhas de encarte do dia: duas de hortifrúti, mercado e açougue e três dos outros segmentos.
+ * Cada dia anda na fila de opções; a fila dá a volta e nenhuma opção fica de fora.
+ */
+export function folhasDoDia(porSegmento, dia) {
+  const filas = Object.entries(porSegmento).map(([seg, modelos]) => [seg, opcoes(seg, modelos)]).filter(([, l]) => l.length);
+  const enfase = filas.filter(([seg]) => ENFASE.includes(seg)).flatMap(([, l], i) => {
+    const metade = Math.ceil(l.length / 2);
+    return [...new Set([0, metade].map((salto) => l[(dia + i * 3 + salto) % l.length]))];
   });
-  return [
-    { html: cel.map((c) => c.caixa).join(''), mov: 'fixo' }, { html: cel.map((c) => c.foto).join(''), mov: 'flutua' },
-    camLogo, { html: cel.map((c) => c.preco).join(''), mov: 'fixo' },
-  ];
+  const outras = filas.filter(([seg]) => !ENFASE.includes(seg)).map(([, l]) => l);
+  const fila = Array.from({ length: Math.max(0, ...outras.map((l) => l.length)) }, (_, k) => outras.map((l) => l[k]).filter(Boolean)).flat();
+  return [...enfase, ...[0, 1, 2].map((j) => fila[(dia * 3 + j) % fila.length]).filter(Boolean)];
+}
+const TIPOS = { '.webp': 'image/webp', '.png': 'image/png', '.jpg': 'image/jpeg', '.svg': 'image/svg+xml', '.ttf': 'font/ttf', '.woff2': 'font/woff2', '.json': 'application/json', '.js': 'text/javascript' };
+const ORIGEM = 'http://capas.local';
+const QPS = 30;
+
+const tentar = async (fn, vezes = 3) => { for (let i = 1; ; i++) { try { return await fn(); } catch (e) { if (i >= vezes) throw e; await new Promise((r) => setTimeout(r, 1500 * i)); } } };
+async function baixarRecorte(url) {
+  // recorte que já mora no site: vem da própria pasta public/
+  if (url.startsWith('/')) return fs.existsSync(`public${url}`) ? `data:${TIPOS[path.extname(url)]};base64,${fs.readFileSync(`public${url}`).toString('base64')}` : null;
+  try {
+    return await tentar(async () => {
+      const r = await fetch(url, { signal: AbortSignal.timeout(60000) }); if (!r.ok) throw new Error(`HTTP ${r.status}`);
+      return `data:${(r.headers.get('content-type') || 'image/png').split(';')[0]};base64,${Buffer.from(await r.arrayBuffer()).toString('base64')}`;
+    });
+  } catch (e) { console.warn('Recorte fora do ar:', url.slice(0, 90), e.message); return null; }
 }
 
-/** Cria as capas do dia em PASTA (capa-N.jpg e capa-N.mp4, 720x1280, 6 s em laço). Devolve os caminhos sem extensão. */
-export async function criarCapas(seg, { DIA = 0, PASTA, rodar, tipo = 'palco', quantas = 8 }) {
-  const lista = JSON.parse(fs.readFileSync(`${LOGOS}/lista.json`, 'utf8')); const itens = Array.isArray(lista) ? lista : (lista.itens || lista.logos);
-  const arquivo = new Map(itens.map((l) => [l.id, l.arquivo]));
-  const ep = epoca();
-  const doSegmento = [...(seg.logos || []), ...girar(LOGOS_GERAIS, DIA * 5)];
-  const logos = (ep.logos.length ? intercalar(girar(ep.logos, DIA * 3), doSegmento) : doSegmento).filter((id) => arquivo.has(id));
-  const fundos = ep.fundos.length ? intercalar(girar(FUNDOS, DIA), girar(ep.fundos, DIA)) : girar(FUNDOS, DIA);
+/** A pasta public/ servida para o motor do Studio, sem subir servidor (e sem sair da pasta). */
+async function servirPasta(pg) {
+  const raiz = path.resolve('public');
+  await pg.route(`${ORIGEM}/**`, (rota) => {
+    const nome = decodeURIComponent(new URL(rota.request().url()).pathname);
+    if (nome === '/') return rota.fulfill({ contentType: 'text/html', body: '<!doctype html><meta charset="utf-8"><title>capas</title>' });
+    const f = path.join(raiz, nome);
+    if (!f.startsWith(raiz) || !fs.existsSync(f)) { console.warn('Arquivo do Studio não existe:', nome); return rota.fulfill({ status: 404, body: '' }); }
+    return rota.fulfill({ contentType: TIPOS[path.extname(f).toLowerCase()] || 'application/octet-stream', body: fs.readFileSync(f) });
+  });
+}
 
-  const fotos = new Map();
-  await Promise.all(seg.produtos.map(async (k) => { const d = await baixar(PRODUTOS[k][1]); if (d) fotos.set(k, d); }));
-  const chaves = seg.produtos.filter((k) => fotos.has(k));
+/**
+ * As capas do dia: PALCOS e ENCARTES que já existem no Studio para o segmento (nome em cima, balão na lateral, logo do dono).
+ * Grava capa-N.mp4 (6 s, 720x1280) e capa-N.jpg (a capa completa) e devolve os caminhos sem extensão em `capas`.
+ * Em `folhas` vão os encartes do dia (folhasDoDia), nos tamanhos de TV, rede social e impressão:
+ * { base, razao (altura/largura), papel (tamanho de impressão), seg, formato, nome }.
+ */
+export async function criarCapas(seg, { DIA = 0, PASTA, tipo = 'palco', quantas = 8 }) {
+  if (!fs.existsSync(MOTOR)) throw new Error(`Falta ${MOTOR}: rode node scripts/studio/gerar-motor-das-capas.mjs`);
+  const recortes = new Map();
+  const baixar = (chaves) => Promise.all([...new Set(chaves)].filter((k) => !recortes.has(k)).map(async (k) => { const d = await baixarRecorte(PRODUTOS[k][1]); if (d) recortes.set(k, d); }));
+  await baixar(seg.produtos);
+  const chaves = seg.produtos.filter((k) => recortes.has(k));
   if (!chaves.length) throw new Error('Nenhum recorte de produto abriu.');
 
-  const nav = await chromium.launch(); const saidas = []; const gravando = new Set();
+  const montarProduto = (k) => ({ nome: PRODUTOS[k][0], preco: Number(PRODUTOS[k][2].replace(',', '.')), precoDe: null, unidade: null, imagem: { url: recortes.get(k), fonte: 'MARCA', recortada: true } });
+  const nav = await chromium.launch(); const capas = []; const folhas = [];
   try {
-    const pg = await nav.newPage({ viewport: { width: 1080, height: 1920 } });
-    // Tira a sobra transparente em volta do recorte, para o produto pisar no palco.
-    for (const k of chaves) {
-      fotos.set(k, await pg.evaluate(async (src) => {
-        const im = new Image(); im.src = src; await im.decode();
-        const c = document.createElement('canvas'); c.width = im.naturalWidth; c.height = im.naturalHeight; const x = c.getContext('2d'); x.drawImage(im, 0, 0);
-        const d = x.getImageData(0, 0, c.width, c.height).data; let a = c.width, b = c.height, e = 0, g = 0;
-        for (let j = 0; j < c.height; j++) for (let i = 0; i < c.width; i++) if (d[(j * c.width + i) * 4 + 3] > 40) { if (i < a) a = i; if (i > e) e = i; if (j < b) b = j; if (j > g) g = j; }
-        if (e <= a || g <= b) return src;
-        const o = document.createElement('canvas'); o.width = e - a + 1; o.height = g - b + 1; o.getContext('2d').drawImage(c, -a, -b); return o.toDataURL('image/png');
-      }, fotos.get(k)));
-    }
-    const fonte = 'public/studio/fontes/Fredoka.ttf'; const face = fs.existsSync(fonte) ? `@font-face{font-family:Capa;font-weight:300 900;src:url(${b64(fonte)})}` : '';
+    const pg = await nav.newPage(); pg.on('pageerror', (e) => console.warn('Motor das capas:', e.message));
+    await servirPasta(pg); await pg.goto(`${ORIGEM}/`); await pg.addScriptTag({ path: MOTOR });
+    const todos = await pg.evaluate((s) => window.CAPAS.modelos(s), seg.studio);
+    // o segmento volta a cada 4 dias ou mais: a volta anda pelos palcos que ainda não apareceram
+    const volta = Math.floor(DIA / 4); const encartes = girar(todos.filter((m) => m.tipo === 'encarte'), volta);
+    const palcos = girar(todos.filter((m) => m.tipo === 'palco'), volta * quantas);
+    if (!palcos.length) throw new Error(`O segmento ${seg.studio} não tem palco no Studio.`);
+    const usados = { palco: 0, encarte: 0 };
     for (let n = 0; n < quantas; n++) {
-      const f = fundos[n % fundos.length]; const logo = b64(`${LOGOS}/${arquivo.get(logos[n % logos.length])}`);
-      const t = tipo !== 'palco' && n % 3 !== 2 ? tipo : 'palco'; // duas do assunto, uma de palco
-      const it = girar(chaves, n + DIA).map((k) => [PRODUTOS[k][0], fotos.get(k), PRODUTOS[k][2]]);
-      const cams = camadas(t, f, logo, t === 'encarte' ? Array.from({ length: Math.min(6, it.length >= 6 ? 6 : 4) }, (_, i) => it[i % it.length]) : it);
-      const base = path.join(PASTA, `capa-${n + 1}`); const pngs = [];
-      for (const [i, c] of cams.entries()) {
-        await pg.setContent(`<style>${face}${ESTILO}</style><div class="c">${c.html}</div>`, { waitUntil: 'load' });
-        await pg.evaluate(async () => {
-          await document.fonts.ready;
-          for (const e of document.querySelectorAll('[data-cabe]')) { const max = Number(e.dataset.cabe); let t = parseFloat(getComputedStyle(e).fontSize); while (e.scrollWidth > max && t > 18) { t -= 2; e.style.fontSize = `${t}px`; } }
-        });
-        pngs.push(`${base}-${i}.png`); await pg.screenshot({ path: pngs[i], omitBackground: true });
-      }
-      // 6 s com movimentos de 2 s e 3 s: o fim encosta no começo, sem salto.
-      const filtros = ['[0:v]scale=1080:1920:force_original_aspect_ratio=increase,crop=1080:1920[b0]'];
-      cams.forEach((c, i) => {
-        let fonteDe = `${i + 1}:v`; let pos = '0:0';
-        if (c.mov === 'logo' || c.mov === 'preco') {
-          const [amp, per] = c.mov === 'logo' ? [0.022, 3] : [0.035, 2];
-          const k = `(1+${amp}*sin(2*PI*t/${per}))`; filtros.push(`[${i + 1}:v]scale=w='1080*${k}':h='1920*${k}':eval=frame[s${i}]`); fonteDe = `s${i}`;
-          pos = `x='${c.cx}*(1-w/1080)':y='${c.cy}*(1-h/1920)'`;
-        } else if (c.mov === 'flutua') pos = `x=0:y='-9+9*cos(2*PI*t/3)'`;
-        filtros.push(`[b${i}][${fonteDe}]overlay=${pos}[b${i + 1}]`);
-      });
-      filtros.push(`[b${cams.length}]scale=720:1280,format=yuv420p[v]`);
-      const ent = [`${PALCO}/${f.id}-v-st.webp`, ...pngs].flatMap((a) => ['-loop', '1', '-framerate', '30', '-t', '6', '-i', a]);
-      const gravar = async () => {
-      await rodar('ffmpeg', ['-y', '-v', 'error', ...ent, '-filter_complex', filtros.join(';'), '-map', '[v]', '-t', '6', '-r', '30', '-c:v', 'libx264', '-preset', 'veryfast', '-crf', '18', `${base}.mp4`]);
-      await rodar('ffmpeg', ['-y', '-v', 'error', '-i', `${base}.mp4`, '-frames:v', '1', '-q:v', '2', `${base}.jpg`]);
-      pngs.forEach((p) => fs.rmSync(p, { force: true }));
-      };
-      saidas.push(path.resolve(base).replace(/\\/g, '/'));
-      const g = gravar().finally(() => gravando.delete(g)); gravando.add(g);
-      if (gravando.size >= 2) await Promise.race(gravando); // duas gravações por vez
+      const t = tipo === 'encarte' && encartes.length && n % 3 !== 2 ? 'encarte' : 'palco'; // assunto de encarte: dois encartes, um palco
+      const lista = t === 'encarte' ? encartes : palcos; const modelo = lista[usados[t]++ % lista.length];
+      const produtos = girar(chaves, n * (t === 'palco' ? 2 : 1) + DIA).map(montarProduto);
+      const { segundos } = await pg.evaluate(([s, id, p]) => window.CAPAS.montar(s, id, p), [seg.studio, modelo.id, produtos]);
+      const base = path.join(PASTA, `capa-${n + 1}`);
+      const bytes = async (tempo, pronto) => Buffer.from((await pg.evaluate(([a, b]) => window.CAPAS.quadro(a, b), [tempo, pronto])).split(',')[1], 'base64');
+      fs.writeFileSync(`${base}.jpg`, await bytes(0, true));
+      const ff = spawn('ffmpeg', ['-y', '-v', 'error', '-f', 'image2pipe', '-c:v', 'mjpeg', '-framerate', String(QPS), '-i', '-', '-vf', 'format=yuv420p', '-c:v', 'libx264', '-preset', 'veryfast', '-crf', '18', '-r', String(QPS), `${base}.mp4`], { stdio: ['pipe', 'inherit', 'inherit'] });
+      const fim = new Promise((ok, erro) => { ff.on('error', erro); ff.stdin.on('error', erro); ff.on('close', (c) => (c ? erro(new Error(`ffmpeg saiu com ${c}`)) : ok())); });
+      fim.catch(() => {});
+      for (let q = 0; q < segundos * QPS; q++) if (!ff.stdin.write(await bytes(q / QPS, false))) await Promise.race([once(ff.stdin, 'drain'), fim]);
+      ff.stdin.end(); await fim;
+      console.log(`Capa ${n + 1}: ${modelo.nome} (${modelo.tipo})`);
+      capas.push(path.resolve(base).replace(/\\/g, '/'));
     }
-    await Promise.all(gravando);
+    const porSegmento = {};
+    for (const s of SEGMENTOS.filter((x) => x.studio !== 'servicos')) porSegmento[s.studio] = (await pg.evaluate((x) => window.CAPAS.modelos(x), s.studio)).filter((m) => m.tipo === 'encarte');
+    const doDia = folhasDoDia(porSegmento, DIA); const produtosDe = (id) => SEGMENTOS.find((s) => s.studio === id).produtos;
+    await baixar(doDia.flatMap((o) => produtosDe(o.seg)));
+    for (const [i, o] of doDia.entries()) {
+      const meus = produtosDe(o.seg).filter((k) => recortes.has(k)); if (!meus.length) continue;
+      const { largura, altura } = await pg.evaluate(([x, id, p, f]) => window.CAPAS.montar(x, id, p, f, 1000), [o.seg, o.modelo.id, girar(meus, DIA + i).map(montarProduto), o.formato]);
+      const base = path.resolve(PASTA, `folha-${i + 1}-${o.seg}-${o.formato.replace(':', 'x')}`).replace(/\\/g, '/');
+      fs.writeFileSync(`${base}.jpg`, Buffer.from((await pg.evaluate(() => window.CAPAS.quadro(0, true))).split(',')[1], 'base64'));
+      folhas.push({ base, razao: altura / largura, papel: o.formato.startsWith('a'), seg: o.seg, formato: o.formato, nome: o.modelo.nome });
+      console.log(`Folha ${o.seg} ${o.formato}: ${o.modelo.nome}`);
+    }
   } finally { await nav.close(); }
-  return saidas;
+  return { capas, folhas };
 }
