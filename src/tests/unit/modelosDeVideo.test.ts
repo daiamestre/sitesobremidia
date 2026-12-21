@@ -1,9 +1,10 @@
 // F-438/F-439: o vídeo por segmento usa SÓ os palcos e encartes que já existem no Studio, e o nome do produto segue a regra do dono.
 import { describe, it, expect } from 'vitest';
 import { existsSync } from 'node:fs';
-import { SEGMENTOS_DE_VIDEO, ESTILOS_DOS_CONCORRENTES, TROCAS_DE_IMPACTO, logoDoEstilo, modelosDoSegmento, projetoDoModeloDeVideo } from '@/lib/studio/video/modelosDeVideo';
-import { fundosDoSegmento } from '@/lib/studio/palco';
+import { SEGMENTOS_DE_VIDEO, ESTILOS_DOS_CONCORRENTES, TROCAS_DE_IMPACTO, logoDoEstilo, modelosDoSegmento, projetoDoModeloDeVideo, amostraDoModelo, movimentoDoModelo, projetoNoModelo } from '@/lib/studio/video/modelosDeVideo';
+import { fundosDoSegmento, type MovimentoDoPalco } from '@/lib/studio/palco';
 import { encartesDoSegmento } from '@/lib/studio/encartesOficiais';
+import { chaveCanonica } from '@/lib/tabloide/chave';
 import { duracaoTotal } from '@/lib/studio/video/linha';
 
 const todos = SEGMENTOS_DE_VIDEO.flatMap((s) => modelosDoSegmento(s.id).map((m) => ({ s, m })));
@@ -85,5 +86,39 @@ describe('modelos de vídeo por segmento', () => {
     expect(projetoDoModeloDeVideo(m.id, s.id).clipes[0].id).not.toBe(projetoDoModeloDeVideo(m.id, s.id).clipes[0].id);
     expect(modelosDoSegmento('nao-existe')).toEqual([]);
     expect(projetoDoModeloDeVideo('nao-existe', 'nao-existe').clipes.length).toBeGreaterThan(1);
+  });
+
+  it('F-444: no Palco, cada modelo tem amostra gravada, muda o movimento e volta ao Impacto Animado sem perder nada', () => {
+    const antes: MovimentoDoPalco = { transicao: 'zoom', balao: undefined, impacto: { trilha: 'minha' } as MovimentoDoPalco['impacto'] };
+    const produtos = [{ nome: 'Arroz', preco: 24.9, precoDe: null, unidade: null, imagem: null }, { nome: 'Feijão', preco: 8.9, precoDe: null, unidade: null, imagem: null }];
+    for (const e of ESTILOS_DOS_CONCORRENTES) {
+      const a = amostraDoModelo(e.id);
+      expect(existsSync(`public${a.video}`) && existsSync(`public${a.poster}`), e.id).toBe(true);
+      const m = movimentoDoModelo(e.id, antes, antes);
+      expect(m.transicao, e.id).toBe(TROCAS_DE_IMPACTO[e.troca].tipo);
+      expect(m.balao, e.id).toBe(e.balao);
+      expect((m.impacto as Record<string, unknown>).trilha, e.id).toBe('minha');
+      const volta = movimentoDoModelo(null, m, antes);
+      expect(volta.transicao).toBe('zoom');
+      expect(volta.balao).toBeUndefined();
+      const p = projetoNoModelo(e.id, produtos, '9:16', {}, 'mercado');
+      expect(p.clipes.length, e.id).toBeGreaterThanOrEqual(2);
+      expect(duracaoTotal(p) > 3, e.id).toBe(true);
+    }
+    expect(projetoNoModelo(null, produtos, '9:16', {}, 'mercado').clipes.length).toBeGreaterThan(0);
+  });
+
+  it('F-444: os modelos novos seguem o passo a passo — logo da pessoa, textos e troca mudada à mão ficam as dela', () => {
+    const minhaLogo = { id: 'minha', nome: 'Minha logo', url: '/minha-logo.png', largura: 800, altura: 600 };
+    const produtos = [{ nome: 'Arroz', preco: 24.9, precoDe: null, unidade: null, imagem: null }, { nome: 'Feijão', preco: 8.9, precoDe: null, unidade: null, imagem: null }, { nome: 'Café', preco: 14.9, precoDe: null, unidade: null, imagem: null }];
+    for (const e of ESTILOS_DOS_CONCORRENTES) {
+      const base = movimentoDoModelo(e.id, {}, {});
+      const movimento: MovimentoDoPalco = { ...base, transicoes: { [chaveCanonica('Arroz')]: 'circulo' } };
+      const p = projetoNoModelo(e.id, produtos, '9:16', { movimento, logoDoPalco: minhaLogo, titulo: 'SUPER TESTE', loja: 'Mercado Teste' }, 'mercado');
+      const tudo = JSON.stringify(p);
+      expect((p.clipes[0].documento!.camadas.find((c) => c.nome === 'Logo do início') as { src?: string } | undefined)?.src, e.id).toBe('/minha-logo.png');
+      expect(tudo.includes('/minha-logo.png'), e.id).toBe(true);
+      if (!e.comEncarte) expect(p.clipes.some((c) => c.transicao?.tipo === 'circulo'), e.id).toBe(true);
+    }
   });
 });

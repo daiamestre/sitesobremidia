@@ -30,7 +30,7 @@ import { guardarNoAcervo } from '@/lib/studio/acervo';
 import { TAMANHO_DOC, camadaNoPonto, imagem, type Camada, type CamadaTexto, type Documento, type FormatoDoc } from '@/lib/studio/documento';
 import { GALERIA_DE_FUNDOS, PainelDoFundo } from './editor/PainelDoFundo';
 import { movimentoDoFundo } from '@/lib/studio/animacao';
-import { FUNDOS_DO_PALCO, SEGUNDOS_POR_PRODUTO, chaveDaCena, impactoDoPalco, vinhetaDoPalco, chaveDoProdutoNoPalco, transicaoDoProduto, fundosDoSegmento, type SegmentoDoStudio, TRANSICOES_DO_CARROSSEL, palcoDoProduto, projetoDoCarrossel, srcDoFundo, srcSemLogo, type AjustesDoPalco, type FundoDoPalco, type LocucaoDoVideo, type MovimentoDoPalco } from '@/lib/studio/palco';
+import { FUNDOS_DO_PALCO, SEGUNDOS_POR_PRODUTO, chaveDaCena, impactoDoPalco, vinhetaDoPalco, chaveDoProdutoNoPalco, transicaoDoProduto, fundosDoSegmento, type SegmentoDoStudio, TRANSICOES_DO_CARROSSEL, palcoDoProduto, srcDoFundo, srcSemLogo, type AjustesDoPalco, type FundoDoPalco, type LocucaoDoVideo, type MovimentoDoPalco } from '@/lib/studio/palco';
 import { comAlfa, corDoDocumento, coresDosEfeitos } from '@/lib/studio/corDaArte';
 import { EscolhaDeModelo } from './GaleriaDeModelos';
 import { PainelDeLocucao } from './PainelDeLocucao';
@@ -42,6 +42,7 @@ import type { ImpactoDoPalco } from '@/lib/studio/impacto';
 import { AssistenteDeCriacao, type EtapaDoAssistente } from './AssistenteDeCriacao';
 import type { TipoDeTransicao } from '@/lib/studio/video/linha';
 import { CHAVE_PROJETO_DO_CORE } from '@/lib/studio/video/doCore';
+import { ESTILOS_DOS_CONCORRENTES, amostraDoModelo, estiloDoModelo, movimentoDoModelo, projetoNoModelo } from '@/lib/studio/video/modelosDeVideo';
 import { cn } from '@/lib/utils';
 import { useFotosDosEncartes, fotoDoExemplo, noCentro } from './EncartesDoStudio';
 import { CapaQueGira, type Slide } from '@/components/media/CapaQueGira';
@@ -335,6 +336,14 @@ export function PalcoDeOfertas({ segmento = 'mercado' }: { segmento?: SegmentoDo
   const [demo, setDemo] = useState<{ nome: string; ciclo: number } | null>(null);
   // F-370: "Pré-visualizar modelo de edição" — abre o vídeo inteiro do modelo (Impacto Animado) maior
   const [verModelo, setVerModelo] = useState(false);
+  // F-444 (pedido do dono): o MODELO de vídeo escolhido (null = Impacto Animado). `antesDoModelo` = o movimento do Impacto Animado
+  const [modeloDeVideo, setModeloDeVideo] = useState<string | null>(null);
+  const antesDoModelo = useRef<MovimentoDoPalco | null>(null);
+  const escolherModeloDeVideo = (id: string | null) => {
+    if (!antesDoModelo.current) antesDoModelo.current = movimento;
+    setMovimento((m) => movimentoDoModelo(id, m, antesDoModelo.current ?? m));
+    setModeloDeVideo(id);
+  };
   const fimDoDemo = useRef<ReturnType<typeof setTimeout>>();
   useEffect(() => () => clearTimeout(fimDoDemo.current), []);
   const edicao = useRef<HTMLDivElement>(null);
@@ -503,7 +512,7 @@ export function PalcoDeOfertas({ segmento = 'mercado' }: { segmento?: SegmentoDo
     if (!comPreco.length) { toast.error('Coloque pelo menos um produto com preço.'); return; }
     const incompletos = comPreco.filter((p) => faltasDoProduto(p).length);
     if (incompletos.length) { toast.error(`Complete antes: falta ${faltasDoProduto(incompletos[0]).join(', ')} em “${incompletos[0].nome}”.`); setSelId(incompletos[0].id); return; }
-    const projeto = projetoDoCarrossel(comPreco, formato, { titulo, logoTitulo: logoSalvaDoStudio(), fundo, textoBotao, movimento, logoDoPalco, ajustes, locucao, loja: nomeDaLoja, logoDaLoja, logoUrl: logoDaLoja?.url ?? null });
+    const projeto = projetoNoModelo(modeloDeVideo, comPreco, formato, { titulo, logoTitulo: logoSalvaDoStudio(), fundo, textoBotao, movimento, logoDoPalco, ajustes, locucao, loja: nomeDaLoja, logoDaLoja, logoUrl: logoDaLoja?.url ?? null }, segmento);
     try { sessionStorage.setItem(CHAVE_PROJETO_DO_CORE, JSON.stringify({ projeto, nome: `${info.tituloPalco} – ${fundo ? textoBotao : titulo}` })); } catch { toast.error('Não foi possível abrir o editor de vídeo.'); return; }
     navegar('/studio/video');
   };
@@ -522,7 +531,7 @@ export function PalcoDeOfertas({ segmento = 'mercado' }: { segmento?: SegmentoDo
   const editarFrase = (q: QualFrase) => { setFraseEmEdicao(q); setAjustandoFrase(true); };
   const painelDeImpacto = <PainelDeImpacto impacto={movimento.impacto} segmento={segmento} loja={nomeDaLoja} aoMudar={mudarImpacto} previaDaFrase={previaDaFrase(comPreco[0])} aoEditarFrase={editarFrase} />;
   // F-292: o EDITOR DE VÍDEO fica embaixo da arte, já com um clipe por produto, acompanhando o palco (meio segundo depois de cada mudança)
-  const projetoDoPalco = useMemo(() => (comPreco.length ? projetoDoCarrossel(comPreco, formato, { titulo, logoTitulo: logoSalvaDoStudio(), fundo, textoBotao, movimento, logoDoPalco, ajustes, locucao, loja: nomeDaLoja, logoDaLoja, logoUrl: logoDaLoja?.url ?? null }) : null), [comPreco, formato, titulo, fundo, textoBotao, movimento, logoDoPalco, ajustes, locucao, nomeDaLoja, logoDaLoja]);
+  const projetoDoPalco = useMemo(() => (comPreco.length ? projetoNoModelo(modeloDeVideo, comPreco, formato, { titulo, logoTitulo: logoSalvaDoStudio(), fundo, textoBotao, movimento, logoDoPalco, ajustes, locucao, loja: nomeDaLoja, logoDaLoja, logoUrl: logoDaLoja?.url ?? null }, segmento) : null), [modeloDeVideo, comPreco, formato, titulo, fundo, textoBotao, movimento, logoDoPalco, ajustes, locucao, nomeDaLoja, logoDaLoja, segmento]);
   const [projetoNoEditor, setProjetoNoEditor] = useState(projetoDoPalco);
   useEffect(() => { const t = setTimeout(() => setProjetoNoEditor(projetoDoPalco), 500); return () => clearTimeout(t); }, [projetoDoPalco]);
   const transicaoPeloEditor = (nome: string, tipo: TipoDeTransicao) => setMovimento((m) => ({ ...m, transicoes: { ...(m.transicoes ?? {}), [chaveCanonica(nome)]: tipo } }));
@@ -671,21 +680,31 @@ export function PalcoDeOfertas({ segmento = 'mercado' }: { segmento?: SegmentoDo
                 <p className="pb-2 text-sm font-semibold text-white">Balão de preço</p>
                 <EscolhaDoBalao atual={movimento.balao ?? null} aoEscolher={(b) => setMovimento((m) => ({ ...m, balao: b ?? undefined }))} />
               </div>
-              {/* F-370 (pedido do dono): os MODELOS de vídeo. O nosso, "Impacto Animado", já vem SELECIONADO, com a prévia
-                  pronta e o botão de pré-visualizar o modelo de edição. Fica pronto para mais modelos depois. */}
+              {/* F-370/F-444 (pedido do dono): os MODELOS de vídeo — o nosso "Impacto Animado" (prévia ao vivo) e os 6 modelos de
+                  impacto, cada um com nome e um VÍDEO DE AMOSTRA; o escolhido vale para o vídeo da pessoa e abre maior no botão. */}
               <div className="space-y-2 rounded-xl border border-white/10 bg-black/20 p-2.5" data-testid="assistente-modelos">
                 <p className="text-sm font-semibold text-white">Modelos de vídeos</p>
-                <div className="flex items-center gap-3 rounded-xl border-2 border-[#8A2EFF] bg-[#8A2EFF]/10 p-2">
-                  <div className="w-16 shrink-0 overflow-hidden rounded-lg bg-black/40">
-                    <div className="mx-auto w-full">{caixaDaPrevia('modelo', false) || <div className="aspect-[9/16]" />}</div>
-                  </div>
-                  <div className="min-w-0 flex-1">
-                    <p className="flex items-center gap-1.5 text-sm font-bold text-white"><Clapperboard className="h-4 w-4 text-[#B04DFF]" />Impacto Animado</p>
-                    <span className="mt-0.5 inline-block rounded-full bg-[#5D1BFF] px-2 py-0.5 text-[10px] font-semibold text-white">Selecionado</span>
-                  </div>
-                  <button type="button" onClick={() => setVerModelo(true)} data-testid="previsualizar-modelo"
-                    className="h-9 shrink-0 rounded-xl bg-white/10 px-3 text-xs font-semibold text-white hover:bg-white/20">Pré-visualizar modelo de edição</button>
+                <p className="text-xs text-slate-400">Toque num modelo para usar. O vídeo de amostra mostra como o seu vai ficar.</p>
+                <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
+                  {[{ id: null as string | null, nome: 'Impacto Animado', descricao: 'O nosso: a logo cai e quebra o vidro' }, ...ESTILOS_DOS_CONCORRENTES].map((m) => {
+                    const ativo = modeloDeVideo === m.id;
+                    return (
+                      <button key={m.id ?? 'impacto-animado'} type="button" onClick={() => escolherModeloDeVideo(m.id)} aria-pressed={ativo} title={m.descricao} data-testid="modelo-de-video"
+                        className={cn('overflow-hidden rounded-xl border-2 text-left', ativo ? 'border-[#8A2EFF] bg-[#8A2EFF]/10' : 'border-white/10 hover:border-white/30')}>
+                        <div className="aspect-[9/16] w-full overflow-hidden bg-black/40">
+                          {m.id ? <video src={amostraDoModelo(m.id).video} poster={amostraDoModelo(m.id).poster} muted loop playsInline autoPlay preload="none" className="h-full w-full object-cover" />
+                            : (caixaDaPrevia('modelo', false) || <div className="h-full w-full" />)}
+                        </div>
+                        <div className="p-1.5">
+                          <p className="flex items-center gap-1 text-xs font-bold text-white"><Clapperboard className="h-3.5 w-3.5 shrink-0 text-[#B04DFF]" />{m.nome}</p>
+                          {ativo && <span className="mt-0.5 inline-block rounded-full bg-[#5D1BFF] px-2 py-0.5 text-[10px] font-semibold text-white">Selecionado</span>}
+                        </div>
+                      </button>
+                    );
+                  })}
                 </div>
+                <button type="button" onClick={() => setVerModelo(true)} data-testid="previsualizar-modelo"
+                  className="h-10 w-full rounded-xl bg-white/10 px-3 text-sm font-semibold text-white hover:bg-white/20">Pré-visualizar modelo de edição</button>
               </div>
               {/* F-370: o EFEITO de início da logo (hoje só "Quebrando o vidro"; pronto para mais depois) */}
               <div className="space-y-2 rounded-xl border border-white/10 bg-black/20 p-2.5" data-testid="assistente-efeito">
@@ -790,8 +809,13 @@ export function PalcoDeOfertas({ segmento = 'mercado' }: { segmento?: SegmentoDo
         {verModelo && (
           <div className="fixed inset-0 z-50 grid place-items-center bg-black/80 p-4" data-testid="modelo-previa" onClick={() => setVerModelo(false)}>
             <div className="w-full max-w-[360px]" onClick={(e) => e.stopPropagation()}>
-              <p className="flex items-center justify-center gap-1.5 pb-2 text-center text-base font-bold text-white"><Clapperboard className="h-5 w-5 text-[#B04DFF]" />Impacto Animado</p>
-              {caixaDaPrevia('modelo', false) || <p className="text-center text-sm text-slate-400">Escolha um fundo para ver o modelo.</p>}
+              <p className="flex items-center justify-center gap-1.5 pb-2 text-center text-base font-bold text-white"><Clapperboard className="h-5 w-5 text-[#B04DFF]" />{estiloDoModelo(modeloDeVideo)?.nome ?? 'Impacto Animado'}</p>
+              {modeloDeVideo ? (
+                <>
+                  <video src={amostraDoModelo(modeloDeVideo).video} poster={amostraDoModelo(modeloDeVideo).poster} controls autoPlay loop playsInline data-testid="amostra-do-modelo" className="mx-auto aspect-[9/16] w-full max-w-[300px] rounded-xl bg-black" />
+                  <p className="pt-2 text-center text-xs text-slate-300">{estiloDoModelo(modeloDeVideo)?.descricao}</p>
+                </>
+              ) : (caixaDaPrevia('modelo', false) || <p className="text-center text-sm text-slate-400">Escolha um fundo para ver o modelo.</p>)}
               <button type="button" onClick={() => setVerModelo(false)} className="mx-auto mt-3 block h-10 rounded-xl bg-[#5D1BFF] px-5 text-sm font-semibold text-white">Fechar</button>
             </div>
           </div>

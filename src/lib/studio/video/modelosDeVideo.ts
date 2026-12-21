@@ -10,7 +10,7 @@ import { documentoDoEncarteOficial, encartesDoSegmento, formatosDoEncarte } from
 import type { LogoDaPasta } from '../logos';
 import { LOGOS_DE_PROMOCAO } from '../logosDePromocao';
 import { DURACAO_DA_SUBIDA, SONS, type ImpactoDoPalco, type SomNoVideo } from '../impacto';
-import { EFEITOS_DO_PALCO, fundosDoSegmento, projetoDoCarrossel, type EstiloDeBalao, type OpcoesDoPalco, type ProdutoNoPalco, type SegmentoDoStudio } from '../palco';
+import { EFEITOS_DO_PALCO, fundosDoSegmento, projetoDoCarrossel, type EstiloDeBalao, type MovimentoDoPalco, type OpcoesDoPalco, type ProdutoNoPalco, type SegmentoDoStudio } from '../palco';
 import { duracaoDoClipe, inicios, transicaoEntre, type ProjetoDeVideo, type TipoDeTransicao } from './linha';
 
 export interface ModeloDeVideo { id: string; nome: string; descricao: string; formato: '9:16'; tipo: 'palco' | 'encarte' | 'estilo'; capa: CapaEmVideo | null;
@@ -244,8 +244,10 @@ export const ESTILOS_DOS_CONCORRENTES: EstiloDoConcorrente[] = [
  * na cena que sai, o resto na cena que entra (a mesma filmagem, no mesmo instante: não pula). A duração das trocas não muda,
  * então os sons de whoosh, queda e preço continuam no ponto; cada corte ganha o estrondo.
  */
-export function comTrocasDeImpacto(p: ProjetoDeVideo, troca: TrocaDeImpacto, formato: FormatoDoc = FORMATO): ProjetoDeVideo {
+/** `respeitar` (F-444, Palco): a troca que a pessoa mudou à mão fica a dela — o efeito do modelo só entra onde a troca é a do modelo */
+export function comTrocasDeImpacto(p: ProjetoDeVideo, troca: TrocaDeImpacto, formato: FormatoDoc = FORMATO, respeitar = false): ProjetoDeVideo {
   const r = TROCAS_DE_IMPACTO[troca];
+  const daPessoa = (t?: { tipo: string } | null) => respeitar && t?.tipo !== r.tipo;
   const { w: W, h: H } = TAMANHO_DOC[formato];
   const w = Math.round(W * r.escala), h = Math.round(H * r.escala), x = Math.round((W - w) / 2), y = Math.round((H - h) / 2);
   const pico = r.pico / r.velocidade;
@@ -254,7 +256,7 @@ export function comTrocasDeImpacto(p: ProjetoDeVideo, troca: TrocaDeImpacto, for
   const extras: SomNoVideo[] = [];
   for (let k = 0; k < clipes.length - 1; k++) {
     const a = clipes[k], b = clipes[k + 1];
-    if (!a.documento || !b.documento || !a.transicao || a.transicao.tipo === 'corte') continue;
+    if (!a.documento || !b.documento || !a.transicao || a.transicao.tipo === 'corte' || daPessoa(a.transicao)) continue;
     a.transicao = { ...a.transicao, tipo: r.tipo };
     const ov = transicaoEntre(clipes, k), durA = duracaoDoClipe(a);
     const X = Math.min(pico, durA - 0.2);
@@ -263,7 +265,7 @@ export function comTrocasDeImpacto(p: ProjetoDeVideo, troca: TrocaDeImpacto, for
   }
   const ini = inicios(clipes);
   for (let k = 0; k < clipes.length - 1; k++) {
-    if (!clipes[k].documento || !clipes[k + 1].documento || clipes[k].transicao?.tipo === 'corte') continue;
+    if (!clipes[k].documento || !clipes[k + 1].documento || clipes[k].transicao?.tipo === 'corte' || daPessoa(clipes[k].transicao)) continue;
     extras.push({ som: 'impacto', em: +(ini[k + 1] + transicaoEntre(clipes, k) / 2 - 0.04).toFixed(3), volume: SONS.impacto.volume * 0.7 });
   }
   return { ...p, clipes, sons: p.sons ? [...p.sons, ...extras].sort((m, n) => m.em - n.em) : p.sons };
@@ -435,13 +437,17 @@ export function projetoDoModeloDeVideo(id: string, seg: string, produtos?: Produ
     movimento: { impacto: { modeloDeTexto: 'oferta-amarela', textoAbertura: s.frase, textoFechamento: s.chamada } },
   };
   const encarte = estilo ? (estilo.comEncarte ? encarteDoEstilo(pasta) : undefined) : encartesDoSegmento(pasta).find((e) => `encarte-${e.id}` === id);
-  const doEstilo = (p: ProjetoDeVideo) => (estilo ? comTrocasDeImpacto(comAberturaDoEstilo(comEntradaDaLogo(p, estilo.entradaDaLogo), estilo.troca), estilo.troca) : p);
-  if (estilo && !encarte) return doEstilo(projetoDoCarrossel(lista.slice(0, estilo.produtos), FORMATO, opcoes));
-  if (!encarte || !lista.length) return projetoDoCarrossel(lista, FORMATO, opcoes);
+  return montarNoEstilo(estilo ?? null, encarte, estilo && !encarte ? lista.slice(0, estilo.produtos) : lista, FORMATO, opcoes, logo);
+}
+
+/** monta o vídeo: o palco com os produtos e, no modelo com encarte, o encarte inteiro no meio; por fim o jeito do modelo */
+function montarNoEstilo(estilo: EstiloDoConcorrente | null, encarte: EncarteDoStudio | undefined, lista: ProdutoNoPalco[], formato: FormatoDoc, opcoes: OpcoesDoPalco, logo: LogoDaPasta | null, respeitar = false): ProjetoDeVideo {
+  const doEstilo = (p: ProjetoDeVideo) => (estilo ? comTrocasDeImpacto(comAberturaDoEstilo(comEntradaDaLogo(p, estilo.entradaDaLogo), estilo.troca, formato), estilo.troca, formato, respeitar) : p);
+  if (!encarte || !logo || !lista.length) return doEstilo(projetoDoCarrossel(lista, formato, opcoes));
 
   // encarte: a abertura, o fim, a música e os tempos são os do palco; no meio entra o encarte inteiro
-  const doc = documentoAnimado(encarte, lista, logo, FORMATO);
-  const projeto = projetoDoCarrossel([lista[0]], FORMATO, { ...opcoes, segundos: Math.min(6, duracaoDoVideo(doc)) + 2 });
+  const doc = documentoAnimado(encarte, lista, logo, formato);
+  const projeto = projetoDoCarrossel([lista[0]], formato, { ...opcoes, segundos: Math.min(6, duracaoDoVideo(doc)) + 2 });
   const meio = projeto.clipes.findIndex((c, i) => i > 0 && i < projeto.clipes.length - 1 && !!c.documento);
   const onde = meio < 0 ? projeto.clipes.findIndex((c) => !!c.documento) : meio;
   const t0 = inicios(projeto.clipes)[onde]; const t1 = inicios(projeto.clipes)[onde + 1] ?? Infinity;
@@ -451,4 +457,34 @@ export function projetoDoModeloDeVideo(id: string, seg: string, produtos?: Produ
     // os sons de queda e brilho eram do produto sozinho: no meio do encarte não há o que cair
     sons: projeto.sons?.filter((x) => x.em < t0 + 0.3 || x.em >= t1 - 0.3),
   });
+}
+
+/**
+ * F-444 (pedido do dono): os modelos de vídeo na etapa "Modelos de vídeos" do Palco de Ofertas. Cada um tem um nome e um
+ * vídeo de amostra gravado pelo motor do sistema (public/studio/amostras/<id>.mp4 + .jpg). Ao escolher, o vídeo da pessoa
+ * (os produtos, o fundo e a logo DELA) sai no jeito do modelo: a entrada da logo, a abertura, as trocas e o balão.
+ */
+export const estiloDoModelo = (id?: string | null) => ESTILOS_DOS_CONCORRENTES.find((e) => e.id === id) ?? null;
+export const amostraDoModelo = (id: string) => ({ video: `/studio/amostras/${id}.mp4`, poster: `/studio/amostras/${id}.jpg` });
+/** os efeitos que cada modelo decide (o resto do impacto — trilha, sons, frases, ajustes — continua o da pessoa) */
+const CHAVES_DO_MODELO = [...new Set(ESTILOS_DOS_CONCORRENTES.flatMap((e) => Object.keys(e.impacto)))] as (keyof ImpactoDoPalco)[];
+/** o movimento no jeito do modelo; `antes` = como estava no Impacto Animado (para voltar a ele) */
+export function movimentoDoModelo(id: string | null, atual: MovimentoDoPalco, antes: MovimentoDoPalco): MovimentoDoPalco {
+  const e = estiloDoModelo(id);
+  const impacto: ImpactoDoPalco = { ...(atual.impacto ?? {}) };
+  for (const k of CHAVES_DO_MODELO) delete impacto[k];
+  if (!e) {
+    for (const k of CHAVES_DO_MODELO) if (antes.impacto?.[k] !== undefined) (impacto as Record<string, unknown>)[k] = antes.impacto[k];
+    return { ...atual, transicao: antes.transicao, transicoes: antes.transicoes, balao: antes.balao, impacto };
+  }
+  return { ...atual, transicao: TROCAS_DE_IMPACTO[e.troca].tipo, transicoes: undefined, balao: e.balao, impacto: { ...impacto, ...e.impacto } };
+}
+/** o vídeo do palco no modelo escolhido (sem modelo: o Impacto Animado de sempre) */
+export function projetoNoModelo(id: string | null, produtos: ProdutoNoPalco[], formato: FormatoDoc, opcoes: OpcoesDoPalco, pasta: SegmentoDoStudio): ProjetoDeVideo {
+  const e = estiloDoModelo(id);
+  if (!e) return projetoDoCarrossel(produtos, formato, opcoes);
+  const encarte = e.comEncarte ? encartesDoSegmento(pasta).find((x) => (formatosDoEncarte(x) as string[]).includes(formato)) : undefined;
+  // tudo o que a pessoa editou no passo a passo (logo dela, logo do estabelecimento, textos, fundo, balão, trocas, trilha,
+  // locução, ajustes de cada elemento) vai junto: o modelo só decide o jeito da abertura e dos efeitos
+  return montarNoEstilo(e, encarte, produtos, formato, { ...opcoes, segundos: opcoes.segundos ?? e.segundos }, opcoes.logoDoPalco ?? null, true);
 }
