@@ -113,9 +113,9 @@ export function centroNaTela(v: number, medida: number, tela: number): number {
 /** F-380: os modelos de texto que o cliente escolhe no passo a passo (as letras 3D do segmento e as letras arredondadas) */
 export const MODELOS_DE_TEXTO = [
   { id: 'oferta-amarela', nome: 'Letras 3D do segmento', desc: 'Texto 3D profissional nas cores do segmento' },
+  { id: 'ouro-vermelho-3d', nome: 'Texto ouro vermelho 3D', desc: 'Dourado no texto 1 e vermelho no texto 2; mude cor, borda e tamanho' },
+  { id: 'prata-3d', nome: 'Texto prata 3D', desc: 'Prateado; mude cor, borda e tamanho' },
   { id: 'letras-arredondadas', nome: 'Letras arredondadas 3D', desc: 'Letras redondas: uma cor na letra e outra na borda' },
-  { id: 'ouro-vermelho-3d', nome: 'Ouro + vermelho 3D', desc: 'Metal dourado no texto 1 e vermelho no texto 2' },
-  { id: 'prata-3d', nome: 'Prata 3D', desc: 'Metal prateado; mude a cor da letra e da borda' },
 ] as const;
 export interface ImpactoResolvido {
   ligado: boolean; chamas: boolean; estrelas: boolean; camera: boolean; explosao: boolean;

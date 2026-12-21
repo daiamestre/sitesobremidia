@@ -79,7 +79,7 @@ export const ESTILOS_TEXTO_3D: EstiloTexto3D[] = [
   },
   {
     id: 'prata-3d',
-    nome: 'Prata 3D (cor e borda)',
+    nome: 'Texto prata 3D',
     cores: ['#f3f4f6'],
     geo: GEO_PADRAO,
     metal: METAL_PADRAO,
@@ -91,7 +91,7 @@ export const ESTILOS_TEXTO_3D: EstiloTexto3D[] = [
   },
   {
     id: 'ouro-vermelho-3d',
-    nome: 'Ouro + vermelho 3D (cor e borda)',
+    nome: 'Texto ouro vermelho 3D',
     cores: ['#ffbf2e', '#ff3b30'],
     geo: GEO_PADRAO,
     metal: METAL_PADRAO,

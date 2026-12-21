@@ -2,7 +2,7 @@ import { ImagemPrivada } from '@/components/ui/ImagemPrivada';
 import { useState, type FormEvent } from 'react';
 import { Link, NavLink, Outlet, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
-import { Archive, AudioWaveform, Bell, ChevronDown, Clapperboard, Coins, FolderKanban, Gem, Home, ImagePlay, LogOut, Menu, Play, Repeat, Search, Settings, Sparkles, X } from 'lucide-react';
+import { Archive, AudioWaveform, Bell, ChevronDown, Clapperboard, Coins, FolderKanban, Home, ImagePlay, LogOut, Menu, Play, Repeat, Search, Settings, Sparkles, X } from 'lucide-react';
 import { useAuth } from '@/contexts/AuthContext';
 import { cn } from '@/lib/utils';
 import { meuSaldo } from '@/lib/studioai/api';
@@ -80,8 +80,6 @@ function MenuLateral({ anunciante, carregado, interno = false, onNavegar }: { an
     { nome: 'Criar com IA', to: '/studio/ia', icone: Sparkles },
     // P-06: produção de vídeo e artes pelos agentes do Creative Core (orquestrador no ar desde 08/11/2026)
     { nome: 'Vídeo por agentes', to: '/studio/agentes', icone: ImagePlay },
-    // F-235: títulos 3D de encarte (volume, chanfro, brilho, enfeites) que vão para os encartes e o Palco
-    { nome: 'Logos 3D', to: '/studio/logos', icone: Gem },
     // F-248: a pasta com todas as logos, de onde os encartes e o Palco escolhem
     { nome: 'Pasta de Logos', to: '/studio/pasta/logos', icone: FolderKanban },
     // F-303: os vídeos leves que passam em loop como capa das pastas — SÓ owner/ADM (os outros gravam os próprios vídeos)

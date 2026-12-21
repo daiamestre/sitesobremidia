@@ -5,7 +5,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { ArrowLeft, Check, FolderOpen, ImagePlus, Loader2, RotateCcw, Sparkles, Trash2, Upload, X } from 'lucide-react';
+import { ArrowLeft, Check, FolderOpen, ImagePlus, Loader2, RotateCcw, Trash2, Upload, X } from 'lucide-react';
 import { toast } from 'sonner';
 import { cn } from '@/lib/utils';
 import { CapaQueGira } from '@/components/media/CapaQueGira';
@@ -238,7 +238,6 @@ export function EscolherLogo({ titulo, aoEscolher, aoRestaurar, aoFechar }: { ti
         <div className="flex flex-wrap gap-2">
           <input ref={arquivo} type="file" accept={CAMPO_ARQUIVO} className="hidden" onChange={async (e) => { const f = e.target.files?.[0]; e.target.value = ''; const l = await enviar(f); if (l) aoEscolher(l); }} data-testid="logo-arquivo" />
           <button type="button" onClick={() => arquivo.current?.click()} disabled={enviando} className="flex h-10 items-center gap-1.5 rounded-lg bg-[#5D1BFF] px-3 text-sm font-semibold text-white hover:bg-[#8A2EFF]">{enviando ? <Loader2 className="h-4 w-4 animate-spin" /> : <Upload className="h-4 w-4" />}Enviar logo</button>
-          <Link to="/studio/logos" className="flex h-10 items-center gap-1.5 rounded-lg border border-white/15 px-3 text-sm text-white hover:bg-white/5"><Sparkles className="h-4 w-4 text-[#FFD400]" />Criar logo 3D</Link>
           {aoRestaurar && <button type="button" onClick={aoRestaurar} className="flex h-10 items-center gap-1.5 rounded-lg border border-white/15 px-3 text-sm text-white hover:bg-white/5" data-testid="logo-restaurar"><RotateCcw className="h-4 w-4" />Logo original do encarte</button>}
         </div>
         {carregando ? <p className="flex items-center gap-2 py-6 text-sm text-slate-400"><Loader2 className="h-4 w-4 animate-spin" />Abrindo a pasta…</p> : (
@@ -279,7 +278,6 @@ export function PastaDeLogos() {
         {central && <label className="flex items-center gap-1.5 text-xs text-slate-300"><input type="checkbox" checked={paraTodos} onChange={(e) => setParaTodos(e.target.checked)} className="h-4 w-4 accent-[#FFD400]" />Para todos os usuários</label>}
         <input ref={arquivo} type="file" accept={CAMPO_ARQUIVO} className="hidden" onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ''; void enviar(f, paraTodos); }} />
         <button type="button" onClick={() => arquivo.current?.click()} disabled={enviando} className="flex h-10 items-center gap-1.5 rounded-lg bg-[#5D1BFF] px-3 text-sm font-semibold text-white hover:bg-[#8A2EFF]" data-testid="pasta-logos-enviar">{enviando ? <Loader2 className="h-4 w-4 animate-spin" /> : <Upload className="h-4 w-4" />}Enviar logo</button>
-        <Link to="/studio/logos" className="flex h-10 items-center gap-1.5 rounded-lg border border-white/15 px-3 text-sm text-white hover:bg-white/5"><Sparkles className="h-4 w-4 text-[#FFD400]" />Criar logo 3D</Link>
       </div>
       <PastasDasLogos logos={logos} carregando={carregando} mostrarMeta={central} aoTocar={(l) => (l.espacos ? setPersonalizando(l) : undefined)}
         acaoDaSua={(l) => (l.dono && l.dono === user?.id ? <button type="button" onClick={() => void tirar(l)} aria-label={`Tirar a logo ${l.nome}`} className="absolute right-3 top-3 rounded-lg bg-black/60 p-1.5 text-rose-300 hover:bg-black/80"><Trash2 className="h-4 w-4" /></button> : undefined)} />

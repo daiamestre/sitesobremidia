@@ -32,11 +32,11 @@ describe('a logo salva vale nos encartes e no palco', () => {
     expect(t).toHaveLength(1);
     expect(t[0]).toMatchObject({ tipo: 'imagem', src: 'https://x/logo.png', ajuste: 'conter' });
   });
-  it('a página do criador existe no menu e na rota do Studio', () => {
-    expect(fs.readFileSync('src/App.tsx', 'utf8')).toMatch(/path="logos" element=\{<StudioLogos \/>\}/);
-    expect(fs.readFileSync('src/components/studioai/StudioAILayout.tsx', 'utf8')).toMatch(/nome: 'Logos 3D', to: '\/studio\/logos'/);
-    const pg = fs.readFileSync('src/pages/studioai/LogosPage.tsx', 'utf8');
-    expect(pg).toMatch(/tipo: 'LOGO_CABECALHO'/);
-    expect(pg).toMatch(/logoParaPng\(cfg\)/);
+  it('F-441: o Texto 3D saiu das logos; ouro vermelho e prata são o 2º e 3º modelo de texto do vídeo', async () => {
+    expect(fs.readFileSync('src/App.tsx', 'utf8')).toMatch(/path="logos" element={<Navigate to="\/studio\/video" replace \/>}/);
+    expect(fs.readFileSync('src/components/studioai/StudioAILayout.tsx', 'utf8')).not.toMatch(/Logos 3D/);
+    expect(fs.readFileSync('src/components/studio/PastaDeLogos.tsx', 'utf8')).not.toMatch(/Criar logo 3D/);
+    const { MODELOS_DE_TEXTO } = await import('@/lib/studio/impacto');
+    expect(MODELOS_DE_TEXTO.map((m) => m.nome).slice(0, 3)).toEqual(['Letras 3D do segmento', 'Texto ouro vermelho 3D', 'Texto prata 3D']);
   });
 });
