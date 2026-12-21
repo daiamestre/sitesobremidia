@@ -673,8 +673,9 @@ export function EditorDeVideo({ embutido = false, projetoInicial = null, nomeIni
     setMontandoModelo(m.id);
     try {
       // o encarte enche com os recortes do catálogo; o palco usa os exemplos do segmento (ou 4 do catálogo, quando não há)
-      const doCatalogo = m.tipo === 'encarte' || !seg.produtos.length ? await produtosDoCatalogo(seg.trilha) : [];
-      const novo = projetoDoModeloDeVideo(m.id, seg.id, m.tipo === 'palco' ? doCatalogo.slice(0, 4) : doCatalogo);
+      // F-442: o estilo de concorrente com encarte enche com o catálogo; o de palco usa os exemplos (ou o catálogo, até o limite dele)
+      const doCatalogo = m.tipo === 'encarte' || m.comEncarte || !seg.produtos.length ? await produtosDoCatalogo(seg.trilha) : [];
+      const novo = projetoDoModeloDeVideo(m.id, seg.id, m.tipo === 'palco' ? doCatalogo.slice(0, 4) : m.produtos ? doCatalogo.slice(0, m.produtos) : doCatalogo);
       lembrar(); setP(novo); setNome(`${m.nome} - ${seg.nome}`); setExportado(null); setSel(null); setVerModelos(false);
       toast.success(`Modelo "${m.nome}" aberto. Edite à vontade.`);
     } finally { setMontandoModelo(null); }
@@ -696,11 +697,12 @@ export function EditorDeVideo({ embutido = false, projetoInicial = null, nomeIni
             </div>
           ) : (
             <div className="grid gap-3">
-              {(['palco', 'encarte'] as const).map((tipo) => {
+              {(['estilo', 'palco', 'encarte'] as const).map((tipo) => {
                 const doTipo = modelosDoSegmento(segVideo).filter((m) => m.tipo === tipo);
                 return doTipo.length > 0 && (
                   <section key={tipo} className="grid gap-2">
-                    <h3 className="text-sm font-bold text-[#FFD400]">{tipo === 'palco' ? 'Palcos de ofertas' : 'Encartes'}</h3>
+                    <h3 className="text-sm font-bold text-[#FFD400]">{tipo === 'estilo' ? 'Modelos de impacto' : tipo === 'palco' ? 'Palcos de ofertas' : 'Encartes'}</h3>
+                    {tipo === 'estilo' && <p className="-mt-1 text-[11px] text-slate-400">O jeito do vídeo das agências que estudamos, montado só com as suas logos, palcos e produtos.</p>}
                     <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
                       {doTipo.map((m) => (
                         <button key={m.id} type="button" data-testid={`video-modelo-${m.id}`} disabled={!!montandoModelo} onClick={() => void abrirModelo(m)}
@@ -710,6 +712,7 @@ export function EditorDeVideo({ embutido = false, projetoInicial = null, nomeIni
                             {montandoModelo === m.id && <span className="absolute inset-0 grid place-items-center bg-black/60"><Loader2 className="h-6 w-6 animate-spin" /></span>}
                           </span>
                           <span className="text-xs font-bold leading-tight">{m.nome}</span>
+                          {m.tipo === 'estilo' && <span className="text-[10px] leading-tight text-slate-400">{m.descricao}</span>}
                         </button>
                       ))}
                     </div>
