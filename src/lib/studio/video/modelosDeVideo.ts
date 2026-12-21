@@ -3,14 +3,14 @@
 // existem no Studio, no formato dos vídeos das referências (abertura e fim com frase 3D editável, troca com impacto e música).
 // O nome do produto continua na regra do palco: sempre em cima do produto, a uma distância média, com a letra padrão.
 // Nunca foto de banco, logo feita pelo sistema ou marca de concorrente.
-import { efeitoReal, TAMANHO_DOC, type FormatoDoc } from '../documento';
+import { efeitoReal, TAMANHO_DOC, type Camada, type FormatoDoc } from '../documento';
 import { coreografia, duracaoDoVideo, temAnimacao, type TipoDeAnimacao } from '../animacao';
 import { capaDoEncarte, capaDoPalco, type CapaEmVideo } from '../capasEmVideo';
 import { documentoDoEncarteOficial, encartesDoSegmento, formatosDoEncarte } from '../encartesOficiais';
 import type { LogoDaPasta } from '../logos';
 import { LOGOS_DE_PROMOCAO } from '../logosDePromocao';
-import { SONS, type ImpactoDoPalco, type SomNoVideo } from '../impacto';
-import { fundosDoSegmento, projetoDoCarrossel, type EstiloDeBalao, type OpcoesDoPalco, type ProdutoNoPalco, type SegmentoDoStudio } from '../palco';
+import { DURACAO_DA_SUBIDA, SONS, type ImpactoDoPalco, type SomNoVideo } from '../impacto';
+import { EFEITOS_DO_PALCO, fundosDoSegmento, projetoDoCarrossel, type EstiloDeBalao, type OpcoesDoPalco, type ProdutoNoPalco, type SegmentoDoStudio } from '../palco';
 import { duracaoDoClipe, inicios, transicaoEntre, type ProjetoDeVideo, type TipoDeTransicao } from './linha';
 
 export interface ModeloDeVideo { id: string; nome: string; descricao: string; formato: '9:16'; tipo: 'palco' | 'encarte' | 'estilo'; capa: CapaEmVideo | null;
@@ -175,12 +175,12 @@ export type TrocaDeImpacto = 'fogo' | 'cacos' | 'energia' | 'cinema' | 'explosao
 /** a filmagem que COBRE a tela no corte: o pico (s, na filmagem) cai exatamente no meio da troca, e a filmagem segue na cena nova */
 interface ReceitaDaTroca { efeito: string; pico: number; velocidade: number; escala: number; mistura?: 'chave' | 'screen' | 'lighter'; tipo: TipoDeTransicao; nome: string }
 export const TROCAS_DE_IMPACTO: Record<TrocaDeImpacto, ReceitaDaTroca> = {
-  fogo: { efeito: 'bola-de-fogo', pico: 1.6, velocidade: 2.4, escala: 1.45, tipo: 'dissolver', nome: 'Troca de fogo' },
+  fogo: { efeito: 'bola-de-fogo', pico: 1.6, velocidade: 2.4, escala: 1.45, tipo: 'zoom', nome: 'Troca de fogo' },
   cacos: { efeito: 'vidro-estilhacos', pico: 0.5, velocidade: 1, escala: 1.8, tipo: 'flash', nome: 'Troca de vidro' },
-  energia: { efeito: 'onda-de-energia', pico: 0.5, velocidade: 2.2, escala: 2.4, mistura: 'lighter', tipo: 'flash', nome: 'Onda de choque' },
+  energia: { efeito: 'onda-de-energia', pico: 0.5, velocidade: 2.2, escala: 2.4, mistura: 'lighter', tipo: 'deslizar-cima', nome: 'Onda de choque' },
   cinema: { efeito: 'explosao-cogumelo', pico: 2, velocidade: 2.6, escala: 1.6, tipo: 'dissolver', nome: 'Explosão de cinema' },
   explosao: { efeito: 'explosao-fogo', pico: 1.5, velocidade: 2.4, escala: 1.45, tipo: 'dissolver', nome: 'Explosão' },
-  confete: { efeito: 'confete', pico: 0.6, velocidade: 1, escala: 1.25, tipo: 'flash', nome: 'Chuva de confete' },
+  confete: { efeito: 'confete', pico: 0.6, velocidade: 1, escala: 1.25, tipo: 'desfocar', nome: 'Chuva de confete' },
 };
 export interface EstiloDoConcorrente {
   id: string; nome: string; descricao: string;
@@ -196,44 +196,44 @@ const ACOUGUE = ['promocao-sexta-da-carne-brasa', 'promocao-ofertao-da-carne', '
 const HORTI = ['promocao-feirinha-do-hortifruti-verde-amarelo'];
 export const ESTILOS_DOS_CONCORRENTES: EstiloDoConcorrente[] = [
   {
-    id: 'video-explosao-de-fogo', nome: 'Explosão de fogo', descricao: 'A logo bate como martelo e explode em fogo; cada produto entra atrás de uma bola de fogo que toma a tela',
+    id: 'video-explosao-de-fogo', nome: 'Explosão de fogo', descricao: 'A logo bate como martelo com clarão e anel de fogo, a fumaça cobre a tela; cada produto entra num zoom atrás da bola de fogo',
     logos: ['promocao-operacao-detona-preco', 'promocao-saldao-de-ofertas', 'promocao-show-de-ofertas'],
     logosDoSegmento: { acougue: ACOUGUE, hortifruti: HORTI }, entradaDaLogo: 'martelo',
     fundo: /fogo|black|preto|escuro|noite/i, segundos: 3.5, balao: 'placa-dourada', troca: 'fogo', produtos: 5,
     impacto: { modeloDeTexto: 'ouro-vermelho-3d', queda: true, fogoNaLogo: true, reais: true, camera: true, fim: 'loja' },
   },
   {
-    id: 'video-vidro-quebrando', nome: 'Vidro quebrando', descricao: 'A logo cai do céu quebrando o vidro; a cada produto a tela estilhaça com clarão',
+    id: 'video-vidro-quebrando', nome: 'Vidro quebrando', descricao: 'A logo chega gigante, a tela racha e estilhaça com fumaça e sai de lado; a cada produto o vidro estoura com clarão',
     logos: ['promocao-mega-oferta-vermelha', 'promocao-preco-baixo-e-aqui', 'promocao-super-ofertas'],
-    logosDoSegmento: { acougue: ['promocao-quarta-das-carnes', ...ACOUGUE], hortifruti: HORTI }, entradaDaLogo: 'cair-do-ceu',
+    logosDoSegmento: { acougue: ['promocao-quarta-das-carnes', ...ACOUGUE], hortifruti: HORTI }, entradaDaLogo: 'chegar-gigante',
     fundo: /neon|vermelho/i, segundos: 2.5, balao: 'placa-vermelha', troca: 'cacos', produtos: 5,
     impacto: { modeloDeTexto: 'oferta-amarela', queda: true, reais: true, camera: true },
   },
   {
-    id: 'video-onda-de-choque', nome: 'Onda de choque', descricao: 'A logo chega gigante com sirene; uma onda de energia varre a tela em cada troca',
+    id: 'video-onda-de-choque', nome: 'Onda de choque', descricao: 'A frase vem de longe com raio e sirene, depois a logo cai balançando com onda de energia; cada produto sobe na onda',
     logos: ['promocao-fim-de-semana-de-ofertas', 'promocao-fecha-mes', 'promocao-mega-oferta-azul'],
-    logosDoSegmento: { acougue: ['promocao-sabado-da-carne', ...ACOUGUE], hortifruti: HORTI }, entradaDaLogo: 'chegar-gigante',
+    logosDoSegmento: { acougue: ['promocao-sabado-da-carne', ...ACOUGUE], hortifruti: HORTI }, entradaDaLogo: 'cair-do-ceu',
     fundo: /alerta|sirene|azul/i, segundos: 2, balao: 'placa-amarela', troca: 'energia', produtos: 6,
     impacto: { modeloDeTexto: 'prata-3d', queda: true, sirene: true, reais: true, camera: true },
   },
   {
-    id: 'video-explosao-de-cinema', nome: 'Explosão de cinema', descricao: 'A logo bate e a explosão de cinema com fumaça abre cada oferta, câmera tremendo',
+    id: 'video-explosao-de-cinema', nome: 'Explosão de cinema', descricao: 'A frase chega gigante com explosão de cinema e fumaça, depois a logo bate com bola de fogo; a explosão abre cada oferta',
     logos: ['promocao-melhor-preco-da-cidade', 'promocao-sempre-o-menor-preco', 'promocao-oferta-do-dia'],
     logosDoSegmento: { acougue: ['promocao-sexta-da-carne-touro', ...ACOUGUE], hortifruti: HORTI }, entradaDaLogo: 'martelo',
     fundo: /fogo|escuro|preto/i, segundos: 3.5, balao: 'oval-vermelho', troca: 'cinema', produtos: 4,
     impacto: { modeloDeTexto: 'ouro-vermelho-3d', queda: true, reais: true, camera: true, explosao: true },
   },
   {
-    id: 'video-encarte-explosivo', nome: 'Encarte explosivo', descricao: 'O encarte do segmento animado com todos os preços, aberto e fechado por explosão de fogo',
+    id: 'video-encarte-explosivo', nome: 'Encarte explosivo', descricao: 'A logo encolhe na tela e a frase sobe; o encarte do segmento com todos os preços entra e sai por explosão de fogo',
     logos: ['promocao-ofertas-da-semana-verde', 'promocao-oferta-do-dia'],
-    logosDoSegmento: { acougue: ['promocao-ofertas-do-acougue', ...ACOUGUE], hortifruti: HORTI }, entradaDaLogo: 'girar',
+    logosDoSegmento: { acougue: ['promocao-ofertas-do-acougue', ...ACOUGUE], hortifruti: HORTI }, entradaDaLogo: 'chegar-gigante',
     segundos: 2, balao: 'placa-vermelha', troca: 'explosao', produtos: 8, comEncarte: true,
     impacto: { modeloDeTexto: 'prata-3d', queda: true, reais: true, camera: true },
   },
   {
-    id: 'video-festa-de-ofertas', nome: 'Festa de ofertas', descricao: 'A logo vem de longe e cada produto entra com chuva de confete; leve e alegre (ótimo para hortifrúti)',
+    id: 'video-festa-de-ofertas', nome: 'Festa de ofertas', descricao: 'A logo sobe flutuando, a frase quica e cai confete; cada produto entra num giro desfocado com confete, sem fogo (ótimo para hortifrúti)',
     logos: ['promocao-dia-de-economizar-muito', 'promocao-ofertas-do-dia-verde', 'promocao-show-de-ofertas-luzes'],
-    logosDoSegmento: { acougue: ['promocao-domingo-da-carne', ...ACOUGUE], hortifruti: HORTI }, entradaDaLogo: 'zoom-de-longe',
+    logosDoSegmento: { acougue: ['promocao-domingo-da-carne', ...ACOUGUE], hortifruti: HORTI }, entradaDaLogo: 'subir',
     fundo: /verde|natal|luzes/i, segundos: 2.5, balao: 'placa-verde', troca: 'confete', produtos: 5,
     impacto: { modeloDeTexto: 'letras-arredondadas', queda: true, reais: true },
   },
@@ -274,6 +274,93 @@ function comEntradaDaLogo(p: ProjetoDeVideo, entrada: TipoDeAnimacao): ProjetoDe
   return { ...p, clipes: p.clipes.map((c, i) => (i !== 0 || !c.documento ? c : {
     ...c, documento: { ...c.documento, camadas: c.documento.camadas.map((x) => (x.nome === 'Logo do início' && x.animacao ? { ...x, animacao: { ...x.animacao, tipo: entrada } } : x)) },
   })) };
+}
+/**
+ * F-443 (comparação lado a lado com as referências): cada modelo tem a SUA abertura, fiel ao vídeo que o inspirou. Antes, os 6
+ * abriam igual (a quebra de vidro padrão do palco). Aqui sai o que não é do estilo e entram as filmagens reais do estilo:
+ * fogo = clarão + anel de fogo + fumaça cobrindo a tela; vidro = a tela racha e estilhaça com fumaça; onda = a frase vem de longe
+ * e DEPOIS a logo cai balançando com a onda de energia; cinema = a frase gigante com a explosão-cogumelo e fumaça, depois a logo
+ * bate com bola de fogo; encarte = a logo já na tela encolhendo e a frase subindo (o fogo toma a tela no corte); festa = a logo
+ * sobe, a frase quica e o confete cai, sem fogo nem vidro. Os sons da batida acompanham os novos tempos.
+ */
+function comAberturaDoEstilo(p: ProjetoDeVideo, estilo: TrocaDeImpacto, formato: FormatoDoc = FORMATO): ProjetoDeVideo {
+  const c0 = p.clipes[0]; const d = c0?.documento; if (!d) return p;
+  const { w: W, h: H } = TAMANHO_DOC[formato];
+  const EF = EFEITOS_DO_PALCO;
+  const genericos = new Set<string>([EF.cacos, EF.cacosVoando, EF.fumaca, EF.fogoLogo, EF.chamasLogo]);
+  const fica = estilo === 'cacos' ? new Set<string>([EF.cacos, EF.cacosVoando]) : new Set<string>();
+  const camadas = d.camadas.filter((x) => !genericos.has(x.nome) || fica.has(x.nome));
+  const iLogo = camadas.findIndex((x) => x.nome === 'Logo do início');
+  const iFrase = camadas.findIndex((x) => x.nome === 'Frase da abertura');
+  if (iLogo < 0) return p;
+  const logo = camadas[iLogo];
+  const frase = iFrase >= 0 ? camadas[iFrase] : null;
+  const ani = (tipo: TipoDeAnimacao, atraso: number, duracao: number, depois: TipoDeAnimacao | null = null) => ({ tipo, atraso, duracao, depois });
+  // a parte VISÍVEL da logo (entra inteira na caixa, proporção ~1,4 : 1) — os efeitos seguem a logo
+  const vw = Math.min(logo.w, logo.h * 1.4), vh = vw / 1.4;
+  const cx = logo.x + logo.w / 2, cy = logo.y + logo.h / 2;
+  const fx = frase ? frase.x + frase.w / 2 : W / 2, fy = frase ? frase.y + frase.h / 2 : H * 0.6;
+  /** filmagem 16:9 centrada num ponto, com a largura dada */
+  const no = (nome: string, efeito: string, x: number, y: number, w: number, o: Parameters<typeof efeitoReal>[6]) =>
+    ({ ...efeitoReal(nome, efeito, Math.round(x - w / 2), Math.round(y - (w * 9 / 16) / 2), Math.round(w), Math.round(w * 9 / 16), o), id: nome });
+  /** filmagem cobrindo a tela inteira (altura da tela, largura 16:9) */
+  const tela = (nome: string, efeito: string, o: Parameters<typeof efeitoReal>[6], k = 1.05) => no(nome, efeito, W / 2, H / 2, H * k * 16 / 9, o);
+  const atras: Camada[] = []; const frente: Camada[] = []; const atrasDaFrase: Camada[] = [];
+  let novaLogo = logo; let novaFrase = frase; let batidaDaFrase: number | null = null;
+  const tLogo = (l: Camada) => (l.animacao ? l.animacao.atraso + l.animacao.duracao : 0.68);
+  if (estilo === 'fogo') {
+    novaLogo = { ...logo, animacao: ani('martelo', 0.08, 0.5, 'respirar') };
+    const ti = tLogo(novaLogo);
+    atras.push(no('Clarão da batida (efeito)', 'explosao-pequena', cx, cy, Math.max(W, vw * 2), { inicio: ti - 0.12, velocidade: 1.7, mistura: 'lighter' }));
+    frente.push(no('Bola de fogo da batida (efeito)', 'bola-de-fogo', cx, cy, Math.max(W * 1.5, vw * 3), { inicio: ti - 0.1, velocidade: 2.2 }));
+    frente.push(tela('Fumaça cobrindo a tela (efeito)', 'fumaca-subindo', { inicio: ti + 0.05, velocidade: 2.6, opacidade: 0.85 }, 1.15));
+  } else if (estilo === 'cacos') {
+    novaLogo = { ...logo, animacao: { ...ani('chegar-gigante', 0.05, 0.5, 'respirar'), saida: { tipo: 'esquerda', duracao: 0.22 } } };
+    const ti = tLogo(novaLogo);
+    frente.push(tela('Tela rachando (efeito)', 'vidro-rachando', { inicio: ti - 0.15, velocidade: 3, opacidade: 0.6 }));
+    frente.push(tela('Fumaça do vidro (efeito)', 'fumaca-subindo', { inicio: ti + 0.1, velocidade: 2, opacidade: 0.95 }, 1.15));
+  } else if (estilo === 'energia') {
+    if (frase) novaFrase = { ...frase, animacao: ani('zoom-de-longe', 0.25, 0.55, 'pulsar') };
+    batidaDaFrase = 0.8;
+    novaLogo = { ...logo, animacao: ani('cair-do-ceu', 1.35, 0.55, 'balancar') };
+    const ti = tLogo(novaLogo);
+    atras.push(no('Onda de energia da logo (efeito)', 'onda-de-energia', cx, cy, Math.max(W * 1.5, vw * 2.6), { inicio: ti - 0.1, velocidade: 1.8, mistura: 'lighter' }));
+    atrasDaFrase.push(no('Raio da frase (efeito)', 'raio', fx, fy, W * 1.3, { inicio: 0.2, velocidade: 1.6, mistura: 'lighter', opacidade: 0.75, animacao: { ...ani('surgir', 0.2, 0.1), saida: { tipo: 'sumir', duracao: 0.3 } } }));
+  } else if (estilo === 'cinema') {
+    if (frase) novaFrase = { ...frase, animacao: ani('chegar-gigante', 0.1, 0.4, 'pulsar') };
+    batidaDaFrase = 0.5;
+    atrasDaFrase.push(no('Explosão da frase (efeito)', 'explosao-cogumelo', fx, fy - (frase?.h ?? 0) * 0.15, W * 1.4, { inicio: 0.3, velocidade: 1.8 }));
+    novaLogo = { ...logo, animacao: ani('martelo', 1.45, 0.5, 'respirar') };
+    const ti = tLogo(novaLogo);
+    frente.push(tela('Fumaça sobre a frase (efeito)', 'fumaca-subindo', { inicio: 0.5, velocidade: 2.4, opacidade: 1 }, 1.1));
+    atras.push(no('Clarão da batida (efeito)', 'explosao-pequena', cx, cy, Math.max(W, vw * 2), { inicio: ti - 0.12, velocidade: 1.7, mistura: 'lighter' }));
+    atras.push(no('Bola de fogo da logo (efeito)', 'bola-de-fogo', cx, cy, Math.max(W * 1.1, vw * 2.2), { inicio: ti - 0.05, velocidade: 1.8 }));
+  } else if (estilo === 'explosao') {
+    novaLogo = { ...logo, animacao: ani('chegar-gigante', 0, 0.45, 'respirar') };
+    if (frase) novaFrase = { ...frase, animacao: ani('subir', 0.55, 0.4, 'pulsar') };
+    batidaDaFrase = 0.95;
+    atras.push(no('Clarão da batida (efeito)', 'explosao-pequena', cx, cy, Math.max(W, vw * 2), { inicio: 0.3, velocidade: 1.8, mistura: 'lighter' }));
+  } else if (estilo === 'confete') {
+    novaLogo = { ...logo, animacao: ani('subir', 0.05, 0.5, 'flutuar') };
+    if (frase) novaFrase = { ...frase, animacao: ani('quicar', 0.65, 0.55, 'pulsar') };
+    frente.push(tela('Confete da abertura (efeito)', 'confete', { inicio: 0.1, velocidade: 1.3 }, 1));
+  }
+  // monta na ordem: o que é de trás da frase, a frase, o de trás da logo, a logo, e o que cobre a tela por último
+  const resto = camadas.filter((x) => x !== logo && x !== frase);
+  const iFundo = Math.max(0, resto.findIndex((x) => x.nome === 'Fundo oficial')) + 1;
+  const novas: Camada[] = [...resto.slice(0, iFundo), ...atrasDaFrase, ...(novaFrase ? [novaFrase] : []), ...atras, novaLogo, ...resto.slice(iFundo), ...frente];
+  const clipes = p.clipes.map((c, k) => (k !== 0 ? c : { ...c, documento: { ...d, camadas: novas, efeitos: { ...(d.efeitos ?? {}), quebra: false, quebraReal: false } } }));
+  // os sons da abertura seguem os novos tempos: a subida termina seca na batida da logo; a frase que chega primeiro tem o seu estrondo
+  if (!p.sons) return { ...p, clipes };
+  const fim0 = inicios(clipes)[1] ?? duracaoDoClipe(clipes[0]);
+  const sons = p.sons.filter((s) => !(s.em < fim0 - 0.05 && (s.som === 'subida' || s.som === 'impacto' || s.som === 'concreto')));
+  const ti = tLogo(novaLogo);
+  if (estilo !== 'confete') {
+    sons.push({ som: 'subida', em: Math.max(0, ti - DURACAO_DA_SUBIDA) });
+    sons.push({ som: 'impacto', em: Math.max(0, ti - 0.03), volume: SONS.impacto.volume * 1.15 });
+  } else sons.push({ som: 'brilho', em: 0.55 });
+  if (batidaDaFrase !== null) sons.push({ som: estilo === 'explosao' ? 'concreto' : 'impacto', em: batidaDaFrase - 0.05 });
+  return { ...p, clipes, sons: sons.sort((a, b) => a.em - b.em) };
 }
 const logoDaPromocao = (id: string): LogoDaPasta | null => {
   const l = LOGOS_DE_PROMOCAO.find((x) => x.id === id);
@@ -348,7 +435,7 @@ export function projetoDoModeloDeVideo(id: string, seg: string, produtos?: Produ
     movimento: { impacto: { modeloDeTexto: 'oferta-amarela', textoAbertura: s.frase, textoFechamento: s.chamada } },
   };
   const encarte = estilo ? (estilo.comEncarte ? encarteDoEstilo(pasta) : undefined) : encartesDoSegmento(pasta).find((e) => `encarte-${e.id}` === id);
-  const doEstilo = (p: ProjetoDeVideo) => (estilo ? comTrocasDeImpacto(comEntradaDaLogo(p, estilo.entradaDaLogo), estilo.troca) : p);
+  const doEstilo = (p: ProjetoDeVideo) => (estilo ? comTrocasDeImpacto(comAberturaDoEstilo(comEntradaDaLogo(p, estilo.entradaDaLogo), estilo.troca), estilo.troca) : p);
   if (estilo && !encarte) return doEstilo(projetoDoCarrossel(lista.slice(0, estilo.produtos), FORMATO, opcoes));
   if (!encarte || !lista.length) return projetoDoCarrossel(lista, FORMATO, opcoes);
 

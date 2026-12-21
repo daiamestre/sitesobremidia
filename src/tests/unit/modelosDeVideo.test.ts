@@ -64,6 +64,22 @@ describe('modelos de vídeo por segmento', () => {
     }
   });
 
+  it('F-443: cada modelo de impacto abre do seu jeito (efeitos e transição próprios) e só o vidro quebra vidro', () => {
+    const assinaturas = new Set<string>();
+    for (const e of ESTILOS_DOS_CONCORRENTES) {
+      const p = projetoDoModeloDeVideo(e.id, 'mercado');
+      const d = p.clipes[0].documento!;
+      const efeitos = d.camadas.filter((c) => c.tipo === 'efeito' && !c.id.startsWith('troca-')).map((c) => (c as { efeito: string }).efeito).sort();
+      const temVidro = efeitos.some((x) => x.startsWith('vidro') || x === 'estilhacos') || !!d.efeitos?.quebra;
+      expect(temVidro, e.id).toBe(e.troca === 'cacos');
+      for (const nome of ['Brasas (efeito)', 'Fogo no chão (efeito)', 'Explosão do preço (efeito)']) expect(d.camadas.some((c) => c.nome === nome), e.id).toBe(false);
+      assinaturas.add(`${efeitos.join(',')}|${TROCAS_DE_IMPACTO[e.troca].tipo}|${e.entradaDaLogo}`);
+      const batida = d.camadas.find((c) => c.nome === 'Logo do início')!.animacao!;
+      if (e.troca !== 'confete') expect(p.sons?.some((x) => x.som === 'impacto' && Math.abs(x.em - (batida.atraso + batida.duracao - 0.03)) < 0.01), e.id).toBe(true);
+    }
+    expect(assinaturas.size).toBe(ESTILOS_DOS_CONCORRENTES.length);
+  });
+
   it('cada vídeo aberto é novo e um pedido desconhecido não quebra', () => {
     const { s, m } = todos[0];
     expect(projetoDoModeloDeVideo(m.id, s.id).clipes[0].id).not.toBe(projetoDoModeloDeVideo(m.id, s.id).clipes[0].id);
