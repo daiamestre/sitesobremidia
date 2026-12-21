@@ -8,7 +8,7 @@ import { lerLinha, lerLista, paraLinha } from '@/lib/tabloide/parseProdutos';
 import { montarPaginas } from '@/lib/tabloide/grade';
 import { configPadrao, normalizarConfig, propsDasPaginas } from '@/lib/tabloide/cartaz';
 import { formatoPorId, TEMAS } from '@/lib/tabloide/temas';
-import { ENCARTES, ENCARTE_FORMATO, ENCARTE_GRADE, configDoEncarte } from '@/lib/tabloide/encartes';
+import { ENCARTES, ENCARTES_MODERNOS, ENCARTE_FORMATO, ENCARTE_GRADE, configDoEncarte } from '@/lib/tabloide/encartes';
 import { TabloideCanvas } from '@/components/tabloide/TabloideCanvas';
 
 const palavras = (t: string) => t.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/\b\d+([.,]\d+)?\s*(kg|g|ml|l)\b/g, ' ').split(/[^a-z0-9]+/).filter((p) => p.length >= 3 && !['com', 'para', 'tipo'].includes(p));
@@ -72,7 +72,7 @@ describe('código de barras (pistola, câmera ou digitado)', () => {
 });
 
 // F-236: os 12 encartes modernos entram na frente da pasta; estes testes conferem os 12 clássicos
-const CLASSICOS = ENCARTES.filter((e) => !e.id.startsWith('moderno-'));
+const CLASSICOS = ENCARTES.filter((e) => !ENCARTES_MODERNOS.includes(e)); // vale com ou sem encartes novos na frente
 
 describe('encartes de mercado (Studio)', () => {
   it('12 encartes, cada um com tema válido, 15 produtos e 3 destaques com "de/por"', () => {

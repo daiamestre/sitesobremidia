@@ -5,6 +5,7 @@ import medidasAmarela from './letras/oferta-amarela.json';
 import medidasRedondas from './letras/letras-arredondadas.json';
 import medidasEstreitas from './letras/letras-arredondadas-estreitas.json';
 import medidasAltas from './letras/letras-arredondadas-altas.json';
+import medidasMetal from './letras/letras-metal.json';
 
 export type LetraDeImagem = {
   x: number; y: number; w: number; h: number;
@@ -18,18 +19,31 @@ export type LetraDeImagem = {
   l?: number; a?: number; d?: string;
 };
 /** F-436: forma do bloco das letras desenhadas (retas, arredondadas, borda grossa e fundo 3D). Medidas com maiúscula = 200. */
-export type FormaDasLetras = { vao: number; linhas: number; borda: number; fundo: number };
+export type FormaDasLetras = { vao: number; linhas: number; borda: number; fundo: number; /** vão extra entre palavras (a borda grossa fecha o espaço) */ palavra?: number };
 export type ModeloDeLetras = { cap: number; espaco: number; letras: Record<string, LetraDeImagem>; forma?: FormaDasLetras };
 export type LetraPosta = { ch: string; x: number; y: number; w: number; h: number };
 
 /** medidas das letras de cada modelo (a imagem fica em public/studio/letras/<modelo>/folha.webp) */
 const REDONDA: FormaDasLetras = { vao: 10, linhas: 34, borda: 21, fundo: 22 };
+/** F-440: letras de metal (ouro + vermelho e prata): o relevo engorda a letra, por isso o vão é maior */
+const METAL: FormaDasLetras = { vao: 62, linhas: 92, borda: 62, fundo: 0, palavra: 110 };
 export const MEDIDAS: Record<string, ModeloDeLetras> = {
   'oferta-amarela': medidasAmarela as ModeloDeLetras,
   'letras-arredondadas': { ...(medidasRedondas as ModeloDeLetras), forma: REDONDA },
   'letras-arredondadas-estreitas': { ...(medidasEstreitas as ModeloDeLetras), forma: REDONDA },
   'letras-arredondadas-altas': { ...(medidasAltas as ModeloDeLetras), forma: { ...REDONDA, vao: 16 } },
+  'ouro-vermelho-3d': { ...(medidasMetal as ModeloDeLetras), forma: METAL },
+  'prata-3d': { ...(medidasMetal as ModeloDeLetras), forma: METAL },
 };
+/** F-440: modelos de metal, desenhados em 3D de verdade (texto3d.ts) com as mesmas medidas e opções dos outros modelos. */
+/** F-440: as cores com que cada modelo nasce (o que os seletores de cor mostram antes de o user mexer). borda null = sem borda. */
+export const CORES_DO_MODELO: Record<string, { cor: string; borda: string | null; cor2: string; borda2: string | null }> = {
+  'oferta-amarela': { cor: '#ffe600', borda: '#c80000', cor2: '#ffffff', borda2: '#c80000' },
+  'letras-arredondadas': { cor: '#ffffff', borda: '#eeeef3', cor2: '#ffffff', borda2: '#eeeef3' },
+  'ouro-vermelho-3d': { cor: '#ffbf2e', borda: null, cor2: '#ff3b30', borda2: null },
+  'prata-3d': { cor: '#f3f4f6', borda: null, cor2: '#f3f4f6', borda2: null },
+};
+export const ehLetraDeMetal = (modelo: string | null | undefined) => modelo === 'ouro-vermelho-3d' || modelo === 'prata-3d';
 /** F-436: fontes que o segundo modelo aceita (o primeiro usa as letras originais do dono, que são imagem). */
 export const FONTES_ARREDONDADAS = [
   { id: 'letras-arredondadas', nome: 'Redonda' },
@@ -41,7 +55,11 @@ export function idDasLetras(modelo: string, op?: OpcoesDeLetras | null): string 
   const f = op?.fonte;
   return f && MEDIDAS[modelo]?.forma && MEDIDAS[f]?.forma ? f : modelo;
 }
-export function medidaDe(modelo: string, op?: OpcoesDeLetras | null): ModeloDeLetras { return MEDIDAS[idDasLetras(modelo, op)]; }
+export function medidaDe(modelo: string, op?: OpcoesDeLetras | null): ModeloDeLetras {
+  const id = idDasLetras(modelo, op);
+  // a fonte escolhida já é grossa: no metal ela pede menos vão que a letra fina do modelo
+  return ehLetraDeMetal(modelo) && id !== modelo ? { ...MEDIDAS[id], forma: { vao: 34, linhas: 60, borda: 40, fundo: 0 } } : MEDIDAS[id];
+}
 
 const FOLGA = 3; // vão entre as letras (altura da maiúscula = 200)
 
@@ -66,7 +84,7 @@ export function arranjarLinha(texto: string, m: ModeloDeLetras, aperto = 0): { p
   const postas: LetraPosta[] = [];
   let x = 0, fim = 0, ant: LetraDeImagem | null = null;
   for (const bruto of texto.toLocaleUpperCase('pt-BR')) {
-    if (/\s/.test(bruto)) { x = fim + m.espaco * (aperto ? 0.55 : 1); ant = null; continue; }
+    if (/\s/.test(bruto)) { x = fim + (m.espaco + (m.forma?.palavra ?? 0)) * (aperto ? 0.55 : 1); ant = null; continue; }
     const ch = m.letras[bruto] ? bruto : bruto === '–' || bruto === '—' ? '-' : bruto.normalize('NFD')[0];
     const g = m.letras[ch];
     if (!g) continue;
@@ -140,7 +158,7 @@ export function papeisDasLinhas(linhas: string[], destaque?: OpcoesDeLetras['des
   return igual;
 }
 
-export type LetraMontada = { ch: string; x: number; y: number; w: number; h: number; giro: number; papel: Papel };
+export type LetraMontada = { ch: string; x: number; y: number; w: number; h: number; giro: number; papel: Papel; linha: number };
 export type Montagem = { letras: LetraMontada[]; largura: number; altura: number };
 
 const espacosDoComeco = (l: string) => /^[ \t]*/.exec(l)![0].length;
@@ -189,7 +207,7 @@ export function montarBloco(linhas: string[], m: ModeloDeLetras, op?: OpcoesDeLe
     const fundo = Math.max(0, ...ant.postas.map((p) => p.y + p.h)) * ant.k, topo = Math.max(...a.postas.map((p) => -p.y)) * a.k;
     const rabo = fundo > CORPO * 0.12, acento = topo > CORPO * a.k * 1.12; // cedilha/vírgula não é coberta; o acento pousa na lateral vermelha de cima
     const enc = Math.min(1, ant.k, a.k); // linha menor encaixa menos
-    const junta = fm ? (rabo ? 8 : acento ? fm.linhas - 14 : fm.linhas) : -(rabo ? 4 : acento ? ENCAIXE + 10 : ENCAIXE) * enc;
+    const junta = fm ? (rabo ? 8 : acento ? fm.linhas + 34 : fm.linhas) : -(rabo ? 4 : acento ? ENCAIXE + 10 : ENCAIXE) * enc;
     ys.push(ys[i - 1] + (fundo + topo + junta + (i ? a.antes : 0) * CORPO * 0.7) * alto);
   });
   const meio = ys[ys.length - 1] / 2;
@@ -200,7 +218,7 @@ export function montarBloco(linhas: string[], m: ModeloDeLetras, op?: OpcoesDeLe
     for (const p of a.postas) {
       const x0 = X(ox + p.x * a.k), x1 = X(ox + (p.x + p.w) * a.k), f = 1 + CRESCE_ * ((ox + (p.x + p.w / 2) * a.k) / bloco - 0.5);
       const base = (ys[i] - meio) * f - ((x0 + x1) / 2) * SUBIDA_; // linha de base no meio da letra
-      letras.push({ ch: p.ch, x: x0, y: base + p.y * a.k * alto * f, w: x1 - x0, h: p.h * a.k * alto * f, giro: INCLINA_, papel: a.papel });
+      letras.push({ ch: p.ch, x: x0, y: base + p.y * a.k * alto * f, w: x1 - x0, h: p.h * a.k * alto * f, giro: INCLINA_, papel: a.papel, linha: i });
     }
   });
   let ax = Infinity, ay = Infinity, bx = -Infinity, by = -Infinity;

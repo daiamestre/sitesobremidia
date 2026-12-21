@@ -1,4 +1,4 @@
-// F-235 — Criador de Logos 3D do Studio: 12 estilos de encarte de mercado, desenho com volume/chanfro/brilho/enfeites,
+// F-235 — Criador de Logos 3D do Studio: desde a F-440, só os dois modelos de texto que o dono manteve (ouro vermelho e prata),
 // PNG transparente, e a logo salva indo para os encartes e o Palco de Ofertas.
 import { describe, it, expect } from 'vitest';
 import fs from 'node:fs';
@@ -7,26 +7,16 @@ import { palcoDoProduto } from '@/lib/studio/palco';
 import { ENCARTES, configDoEncarte } from '@/lib/tabloide/encartes';
 import { configPadrao } from '@/lib/tabloide/cartaz';
 
-describe('estilos de logo 3D', () => {
-  it('12 estilos, cada um com texto, volume, contorno e chanfro em todas as linhas', () => {
-    expect(ESTILOS_DE_LOGO).toHaveLength(12);
-    for (const e of ESTILOS_DE_LOGO) {
-      expect(e.config.linhas.length, e.id).toBeGreaterThan(0);
-      expect(e.config.profundidade).toBeGreaterThan(0);
-      for (const l of e.config.linhas) {
-        expect(l.texto.trim().length).toBeGreaterThan(0);
-        expect(l.pintura.face.length).toBeGreaterThanOrEqual(2);
-        expect(l.pintura.volume).toHaveLength(2);
-        expect(l.pintura.contorno).toMatch(/^#/);
-      }
-    }
-    expect(estiloPorId('mega-oferta').config.linhas.map((l) => l.texto)).toEqual(['MEGA', 'OFERTA']);
-    expect(estiloPorId('nao-existe').id).toBe(ESTILOS_DE_LOGO[0].id);
+describe('texto 3D: só os dois modelos que o dono manteve', () => {
+  it('ouro vermelho e prata; todo id antigo guardado num encarte ou rascunho cai num dos dois', () => {
+    expect(ESTILOS_DE_LOGO.map((e) => e.id)).toEqual(['ouro-vermelho-3d', 'prata-3d']);
+    for (const e of ESTILOS_DE_LOGO) for (const l of e.config.linhas) expect(l.texto.trim().length, e.id).toBeGreaterThan(0);
+    for (const id of ['mega-oferta', 'hortifruti', 'nao-existe']) expect(ESTILOS_DE_LOGO.map((e) => e.id)).toContain(estiloPorId(id).id);
   });
-  it('mexer numa cópia não estraga o estilo de fábrica', () => {
-    const c = clonarConfig(estiloPorId('hortifruti').config);
+  it('mexer numa cópia não estraga o modelo de fábrica', () => {
+    const c = clonarConfig(ESTILOS_DE_LOGO[0].config);
     c.linhas[0].texto = 'FEIRA';
-    expect(estiloPorId('hortifruti').config.linhas[0].texto).toBe('HORTI');
+    expect(ESTILOS_DE_LOGO[0].config.linhas[0].texto).toBe('SUPER');
   });
 });
 

@@ -13,7 +13,7 @@ import { corDoDocumento, escurecer } from './corDaArte';
 import { chaveCanonica } from '@/lib/tabloide/chave';
 import { camadasDaLogoDoSegmento, ehSegmentoComLogoEditavel, type SegmentoComLogo } from './logoEditavel';
 import { formatarPreco, type ProdutoTabloide } from '@/lib/tabloide/parseProdutos';
-import { medidaDe, papeisDasLinhas, quebrarPorLargura, temRecuo, type OpcoesDeLetras } from './letrasDeImagem';
+import { ehLetraDeMetal, medidaDe, papeisDasLinhas, quebrarPorLargura, temRecuo, type OpcoesDeLetras } from './letrasDeImagem';
 import { DURACAO_DA_SUBIDA, SONS, TAMANHO_DA_FRASE, centroNaTela, impactoResolvido, type AjusteDaFrase, type ImpactoDoPalco, type ImpactoResolvido, type SomNoVideo } from './impacto';
 
 export interface OpcoesDoPalco {
@@ -645,14 +645,15 @@ export function fraseDeLetras(nome: string, frase: string, b: Caixa, tela: { w: 
   const nomeU = loja.trim().toUpperCase();
   const iNome = nomeU && linhas.length > 1 ? linhas.findIndex((l) => l.trim() === nomeU) : -1;
   const redondas = i.modeloDeTexto === 'letras-arredondadas';
-  const estilo3d = redondas ? 'letras-arredondadas' : 'oferta-amarela';
-  const seg = redondas ? { cor: null, contorno: null, cor2: null } : coresDaFraseDoSegmento(corTema, corBotao);
+  const metal = ehLetraDeMetal(i.modeloDeTexto); // F-440: ouro + vermelho e prata mantêm as cores do próprio modelo
+  const estilo3d = metal ? i.modeloDeTexto! : redondas ? 'letras-arredondadas' : 'oferta-amarela';
+  const seg = redondas || metal ? { cor: null, contorno: null, cor2: null } : coresDaFraseDoSegmento(corTema, corBotao);
   // F-382 (pedido do dono): texto 1 (nome da loja) só UM POUCO maior que o texto 2, letras esticadas e coladas; cores do cliente
   const opcoesLetras: OpcoesDeLetras = {
     cor: i.corTexto1 ?? seg.cor, contorno: i.bordaTexto1 ?? seg.contorno,
-    cor2: i.corTexto2 ?? seg.cor2, contorno2: i.bordaTexto2 ?? null,
+    cor2: i.corTexto2 ?? seg.cor2, contorno2: i.bordaTexto2 ?? (metal ? i.bordaTexto1 : null) ?? null,
     destaque: iNome >= 0 ? iNome : 'auto', menor: 0.8, compacto: true,
-    ...(redondas && i.fonteDoTexto ? { fonte: i.fonteDoTexto } : {}), ...(aj.alinhamento ? { alinhamento: aj.alinhamento } : {}),
+    ...((redondas || metal) && i.fonteDoTexto ? { fonte: i.fonteDoTexto } : {}), ...(aj.alinhamento ? { alinhamento: aj.alinhamento } : {}),
   };
   const m = medidaDe(estilo3d, opcoesLetras);
   const fixar = (novas: string[], origem: number[]) => {

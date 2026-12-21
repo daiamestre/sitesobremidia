@@ -114,6 +114,8 @@ export function centroNaTela(v: number, medida: number, tela: number): number {
 export const MODELOS_DE_TEXTO = [
   { id: 'oferta-amarela', nome: 'Letras 3D do segmento', desc: 'Texto 3D profissional nas cores do segmento' },
   { id: 'letras-arredondadas', nome: 'Letras arredondadas 3D', desc: 'Letras redondas: uma cor na letra e outra na borda' },
+  { id: 'ouro-vermelho-3d', nome: 'Ouro + vermelho 3D', desc: 'Metal dourado no texto 1 e vermelho no texto 2' },
+  { id: 'prata-3d', nome: 'Prata 3D', desc: 'Metal prateado; mude a cor da letra e da borda' },
 ] as const;
 export interface ImpactoResolvido {
   ligado: boolean; chamas: boolean; estrelas: boolean; camera: boolean; explosao: boolean;

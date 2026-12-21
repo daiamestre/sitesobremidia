@@ -1,22 +1,24 @@
 // SOBRE MÍDIA STUDIO — F-436: transforma uma fonte em LETRAS VETORIAIS (desenho de cada letra em JSON).
 // O vídeo desenha a letra direto pelo traço: não depende de a fonte carregar e aceita qualquer cor de letra e de borda.
-// Uso: node scripts/studio/letras-vetoriais.mjs <pasta-das-fontes-grossas>
+// Uso: node scripts/studio/letras-vetoriais.mjs <pasta-das-fontes-grossas> [só-este-id]
 // A Fredoka do projeto é variável e o opentype.js erra acentos quando o peso muda. Antes de rodar, gere as versões
 // fixas no peso 700 com fontTools: instancer wght=700 wdth=100 → FredokaGrossa.ttf; wdth=75 → FredokaGrossaEstreita.ttf.
 // Depois una os traços sobrepostos (fontTools.ttLib.removeOverlaps + skia-pathops); sem isso o brilho risca o "A" por dentro.
 import fs from 'node:fs';
 import opentype from 'opentype.js';
 
-const PASTA = process.argv[2];
+const PASTA = process.argv[2], SO = process.argv[3];
 if (!PASTA) { console.error('Informe a pasta com FredokaGrossa.ttf e FredokaGrossaEstreita.ttf'); process.exit(1); }
 const FONTES = {
   'letras-arredondadas': `${PASTA}/FredokaGrossa.ttf`,
   'letras-arredondadas-estreitas': `${PASTA}/FredokaGrossaEstreita.ttf`,
   'letras-arredondadas-altas': 'public/studio/fontes/Anton.ttf',
+  'letras-metal': 'public/studio/fontes/Fredoka.ttf', // F-440: ouro vermelho e prata 3D (a mesma letra do modelo aprovado pelo dono)
 };
 const SINAIS = [...'ABCDEFGHIJKLMNOPQRSTUVWXYZÁÀÂÃÄÉÈÊËÍÌÎÏÓÒÔÕÖÚÙÛÜÇÑ0123456789$%!?.,:;-+/&()*"\'#@=ªº°|_'];
 const n = (v) => Math.round(v * 10) / 10;
 for (const [id, arq] of Object.entries(FONTES)) {
+  if (SO && SO !== id) continue;
   const buf = fs.readFileSync(arq);
   const f = opentype.parse(buf.buffer.slice(buf.byteOffset, buf.byteOffset + buf.byteLength));
   const k = 200 / f.charToGlyph('H').getBoundingBox().y2, letras = {}, faltam = [];

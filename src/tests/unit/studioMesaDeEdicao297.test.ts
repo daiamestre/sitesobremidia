@@ -9,8 +9,8 @@
 import { describe, expect, it } from 'vitest';
 import fs from 'node:fs';
 
-const palco = fs.readFileSync('src/components/studio/PalcoDeOfertas.tsx', 'utf8');
-const video = fs.readFileSync('src/pages/studioai/VideoEditorPage.tsx', 'utf8');
+const palco = fs.readFileSync('src/components/studio/PalcoDeOfertas.tsx', 'utf8').replace(/\r\n/g, '\n');
+const video = fs.readFileSync('src/pages/studioai/VideoEditorPage.tsx', 'utf8').replace(/\r\n/g, '\n');
 
 describe('F-297: mesa de edição do palco', () => {
   // F-312 (dono): a arte editável fica em cima e a PRÉVIA do vídeo, em tamanho real, embaixo da linha do tempo

@@ -768,5 +768,38 @@
   "nome": "Natal (verde e dourado)",
   "segmento": "moda",
   "tipo": "palco"
+ },
+ "encarte-roleta-de-ofertas": {
+  "video": "/studio/capas/encarte-roleta-de-ofertas.mp4",
+  "poster": "/studio/capas/encarte-roleta-de-ofertas.jpg",
+  "largura": 540,
+  "altura": 960,
+  "segundos": 7.2,
+  "kb": 637,
+  "nome": "Roleta de Ofertas",
+  "segmento": "mercado",
+  "tipo": "encarte"
+ },
+ "encarte-acougue-qualidade-em-cada-corte": {
+  "video": "/studio/capas/encarte-acougue-qualidade-em-cada-corte.mp4",
+  "poster": "/studio/capas/encarte-acougue-qualidade-em-cada-corte.jpg",
+  "largura": 540,
+  "altura": 960,
+  "segundos": 7.2,
+  "kb": 690,
+  "nome": "Açougue – Qualidade em Cada Corte",
+  "segmento": "acougue",
+  "tipo": "encarte"
+ },
+ "encarte-feirinha-do-hortifruti-a4": {
+  "video": "/studio/capas/encarte-feirinha-do-hortifruti-a4.mp4",
+  "poster": "/studio/capas/encarte-feirinha-do-hortifruti-a4.jpg",
+  "largura": 540,
+  "altura": 960,
+  "segundos": 7.2,
+  "kb": 682,
+  "nome": "Feirinha do Hortifrúti",
+  "segmento": "hortifruti",
+  "tipo": "encarte"
  }
 }
