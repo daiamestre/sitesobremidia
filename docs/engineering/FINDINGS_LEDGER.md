@@ -4508,3 +4508,17 @@ Cadeia auditada: `ScreenDetails` (Lista de Reprodução) e `PlaylistItemsDialog`
 - **Mudança:** `modelosDeVideo.ts` com 3 modelos (Carrossel de Impacto, Cortes Rápidos, Vitrine) para 14 segmentos, diálogo em 2 passos, só logos, fundos e recortes do dono.
 - **Prova:** Vitest 44/44, `tsc` sem erros, quadros vistos de mercado, padaria, adega e Sobre Mídia. Diálogo NÃO conferido no navegador.
 - **Publicação:** `8e56a519`, aguardando OK.
+
+### F-439 — Robô diário só com modelos que já existem — DONE
+- **Pedido:** o robô não cria modelo próprio; usa os encartes, palcos e logos do sistema em todos os tamanhos e segmentos, com ênfase em hortifruti, mercado e açougue; nome do produto em cima (Poppins); balão de preço ao lado do produto.
+- **Divergência antiga (conferida):** capas do robô com fundos e layouts inventados, só A4, nome embaixo e balão embaixo.
+- **Mudança:** `capas-do-robo.js` monta só os modelos existentes; skill `.claude/skills/redes-diarias/SKILL.md`.
+- **Prova:** Vitest 52/52, `tsc` sem erros, robô do concorrente rodado (9 contas; reel DTvtzaqD-iZ: 15 cortes em 49 s). `@lg_publicidade` segue sem leitura (não é conta comercial).
+- **Publicação:** `138ddbb8`.
+
+### F-440 — Logos antigas fora e textos 3D como modelos de texto — DONE
+- **Pedido:** apagar as logos no estilo antigo; manter "texto ouro vermelho 3D" e "texto prata 3D" como modelos de texto editáveis (cor, tamanho, borda e demais edições).
+- **Mudança:** só os 2 modelos de texto em /studio/logos; acentos e É corrigidos.
+- **Prova:** tela conferida no navegador (computador e celular 375 px), sem erro no console.
+- **Limpeza:** 9 vídeos de 20/12 que não abriam foram tirados da aprovação; os arquivos no armazenamento aguardam OK do dono para apagar.
+- **Publicação:** `ec110f95`.
