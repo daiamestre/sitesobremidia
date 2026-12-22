@@ -72,7 +72,8 @@ describe('F-320: impacto igual ao do concorrente', () => {
 
   it('o fogo atrás da logo esfuma na base (nada de linha reta embaixo do nome)', () => {
     const s = fs.readFileSync('src/lib/studio/efeitosReais.ts', 'utf8');
-    expect(s).toContain("c.ancora === 'cima' ? f * 0.5 : f, f]");
+    // F-445: só a parede de fogo densa (que nasce na borda de baixo da tela) fica sem esfumar embaixo; o fogo da logo esfuma
+    expect(s).toContain("c.ancora === 'cima' ? f * 0.5 : f, c.densa && c.densa > 1 ? 0 : f]");
   });
 
   it('o locutor: voz de rádio na prévia e no MP4 e o jeito IMPACTO na geração (sem gerar de novo o que já existe)', () => {
