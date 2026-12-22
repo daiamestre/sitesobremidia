@@ -652,7 +652,7 @@ export function fraseDeLetras(nome: string, frase: string, b: Caixa, tela: { w: 
   const opcoesLetras: OpcoesDeLetras = {
     cor: i.corTexto1 ?? seg.cor, contorno: i.bordaTexto1 ?? seg.contorno,
     cor2: i.corTexto2 ?? seg.cor2, contorno2: i.bordaTexto2 ?? (metal ? i.bordaTexto1 : null) ?? null,
-    destaque: iNome >= 0 ? iNome : 'auto', menor: 0.8, compacto: true,
+    destaque: iNome >= 0 ? iNome : 'auto', menor: i.fonteDoTexto === 'letras-quadradas' ? 1 : 0.8, compacto: true, // F-446: a frase quadrada tem as 2 linhas do mesmo tamanho, como na referência
     ...((redondas || metal) && i.fonteDoTexto ? { fonte: i.fonteDoTexto } : {}), ...(aj.alinhamento ? { alinhamento: aj.alinhamento } : {}),
   };
   const m = medidaDe(estilo3d, opcoesLetras);

@@ -12,6 +12,7 @@ import { logoParaImagem } from './logo3d';
 import { desenharEfeito, prepararEfeitos } from './efeitosReais';
 import { finalizarRecorte, semFundoNoNavegador } from '../tabloide/recorte';
 import { caixaDoLink, linkSemTransformacao, pedeSemFundo } from '../tabloide/fotoPorLink';
+import { aplicarEfeitosDeTela } from './efeitosDeTela';
 import { aplicarCamera, desenharChamas, desenharEstrelas, desenharExplosaoAtras, desenharExplosaoFrente, desenharFogoNaLogo, desenharQuebraAtras, desenharQuebraFrente, indiceDoFundo, instanteDoImpacto, tremorDoImpacto } from './efeitosDeImpacto';
 
 export type Imagens = Map<string, HTMLImageElement>;
@@ -490,15 +491,19 @@ function textosDoSelo(ctx: CanvasRenderingContext2D, c: CamadaSelo, relevo: bool
   ctx.textBaseline = 'alphabetic'; ctx.textAlign = 'left';
   const corValor = c.corValor || c.corTexto;
   const contorno = c.contornoValor?.largura ? c.contornoValor : null;
-  const valor = (p: { texto: string; tamanho: number; x: number; y: number } | null, cor: string) => {
+  const valor = (p: { texto: string; tamanho: number; x: number; y: number; alto?: number } | null, cor: string) => {
     if (!p) return;
     ctx.font = fonteCanvas(c.fonte, p.tamanho);
-    if (contorno) { ctx.lineJoin = 'round'; ctx.lineWidth = contorno.largura * (r / 100); ctx.strokeStyle = contorno.cor; ctx.strokeText(p.texto, p.x, p.y); }
+    ctx.save(); ctx.translate(p.x, p.y); if (p.alto && p.alto !== 1) ctx.scale(1, p.alto);
+    if (contorno) { ctx.lineJoin = 'round'; ctx.lineWidth = contorno.largura * (r / 100); ctx.strokeStyle = contorno.cor; ctx.strokeText(p.texto, 0, 0); }
     if (relevo && !contorno) { ctx.shadowColor = clarear(c.corTexto, -0.45); ctx.shadowOffsetY = r * 0.025; }
-    ctx.fillStyle = cor; ctx.fillText(p.texto, p.x, p.y);
-    ctx.shadowColor = 'transparent'; ctx.shadowOffsetY = 0;
+    if (c.empilhado) { ctx.shadowColor = 'rgba(0,0,0,.6)'; ctx.shadowBlur = r * 0.03; ctx.shadowOffsetY = r * 0.015; }
+    ctx.fillStyle = cor; ctx.fillText(p.texto, 0, 0);
+    ctx.restore();
+    ctx.shadowColor = 'transparent'; ctx.shadowOffsetY = 0; ctx.shadowBlur = 0;
   };
-  valor(arr.moeda, c.corMoeda || corValor); valor(arr.valor, corValor); valor(arr.sufixo, corValor);
+  valor(arr.moeda, c.corMoeda || corValor); valor(arr.valor, corValor); valor(arr.sufixo, c.corSufixo || corValor);
+  if (c.empilhado) { valor(arr.base, c.corTexto); valor(arr.topo, c.corTopo || c.corTexto); return; }
   const detalhe = (p: { texto: string; tamanho: number; x: number; y: number } | null, cor: string) => {
     if (!p) return;
     ctx.font = fonteCanvas('poppins', p.tamanho, 800);
@@ -561,6 +566,8 @@ function desenharSelo(ctx: CanvasRenderingContext2D, c: CamadaSelo) {
   ctx.beginPath(); ctx.arc(0, 0, r, 0, Math.PI * 2); ctx.fillStyle = c.cor; ctx.fill();
   ctx.shadowColor = 'transparent';
   ctx.lineWidth = r * 0.055; ctx.strokeStyle = c.borda; ctx.beginPath(); ctx.arc(0, 0, r - ctx.lineWidth / 2, 0, Math.PI * 2); ctx.stroke();
+  // F-445: aro fino de dentro (balão do concorrente: preto com aro vermelho escuro e um fio vermelho por dentro)
+  if (c.aroDentro) { ctx.lineWidth = r * 0.018; ctx.strokeStyle = c.aroDentro; ctx.beginPath(); ctx.arc(0, 0, r * 0.86, 0, Math.PI * 2); ctx.stroke(); }
   textosDoSelo(ctx, c, false);
 }
 
@@ -790,7 +797,8 @@ export function desenharDocumento(ctx: CanvasRenderingContext2D, d: Documento, i
   const particulas = () => { if (fx?.chamas) desenharChamas(ctx, tempo!, w, h); if (fx?.estrelas) desenharEstrelas(ctx, tempo!, w, h); };
   if (fx && iFundo < 0) particulas();
   // F-317: a câmera treme quando a logo de campanha bate no centro
-  if (fx?.quebra) for (const c of d.camadas) { const ti = instanteDoImpacto(c); const tr = ti != null ? tremorDoImpacto(tempo!, ti, w, h) : null; if (tr) { ctx.translate(tr.dx, tr.dy); break; } }
+  // F-445: `tremor` chacoalha a tela SEM quebrar nada (logo do cliente que cai) e a tela é empurrada para trás na batida
+  if (fx?.quebra || fx?.tremor) for (const c of d.camadas) { const ti = instanteDoImpacto(c); const tr = ti != null ? tremorDoImpacto(tempo!, ti, w, h) : null; if (tr) { ctx.translate(tr.dx, tr.dy); if (fx.tremor && !fx.quebra) { const k = 1 + 0.07 * Math.pow(1 - (tempo! - ti!) / 0.55, 2); ctx.translate(w / 2, h / 2); ctx.scale(k, k); ctx.translate(-w / 2, -h / 2); } break; } }
   d.camadas.forEach((c, i) => {
     if (c.id === ocultar) return;
     if (c.tipo === 'efeito' && FOGO_PROIBIDO.has(c.nome)) return; // F-353: brasas, fogo no chão e explosão do preço
@@ -814,6 +822,8 @@ export function desenharDocumento(ctx: CanvasRenderingContext2D, d: Documento, i
     if (d.vinhetaProduto && c.nome === 'Fundo oficial') realceDoFundo(ctx, d, w, h, escala);
   });
   ctx.restore();
+  // F-446: efeitos de tela padrão (chacoalhar, puxar, embaçar, zonza, clarão, troca de impacto) sobre o quadro pronto
+  if (tempo !== undefined && d.efeitos?.tela?.length) aplicarEfeitosDeTela(ctx, d.efeitos.tela, tempo);
 }
 
 /** PNG em tamanho real (1920×1080 ou 1080×1920). */

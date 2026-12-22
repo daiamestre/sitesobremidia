@@ -287,7 +287,8 @@ function renderizar(linhas: string[], est: EstiloTexto3D, w: number, h: number, 
   cena.add(top);
 
   const bloco = new THREE.Group();
-  const relevo = m.letras === MEDIDAS[est.id].letras ? 1 : 0.42; // fonte grossa escolhida: menos relevo, para não entupir a letra
+  const riscada = m.letras === MEDIDAS['letras-quadradas'].letras; // F-446: letra quadrada de metal riscado
+  const relevo = m.letras === MEDIDAS[est.id].letras ? 1 : riscada ? 0.1 : 0.42; // F-448: a quadrada quase sem chanfro (o chanfro engordava e fechava o vão do É e do S); fonte grossa escolhida: menos relevo, para não entupir a letra
   const grupos = (corDe: (l: LetraMontada) => string) => {
     const r = new Map<string, Pedaco[]>();
     for (const l of b.letras) {
@@ -318,6 +319,7 @@ function renderizar(linhas: string[], est: EstiloTexto3D, w: number, h: number, 
   out.height = Math.round(h * SS);
   const g2 = out.getContext('2d')!;
   g2.drawImage(ren.domElement, 0, 0, out.width, out.height);
+  const pronto = riscada ? metalRiscado(out) : out;
 
   // libera geometrias/materiais da cena
   bloco.traverse((o) => {
@@ -326,6 +328,43 @@ function renderizar(linhas: string[], est: EstiloTexto3D, w: number, h: number, 
     if (m.material) (Array.isArray(m.material) ? m.material : [m.material]).forEach((x) => x.dispose());
   });
 
+  return pronto;
+}
+
+/** F-446: acabamento da frase do vídeo de referência (Explosão de fogo): metal claro gasto, com riscos escuros na
+ *  diagonal, contorno preto grosso e sombra escura embaixo. Os riscos são sempre os mesmos (sorteio com semente). */
+function metalRiscado(src: HTMLCanvasElement): HTMLCanvasElement {
+  const W = src.width, H = src.height, r = Math.max(2, Math.round(Math.min(W / 170, H / 52))); // F-448: contorno mais fino, a letra fica legível
+  const tela = () => { const c = document.createElement('canvas'); c.width = W; c.height = H; return c; };
+  const sil = tela(), sx = sil.getContext('2d')!;
+  sx.drawImage(src, 0, 0); sx.globalCompositeOperation = 'source-in'; sx.fillStyle = '#000'; sx.fillRect(0, 0, W, H);
+  // letra: clareia o prata e passa os riscos só por cima dela
+  const let_ = tela(), lx = let_.getContext('2d')!;
+  // F-447 (v24): concreto claro gasto — manchas cinza irregulares, rachaduras escuras finas e lascas claras (sem riscos na diagonal)
+  lx.filter = 'grayscale(1) brightness(1.6) contrast(0.95)'; lx.drawImage(src, 0, 0); lx.filter = 'none';
+  lx.globalCompositeOperation = 'source-atop';
+  let sem = 7;
+  const sorte = () => ((sem = (sem * 16807) % 2147483647) - 1) / 2147483646;
+  const mancha = (cx: number, cy: number, raio: number) => { // borrão de contorno irregular
+    lx.beginPath();
+    for (let k = 0; k < 9; k++) { const t = (k / 9) * Math.PI * 2, rr = raio * (0.5 + sorte() * 0.7); lx[k ? 'lineTo' : 'moveTo'](cx + Math.cos(t) * rr, cy + Math.sin(t) * rr * 0.8); }
+    lx.closePath(); lx.fill();
+  };
+  const area = (W * H) / 1000;
+  for (let i = 0; i < area * 0.5; i++) { lx.fillStyle = `rgba(105,105,110,${0.25 + sorte() * 0.35})`; mancha(sorte() * W, sorte() * H, r * (1.2 + sorte() * 3.2)); }
+  for (let i = 0; i < area * 0.25; i++) { lx.fillStyle = `rgba(70,70,74,${0.3 + sorte() * 0.35})`; mancha(sorte() * W, sorte() * H, r * (0.15 + sorte() * 0.45)); } // buracos
+  for (let i = 0; i < area * 0.035; i++) { // rachaduras (F-448: poucas, para não virar ruído dentro da letra): linha quebrada curta
+    let x = sorte() * W, y = sorte() * H, ang = sorte() * Math.PI * 2;
+    lx.strokeStyle = `rgba(40,40,44,${0.45 + sorte() * 0.4})`; lx.lineWidth = Math.max(1, r * (0.12 + sorte() * 0.2));
+    lx.beginPath(); lx.moveTo(x, y);
+    for (let k = 0; k < 4; k++) { ang += (sorte() - 0.5) * 1.6; const c = r * (0.6 + sorte() * 1.4); x += Math.cos(ang) * c; y += Math.sin(ang) * c; lx.lineTo(x, y); }
+    lx.stroke();
+  }
+  for (let i = 0; i < area * 0.25; i++) { lx.fillStyle = `rgba(255,255,255,${0.35 + sorte() * 0.4})`; mancha(sorte() * W, sorte() * H, r * (0.2 + sorte() * 0.6)); } // lascas claras
+  const out = tela(), g = out.getContext('2d')!;
+  g.save(); g.globalAlpha = 0.85; g.filter = `blur(${r * 1.2}px)`; g.drawImage(sil, r * 0.8, r * 2); g.restore(); // sombra
+  for (let a = 0; a < 24; a++) { const t = (a / 24) * Math.PI * 2; g.drawImage(sil, Math.cos(t) * r, Math.sin(t) * r); } // contorno
+  g.drawImage(let_, 0, 0);
   return out;
 }
 

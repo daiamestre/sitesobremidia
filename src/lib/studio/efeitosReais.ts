@@ -10,7 +10,7 @@ import type { CamadaEfeito, Documento } from './documento';
 import { DecodificadorDeEfeito } from './video/decodificarEfeito';
 import { aparelhoFraco } from './regente';
 
-export type GrupoDoEfeito = 'explosao' | 'fogo' | 'fumaca' | 'faiscas' | 'raio' | 'vidro' | 'festa';
+export type GrupoDoEfeito = 'explosao' | 'fogo' | 'fumaca' | 'faiscas' | 'raio' | 'vidro' | 'festa' | 'metal';
 export interface EfeitoReal {
   id: string; nome: string; grupo: GrupoDoEfeito;
   /** duração do arquivo (s) */
@@ -41,21 +41,31 @@ export const EFEITOS_REAIS: EfeitoReal[] = [
   e('vidro-estilhacos', 'Vidro estilhaçando', 'vidro', 2.2, false, 'MrWashingt0n', 385648),
   e('estilhacos', 'Cacos voando (batida)', 'vidro', 1.8, false, 'MrWashingt0n', 385648),
   e('confete', 'Chuva de confete', 'festa', 3.5, false, 'hirken8', 121983),
+  // F-445 (pedido do dono, 21/12/2026): os efeitos que faltavam para ficar igual aos concorrentes
+  e('clarao-impacto', 'Clarão de impacto', 'explosao', 1.4, false, 'snetta', 136826),
+  e('faiscas-batida', 'Faíscas da batida', 'faiscas', 2, false, 'iwsky', 273113),
+  e('explosao-fumaca', 'Explosão com fumaça', 'explosao', 8.4, false, '3DContentStore', 230873),
+  e('vidro-moldura', 'Moldura de vidro estilhaçando', 'vidro', 6.4, false, 'MrWashingt0n', 385632),
+  e('porta-de-aco', 'Porta de aço subindo', 'metal', 7, false, 'olenchic', 166613),
+  e('corrente', 'Correntes balançando', 'metal', 4, true, '3DContentStore', 232045),
+  // criado no próprio sistema (scripts/studio/efeitos/explosao-em-anel.py): bola clara → anel de fogo → fumaça em círculo,
+  // grupo fumaça para não levar o esmaecer redondo das explosões (que cortaria o anel)
+  { id: 'explosao-em-anel', nome: 'Explosão em anel (fumaça em círculo)', grupo: 'fumaca', dur: 0.8, laco: false, proporcao: 16 / 9, autor: 'SOBRE MÍDIA', pagina: '' },
 ];
 export const efeitoPorId = (id: string | null | undefined) => EFEITOS_REAIS.find((x) => x.id === id) ?? null;
 /** sobe quando os arquivos mudam (o aparelho não fica com a filmagem antiga guardada) */
-const VERSAO = 3;
+const VERSAO = 4;
 export const arquivoDoEfeito = (id: string) => `/studio/efeitos/${id}.mp4?v=${VERSAO}`;
 export const posterDoEfeito = (id: string) => `/studio/efeitos/${id}.webp?v=${VERSAO}`;
 export const NOMES_DOS_GRUPOS: Record<GrupoDoEfeito, string> = {
-  explosao: 'Explosões', fogo: 'Fogo', fumaca: 'Fumaça', faiscas: 'Brasas', raio: 'Raio', vidro: 'Vidro quebrando', festa: 'Festa',
+  explosao: 'Explosões', fogo: 'Fogo', fumaca: 'Fumaça', faiscas: 'Brasas e faíscas', raio: 'Raio', vidro: 'Vidro quebrando', festa: 'Festa', metal: 'Metal (porta e corrente)',
 };
 
 /**
  * O instante dentro da filmagem para o tempo `t` da arte (null = o efeito não aparece agora) e a transparência
  * (entra e sai suave nos efeitos que repetem).
  */
-export function instanteNoEfeito(c: Pick<CamadaEfeito, 'efeito' | 'inicio' | 'velocidade' | 'repetir' | 'duracao'>, t: number, totalDaArte = Infinity): { local: number; alfa: number } | null {
+export function instanteNoEfeito(c: Pick<CamadaEfeito, 'efeito' | 'inicio' | 'velocidade' | 'repetir' | 'duracao' | 'desde'>, t: number, totalDaArte = Infinity): { local: number; alfa: number } | null {
   const ef = efeitoPorId(c.efeito);
   if (!ef) return null;
   const v = Math.max(0.1, c.velocidade ?? 1);
@@ -67,9 +77,11 @@ export function instanteNoEfeito(c: Pick<CamadaEfeito, 'efeito' | 'inicio' | 've
     const alfa = Math.min(1, s / 0.3, (fim - s) / 0.3);
     return { local: (s * v) % ef.dur, alfa: Math.max(0, alfa) };
   }
-  const local = s * v;
-  if (local >= ef.dur - 0.02) return null;
-  return { local, alfa: 1 };
+  // F-446: 'duracao' também corta o efeito que não repete (antes era ignorada); o fim some em 0,15 s, sem corte seco
+  const d0 = Math.max(0, Math.min(ef.dur - 0.1, c.desde ?? 0));
+  const fim = Math.min((ef.dur - 0.02 - d0) / v, c.duracao && c.duracao > 0 ? c.duracao : Infinity);
+  if (s >= fim) return null;
+  return { local: d0 + s * v, alfa: Math.max(0, Math.min(1, (fim - s) / 0.15)) };
 }
 
 // ───────────────────────────── os vídeos dos efeitos (no máximo 8 tocando ao mesmo tempo; os parados são devolvidos)
@@ -293,7 +305,8 @@ export function desenharEfeito(ctx: CanvasRenderingContext2D, c: CamadaEfeito, t
   const q = quadroDoEfeito(ctx, c, tempo, totalDaArte);
   if (!q || q.alfa <= 0) return;
   const r = Math.max(c.w / q.w, c.h / q.h);
-  const dw = q.w * r, dh = q.h * r;
+  // F-445: 'esticado' estica a filmagem deitada para o alto (a largura fica só N× a caixa): labareda alta e NÍTIDA em vez de ampliada 8×
+  const [dw, dh] = c.esticado ? [c.w * Math.max(1, c.esticado), c.h] : [q.w * r, q.h * r];
   // a âncora: o fogo nasce embaixo (a base da filmagem fica na base da caixa); o resto, pelo meio
   const y0 = c.ancora === 'baixo' ? c.h / 2 - dh : c.ancora === 'cima' ? -c.h / 2 : -dh / 2;
   const modo = c.mistura ?? 'chave';
@@ -303,18 +316,19 @@ export function desenharEfeito(ctx: CanvasRenderingContext2D, c: CamadaEfeito, t
   const f = 0.14;
   // F-320: a base também esfuma (com a base firme, o fogo atrás da logo terminava numa LINHA reta embaixo do nome). O fogo do
   // chão passa da beirada da tela, então o esfumado dele fica fora da tela.
-  const bordas: [number, number, number, number] = [f, f, c.ancora === 'cima' ? f * 0.5 : f, f];
+  const bordas: [number, number, number, number] = [f, f, c.ancora === 'cima' ? f * 0.5 : f, c.densa && c.densa > 1 ? 0 : f];
   const tamanhoNaTela = dw * Math.abs(ctx.getTransform().a) * (!EXATO && aparelhoFraco() ? 0.6 : 1);
-  const recortado = modo === 'chave' ? recortarPreto(q.fonte, q.w, q.h, janela, bordas, efeitoPorId(c.efeito)?.grupo === 'explosao', tamanhoNaTela) : null;
+  const recortado = modo === 'chave' || modo === 'clara' ? recortarPreto(q.fonte, q.w, q.h, janela, bordas, efeitoPorId(c.efeito)?.grupo === 'explosao', tamanhoNaTela) : null;
   // (o recorte é feito no tamanho em que o efeito APARECE na tela — o efeito pequeno do preço custa pouco no tablet)
   // F-350: o vídeo passa pela ponte antes da mistura — no iPhone, sem ela, o preto da filmagem cobria o fundo da arte
   const fonte = recortado ?? (precisaDePonte(q.fonte) ? pelaPonte(q.fonte, q.w, q.h, tamanhoNaTela) : q.fonte);
   ctx.save();
   ctx.beginPath(); ctx.rect(-c.w / 2, -c.h / 2, c.w, c.h); ctx.clip();
-  ctx.globalCompositeOperation = recortado ? 'source-over' : ((modo === 'chave' ? 'screen' : modo) as GlobalCompositeOperation);
+  ctx.globalCompositeOperation = modo === 'clara' ? 'screen' : recortado ? 'source-over' : ((modo === 'chave' ? 'screen' : modo) as GlobalCompositeOperation);
   ctx.globalAlpha *= q.alfa;
   if (c.espelhar) ctx.scale(-1, 1);
-  ctx.drawImage(fonte, -dw / 2, y0, dw, dh);
+  // F-445: o fogo denso (troca do modelo de fogo) é pintado 2-3 vezes: a labareda fica opaca e cobre o texto, como na referência
+  for (let i = 0, n = recortado ? Math.max(1, Math.min(4, Math.round(c.densa ?? 1))) : 1; i < n; i++) ctx.drawImage(fonte, -dw / 2, y0, dw, dh);
   ctx.restore();
 }
 

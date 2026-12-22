@@ -11,6 +11,8 @@ export type TipoDeAnimacao =
   /* F-317: a logo de campanha CAI DO CÉU e bate no centro (com a parede quebrando e o fogo, em efeitosDeImpacto) */ | 'cair-do-ceu'
   /* pedido do dono: a logo SURGE GIGANTE cobrindo a tela e ENCOLHE RETO até o centro, batendo como um martelo (o vidro quebra ATRÁS) */ | 'martelo'
   /* F-364: os CACOS do vidro EXPLODEM para fora (passam de todas as bordas) e SOMEM */ | 'espalhar'
+  /* F-446: efeitos PADRÃO tirados dos vídeos dos concorrentes (usados por qualquer modelo) */
+  | 'socar-de-cima' | 'socar-de-baixo' | 'socar-da-esquerda' | 'socar-da-direita' | 'chacoalhar' | 'pular-girando' | 'subir-com-mola' | 'zoom-com-tremor' | 'abrir-de-lado' | 'vibrar' | 'piscar-luz'
   | 'pulsar' | 'balancar' | 'piscar' | 'panoramica' | 'flutuar'
   /* F-382: as logos do palco flutuam DEVAGAR e JUNTAS (pelo tempo do vídeo, não da camada) */ | 'flutuar-lento'
   /* F-290: movimentos contínuos novos */ | 'oscilar' | 'tremer' | 'respirar' | 'girar-sempre' | 'quicar-sempre' | 'brilhar'
@@ -24,7 +26,7 @@ export interface Animacao {
   /** F-290: um SEGUNDO movimento contínuo junto com o primeiro (ex.: pulsar e balançar ao mesmo tempo) */
   depois2?: TipoDeAnimacao | null;
   /** F-290: efeito de SAÍDA no fim do tempo do elemento */
-  saida?: { tipo: TipoDeSaida; duracao: number } | null;
+  saida?: { tipo: TipoDeSaida; duracao: number; /** F-445: começa a sair neste segundo (no meio do clipe) e fica escondida depois */ em?: number } | null;
 }
 
 export const ANIMACOES: { id: TipoDeAnimacao; nome: string; continua?: boolean; so?: Camada['tipo'][] }[] = [
@@ -45,6 +47,16 @@ export const ANIMACOES: { id: TipoDeAnimacao; nome: string; continua?: boolean; 
   { id: 'mola-direita', nome: 'Mola da direita' },
   { id: 'chegar-gigante', nome: 'Chegar gigante' },
   { id: 'cair-do-ceu', nome: 'Cair do céu e quebrar' },
+  // F-446: padrões dos concorrentes
+  { id: 'socar-de-cima', nome: 'Soco de cima (luva/carrinho)' },
+  { id: 'socar-de-baixo', nome: 'Soco de baixo (luva/carrinho)' },
+  { id: 'socar-da-esquerda', nome: 'Soco da esquerda' },
+  { id: 'socar-da-direita', nome: 'Soco da direita' },
+  { id: 'chacoalhar', nome: 'Chacoalhar (logo/fundo)' },
+  { id: 'pular-girando', nome: 'Pular girando (produto)' },
+  { id: 'subir-com-mola', nome: 'Subir com mola (produto)' },
+  { id: 'zoom-com-tremor', nome: 'Zoom com tremor (produto)' },
+  { id: 'abrir-de-lado', nome: 'Abrir de lado (produto)' },
   { id: 'digitar', nome: 'Máquina de escrever', so: ['texto'] },
   { id: 'pulsar', nome: 'Pulsar', continua: true },
   { id: 'balancar', nome: 'Balançar', continua: true },
@@ -58,6 +70,8 @@ export const ANIMACOES: { id: TipoDeAnimacao; nome: string; continua?: boolean; 
   { id: 'girar-sempre', nome: 'Girar sem parar', continua: true },
   { id: 'quicar-sempre', nome: 'Quicar sem parar', continua: true },
   { id: 'brilhar', nome: 'Brilhar', continua: true },
+  { id: 'vibrar', nome: 'Vibrar (tremor contínuo)', continua: true },
+  { id: 'piscar-luz', nome: 'Piscar como luz (falhando)', continua: true },
 ];
 
 /** F-290: as saídas (no fim do tempo do elemento) */
@@ -68,7 +82,7 @@ export const SAIDAS: { id: TipoDeSaida; nome: string }[] = [
 ];
 
 /** Efeitos que repetem durante o vídeo (servem como "depois" de uma entrada). */
-export const CONTINUAS: TipoDeAnimacao[] = ['pulsar', 'balancar', 'piscar', 'panoramica', 'flutuar', 'flutuar-lento', 'oscilar', 'tremer', 'respirar', 'girar-sempre', 'quicar-sempre', 'brilhar', 'fundo-respirar', 'fundo-deslizar', 'fundo-subir', 'fundo-luz'];
+export const CONTINUAS: TipoDeAnimacao[] = ['pulsar', 'balancar', 'piscar', 'panoramica', 'flutuar', 'flutuar-lento', 'oscilar', 'tremer', 'respirar', 'girar-sempre', 'quicar-sempre', 'brilhar', 'vibrar', 'piscar-luz', 'fundo-respirar', 'fundo-deslizar', 'fundo-subir', 'fundo-luz'];
 
 /**
  * F-308 (pedido do dono): o FUNDO da arte também se mexe. Movimentos próprios do fundo: a imagem fica um pouco maior que a
@@ -116,7 +130,7 @@ export function estadoNoTempo(c: Camada, t: number, total = DURACAO_PADRAO): Est
   }
   // F-290: saída no fim do tempo do elemento
   if (a.saida) {
-    const ini = total - a.saida.duracao;
+    const ini = a.saida.em ?? total - a.saida.duracao;
     if (t > ini) e = somar(e, saidaDe(c, a.saida.tipo, Math.min(1, (t - ini) / Math.max(0.1, a.saida.duracao))));
   }
   return e;
@@ -206,6 +220,59 @@ function estadoDe(c: Camada, a: Animacao, t: number, total: number): EstadoAnima
       const alfa = p < 0.4 ? 1 : Math.max(0, 1 - (p - 0.4) / 0.6); // segura e some
       return { ...PARADO, alfa, escala };
     }
+    // F-446 — PADRÕES DOS CONCORRENTES (luvas/carrinhos que se socam, logo chacoalhando, produtos revelados)
+    // soco: vem de FORA da tela em linha reta, rápido, bate no ponto e recua com tranco (some antes de começar)
+    case 'socar-de-cima': case 'socar-de-baixo': case 'socar-da-esquerda': case 'socar-da-direita': {
+      if (local < 0) return { ...PARADO, alfa: 0 };
+      const vert = a.tipo === 'socar-de-cima' || a.tipo === 'socar-de-baixo';
+      const lado = a.tipo === 'socar-de-cima' || a.tipo === 'socar-da-esquerda' ? -1 : 1;
+      const longe = vert ? Math.max(1100, c.h * 1.4) : Math.max(1300, c.w * 1.4);
+      let d: number;
+      if (p < 1) d = lado * Math.pow(1 - p, 1.15) * longe; // quase linear, igual às luvas da referência (já aparecem grandes antes da batida)
+      else { const s = local - a.duracao; d = -lado * Math.max(18, (vert ? c.h : c.w) * 0.035) * Math.exp(-s * 11) * Math.sin(s * 32); }
+      return vert ? { ...PARADO, dy: d } : { ...PARADO, dx: d };
+    }
+    // chacoalhar: o elemento (logo, fundo) treme forte e para em `duracao` (visível antes e depois)
+    case 'chacoalhar': {
+      if (local < 0 || p >= 1) return PARADO;
+      const f = Math.max(10, Math.min(c.w, c.h) * 0.04) * (1 - p);
+      return { ...PARADO, dx: f * Math.sin(local * 97), dy: f * Math.cos(local * 83), rot: 1.6 * (1 - p) * Math.sin(local * 71) };
+    }
+    // pular girando: o produto nasce do zero girando e estoura passando do tamanho
+    case 'pular-girando': {
+      if (local < 0) return { ...PARADO, alfa: 0, escala: 0.001 };
+      return { ...PARADO, escala: Math.max(0.001, passaEVolta(p)), rot: (1 - e) * -200 };
+    }
+    // sobe de baixo da tela com mola (passa, volta e assenta)
+    case 'subir-com-mola': {
+      if (local < 0) return { ...PARADO, alfa: 0 };
+      const m = mola(local * (0.7 / Math.max(0.1, a.duracao)));
+      return { ...PARADO, dy: (1 - m) * Math.max(900, c.h * 2) };
+    }
+    // chega grande e treme ao assentar
+    case 'zoom-com-tremor': {
+      if (local < 0) return { ...PARADO, alfa: 0 };
+      if (p < 1) return { ...PARADO, alfa: Math.min(1, p * 4), escala: 1.9 - 0.9 * e };
+      const s = local - a.duracao, f = Math.max(6, c.w * 0.02) * Math.exp(-s * 9);
+      return { ...PARADO, dx: f * Math.sin(s * 90), dy: f * Math.cos(s * 77) };
+    }
+    // abre de lado como uma porta (estica da linha até o tamanho)
+    case 'abrir-de-lado': {
+      if (local < 0) return { ...PARADO, alfa: 0 };
+      return { ...PARADO, alfa: Math.min(1, p * 3), ex: Math.max(0.02, passaEVolta(p)) };
+    }
+    // vibrar: tremor baixo e contínuo (posição), como a logo do concorrente parada na tela
+    // F-446 (logo da referência v24): a luz da logo FALHA — de 1 s a 1,9 s depois de chegar ela pisca quadro a quadro (clara/apagada)
+    // e depois fica firme; repete a cada 2,6 s
+    case 'piscar-luz': {
+      if (local < 0) return PARADO;
+      // referência v24 medida quadro a quadro: a logo fica firme ~1,1 s e a luz falha por ~0,65 s, mudando A CADA quadro
+      const fase = local % 2.6;
+      if (fase < 1.0 || fase > 1.7) return PARADO;
+      const q = Math.floor(local * 30), r = Math.abs(Math.sin(q * 12.9898 + 4.1) * 43758.5453) % 1;
+      return { ...PARADO, alfa: 0.3 + 0.7 * r };
+    }
+    case 'vibrar': { if (local < 0) return PARADO; const f = Math.max(2, Math.min(c.w, c.h) * 0.006); return { ...PARADO, dx: f * Math.sin(local * 61), dy: f * Math.cos(local * 53) }; }
     case 'surgir-lento': { const q = Math.min(1, Math.max(0, local / Math.max(0.1, a.duracao * 2))); return { ...PARADO, alfa: q * q * (3 - 2 * q) }; }
     case 'digitar': {
       const n = c.tipo === 'texto' ? c.texto.length : 0;

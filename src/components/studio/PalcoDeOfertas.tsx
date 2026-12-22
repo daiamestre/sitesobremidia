@@ -300,7 +300,7 @@ export function PalcoDeOfertas({ segmento = 'mercado' }: { segmento?: SegmentoDo
   }, [chaveOpcoes, fundoId, textoBotao, movimento, formato, ajustes]);
 
   // F-244: só os produtos escolhidos passam no palco
-  const comPreco = useMemo(() => s.produtos.filter((p) => p.preco != null).slice(0, s.quantos), [s.produtos, s.quantos]);
+  const comPreco = useMemo(() => s.produtos.filter((p) => p.preco != null), [s.produtos]);
   // F-300: a LOCUÇÃO (opcional): o agente locutor fala a loja, os produtos e os preços; as falas entram no vídeo
   const [locucao, setLocucao] = useState<LocucaoDoVideo | null>(null);
   const [nomeDaLoja, setNomeDaLoja] = useState(() => { try { return localStorage.getItem('studio-locucao-loja') ?? ''; } catch { return ''; } });
@@ -534,7 +534,9 @@ export function PalcoDeOfertas({ segmento = 'mercado' }: { segmento?: SegmentoDo
   const projetoDoPalco = useMemo(() => (comPreco.length ? projetoNoModelo(modeloDeVideo, comPreco, formato, { titulo, logoTitulo: logoSalvaDoStudio(), fundo, textoBotao, movimento, logoDoPalco, ajustes, locucao, loja: nomeDaLoja, logoDaLoja, logoUrl: logoDaLoja?.url ?? null }, segmento) : null), [modeloDeVideo, comPreco, formato, titulo, fundo, textoBotao, movimento, logoDoPalco, ajustes, locucao, nomeDaLoja, logoDaLoja, segmento]);
   const [projetoNoEditor, setProjetoNoEditor] = useState(projetoDoPalco);
   useEffect(() => { const t = setTimeout(() => setProjetoNoEditor(projetoDoPalco), 500); return () => clearTimeout(t); }, [projetoDoPalco]);
-  const transicaoPeloEditor = (nome: string, tipo: TipoDeTransicao) => setMovimento((m) => ({ ...m, transicoes: { ...(m.transicoes ?? {}), [chaveCanonica(nome)]: tipo } }));
+  // F-449: com um modelo de vídeo escolhido, as trocas de cena são as do modelo (não mudam pela linha do tempo)
+  const estiloEscolhido = modeloDeVideo ? estiloDoModelo(modeloDeVideo) : undefined;
+  const transicaoPeloEditor = (nome: string, tipo: TipoDeTransicao) => estiloEscolhido ? undefined : setMovimento((m) => ({ ...m, transicoes: { ...(m.transicoes ?? {}), [chaveCanonica(nome)]: tipo } }));
   // F-297: UMA visualização só — a arte animada ('palco') ou, ao mexer na linha do tempo, o vídeo naquele instante ('video')
   const [vista, setVista] = useState<'palco' | 'video'>('palco');
   const [slotPrevia, setSlotPrevia] = useState<HTMLDivElement | null>(null);
@@ -1044,11 +1046,15 @@ export function PalcoDeOfertas({ segmento = 'mercado' }: { segmento?: SegmentoDo
           <PainelDeProdutos s={s} destaques={0} botao="Colocar no palco" emGrade={false} fixar={false} />
 
           <Cartao titulo="Movimento" icone={Move}>
+            {estiloEscolhido ? (
+              <p className="text-xs text-slate-300" data-testid="palco-mov-travado">No modelo {estiloEscolhido.nome} as trocas de cena são fixas: troque fundo, logos, produtos, balões e textos à vontade.</p>
+            ) : (
             <label className="block text-xs text-slate-300">Troca de um produto para o outro
               <select value={movimento.transicao ?? transicaoDoProduto(movimento, '')} onChange={(e) => mover('transicao', e.target.value)} className={campoCss} data-testid="palco-mov-transicao">
                 {TRANSICOES_DO_CARROSSEL.map((o) => <option key={o.id} value={o.id}>{o.nome}</option>)}
               </select>
             </label>
+            )}
             <p className="text-[10px] text-slate-500">O movimento de cada elemento fica em Animar: toque no elemento na tela.</p>
             <p className="text-[10px] text-slate-500">Vale na tela e no vídeo. Cada produto fica {SEGUNDOS_POR_PRODUTO} s.</p>
           </Cartao>

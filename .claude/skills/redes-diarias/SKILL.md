@@ -30,6 +30,28 @@ description: Criação diária de feed, story e reels (Instagram e Facebook) do 
 8. Logos do sistema tipo "ofertas padaria/farmácia/açougue" não entram em vídeo de rede social.
 9. Nunca gastar ElevenLabs sem ordem do dono.
 
+## Análise do concorrente → criação (ordem do dono, 21/12/2026)
+**Agente 1 (análise) — nunca deixar passar um efeito.**
+1. Folha de contato: 1 quadro a cada 0,25 s no vídeo inteiro (`ffmpeg -vf fps=4,scale=270:-1,tile=8x6`), e mais 1 por 0,1 s nos cortes.
+2. Ficha por vídeo, segundo a segundo, com:
+   - TODOS os efeitos: entrada, saída, troca, partículas, clarão, tremor, desfoque, câmera e luz;
+   - TODOS os textos: palavra por palavra, cor, borda, 3D, como entra e como sai;
+   - preço (etiqueta e preço antigo riscado), posição do produto, logo, fundo e sons nas batidas.
+3. Marcar cada item da ficha:
+   - **[TEMOS]**: diz qual efeito ou animação do sistema usar;
+   - **[DÁ]**: diz o que programar no motor;
+   - **[FALTA]**: diz qual arquivo ou ferramenta precisa.
+4. Mandar a ficha inteira ao agente 2. Guardar no scratchpad, nunca commitar vídeo de concorrente.
+
+**Agente 2 (criação) — antes de criar.**
+1. Responder item por item da ficha: faço igual, faço aproximado (explicar a diferença) ou não faço.
+2. Se tiver **qualquer [FALTA]**, PARAR e AVISAR O DONO ANTES: o que falta, onde conseguir de graça (Pixabay com licença livre, sem IA, ou Blender) e o tamanho do download. Pedir licença para baixar.
+3. Nunca entregar o vídeo sem um efeito sem avisar. Nunca trocar um efeito por outro sem avisar.
+4. Entregar com a comparação lado a lado (referência × modelo) nos mesmos tempos.
+
+Efeitos de arquivo: ficam em `public/studio/efeitos/`, com a licença anotada em `docs/licencas/EFEITOS_PIXABAY.md`.
+O que nem o Pixabay tem (luva 3D, texto metálico com reflexo real) se renderiza no **Blender** (grátis, comandado por Python: `blender -b -P script.py`), num fundo preto, e entra como efeito.
+
 ## Conferir antes de entregar
 - `npx vitest run src/tests/unit/modelosDeVideo.test.ts src/tests/unit/capasEmVideo303.test.ts src/tests/unit/encartesProdutos231.test.tsx src/tests/unit/encartesModernos236.test.ts`
 - Rodar o robô local (`node scripts/ops/fabrica-diaria.mjs`) e olhar quadros do vídeo (nome em cima, balão na lateral, sem tela vazia).

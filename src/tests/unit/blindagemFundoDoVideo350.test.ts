@@ -22,7 +22,7 @@ import type { FormatoDoc } from '@/lib/studio/documento';
 const prod = (nome: string, preco: number) => ({ nome, preco, precoDe: 9.99, unidade: 'UN', imagem: { url: 'https://x/y.png', fonte: 'OPENFOODFACTS' as const } });
 const produtos = [prod('Arroz Camil 1kg', 4.99), prod('Feijão Camil 1kg', 6.49)];
 const FORMATOS: FormatoDoc[] = ['9:16', '16:9'];
-const MISTURAS_SEGURAS = new Set(['chave', 'screen', 'lighter', undefined]);
+const MISTURAS_SEGURAS = new Set(['chave', 'screen', 'lighter', 'clara', undefined]);
 const efeitos = fs.readFileSync('src/lib/studio/efeitosReais.ts', 'utf8');
 
 function conferirFundo(d: Documento, rotulo: string, srcEsperado?: string) {

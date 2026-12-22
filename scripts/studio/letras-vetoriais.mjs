@@ -14,6 +14,7 @@ const FONTES = {
   'letras-arredondadas-estreitas': `${PASTA}/FredokaGrossaEstreita.ttf`,
   'letras-arredondadas-altas': 'public/studio/fontes/Anton.ttf',
   'letras-metal': 'public/studio/fontes/Fredoka.ttf', // F-440: ouro vermelho e prata 3D (a mesma letra do modelo aprovado pelo dono)
+  'letras-quadradas': 'public/studio/fontes/BlackOpsOne.ttf', // F-446: letra quadrada de metal riscado (frase do modelo Explosão de fogo, igual à referência)
 };
 const SINAIS = [...'ABCDEFGHIJKLMNOPQRSTUVWXYZÁÀÂÃÄÉÈÊËÍÌÎÏÓÒÔÕÖÚÙÛÜÇÑ0123456789$%!?.,:;-+/&()*"\'#@=ªº°|_'];
 const n = (v) => Math.round(v * 10) / 10;
@@ -31,6 +32,9 @@ for (const [id, arq] of Object.entries(FONTES)) {
       : c.type === 'C' ? `C${X(c.x1)} ${Y(c.y1)} ${X(c.x2)} ${Y(c.y2)} ${X(c.x)} ${Y(c.y)}` : `${c.type}${X(c.x)} ${Y(c.y)}`).join('');
     letras[ch] = { x: 0, y: 0, w: n((b.x2 - b.x1) * k), h: n((b.y2 - b.y1) * k), e: 1, b: n(-b.y2 * k), esq: [], dir: [], l: n(b.x1 * k), a: n(g.advanceWidth * k), d };
   }
+  // F-446: no "!" da letra quadrada o vão entre o traço e o ponto é estreito e a borda 3D o fecha ("VALER!" virava "VALERI"):
+  // traço mais curto e vão largo, para o ponto ficar sempre separado
+  if (id === 'letras-quadradas' && letras['!']) letras['!'].d = 'M65.6 112L5.2 112L0 0L70.8 0L65.6 112M68.7 200L2.1 200L2.1 146L68.7 146L68.7 200';
   const saida = `src/lib/studio/letras/${id}.json`;
   fs.writeFileSync(saida, JSON.stringify({ cap: 200, espaco: n((f.charToGlyph(' ').advanceWidth || 250) * k + 56) /* a borda 3D ocupa parte do espaço: sem a folga as palavras grudam */, letras }));
   console.log(id, Object.keys(letras).length, 'letras', Math.round(fs.statSync(saida).size / 1024) + ' KB', 'faltam:', faltam.join('') || 'nenhuma', 'mais alta:', Math.max(...Object.values(letras).map((l) => l.h)));

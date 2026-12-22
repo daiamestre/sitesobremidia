@@ -545,7 +545,9 @@ export function EditorDeVideo({ embutido = false, projetoInicial = null, nomeIni
   const docSob: Documento = { versao: 2, formato: p.formato, fundo: p.fundo, camadas: p.sobreposicoes };
 
   const abasSob = sobSel ? [...abasDe(sobSel).filter((a) => a.id !== 'camadas'), { id: 'tempo' as Aba, nome: 'Tempo', I: Timer }] : [];
-  const abas = clipeSel ? ABAS_CLIPE : sobSel ? abasSob : audioSel ? [{ id: 'audio', nome: 'Música', I: AudioLines }] : [{ id: 'projeto', nome: 'Projeto', I: Layers }];
+  // F-449: no modelo de impacto as transições são do estilo e não mudam
+  const abasDoClipe = p.estiloTravado ? ABAS_CLIPE.filter((x) => x.id !== 'transicao') : ABAS_CLIPE;
+  const abas = clipeSel ? abasDoClipe : sobSel ? abasSob : audioSel ? [{ id: 'audio', nome: 'Música', I: AudioLines }] : [{ id: 'projeto', nome: 'Projeto', I: Layers }];
   const botao = 'flex min-h-[56px] min-w-[64px] shrink-0 flex-col items-center justify-center gap-1 rounded-xl border px-1.5 py-1.5 text-[11px] font-semibold leading-tight transition active:scale-95';
   const vertical = p.formato === '9:16';
 
@@ -607,7 +609,7 @@ export function EditorDeVideo({ embutido = false, projetoInicial = null, nomeIni
     <LinhaDoTempo projeto={p} tempo={tempo} sel={sel} motor={motor.current} versaoMidia={versaoMidia} onSelecionar={(s) => { setSel(s); if (s?.tipo === 'clipe') { const i = p.clipes.findIndex((c) => c.id === s.id); const ini = inicios(p.clipes)[i]; if (tempo < ini || tempo > ini + duracaoDoClipe(p.clipes[i])) ir(ini + (mesa ? noMeioDoClipe(p.clipes[i]) : 0.05)); } else if (s?.tipo === 'sob') { const x = p.sobreposicoes.find((o) => o.id === s.id); if (x && (tempo < x.de || tempo >= x.ate)) ir(x.de + 0.05); } }}
       onIr={ir} onInicio={lembrar} onClipe={(id, x) => mudarClipe(id, x, false)} onSob={(id, x) => mudarSob(id, x, false)} onAudio={(id, x) => mudarAudio(id, x, false)}
       ferramenta={ferramenta} ima={ima} onFerramenta={setFerramenta} onIma={setIma} onDividir={dividirNoCursor} onCortarEm={cortarComLamina} onMoverClipe={moverClipeNaFaixa}
-      onTransicao={(id) => { setSel({ tipo: 'clipe', id }); setTimeout(() => setAba('transicao'), 0); }} />
+      onTransicao={(id) => { if (p.estiloTravado) { toast.info(`No modelo ${p.estiloTravado} as transições são fixas.`); return; } setSel({ tipo: 'clipe', id }); setTimeout(() => setAba('transicao'), 0); }} />
   );
   const painelPronto = exportado && (
         <div className="space-y-2 rounded-xl border border-[#25D366]/40 bg-[#25D366]/5 p-3" data-testid="video-pronto">
@@ -644,7 +646,7 @@ export function EditorDeVideo({ embutido = false, projetoInicial = null, nomeIni
         <div className="rounded-xl border border-[#8A2EFF]/30 bg-[#140632] p-3" data-testid="video-cartao">
           <p className="mb-2 text-[11px] font-bold uppercase tracking-wider text-[#B04DFF]">{abas.find((a) => a.id === aba)?.nome ?? 'Editar'}</p>
           {clipeSel ? (
-            <CartaoDoClipe aba={(ABAS_CLIPE.some((x) => x.id === aba) ? aba : 'cortar') as AbaDoClipe} c={clipeSel} mudar={(x) => mudarClipe(clipeSel.id, x)}
+            <CartaoDoClipe aba={(abasDoClipe.some((x) => x.id === aba) ? aba : 'cortar') as AbaDoClipe} c={clipeSel} mudar={(x) => mudarClipe(clipeSel.id, x)}
               onDividir={dividirNoCursor} onCongelar={congelar} onMover={moverClipe} temProximo={p.clipes.findIndex((c) => c.id === clipeSel.id) < p.clipes.length - 1} />
           ) : sobSel ? (
             aba === 'tempo' ? (

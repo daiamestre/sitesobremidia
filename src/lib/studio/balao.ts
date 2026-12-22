@@ -5,14 +5,46 @@
 
 /** F-353: 'estrela' = a estrela OFERTA!!! com o preço num oval (vídeo de referência do dono) */
 export type FormatoDoBalao = 'circulo' | 'oval' | 'placa' | 'estrela';
-export interface TextosDoBalao { w: number; h: number; formato?: FormatoDoBalao; topo: string; moeda?: string | null; valor: string; sufixo: string; base: string; /** selo antigo, com o texto um pouco maior */ classico?: boolean }
+export interface TextosDoBalao { w: number; h: number; formato?: FormatoDoBalao; topo: string; moeda?: string | null; valor: string; sufixo: string; base: string; /** selo antigo, com o texto um pouco maior */ classico?: boolean; /** F-445: jeito do concorrente — R$ pequeno em cima, inteiro gigante e esticado, centavos em cima à direita e a unidade embaixo deles */ empilhado?: boolean }
 /** largura e altura da letra (acima e abaixo da linha de base) */
 export interface MedidaDeTexto { largura: number; sobe: number; desce: number }
 export type Medir = (texto: string, tamanho: number, fonte: 'valor' | 'detalhe') => MedidaDeTexto;
-export interface PecaDoBalao { texto: string; tamanho: number; x: number; y: number; w: number }
+export interface PecaDoBalao { texto: string; tamanho: number; x: number; y: number; w: number; /** F-445: esticar na altura (a partir da linha de base) */ alto?: number }
 export interface ArranjoDoBalao { moeda: PecaDoBalao | null; valor: PecaDoBalao; sufixo: PecaDoBalao | null; topo: PecaDoBalao | null; base: PecaDoBalao | null; centroDoConjunto: number }
 
+/** F-445: balão do concorrente (modelo de fogo): R$ centralizado em cima do inteiro, inteiro gigante (mais alto que o raio),
+ * ",99" na altura do topo do inteiro, à direita, e a unidade (750G, KG, UND) embaixo dos centavos. Tudo centralizado no balão. */
+function arranjoEmpilhado(c: TextosDoBalao, medir: Medir): ArranjoDoBalao {
+  const r = Math.min(c.w, c.h) / 2;
+  const K = 1.42;
+  let tv = r * 1.6;
+  const medidas = () => {
+    const tMoeda = tv * 0.17, tSufixo = tv * 0.46, tBase = tv * 0.22, vao = tv * 0.035;
+    const moeda = c.moeda ? medir(c.moeda, tMoeda, 'valor') : null;
+    const valor = medir(c.valor, tv, 'valor');
+    const sufixo = c.sufixo ? medir(c.sufixo, tSufixo, 'valor') : null;
+    const base = c.base ? medir(c.base, tBase, 'valor') : null;
+    const col = Math.max(sufixo?.largura ?? 0, base?.largura ?? 0);
+    const alturaInteiro = valor.sobe * K;
+    const gap = moeda ? tv * 0.05 : 0;
+    return { tMoeda, tSufixo, tBase, vao, moeda, valor, sufixo, base, col, alturaInteiro, gap, total: valor.largura + (col ? vao + col : 0), alto: (moeda ? moeda.sobe + gap : 0) + alturaInteiro };
+  };
+  let m = medidas();
+  while ((m.total > 2 * r * 0.84 || m.alto > 2 * r * 0.86) && tv > r * 0.2) { tv *= 0.96; m = medidas(); }
+  const x0 = -m.total / 2;
+  const topo = -m.alto / 2;
+  const topoInteiro = topo + (m.moeda ? m.moeda.sobe + m.gap : 0);
+  const linhaBase = topoInteiro + m.alturaInteiro;
+  const valor: PecaDoBalao = { texto: c.valor, tamanho: tv, x: x0, y: linhaBase, w: m.valor.largura, alto: K };
+  const moeda = m.moeda ? { texto: c.moeda!, tamanho: m.tMoeda, x: x0 + m.valor.largura / 2 - m.moeda.largura / 2, y: topo + m.moeda.sobe, w: m.moeda.largura } : null;
+  const xc = x0 + m.valor.largura + m.vao;
+  const sufixo = m.sufixo ? { texto: c.sufixo, tamanho: m.tSufixo, x: xc + (m.col - m.sufixo.largura) / 2, y: topoInteiro + m.alturaInteiro * 0.1 + m.sufixo.sobe, w: m.sufixo.largura } : null;
+  const base = m.base ? { texto: c.base, tamanho: m.tBase, x: xc + (m.col - m.base.largura) / 2, y: topoInteiro + m.alturaInteiro * 0.9, w: m.base.largura } : null;
+  return { moeda, valor, sufixo, topo: null, base, centroDoConjunto: 0 };
+}
+
 export function arranjoDoBalao(c: TextosDoBalao, medir: Medir): ArranjoDoBalao {
+  if (c.empilhado && (c.formato ?? 'circulo') === 'circulo') return arranjoEmpilhado(c, medir);
   const formato = c.formato ?? 'circulo';
   const r = Math.min(c.w, c.h) / 2;
   // área útil de cada forma: o círculo e o oval têm menos espaço nas pontas

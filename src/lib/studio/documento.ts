@@ -6,6 +6,7 @@ import { MEDIDAS, alturaDoBloco, medidaDe, quebrarParaBloco, type OpcoesDeLetras
 import { fonteCanvas, fonteDoStudio } from './fontes';
 import type { ModeloDeArte } from './modelos';
 import type { Animacao } from './animacao';
+import type { EfeitoDeTela } from './efeitosDeTela';
 
 export type FormatoDoc = '16:9' | '9:16';
 /** F-246: todos os tamanhos em que uma arte pode sair: as telas (16:9 e 9:16) e os formatos de redes sociais e impressão */
@@ -117,6 +118,8 @@ export interface CamadaSelo extends CamadaBase {
   corTopo?: string | null; corValor?: string | null; contornoValor?: { cor: string; largura: number } | null;
   /** F-249: balão de um objeto só: redondo, oval ou placa, com a cor final do degradê, cor do R$ e aro externo */
   formato?: 'circulo' | 'oval' | 'placa' | 'estrela'; corFim?: string | null; corMoeda?: string | null; aroFora?: string | null;
+  /** F-445: balão do concorrente (inteiro gigante, R$ em cima, centavos brancos à direita e unidade embaixo) */
+  empilhado?: boolean; corSufixo?: string | null; aroDentro?: string | null;
 }
 export interface CamadaItens extends CamadaBase {
   tipo: 'itens'; itens: string[]; fonte: string; cor: string; destaque: string; tamanho: number; vertical: boolean;
@@ -144,17 +147,24 @@ export interface CamadaEfeito extends CamadaBase {
   /** repete (fogo, brasas) até o fim da arte ou por 'duracao' segundos */
   repetir: boolean; duracao?: number | null;
   velocidade?: number; espelhar?: boolean;
+  /** F-446: segundo da filmagem em que o efeito começa a tocar (usar só um trecho dela, ex.: só a fumaça cinza) */
+  desde?: number;
   /** onde a filmagem se prende na caixa quando sobra: 'baixo' (fogo nasce no chão), 'cima' ou o meio (padrão) */
   ancora?: 'centro' | 'baixo' | 'cima';
   /** 'chave' (padrão: o preto vira transparência e a cor do fogo fica viva por cima), 'screen' (luz clara) ou 'lighter' (soma a luz: mais forte) */
-  mistura?: 'chave' | 'screen' | 'lighter';
+  /** 'clara': recorta o preto com borda suave (como 'chave') e SOMA o brilho (como 'screen'): explosão clara sem caixa e sem tampar */
+  mistura?: 'chave' | 'screen' | 'lighter' | 'clara';
+  /** F-445: quantas vezes o fogo recortado é pintado por cima dele mesmo (2-3 = labareda densa que cobre a tela, como na troca do concorrente) */
+  densa?: number;
+  /** F-445: estica a filmagem para caber na caixa (largura = N× a caixa, altura = a caixa), sem ampliar por igual */
+  esticado?: number;
 }
 export type Camada = CamadaTexto | CamadaForma | CamadaImagem | CamadaSelo | CamadaItens | CamadaVaga | CamadaRedes | CamadaEfeito;
 export type TipoDeCamada = Camada['tipo'];
 
 export interface Documento { versao: 2; formato: FormatoArte; fundo: string; /** F-296: a cor da arte (encarte/palco): flash, luz e brilho das trocas saem nela, girada pelo tom escolhido */ corTema?: string; camadas: Camada[]; /** F-225: duração do vídeo (s) quando há animação */ video?: { duracao: number } | null; /** P-34: efeitos de impacto do vídeo (chamas, estrelas, câmera na mão, explosão no preço) */ efeitos?: EfeitosDaArte | null; /** F-360: vinheta sutil ao redor do produto (fundos nítidos) */ vinhetaProduto?: boolean }
 /** P-34 (pedido do dono, no padrão do concorrente que gera vídeo com IA): efeitos desenhados por cima do fundo e em volta do preço. Só no vídeo/animação. */
-export interface EfeitosDaArte { chamas?: boolean; estrelas?: boolean; camera?: boolean; explosao?: boolean; /** F-317: a logo que cai quebra a parede (rachaduras, blocos, poeira, tremor) */ quebra?: boolean; /** F-317: a logo que cai fica pegando fogo */ fogo?: boolean; /** F-320: a quebra é das FILMAGENS (cacos, explosão, poeira): o desenho só treme a tela e dá o clarão — sem as listras de rachadura desenhadas */ quebraReal?: boolean }
+export interface EfeitosDaArte { chamas?: boolean; estrelas?: boolean; camera?: boolean; explosao?: boolean; /** F-317: a logo que cai quebra a parede (rachaduras, blocos, poeira, tremor) */ quebra?: boolean; /** F-317: a logo que cai fica pegando fogo */ fogo?: boolean; /** F-320: a quebra é das FILMAGENS (cacos, explosão, poeira): o desenho só treme a tela e dá o clarão — sem as listras de rachadura desenhadas */ quebraReal?: boolean; /** F-445: a logo que cai faz a tela chacoalhar e ser empurrada, sem quebrar nada nem pegar fogo */ tremor?: boolean; /** F-446: efeitos de tela padrão tirados dos concorrentes (chacoalhar, puxar, embaçar, zonza, clarão, troca de impacto) */ tela?: EfeitoDeTela[] }
 
 // ───────────────────────────────────────────────────────────── medida de texto (canvas; reserva por estimativa)
 let ctxMedida: CanvasRenderingContext2D | null | undefined;

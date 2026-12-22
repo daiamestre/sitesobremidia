@@ -6,6 +6,7 @@ import medidasRedondas from './letras/letras-arredondadas.json';
 import medidasEstreitas from './letras/letras-arredondadas-estreitas.json';
 import medidasAltas from './letras/letras-arredondadas-altas.json';
 import medidasMetal from './letras/letras-metal.json';
+import medidasQuadradas from './letras/letras-quadradas.json';
 
 export type LetraDeImagem = {
   x: number; y: number; w: number; h: number;
@@ -27,6 +28,8 @@ export type LetraPosta = { ch: string; x: number; y: number; w: number; h: numbe
 const REDONDA: FormaDasLetras = { vao: 10, linhas: 34, borda: 21, fundo: 22 };
 /** F-440: letras de metal (ouro + vermelho e prata): o relevo engorda a letra, por isso o vão é maior */
 const METAL: FormaDasLetras = { vao: 62, linhas: 92, borda: 62, fundo: 0, palavra: 110 };
+/** F-446: letra quadrada de metal riscado (Black Ops One, OFL): coladas como na frase do vídeo de referência */
+const QUADRADA: FormaDasLetras = { vao: 8, linhas: 46, borda: 24, fundo: 0, palavra: 10 };
 export const MEDIDAS: Record<string, ModeloDeLetras> = {
   'oferta-amarela': medidasAmarela as ModeloDeLetras,
   'letras-arredondadas': { ...(medidasRedondas as ModeloDeLetras), forma: REDONDA },
@@ -34,6 +37,7 @@ export const MEDIDAS: Record<string, ModeloDeLetras> = {
   'letras-arredondadas-altas': { ...(medidasAltas as ModeloDeLetras), forma: { ...REDONDA, vao: 16 } },
   'ouro-vermelho-3d': { ...(medidasMetal as ModeloDeLetras), forma: METAL },
   'prata-3d': { ...(medidasMetal as ModeloDeLetras), forma: METAL },
+  'letras-quadradas': { ...(medidasQuadradas as ModeloDeLetras), forma: QUADRADA },
 };
 /** F-440: modelos de metal, desenhados em 3D de verdade (texto3d.ts) com as mesmas medidas e opções dos outros modelos. */
 /** F-440: as cores com que cada modelo nasce (o que os seletores de cor mostram antes de o user mexer). borda null = sem borda. */
@@ -49,6 +53,7 @@ export const FONTES_ARREDONDADAS = [
   { id: 'letras-arredondadas', nome: 'Redonda' },
   { id: 'letras-arredondadas-estreitas', nome: 'Redonda estreita' },
   { id: 'letras-arredondadas-altas', nome: 'Alta' },
+  { id: 'letras-quadradas', nome: 'Quadrada riscada' },
 ];
 /** Letras que o texto usa de verdade: o modelo, ou a fonte escolhida dentro do modelo desenhado. */
 export function idDasLetras(modelo: string, op?: OpcoesDeLetras | null): string {
@@ -58,7 +63,7 @@ export function idDasLetras(modelo: string, op?: OpcoesDeLetras | null): string 
 export function medidaDe(modelo: string, op?: OpcoesDeLetras | null): ModeloDeLetras {
   const id = idDasLetras(modelo, op);
   // a fonte escolhida já é grossa: no metal ela pede menos vão que a letra fina do modelo
-  return ehLetraDeMetal(modelo) && id !== modelo ? { ...MEDIDAS[id], forma: { vao: 34, linhas: 60, borda: 40, fundo: 0 } } : MEDIDAS[id];
+  return ehLetraDeMetal(modelo) && id !== modelo && id !== 'letras-quadradas' ? { ...MEDIDAS[id], forma: { vao: 34, linhas: 60, borda: 40, fundo: 0 } } : MEDIDAS[id];
 }
 
 const FOLGA = 3; // vão entre as letras (altura da maiúscula = 200)

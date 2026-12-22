@@ -21,3 +21,10 @@ Os arquivos de `public/studio/efeitos/` foram cortados no trecho do efeito, redu
 | vidro-estilhacos.mp4 | MrWashingt0n | https://pixabay.com/videos/id-385648/ |
 | estilhacos.mp4 | MrWashingt0n (o mesmo vídeo, só o trecho dos cacos voando — F-320) | https://pixabay.com/videos/id-385648/ |
 | confete.mp4 | hirken8 | https://pixabay.com/videos/id-121983/ |
+| clarao-impacto.mp4 | snetta | https://pixabay.com/videos/id-136826/ |
+| faiscas-batida.mp4 | iwsky | https://pixabay.com/videos/id-273113/ |
+| explosao-fumaca.mp4 | 3DContentStore (fundo verde trocado por preto — F-445) | https://pixabay.com/videos/id-230873/ |
+| explosao-em-anel.mp4 | SOBRE MÍDIA (gerado por código: scripts/studio/efeitos/explosao-em-anel.py, sem material de terceiros) | — |
+| vidro-moldura.mp4 | MrWashingt0n | https://pixabay.com/videos/id-385632/ |
+| porta-de-aco.mp4 | olenchic (fundo verde trocado por preto — F-445) | https://pixabay.com/videos/id-166613/ |
+| corrente.mp4 | 3DContentStore (fundo verde trocado por preto — F-445) | https://pixabay.com/videos/id-232045/ |

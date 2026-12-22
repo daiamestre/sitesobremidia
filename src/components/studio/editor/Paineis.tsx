@@ -297,7 +297,7 @@ function PropsEfeito({ c, m, doc }: { c: CamadaEfeito; m: (p: Partial<CamadaEfei
       <Faixa t="Velocidade" valor={c.velocidade ?? 1} min={0.25} max={2.5} passo={0.05} sufixo="×" onChange={(v) => m({ velocidade: v })} />
       <Faixa t="Transparência" valor={Math.round(c.opacidade * 100)} min={0} max={100} sufixo="%" onChange={(v) => m({ opacidade: v / 100 })} />
       <div className="flex flex-wrap gap-1.5">
-        {([['chave', 'Recorte real (padrão)'], ['screen', 'Luz suave'], ['lighter', 'Luz mais forte']] as const).map(([k, nome]) => (
+        {([['chave', 'Recorte real (padrão)'], ['screen', 'Luz suave'], ['lighter', 'Luz mais forte'], ['clara', 'Explosão clara']] as const).map(([k, nome]) => (
           <button key={k} type="button" aria-pressed={(c.mistura ?? 'chave') === k} onClick={() => m({ mistura: k })} data-testid={`efeito-mistura-${k}`}
             className={cn('min-h-8 rounded-lg border px-2.5 py-1 text-xs font-semibold', (c.mistura ?? 'chave') === k ? 'border-[#FFD400] bg-[#FFD400]/15 text-[#FFD400]' : 'border-white/10 text-slate-300')}>{nome}</button>
         ))}

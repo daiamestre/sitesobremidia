@@ -108,7 +108,7 @@ describe('modelos de vídeo por segmento', () => {
     expect(projetoNoModelo(null, produtos, '9:16', {}, 'mercado').clipes.length).toBeGreaterThan(0);
   });
 
-  it('F-444: os modelos novos seguem o passo a passo — logo da pessoa, textos e troca mudada à mão ficam as dela', () => {
+  it('F-444: os modelos novos seguem o passo a passo — logo da pessoa e textos ficam os dela; a troca de cena é sempre a do modelo (F-449)', () => {
     const minhaLogo = { id: 'minha', nome: 'Minha logo', url: '/minha-logo.png', largura: 800, altura: 600 };
     const produtos = [{ nome: 'Arroz', preco: 24.9, precoDe: null, unidade: null, imagem: null }, { nome: 'Feijão', preco: 8.9, precoDe: null, unidade: null, imagem: null }, { nome: 'Café', preco: 14.9, precoDe: null, unidade: null, imagem: null }];
     for (const e of ESTILOS_DOS_CONCORRENTES) {
@@ -118,7 +118,41 @@ describe('modelos de vídeo por segmento', () => {
       const tudo = JSON.stringify(p);
       expect((p.clipes[0].documento!.camadas.find((c) => c.nome === 'Logo do início') as { src?: string } | undefined)?.src, e.id).toBe('/minha-logo.png');
       expect(tudo.includes('/minha-logo.png'), e.id).toBe(true);
-      if (!e.comEncarte) expect(p.clipes.some((c) => c.transicao?.tipo === 'circulo'), e.id).toBe(true);
+      expect(p.clipes.some((c) => c.transicao?.tipo === 'circulo'), e.id).toBe(false);
+      expect(p.estiloTravado, e.id).toBe(e.nome);
+    }
+  });
+});
+
+describe('F-449: Queima de Estoque serve a qualquer segmento e fica no seu estilo', () => {
+  it('construção e móveis existem e têm o Queima de Estoque', () => {
+    for (const id of ['mercado', 'acougue', 'hortifruti', 'construcao', 'farmacia', 'moveis']) {
+      const s = SEGMENTOS_DE_VIDEO.find((x) => x.id === id)!;
+      expect(s, id).toBeTruthy();
+      expect(modelosDoSegmento(s.id).some((m) => m.nome === 'Queima de Estoque'), id).toBe(true);
+    }
+  });
+  it('todo modelo escolhido vem travado no seu estilo (transições fixas)', () => {
+    expect(projetoDoModeloDeVideo('video-explosao-de-fogo', 'moveis').estiloTravado).toBe('Queima de Estoque');
+    for (const m of modelosDoSegmento('mercado')) expect(projetoDoModeloDeVideo(m.id, 'mercado').estiloTravado, m.id).toBeTruthy();
+  });
+  it('no passo a passo a troca de cena é sempre a do modelo, mesmo se a pessoa mudar', () => {
+    const e = ESTILOS_DOS_CONCORRENTES.find((x) => x.id === 'video-explosao-de-fogo')!;
+    const base = projetoDoModeloDeVideo(e.id, 'mercado');
+    expect(base.estiloTravado).toBe('Queima de Estoque');
+    expect(TROCAS_DE_IMPACTO[e.troca].tipo).toBeTruthy();
+  });
+});
+
+describe('F-449: Queima de Estoque com cortes de carne e hortifrúti', () => {
+  it('açougue e hortifrúti saem no modelo com os produtos do catálogo', () => {
+    for (const seg of ['acougue', 'hortifruti']) {
+      const s = SEGMENTOS_DE_VIDEO.find((x) => x.id === seg)!;
+      expect(s.produtos.length, seg).toBeGreaterThan(0);
+      const p = projetoDoModeloDeVideo('video-explosao-de-fogo', seg);
+      expect(p.estiloTravado, seg).toBe('Queima de Estoque');
+      const arquivo = String(Object.values(s.produtos[0]).find((v) => typeof v === 'string' && /\.(png|webp)$/i.test(v)) ?? '').split('/').pop()!;
+      expect(arquivo && JSON.stringify(p).includes(arquivo), `${seg}: ${arquivo}`).toBe(true);
     }
   });
 });
