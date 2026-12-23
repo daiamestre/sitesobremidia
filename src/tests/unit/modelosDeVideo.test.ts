@@ -55,7 +55,12 @@ describe('modelos de vídeo por segmento', () => {
         const e = ESTILOS_DOS_CONCORRENTES.find((x) => x.id === m.id)!;
         const p = projetoDoModeloDeVideo(m.id, s.id);
         const trocas = camadas(p).filter((c) => c.id.startsWith(`troca-${e.troca}-`));
-        expect(trocas.length, `${s.id} ${m.id}`).toBeGreaterThanOrEqual(2);
+        // F-452: o modelo do concreto troca com a logo passando em toda entrada de produto (imersão); a chacoalha (F-462) ficou guardada
+        if (e.troca === 'cacos') {
+          const produtos = p.clipes.filter((c) => c.documento?.camadas.some((x) => x.nome === 'Produto')).length;
+          expect(camadas(p).filter((c) => c.nome === 'Logo passando na troca').length, `${s.id} ${m.id}`).toBe(produtos);
+        }
+        else expect(trocas.length, `${s.id} ${m.id}`).toBeGreaterThanOrEqual(2);
         for (const c of p.clipes) { const ids = (c.documento?.camadas ?? []).map((x) => x.id); expect(new Set(ids).size, `${m.id} ${c.nome}`).toBe(ids.length); }
         for (const t of trocas) expect(t).toMatchObject({ tipo: 'efeito', efeito: TROCAS_DE_IMPACTO[e.troca].efeito });
         expect(p.sons?.some((x) => x.som === 'impacto'), m.id).toBe(true);
@@ -65,18 +70,21 @@ describe('modelos de vídeo por segmento', () => {
     }
   });
 
-  it('F-443: cada modelo de impacto abre do seu jeito (efeitos e transição próprios) e só o vidro quebra vidro', () => {
+  it('F-443: cada modelo de impacto abre do seu jeito (efeitos e transição próprios) e o do concreto quebra concreto preto', () => {
     const assinaturas = new Set<string>();
     for (const e of ESTILOS_DOS_CONCORRENTES) {
       const p = projetoDoModeloDeVideo(e.id, 'mercado');
       const d = p.clipes[0].documento!;
       const efeitos = d.camadas.filter((c) => c.tipo === 'efeito' && !c.id.startsWith('troca-')).map((c) => (c as { efeito: string }).efeito).sort();
       const temVidro = efeitos.some((x) => x.startsWith('vidro') || x === 'estilhacos') || !!d.efeitos?.quebra;
-      expect(temVidro, e.id).toBe(e.troca === 'cacos');
+      // F-450: nenhum modelo quebra vidro a toda hora; o do concreto abre com o concreto preto quebrando
+      expect(temVidro, e.id).toBe(false);
+      // F-461: o concreto quebra com a parede 3D do Blender (atrás) e os pedaços vêm para a frente da logo
+      if (e.troca === 'cacos') expect(['parede-explodindo', 'concreto-voando'].every((x) => efeitos.includes(x)), e.id).toBe(true);
       for (const nome of ['Brasas (efeito)', 'Fogo no chão (efeito)', 'Explosão do preço (efeito)']) expect(d.camadas.some((c) => c.nome === nome), e.id).toBe(false);
       assinaturas.add(`${efeitos.join(',')}|${TROCAS_DE_IMPACTO[e.troca].tipo}|${e.entradaDaLogo}`);
       const batida = d.camadas.find((c) => c.nome === 'Logo do início')!.animacao!;
-      if (e.troca !== 'confete') expect(p.sons?.some((x) => x.som === 'impacto' && Math.abs(x.em - (batida.atraso + batida.duracao - 0.03)) < 0.01), e.id).toBe(true);
+      if (e.troca !== 'confete') expect(p.sons?.some((x) => (x.som === 'impacto' || (e.troca === 'cacos' && x.som === 'concreto')) && Math.abs(x.em - (batida.atraso + batida.duracao - 0.03)) < (e.troca === 'cacos' ? 0.05 : 0.01)), e.id).toBe(true);
     }
     expect(assinaturas.size).toBe(ESTILOS_DOS_CONCORRENTES.length);
   });

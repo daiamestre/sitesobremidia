@@ -117,7 +117,7 @@ export interface CamadaSelo extends CamadaBase {
   /** F-242: cores próprias — "DE x POR"/"POR APENAS" (corTopo), R$ + valor + centavos (corValor, com contorno para ler no amarelo) */
   corTopo?: string | null; corValor?: string | null; contornoValor?: { cor: string; largura: number } | null;
   /** F-249: balão de um objeto só: redondo, oval ou placa, com a cor final do degradê, cor do R$ e aro externo */
-  formato?: 'circulo' | 'oval' | 'placa' | 'estrela'; corFim?: string | null; corMoeda?: string | null; aroFora?: string | null;
+  formato?: 'circulo' | 'oval' | 'placa' | 'estrela' | 'etiqueta'; corFim?: string | null; corMoeda?: string | null; aroFora?: string | null;
   /** F-445: balão do concorrente (inteiro gigante, R$ em cima, centavos brancos à direita e unidade embaixo) */
   empilhado?: boolean; corSufixo?: string | null; aroDentro?: string | null;
 }
@@ -153,7 +153,7 @@ export interface CamadaEfeito extends CamadaBase {
   ancora?: 'centro' | 'baixo' | 'cima';
   /** 'chave' (padrão: o preto vira transparência e a cor do fogo fica viva por cima), 'screen' (luz clara) ou 'lighter' (soma a luz: mais forte) */
   /** 'clara': recorta o preto com borda suave (como 'chave') e SOMA o brilho (como 'screen'): explosão clara sem caixa e sem tampar */
-  mistura?: 'chave' | 'screen' | 'lighter' | 'clara';
+  mistura?: 'chave' | 'screen' | 'lighter' | 'clara' | 'alfa';
   /** F-445: quantas vezes o fogo recortado é pintado por cima dele mesmo (2-3 = labareda densa que cobre a tela, como na troca do concorrente) */
   densa?: number;
   /** F-445: estica a filmagem para caber na caixa (largura = N× a caixa, altura = a caixa), sem ampliar por igual */

@@ -12,7 +12,7 @@ import { logoParaImagem } from './logo3d';
 import { desenharEfeito, prepararEfeitos } from './efeitosReais';
 import { finalizarRecorte, semFundoNoNavegador } from '../tabloide/recorte';
 import { caixaDoLink, linkSemTransformacao, pedeSemFundo } from '../tabloide/fotoPorLink';
-import { aplicarEfeitosDeTela } from './efeitosDeTela';
+import { aplicarEfeitosDeTela, desenharConcretoQuebrando } from './efeitosDeTela';
 import { aplicarCamera, desenharChamas, desenharEstrelas, desenharExplosaoAtras, desenharExplosaoFrente, desenharFogoNaLogo, desenharQuebraAtras, desenharQuebraFrente, indiceDoFundo, instanteDoImpacto, tremorDoImpacto } from './efeitosDeImpacto';
 
 export type Imagens = Map<string, HTMLImageElement>;
@@ -558,7 +558,70 @@ function desenharBalaoEstrela(ctx: CanvasRenderingContext2D, c: CamadaSelo) {
   textosDoSelo(ctx, c, false);
 }
 
+/**
+ * F-451 (referência v18): o preço em ETIQUETA — etiqueta preta arredondada com a ponta à esquerda, furo com ilhós de metal e o
+ * cordão dourado saindo dele; "POR APENAS:" pequeno em branco, o inteiro GIGANTE em amarelo, os centavos brancos no alto à
+ * direita e a unidade embaixo dos centavos. Levemente inclinada, com volume (degradê, brilho em cima e sombra).
+ */
+function desenharBalaoEtiqueta(ctx: CanvasRenderingContext2D, c: CamadaSelo) {
+  const w = c.w, h = c.h, x0 = -w / 2, y0 = -h / 2, ponta = h * 0.42, r = h * 0.14;
+  ctx.save();
+  ctx.rotate(-0.05);
+  // corpo da etiqueta
+  ctx.beginPath();
+  ctx.moveTo(x0, 0);
+  ctx.lineTo(x0 + ponta, y0);
+  ctx.lineTo(x0 + w - r, y0); ctx.quadraticCurveTo(x0 + w, y0, x0 + w, y0 + r);
+  ctx.lineTo(x0 + w, y0 + h - r); ctx.quadraticCurveTo(x0 + w, y0 + h, x0 + w - r, y0 + h);
+  ctx.lineTo(x0 + ponta, y0 + h);
+  ctx.closePath();
+  const g = ctx.createLinearGradient(0, y0, 0, y0 + h);
+  g.addColorStop(0, '#2a2a2a'); g.addColorStop(0.45, c.cor || '#111'); g.addColorStop(1, '#000');
+  ctx.fillStyle = g; ctx.fill();
+  ctx.shadowColor = 'transparent';
+  ctx.lineWidth = Math.max(2, h * 0.018); ctx.strokeStyle = 'rgba(255,255,255,.18)'; ctx.stroke();
+  // brilho em cima
+  ctx.save(); ctx.clip();
+  const b = ctx.createLinearGradient(0, y0, 0, y0 + h * 0.45);
+  b.addColorStop(0, 'rgba(255,255,255,.16)'); b.addColorStop(1, 'rgba(255,255,255,0)');
+  ctx.fillStyle = b; ctx.fillRect(x0, y0, w, h * 0.45);
+  ctx.restore();
+  // furo com ilhós e o cordão dourado
+  const fx = x0 + ponta * 0.55, fr = h * 0.075;
+  ctx.beginPath(); ctx.moveTo(fx, 0);
+  ctx.bezierCurveTo(fx - h * 0.35, -h * 0.25, fx - h * 0.55, -h * 0.75, fx - h * 0.35, -h * 1.05);
+  ctx.lineWidth = Math.max(2, h * 0.02); ctx.strokeStyle = '#d9a63a'; ctx.stroke();
+  const m = ctx.createRadialGradient(fx - fr * 0.3, -fr * 0.3, fr * 0.2, fx, 0, fr * 1.5);
+  m.addColorStop(0, '#f4f4f4'); m.addColorStop(0.6, '#9a9a9a'); m.addColorStop(1, '#4a4a4a');
+  ctx.beginPath(); ctx.arc(fx, 0, fr * 1.5, 0, Math.PI * 2); ctx.fillStyle = m; ctx.fill();
+  ctx.beginPath(); ctx.arc(fx, 0, fr * 0.8, 0, Math.PI * 2); ctx.fillStyle = '#050505'; ctx.fill();
+  // textos
+  const bruto = (c.valor || '').trim();
+  const [inteiro, cent] = bruto.includes(',') ? [bruto.split(',')[0], ',' + bruto.split(',')[1]] : [bruto, c.sufixo || ''];
+  const xa = x0 + ponta + w * 0.02, larg = w - ponta - w * 0.06;
+  ctx.textBaseline = 'alphabetic'; ctx.textAlign = 'left';
+  const topo = (c.topo || 'POR APENAS:').toUpperCase();
+  let tt = h * 0.15; ctx.font = fonteCanvas('poppins', tt, 800);
+  ctx.fillStyle = c.corTopo || '#ffffff'; ctx.fillText(topo, xa, y0 + h * 0.22);
+  // inteiro gigante + centavos à direita, o grupo centralizado na área útil
+  let ti = h * 0.66; ctx.font = fonteCanvas(c.fonte || 'anton', ti);
+  const tc = h * 0.3; let li = ctx.measureText(inteiro).width;
+  ctx.font = fonteCanvas(c.fonte || 'anton', tc); const lc = ctx.measureText(cent).width;
+  const ml = (c.moeda ?? 'R$') ? h * 0.15 : 0; ctx.font = fonteCanvas('poppins', ml || 1, 800); const lm = ml ? ctx.measureText(c.moeda ?? 'R$').width + h * 0.03 : 0;
+  const tot = lm + li + h * 0.03 + lc;
+  if (tot > larg) { const e = larg / tot; ti *= e; li *= e; }
+  const gx = xa + Math.max(0, (larg - (lm + li + h * 0.03 + lc)) / 2), yb = y0 + h * 0.9;
+  ctx.shadowColor = 'rgba(0,0,0,.6)'; ctx.shadowBlur = h * 0.03; ctx.shadowOffsetY = h * 0.015;
+  if (ml) { ctx.font = fonteCanvas('poppins', ml, 800); ctx.fillStyle = c.corMoeda || '#ffffff'; ctx.fillText(c.moeda ?? 'R$', gx, yb - ti * 0.62); }
+  ctx.font = fonteCanvas(c.fonte || 'anton', ti); ctx.fillStyle = c.corValor || '#ffd21f'; ctx.fillText(inteiro, gx + lm, yb);
+  const xc = gx + lm + li + h * 0.03;
+  ctx.font = fonteCanvas(c.fonte || 'anton', tc); ctx.fillStyle = c.corSufixo || '#ffffff'; ctx.fillText(cent, xc, yb - ti * 0.62);
+  if (c.base) { ctx.font = fonteCanvas('poppins', h * 0.11, 800); ctx.fillStyle = c.corTexto || '#ffffff'; ctx.fillText(c.base.toUpperCase(), xc, yb - ti * 0.2); }
+  ctx.restore();
+}
+
 function desenharSelo(ctx: CanvasRenderingContext2D, c: CamadaSelo) {
+  if (c.formato === 'etiqueta') { desenharBalaoEtiqueta(ctx, c); return; }
   if (c.formato === 'estrela') { desenharBalaoEstrela(ctx, c); return; }
   if (c.formato === 'oval' || c.formato === 'placa') { desenharBalaoReto(ctx, c); return; }
   if (c.realista) { desenharSeloRealista(ctx, c); return; }
@@ -734,10 +797,25 @@ export function desenharCamada(ctx: CanvasRenderingContext2D, c: Camada, imgs: I
   // ampliado — antes o sprite do tamanho normal era esticado e borrava
   const amp = a ? Math.max(1, a.escala, a.escala * a.ex) : 1;
   const sp = rapido && !vivo ? spriteDaCamada(c, imgs, escala * (amp <= 1.001 ? 1 : Math.min(4, Math.ceil(amp * 4) / 4))) : null;
-  if (sp) {
-    ctx.shadowColor = 'transparent';
-    ctx.drawImage(sp.tela, -c.w / 2 - sp.m, -c.h / 2 - sp.m, c.w + 2 * sp.m, c.h + 2 * sp.m);
-  } else desenharConteudo(ctx, c, imgs, escala, a, tempo, total);
+  const pinta = () => {
+    if (sp) {
+      ctx.shadowColor = 'transparent';
+      ctx.drawImage(sp.tela, -c.w / 2 - sp.m, -c.h / 2 - sp.m, c.w + 2 * sp.m, c.h + 2 * sp.m);
+    } else desenharConteudo(ctx, c, imgs, escala, a, tempo, total);
+  };
+  // F-460 (dono, referência do concorrente): na APROXIMAÇÃO gigante o objeto deixa RASTRO de zoom — cópias maiores e
+  // translúcidas atrás + um leve borrão de movimento; some antes de assentar, então o objeto para 100% nítido
+  const r = a?.rastro ?? 0;
+  if (r > 0.02) {
+    const alfa0 = ctx.globalAlpha;
+    ctx.filter = `blur(${Math.max(1, Math.round(r * 5 * escala * Math.max(1, a!.escala)))}px)`;
+    for (const k of [3, 2, 1]) {
+      ctx.save(); ctx.globalAlpha = alfa0 * r * (0.42 - k * 0.1); const s = 1 + k * 0.09 * r; ctx.scale(s, s); pinta(); ctx.restore();
+    }
+    ctx.filter = `blur(${Math.max(0, Math.round(r * 3 * escala))}px)`;
+    pinta();
+    ctx.filter = 'none';
+  } else pinta();
   ctx.restore();
 }
 
@@ -819,6 +897,8 @@ export function desenharDocumento(ctx: CanvasRenderingContext2D, d: Documento, i
       desenharExplosaoFrente(ctx, c, tempo!, total);
     } else desenharCamada(ctx, c, imgs, escala, tempo, total, rapido);
     if (fx && i === iFundo) particulas();
+    // F-451: o concreto quebra POR TRÁS de tudo (logo, frase, produtos): logo depois do fundo
+    if (tempo !== undefined && i === iFundo && d.efeitos?.tela?.length) desenharConcretoQuebrando(ctx, d.efeitos.tela, tempo);
     if (d.vinhetaProduto && c.nome === 'Fundo oficial') realceDoFundo(ctx, d, w, h, escala);
   });
   ctx.restore();

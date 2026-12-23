@@ -1,3 +1,4 @@
+import type { TipoDeTransicaoPro } from './transicoesPro';
 // SOBRE MÍDIA STUDIO — EDITOR DE VÍDEO (F-227): o projeto de vídeo e a matemática da LINHA DO TEMPO, sem tela.
 // Faixa principal = clipes em sequência (vídeo, foto ou arte do Studio), cada um com corte (início/fim), velocidade,
 // volume, filtro, ajustes, zoom (Ken Burns) e transição para o próximo. Por cima: textos/formas/figurinhas (camadas do
@@ -6,7 +7,7 @@ import type { Camada, Documento, FormatoDoc } from '../documento';
 import type { SomNoVideo } from '../impacto';
 
 export type TipoDeClipe = 'video' | 'imagem' | 'arte';
-export type TipoDeTransicao = 'corte' | 'dissolver' | 'preto' | 'branco' | 'deslizar-esquerda' | 'deslizar-direita' | 'deslizar-cima' | 'zoom' | 'cortina' | 'circulo' | 'girar' | 'flash' | 'luz' | 'brilho' | 'girar-tudo' | 'desfocar' | 'faixa';
+export type TipoDeTransicao = 'corte' | 'dissolver' | 'preto' | 'branco' | 'deslizar-esquerda' | 'deslizar-direita' | 'deslizar-cima' | 'zoom' | 'cortina' | 'circulo' | 'girar' | 'flash' | 'luz' | 'brilho' | 'girar-tudo' | 'desfocar' | 'faixa' | TipoDeTransicaoPro;
 export type TipoDeFiltro = 'nenhum' | 'pb' | 'sepia' | 'vintage' | 'quente' | 'frio' | 'vivido' | 'drama' | 'desbotado' | 'noite' | 'neon' | 'pastel';
 
 export interface Ajustes { brilho: number; contraste: number; saturacao: number; matiz: number; desfoque: number; vinheta: number }

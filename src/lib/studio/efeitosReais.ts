@@ -50,11 +50,24 @@ export const EFEITOS_REAIS: EfeitoReal[] = [
   e('corrente', 'Correntes balançando', 'metal', 4, true, '3DContentStore', 232045),
   // criado no próprio sistema (scripts/studio/efeitos/explosao-em-anel.py): bola clara → anel de fogo → fumaça em círculo,
   // grupo fumaça para não levar o esmaecer redondo das explosões (que cortaria o anel)
+  // F-452: bola de fogo de rolos 3D (tipo couve-flor) que abre em círculo e vira anel de fumaça cinza enchendo o vídeo
+  // (scripts/studio/efeitos/bola-de-fogo-anel.py, feito por código, sem material de terceiros). Quadrado 1:1, 1,8 s.
+  { id: 'bola-de-fogo-anel', nome: 'Bola de fogo que vira anel de fumaça', grupo: 'fumaca', dur: 1.8, laco: false, proporcao: 1, autor: 'SOBRE MÍDIA', pagina: '' },
   { id: 'explosao-em-anel', nome: 'Explosão em anel (fumaça em círculo)', grupo: 'fumaca', dur: 0.8, laco: false, proporcao: 16 / 9, autor: 'SOBRE MÍDIA', pagina: '' },
+  // F-455 (dono): versão GRANDE para a logo do estabelecimento (scripts/studio/efeitos/explosao-em-anel-grande.py): bola de fogo
+  // creme gigante → anel de fogo laranja cobrindo a tela → fumaça cinza densa com brasas vermelhas, abre no centro e some (1,8 s).
+  { id: 'explosao-em-anel-grande', nome: 'Explosão grande (fogo e fumaça na tela toda)', grupo: 'fumaca', dur: 1.8, laco: false, proporcao: 16 / 9, autor: 'SOBRE MÍDIA', pagina: '' },
+  // F-458 (dono): parede de concreto 3D ultra realista renderizada no Blender (scripts/studio/efeitos/parede-explodindo.py):
+  // 70 pedaços grossos explodem do centro para a câmera; vídeo com cor em cima e transparência embaixo (mistura 'alfa').
+  { id: 'parede-explodindo', nome: 'Parede de concreto explodindo (3D)', grupo: 'fumaca', dur: 1.5, laco: false, proporcao: 16 / 9, autor: 'SOBRE MÍDIA', pagina: '' },
+  // F-461 (dono): pedaços grandes da parede 3D que vêm PARA A FRENTE da logo depois da batida (scripts/studio/efeitos/concreto-voando.py).
+  { id: 'concreto-voando', nome: 'Concreto voando para a frente (3D)', grupo: 'fumaca', dur: 1.2, laco: false, proporcao: 16 / 9, autor: 'SOBRE MÍDIA', pagina: '' },
+  // F-462 (dono): anel de fogo 3D laranja com fumaça (Mantaflow no Blender: scripts/studio/efeitos/fogo-3d-anel.py), a logo fica no furo.
+  { id: 'fogo-3d-anel', nome: 'Anel de fogo 3D (fumaça em círculo)', grupo: 'fumaca', dur: 1.2, laco: false, proporcao: 16 / 9, autor: 'SOBRE MÍDIA', pagina: '' },
 ];
 export const efeitoPorId = (id: string | null | undefined) => EFEITOS_REAIS.find((x) => x.id === id) ?? null;
 /** sobe quando os arquivos mudam (o aparelho não fica com a filmagem antiga guardada) */
-const VERSAO = 4;
+const VERSAO = 10;
 export const arquivoDoEfeito = (id: string) => `/studio/efeitos/${id}.mp4?v=${VERSAO}`;
 export const posterDoEfeito = (id: string) => `/studio/efeitos/${id}.webp?v=${VERSAO}`;
 export const NOMES_DOS_GRUPOS: Record<GrupoDoEfeito, string> = {
@@ -198,7 +211,7 @@ export function quadroDoEfeito(ctx: CanvasRenderingContext2D, c: CamadaEfeito, t
 // No modo "tela" o fogo sobre um fundo vermelho vira uma névoa clara. O recorte transforma o preto da filmagem em
 // transparência (a opacidade de cada ponto = o brilho dele) e mantém a cor: o fogo fica laranja vivo POR CIMA da arte e a
 // fumaça fica cinza de verdade — como nos vídeos do concorrente. Sem WebGL, cai no modo "tela".
-interface Recorte { tela: HTMLCanvasElement; gl: WebGLRenderingContext; janela: WebGLUniformLocation | null; bordas: WebGLUniformLocation | null; radial: WebGLUniformLocation | null }
+interface Recorte { tela: HTMLCanvasElement; gl: WebGLRenderingContext; janela: WebGLUniformLocation | null; bordas: WebGLUniformLocation | null; radial: WebGLUniformLocation | null; empilhado: WebGLUniformLocation | null }
 let RECORTE: Recorte | null | undefined;
 function criarRecorte(): Recorte | null {
   try {
@@ -210,7 +223,7 @@ function criarRecorte(): Recorte | null {
     gl.attachShader(prog, sh(gl.VERTEX_SHADER, 'attribute vec2 p; varying vec2 uv; void main(){ uv = (p + 1.0) * 0.5; uv.y = 1.0 - uv.y; gl_Position = vec4(p, 0.0, 1.0); }'));
     // opacidade = o BRILHO do ponto (o miolo claro do fogo fica sólido, as bordas e a fumaça ficam transparentes; o preto quase
     // puro, que é ruído da filmagem, some) e a cor é a do fogo em brilho cheio; tudo pré-multiplicado
-    gl.attachShader(prog, sh(gl.FRAGMENT_SHADER, 'precision mediump float; varying vec2 uv; uniform sampler2D v; uniform vec4 janela; uniform vec4 bordas; uniform float radial;' +
+    gl.attachShader(prog, sh(gl.FRAGMENT_SHADER, 'precision mediump float; varying vec2 uv; uniform sampler2D v; uniform vec4 janela; uniform vec4 bordas; uniform float radial; uniform float empilhado;' +
       // as BORDAS da caixa esfumadas (o fogo nunca termina numa linha reta): janela = a parte da filmagem que aparece na caixa
       'float borda(float d, float w){ return w <= 0.0 ? 1.0 : smoothstep(0.0, w, d); }' +
       'void main(){ vec3 c = texture2D(v, uv).rgb; float m = max(c.r, max(c.g, c.b)); float l = dot(c, vec3(0.299, 0.587, 0.114));' +
@@ -219,7 +232,10 @@ function criarRecorte(): Recorte | null {
       ' a *= borda(q.x, bordas.x) * borda(1.0 - q.x, bordas.y) * borda(q.y, bordas.z) * borda(1.0 - q.y, bordas.w);' +
       // explosões: o fogo some em ELIPSE até as bordas da caixa (nunca vira um retângulo de fogo)
       ' if (radial > 0.0) a *= 1.0 - smoothstep(0.55, 1.0, length((q - 0.5) * 2.0));' +
-      ' vec3 cor = c / max(m, 0.001); gl_FragColor = vec4(cor * a, a); }'));
+      ' vec3 cor = c / max(m, 0.001);' +
+      // F-458: modo 'alfa' — a filmagem traz a COR em cima e a OPACIDADE embaixo (pedaços escuros de concreto não somem como o preto)
+      ' if (empilhado > 0.0) { cor = texture2D(v, vec2(uv.x, uv.y * 0.5)).rgb; a = texture2D(v, vec2(uv.x, 0.5 + uv.y * 0.5)).r * borda(q.x, bordas.x) * borda(1.0 - q.x, bordas.y) * borda(q.y, bordas.z) * borda(1.0 - q.y, bordas.w); }' +
+      ' gl_FragColor = vec4(cor * a, a); }'));
     gl.linkProgram(prog);
     if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) return null;
     gl.useProgram(prog);
@@ -229,7 +245,7 @@ function criarRecorte(): Recorte | null {
     const tex = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, tex);
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
-    const r: Recorte = { tela, gl, janela: gl.getUniformLocation(prog, 'janela'), bordas: gl.getUniformLocation(prog, 'bordas'), radial: gl.getUniformLocation(prog, 'radial') };
+    const r: Recorte = { tela, gl, janela: gl.getUniformLocation(prog, 'janela'), bordas: gl.getUniformLocation(prog, 'bordas'), radial: gl.getUniformLocation(prog, 'radial'), empilhado: gl.getUniformLocation(prog, 'empilhado') };
     return recorteTransparente(r) ? r : null;
   } catch { return null; }
 }
@@ -245,7 +261,7 @@ function recorteTransparente(r: Recorte): boolean {
     pp.fillStyle = '#000'; pp.fillRect(0, 0, 4, 4);
     const { tela, gl } = r;
     tela.width = 4; tela.height = 4;
-    gl.uniform4f(r.janela, 0, 0, 1, 1); gl.uniform4f(r.bordas, 0, 0, 0, 0); gl.uniform1f(r.radial, 0);
+    gl.uniform4f(r.janela, 0, 0, 1, 1); gl.uniform4f(r.bordas, 0, 0, 0, 0); gl.uniform1f(r.radial, 0); gl.uniform1f(r.empilhado, 0);
     gl.viewport(0, 0, 4, 4);
     gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, preto);
     gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT);
@@ -283,11 +299,11 @@ function pelaPonte(fonte: CanvasImageSource, w: number, h: number, limite: numbe
   return PONTE;
 }
 /** o quadro do efeito com o preto já transparente (null = sem WebGL) */
-export function recortarPreto(fonte: CanvasImageSource, w: number, h: number, janela: [number, number, number, number] = [0, 0, 1, 1], bordas: [number, number, number, number] = [0, 0, 0, 0], radial = false, limite = 1280): HTMLCanvasElement | null {
+export function recortarPreto(fonte: CanvasImageSource, w: number, h: number, janela: [number, number, number, number] = [0, 0, 1, 1], bordas: [number, number, number, number] = [0, 0, 0, 0], radial = false, limite = 1280, empilhado = false): HTMLCanvasElement | null {
   if (RECORTE === undefined) RECORTE = typeof document === 'undefined' ? null : criarRecorte();
   if (!RECORTE) return null;
   const { tela, gl } = RECORTE;
-  gl.uniform4f(RECORTE.janela, ...janela); gl.uniform4f(RECORTE.bordas, ...bordas); gl.uniform1f(RECORTE.radial, radial ? 1 : 0);
+  gl.uniform4f(RECORTE.janela, ...janela); gl.uniform4f(RECORTE.bordas, ...bordas); gl.uniform1f(RECORTE.radial, radial ? 1 : 0); gl.uniform1f(RECORTE.empilhado, empilhado ? 1 : 0);
   const s = Math.min(1, Math.max(256, Math.min(1280, limite)) / w);
   const cw = Math.max(2, Math.round(w * s)), ch = Math.max(2, Math.round(h * s));
   if (tela.width !== cw || tela.height !== ch) { tela.width = cw; tela.height = ch; }
@@ -304,9 +320,11 @@ export function recortarPreto(fonte: CanvasImageSource, w: number, h: number, ja
 export function desenharEfeito(ctx: CanvasRenderingContext2D, c: CamadaEfeito, tempo: number | undefined, totalDaArte: number) {
   const q = quadroDoEfeito(ctx, c, tempo, totalDaArte);
   if (!q || q.alfa <= 0) return;
-  const r = Math.max(c.w / q.w, c.h / q.h);
+  // F-458: no modo 'alfa' a filmagem tem o dobro da altura (cor em cima, opacidade embaixo)
+  const emp = c.mistura === 'alfa', qh = emp ? q.h / 2 : q.h;
+  const r = Math.max(c.w / q.w, c.h / qh);
   // F-445: 'esticado' estica a filmagem deitada para o alto (a largura fica só N× a caixa): labareda alta e NÍTIDA em vez de ampliada 8×
-  const [dw, dh] = c.esticado ? [c.w * Math.max(1, c.esticado), c.h] : [q.w * r, q.h * r];
+  const [dw, dh] = c.esticado ? [c.w * Math.max(1, c.esticado), c.h] : [q.w * r, qh * r];
   // a âncora: o fogo nasce embaixo (a base da filmagem fica na base da caixa); o resto, pelo meio
   const y0 = c.ancora === 'baixo' ? c.h / 2 - dh : c.ancora === 'cima' ? -c.h / 2 : -dh / 2;
   const modo = c.mistura ?? 'chave';
@@ -318,7 +336,8 @@ export function desenharEfeito(ctx: CanvasRenderingContext2D, c: CamadaEfeito, t
   // chão passa da beirada da tela, então o esfumado dele fica fora da tela.
   const bordas: [number, number, number, number] = [f, f, c.ancora === 'cima' ? f * 0.5 : f, c.densa && c.densa > 1 ? 0 : f];
   const tamanhoNaTela = dw * Math.abs(ctx.getTransform().a) * (!EXATO && aparelhoFraco() ? 0.6 : 1);
-  const recortado = modo === 'chave' || modo === 'clara' ? recortarPreto(q.fonte, q.w, q.h, janela, bordas, efeitoPorId(c.efeito)?.grupo === 'explosao', tamanhoNaTela) : null;
+  const recortado = modo === 'chave' || modo === 'clara' || emp ? recortarPreto(q.fonte, q.w, qh, janela, bordas, !emp && efeitoPorId(c.efeito)?.grupo === 'explosao', tamanhoNaTela, emp) : null;
+  if (emp && !recortado) return; // sem WebGL o efeito empilhado não aparece (nunca a máscara à mostra)
   // (o recorte é feito no tamanho em que o efeito APARECE na tela — o efeito pequeno do preço custa pouco no tablet)
   // F-350: o vídeo passa pela ponte antes da mistura — no iPhone, sem ela, o preto da filmagem cobria o fundo da arte
   const fonte = recortado ?? (precisaDePonte(q.fonte) ? pelaPonte(q.fonte, q.w, q.h, tamanhoNaTela) : q.fonte);

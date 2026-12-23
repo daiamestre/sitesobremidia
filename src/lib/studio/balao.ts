@@ -4,7 +4,7 @@
 // com a origem no CENTRO do balão — por isso o teste regraBaloesCentralizados.test.ts confere a regra sem depender de tela.
 
 /** F-353: 'estrela' = a estrela OFERTA!!! com o preço num oval (vídeo de referência do dono) */
-export type FormatoDoBalao = 'circulo' | 'oval' | 'placa' | 'estrela';
+export type FormatoDoBalao = 'circulo' | 'oval' | 'placa' | 'estrela' | 'etiqueta';
 export interface TextosDoBalao { w: number; h: number; formato?: FormatoDoBalao; topo: string; moeda?: string | null; valor: string; sufixo: string; base: string; /** selo antigo, com o texto um pouco maior */ classico?: boolean; /** F-445: jeito do concorrente — R$ pequeno em cima, inteiro gigante e esticado, centavos em cima à direita e a unidade embaixo deles */ empilhado?: boolean }
 /** largura e altura da letra (acima e abaixo da linha de base) */
 export interface MedidaDeTexto { largura: number; sobe: number; desce: number }

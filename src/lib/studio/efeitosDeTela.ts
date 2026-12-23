@@ -14,7 +14,7 @@
 
 export type IdEfeitoDeTela =
   | 'chacoalhar' | 'chacoalhar-forte' | 'puxar' | 'tela-zonza' | 'embacar-e-focar' | 'soco-de-zoom' | 'clarao'
-  | 'troca-de-impacto' | 'tremor-continuo' | 'esticar' | 'calor';
+  | 'troca-de-impacto' | 'tremor-continuo' | 'esticar' | 'calor' | 'concreto-quebrando' | 'imersao';
 
 export interface EfeitoDeTela {
   efeito: IdEfeitoDeTela;
@@ -22,6 +22,7 @@ export interface EfeitoDeTela {
   /** duração em segundos (padrão do catálogo) */ dur?: number;
   /** 1 = como na referência; 0,5 = metade; 2 = o dobro */ forca?: number;
   /** só para `puxar` e `esticar`: para onde a tela é puxada */ direcao?: 'cima' | 'baixo' | 'esquerda' | 'direita';
+  /** só para `concreto-quebrando`: altura do impacto (fração da altura da tela; padrão 0,46) — atrás da logo */ y?: number;
 }
 
 export const EFEITOS_DE_TELA: { id: IdEfeitoDeTela; nome: string; dur: number; descricao: string }[] = [
@@ -34,6 +35,8 @@ export const EFEITOS_DE_TELA: { id: IdEfeitoDeTela; nome: string; dur: number; d
   { id: 'esticar', nome: 'Esticar o fundo (nítido)', dur: 0.18, descricao: 'O fundo é puxado e esticado para um lado, inclinando de leve, NÍTIDO (sem borrão nem zoom): chama a próxima logo.' },
   { id: 'clarao', nome: 'Clarão branco', dur: 0.14, descricao: 'Flash branco na batida que apaga em poucos quadros.' },
   { id: 'troca-de-impacto', nome: 'Troca de impacto (padrão dos concorrentes)', dur: 0.6, descricao: 'Clarão + puxão da tela + tremor + embaçado que volta ao foco: a troca de produto/cena usada em todos os vídeos de referência.' },
+  { id: 'concreto-quebrando', nome: 'Concreto preto quebrando', dur: 0.9, descricao: 'A parede de concreto preto atrás da logo racha a partir do ponto da batida e estoura em placas 3D que voam para a câmera, com poeira cinza, preenchendo a tela toda (sem fogo).' },
+  { id: 'imersao', nome: 'Imersão (puxa o fundo para trás)', dur: 0.45, descricao: 'A cena inteira é puxada para o fundo com rastro de zoom (túnel) e volta ao lugar: a troca limpa do concorrente, sem chacoalhar nem esticar.' },
   { id: 'calor', nome: 'Calor do fogo (imagem turva)', dur: 1.2, descricao: 'A tela toda tremula em ondas finas e fica turva, como o ar sobre o asfalto quente, enquanto o fogo passa.' },
   { id: 'tremor-continuo', nome: 'Tremor contínuo', dur: 2.5, descricao: 'Tela tremendo baixinho o tempo todo (texto ou logo em destaque vibrando).' },
 ];
@@ -42,6 +45,13 @@ export const EFEITOS_DE_TELA: { id: IdEfeitoDeTela; nome: string; dur: number; d
 function expandir(lista: EfeitoDeTela[]): EfeitoDeTela[] {
   const out: EfeitoDeTela[] = [];
   for (const e of lista) {
+    if (e.efeito === 'concreto-quebrando') {
+      // F-450 (v18): o estouro do concreto vem com clarão curto, chacoalhão e um embaçado rápido
+      const f = e.forca ?? 1;
+      out.push(e, { efeito: 'clarao', em: e.em, dur: 0.06, forca: 0.3 * f }, { efeito: 'soco-de-zoom', em: e.em, dur: 0.22, forca: 0.45 * f },
+        { efeito: 'embacar-e-focar', em: e.em + 0.02, dur: 0.3, forca: 0.3 * f });
+      continue;
+    }
     if (e.efeito !== 'troca-de-impacto') { out.push(e); continue; }
     const f = e.forca ?? 1, k = (e.dur ?? 0.6) / 0.6;
     out.push({ efeito: 'clarao', em: e.em, dur: 0.1, forca: f });
@@ -57,11 +67,11 @@ const PADRAO = Object.fromEntries(EFEITOS_DE_TELA.map((e) => [e.id, e.dur])) as 
 /** saltos sempre iguais (o vídeo sai idêntico a cada gravação) */
 function salto(n: number) { const x = Math.sin(n * 127.1 + 311.7) * 43758.5453; return (x - Math.floor(x)) * 2 - 1; }
 
-interface Pose { dx: number; dy: number; zoom: number; rot: number; borrar: number; rastroX: number; rastroY: number; fantasma: number; clarear: number; esticarX: number; esticarY: number; ondular: number; calor: number; aquecer: number }
+interface Pose { dx: number; dy: number; zoom: number; rot: number; borrar: number; rastroX: number; rastroY: number; fantasma: number; clarear: number; esticarX: number; esticarY: number; ondular: number; calor: number; aquecer: number; zoomRastro: number }
 
 /** como a tela fica neste instante somando todos os efeitos ativos (medidas em fração da tela) */
 export function poseDaTela(lista: EfeitoDeTela[], t: number): Pose | null {
-  const p: Pose = { dx: 0, dy: 0, zoom: 0, rot: 0, borrar: 0, rastroX: 0, rastroY: 0, fantasma: 0, clarear: 0, esticarX: 0, esticarY: 0, ondular: 0, calor: 0, aquecer: 0 };
+  const p: Pose = { dx: 0, dy: 0, zoom: 0, rot: 0, borrar: 0, rastroX: 0, rastroY: 0, fantasma: 0, clarear: 0, esticarX: 0, esticarY: 0, ondular: 0, calor: 0, aquecer: 0, zoomRastro: 0 };
   let ativo = false;
   for (const e of expandir(lista)) {
     const dur = e.dur ?? PADRAO[e.efeito] ?? 0.3, u = (t - e.em) / dur, f = e.forca ?? 1;
@@ -99,6 +109,11 @@ export function poseDaTela(lista: EfeitoDeTela[], t: number): Pose | null {
         p.ondular += 0.035 * f * k; p.rot += 0.012 * f * k; break;
       }
       case 'calor': { const k = Math.sin(Math.PI * Math.min(1, Math.max(0, u))); p.calor += f * k; p.borrar += 0.007 * f * k; p.aquecer += f * k * k; break; }
+      case 'imersao': {
+        // F-451 (v18): puxa a cena para o fundo depressa, com rastro de zoom em túnel, e volta suave
+        const k = u < 0.3 ? Math.sin((Math.PI / 2) * (u / 0.3)) : Math.pow((1 - u) / 0.7, 2);
+        p.zoom -= 0.2 * f * k; p.zoomRastro += 0.065 * f * k; p.borrar += 0.004 * f * k; break;
+      }
       case 'tremor-continuo': { p.dx += salto(q) * 0.006 * f; p.dy += salto(q + 50) * 0.006 * f; break; }
     }
   }
@@ -134,10 +149,12 @@ export function aplicarEfeitosDeTela(ctx: CanvasRenderingContext2D, lista: Efeit
   ctx.filter = p.borrar > 0.0005 ? `blur(${(p.borrar * m).toFixed(1)}px)` : 'none';
   ctx.clearRect(0, 0, W, H);
   // rastro de movimento: média de cópias ao longo do caminho (a primeira inteira, as outras pesando 1/(i+1))
-  const n = p.rastroX + p.rastroY > 0.002 ? 6 : 1;
+  // imersão: as cópias maiores vêm primeiro (cobrem a tela inteira, nunca aparece borda) e as menores por cima = túnel de zoom
+  const n = p.rastroX + p.rastroY > 0.002 || p.zoomRastro > 0.002 ? 6 : 1;
   for (let i = 0; i < n; i++) {
     const s = n > 1 ? i / (n - 1) - 0.5 : 0;
-    copia(s * p.rastroX * Math.sign(p.dx || 1), s * p.rastroY * Math.sign(p.dy || 1), zoom, 1 / (i + 1));
+    const z = zoom * (1 + (n - 1 - i) * p.zoomRastro);
+    copia(s * p.rastroX * Math.sign(p.dx || 1), s * p.rastroY * Math.sign(p.dy || 1), z, 1 / (i + 1));
   }
   if (p.fantasma > 0.001) { copia(p.fantasma, p.fantasma * 0.4, zoom * (1 + p.fantasma), 0.45); copia(-p.fantasma, -p.fantasma * 0.3, zoom, 0.3); }
   ctx.filter = 'none';
@@ -166,5 +183,161 @@ export function aplicarEfeitosDeTela(ctx: CanvasRenderingContext2D, lista: Efeit
   // F-447 (v24): no pico do fogo a tela inteira (até o topo) fica estourada de amarelo-laranja
   if (p.aquecer > 0.01) { ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalCompositeOperation = 'screen'; ctx.globalAlpha = Math.min(0.6, 0.4 * p.aquecer); ctx.fillStyle = '#ffa526'; ctx.fillRect(0, 0, W, H); ctx.globalCompositeOperation = 'source-over'; }
   if (p.clarear > 0.01) { ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalAlpha = p.clarear; ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, W, H); }
+  ctx.restore();
+}
+
+/** F-450 (v18 quadro a quadro, pedido do dono): CONCRETO PRETO QUEBRANDO — 0,1 s antes da batida uma parede de concreto escuro
+ * cobre a tela e racha com brilho vermelho; na batida estoura em placas que voam PARA A CÂMERA (crescem, giram e se afastam do
+ * meio), com poeira cinza, e revelam o que está atrás. Desenhado em código (sem filmagem): vale para qualquer modelo. */
+export function desenharConcretoQuebrando(ctx: CanvasRenderingContext2D, lista: EfeitoDeTela[] | null | undefined, t: number) {
+  if (!lista?.length) return;
+  for (const e of lista) {
+    if (e.efeito !== 'concreto-quebrando') continue;
+    const dur = e.dur ?? PADRAO[e.efeito], s = t - e.em;
+    if (s < -0.1 || s > dur) continue;
+    concreto(ctx, s, dur, e.forca ?? 1, Math.round(e.em * 100), e.y ?? 0.46);
+  }
+}
+
+function concreto(ctx: CanvasRenderingContext2D, s: number, dur: number, f: number, semente: number, yImpacto = 0.46) {
+  // F-451 (dono): UMA batida, POR TRÁS da logo (desenhado logo depois do fundo). O fundo escuro É a parede: na batida abre a cratera,
+  // as rachaduras correm do ponto do impacto até as bordas e os blocos de concreto preto (com espessura, borda lascada clara e
+  // textura) voam PARA A CÂMERA, crescendo e passando de todas as bordas; pedrisco fino risca a tela. Nada de placa reta ou brilho de fogo.
+  if (s < 0) return;
+  const W = ctx.canvas.width, H = ctx.canvas.height, m = Math.min(W, H), u = m / 1080, diag = Math.hypot(W, H);
+  const ox = W / 2, oy = H * yImpacto, p = Math.min(1, s / dur), TAU = Math.PI * 2;
+  const r = (n: number) => (salto(semente * 13 + n) + 1) / 2;
+  ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+  // 1) cratera e rachaduras na parede (abrem em 80 ms e somem devagar)
+  const aR = (s < 0.03 ? s / 0.03 : 1) * (p < 0.55 ? 1 : Math.max(0, 1 - (p - 0.55) / 0.45)) * Math.min(1, f);
+  if (aR > 0.01) {
+    ctx.globalAlpha = aR;
+    const R0 = 0.3 * m * (0.55 + 0.45 * Math.min(1, s / 0.06));
+    const g = ctx.createRadialGradient(ox, oy, 0, ox, oy, R0 * 1.7);
+    g.addColorStop(0, 'rgba(0,0,0,0.9)'); g.addColorStop(0.5, 'rgba(6,6,6,0.65)'); g.addColorStop(1, 'rgba(0,0,0,0)');
+    ctx.fillStyle = g; ctx.beginPath(); ctx.arc(ox, oy, R0 * 1.7, 0, TAU); ctx.fill();
+    const alc = Math.min(1, s / 0.08), N = 18;
+    const risco = (pts: number[][], w0: number) => {
+      for (let k = 1; k < pts.length; k++) {
+        const w = Math.max(0.8, w0 * (1 - k / pts.length)) * u;
+        ctx.strokeStyle = 'rgba(0,0,0,0.95)'; ctx.lineWidth = w * 2.2;
+        ctx.beginPath(); ctx.moveTo(pts[k - 1][0], pts[k - 1][1]); ctx.lineTo(pts[k][0], pts[k][1]); ctx.stroke();
+        ctx.strokeStyle = 'rgba(175,170,162,0.42)'; ctx.lineWidth = Math.max(0.7, w * 0.45);
+        ctx.beginPath(); ctx.moveTo(pts[k - 1][0] - w, pts[k - 1][1] - w); ctx.lineTo(pts[k][0] - w, pts[k][1] - w); ctx.stroke();
+      }
+    };
+    for (let i = 0; i < N; i++) {
+      let ang = (i / N) * TAU + salto(semente + i * 7) * 0.22, x = ox + Math.cos(ang) * R0 * 0.5, y = oy + Math.sin(ang) * R0 * 0.5;
+      const L = (0.5 + 0.55 * r(i + 50)) * diag * 0.6 * alc, passos = 10, pts: number[][] = [[x, y]];
+      for (let k = 0; k < passos; k++) {
+        ang += salto(semente + i * 31 + k) * 0.32; x += Math.cos(ang) * L / passos; y += Math.sin(ang) * L / passos; pts.push([x, y]);
+        if (k === 3 + (i % 3) && r(i * 9 + k) > 0.35) {
+          let bx = x, by = y, ba = ang + (r(i + k) > 0.5 ? 0.7 : -0.7); const br: number[][] = [[bx, by]];
+          for (let q = 0; q < 5; q++) { ba += salto(semente + i * 13 + q) * 0.4; bx += Math.cos(ba) * L / 16; by += Math.sin(ba) * L / 16; br.push([bx, by]); }
+          risco(br, 3.5);
+        }
+      }
+      risco(pts, 7);
+    }
+    // anel lascado em volta da cratera
+    ctx.strokeStyle = 'rgba(0,0,0,0.9)'; ctx.lineWidth = 5 * u; ctx.beginPath();
+    for (let q = 0; q <= 40; q++) { const an = (q / 40) * TAU, rr = R0 * (1.05 + 0.12 * salto(semente + q * 3)); q ? ctx.lineTo(ox + Math.cos(an) * rr, oy + Math.sin(an) * rr) : ctx.moveTo(ox + Math.cos(an) * rr, oy + Math.sin(an) * rr); }
+    ctx.stroke();
+  }
+  // 2) F-456 (dono: "pedaços se despedaçando em 3D ultra realista"): blocos GROSSOS de parede em 3D de verdade — prisma extrudado
+  // (face externa escura com poros + miolo partido mais claro nas laterais), girando no espaço com perspectiva e luz, voando para a câmera.
+  const NB = 46, L3 = (() => { const v = [-0.4, -0.7, 0.6], n = Math.hypot(v[0], v[1], v[2]); return v.map((c) => c / n); })();
+  const blocos: { z: number; desenha: () => void }[] = [];
+  for (let b = 0; b < NB; b++) {
+    const k = r(b * 3 + 1), t = s - 0.02 * r(b * 5 + 2);
+    if (t <= 0) continue;
+    const ang = (b / NB) * TAU + salto(semente + b * 17) * 0.5;
+    const z = 1 + t * (1.2 + 5.5 * k * k);
+    const dist = (0.04 + 0.22 * r(b * 7 + 3)) * m + (0.5 + 1.4 * k) * m * (1 - Math.exp(-t * 2.4)) * Math.sqrt(z);
+    const x = ox + Math.cos(ang) * dist, y = oy + Math.sin(ang) * dist * 1.1 + 0.45 * H * t * t * (1 - k);
+    const grande = b < 18;
+    const tam = (grande ? 100 + 170 * r(b * 11 + 4) : 14 + 50 * Math.pow(r(b * 11 + 4), 2)) * u * z * f;
+    const alfa = (t < 0.03 ? t / 0.03 : 1) * (p < 0.6 ? 1 : Math.max(0, 1 - (p - 0.6) / 0.4));
+    if (alfa <= 0.01 || x < -tam * 2 || x > W + tam * 2 || y < -tam * 2 || y > H + tam * 2) continue;
+    // forma: polígono irregular (frente) e o de trás um pouco menor e torto (parede partida não é prisma perfeito)
+    const lados = 8 + Math.floor(r(b * 13 + 5) * 4), esp = tam * (0.45 + 0.3 * r(b * 41 + 7)), enc = 0.85 + 0.1 * r(b * 43 + 8);
+    const frente: number[][] = [], tras: number[][] = [];
+    for (let q = 0; q < lados; q++) {
+      const an = (q / lados) * TAU + salto(semente + b * 29 + q) * 0.25, rr = tam * (q % 2 ? 0.62 + 0.38 * r(b * 31 + q) : 0.45 + 0.4 * r(b * 31 + q));
+      frente.push([Math.cos(an) * rr, Math.sin(an) * rr, esp / 2]);
+      const tw = salto(semente + b * 47 + q) * 0.12 * tam;
+      tras.push([Math.cos(an) * rr * enc + tw, Math.sin(an) * rr * enc - tw, -esp / 2]);
+    }
+    // rotação: inclinação inicial + tombo no tempo (Rz -> Rx -> Ry)
+    const az = salto(semente + b * 19) * 3 + t * salto(semente + b * 23) * 4;
+    const ax = 0.35 + 0.5 * r(b * 53 + 9) + t * salto(semente + b * 59) * 5;
+    const ay = (r(b * 61 + 10) - 0.5) * 1.2 + t * salto(semente + b * 67) * 5;
+    const [cz, sz, cx, sx, cy, sy] = [Math.cos(az), Math.sin(az), Math.cos(ax), Math.sin(ax), Math.cos(ay), Math.sin(ay)];
+    const gira = ([px, py, pz]: number[]) => {
+      let X = px * cz - py * sz, Y = px * sz + py * cz, Z = pz;
+      const Y2 = Y * cx - Z * sx; Z = Y * sx + Z * cx; Y = Y2;
+      const X2 = X * cy + Z * sy; Z = -X * sy + Z * cy; X = X2;
+      return [X, Y, Z];
+    };
+    const F = tam * 3.5;
+    const fr = frente.map(gira), tr = tras.map(gira);
+    const proj = ([X, Y, Z]: number[]) => { const e = F / Math.max(F * 0.3, F - Z); return [x + X * e, y + Y * e]; };
+    const faces: { pts: number[][]; tipo: number }[] = [{ pts: fr, tipo: 0 }, { pts: [...tr].reverse(), tipo: 1 }];
+    for (let q = 0; q < lados; q++) { const q2 = (q + 1) % lados; faces.push({ pts: [fr[q2], fr[q], tr[q], tr[q2]], tipo: 2 }); }
+    const tom = 30 + Math.floor(22 * r(b * 37 + 6)), sem = b;
+    blocos.push({ z: tam, desenha: () => {
+      // rastro de movimento (borrão para fora)
+      ctx.globalAlpha = alfa * 0.18; ctx.fillStyle = '#0a0a0a';
+      ctx.beginPath(); fr.forEach((pt, q) => { const [X, Y] = proj(pt); const dx = -Math.cos(ang) * tam * 0.5, dy = -Math.sin(ang) * tam * 0.5; q ? ctx.lineTo(X + dx, Y + dy) : ctx.moveTo(X + dx, Y + dy); }); ctx.closePath(); ctx.fill();
+      ctx.globalAlpha = alfa;
+      const vis = faces.map((fc) => {
+        let nx = 0, ny = 0, nz = 0, zc = 0; const P = fc.pts;
+        for (let i = 0; i < P.length; i++) { const a = P[i], c = P[(i + 1) % P.length]; nx += (a[1] - c[1]) * (a[2] + c[2]); ny += (a[2] - c[2]) * (a[0] + c[0]); nz += (a[0] - c[0]) * (a[1] + c[1]); zc += a[2]; }
+        const nn = Math.hypot(nx, ny, nz) || 1; return { ...fc, n: [nx / nn, ny / nn, nz / nn], zc: zc / P.length };
+      }).filter((fc) => fc.n[2] < 0).sort((a, c) => a.zc - c.zc);
+      for (const fc of vis) {
+        const luz = 0.28 + 0.72 * Math.max(0, -(fc.n[0] * L3[0] + fc.n[1] * L3[1] + fc.n[2] * L3[2]));
+        const pts2 = fc.pts.map(proj);
+        const caminho = () => { ctx.beginPath(); pts2.forEach(([X, Y], q) => (q ? ctx.lineTo(X, Y) : ctx.moveTo(X, Y))); ctx.closePath(); };
+        const base = fc.tipo === 2 ? (72 + 26 * r(sem * 71 + fc.pts.length)) : tom;
+        const c0 = Math.round(base * luz), quente = fc.tipo === 2 ? 4 : 2;
+        ctx.fillStyle = `rgb(${c0 + quente},${c0 + Math.round(quente / 2)},${c0})`; caminho(); ctx.fill();
+        if (fc.tipo !== 2) {
+          // textura da face: poros e manchas de concreto
+          ctx.save(); caminho(); ctx.clip();
+          const [mx, my] = pts2.reduce((a, c) => [a[0] + c[0] / pts2.length, a[1] + c[1] / pts2.length], [0, 0]);
+          const gm = ctx.createLinearGradient(mx - tam, my - tam, mx + tam, my + tam);
+          gm.addColorStop(0, 'rgba(255,250,240,0.08)'); gm.addColorStop(1, 'rgba(0,0,0,0.3)'); ctx.fillStyle = gm; ctx.fillRect(mx - tam * 1.5, my - tam * 1.5, tam * 3, tam * 3);
+          ctx.fillStyle = 'rgba(0,0,0,0.5)';
+          for (let q = 0; q < 26; q++) { ctx.beginPath(); ctx.arc(mx + salto(sem * 7 + q) * tam * 0.6, my + salto(sem * 11 + q + 3) * tam * 0.6, Math.max(0.7, tam * (0.012 + 0.03 * r(sem * 5 + q))), 0, TAU); ctx.fill(); }
+          ctx.fillStyle = 'rgba(160,155,148,0.18)';
+          for (let q = 0; q < 18; q++) { ctx.beginPath(); ctx.arc(mx + salto(sem * 13 + q) * tam * 0.6, my + salto(sem * 17 + q + 5) * tam * 0.6, Math.max(0.6, tam * 0.015), 0, TAU); ctx.fill(); }
+          ctx.restore();
+        } else {
+          // miolo partido: grão claro e sombras no lado quebrado
+          ctx.save(); caminho(); ctx.clip();
+          const [mx, my] = pts2.reduce((a, c) => [a[0] + c[0] / 4, a[1] + c[1] / 4], [0, 0]);
+          const gl = ctx.createLinearGradient(mx, my - tam * 0.6, mx, my + tam * 0.6); gl.addColorStop(0, "rgba(255,248,235,0.12)"); gl.addColorStop(1, "rgba(0,0,0,0.38)"); ctx.fillStyle = gl; ctx.fillRect(mx - tam * 1.5, my - tam * 1.5, tam * 3, tam * 3);
+          for (let q = 0; q < 18; q++) {
+            ctx.fillStyle = q % 2 ? 'rgba(0,0,0,0.35)' : 'rgba(200,194,184,0.22)';
+            ctx.beginPath(); ctx.arc(mx + salto(sem * 19 + q + fc.zc) * tam * 0.35, my + salto(sem * 23 + q) * tam * 0.35, Math.max(0.6, tam * (0.015 + 0.025 * r(sem * 29 + q))), 0, TAU); ctx.fill();
+          }
+          ctx.restore();
+        }
+        ctx.strokeStyle = 'rgba(0,0,0,0.6)'; ctx.lineWidth = Math.max(0.8, tam * 0.012); caminho(); ctx.stroke();
+      }
+    } });
+  }
+  blocos.sort((a, c) => a.z - c.z).forEach((bl) => bl.desenha());
+  // 3) pedrisco fino riscando a tela
+  for (let q = 0; q < 110; q++) {
+    const t = s - 0.01 * r(q + 900); if (t <= 0) continue;
+    const ang = r(q + 1000) * TAU, v = (1.2 + 2.6 * r(q + 1100)) * m, d0 = v * (1 - Math.exp(-t * 3)) / 3 * 2.2;
+    const x = ox + Math.cos(ang) * d0, y = oy + Math.sin(ang) * d0 + 0.5 * H * t * t, L = (14 + 30 * r(q + 1200)) * u * (1 + 2 * t);
+    const a = (p < 0.5 ? 0.85 : Math.max(0, 0.85 * (1 - (p - 0.5) / 0.5)));
+    if (a <= 0.01) continue;
+    ctx.globalAlpha = a; ctx.strokeStyle = r(q + 1300) > 0.5 ? 'rgba(120,116,110,0.9)' : 'rgba(25,25,25,0.95)'; ctx.lineWidth = (1.5 + 3 * r(q + 1400)) * u;
+    ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x - Math.cos(ang) * L, y - Math.sin(ang) * L); ctx.stroke();
+  }
   ctx.restore();
 }

@@ -27,6 +27,8 @@ export interface Animacao {
   depois2?: TipoDeAnimacao | null;
   /** F-290: efeito de SAÍDA no fim do tempo do elemento */
   saida?: { tipo: TipoDeSaida; duracao: number; /** F-445: começa a sair neste segundo (no meio do clipe) e fica escondida depois */ em?: number } | null;
+  /** F-451 (concreto, v18): o 'martelo' nasce GIGANTE no centro da tela (cx, cy) e vai encolhendo até o lugar do elemento */
+  origem?: { cx: number; cy: number; escala: number; /** F-460: rastro de movimento (0–1) enquanto se aproxima */ rastro?: number } | null;
 }
 
 export const ANIMACOES: { id: TipoDeAnimacao; nome: string; continua?: boolean; so?: Camada['tipo'][] }[] = [
@@ -104,10 +106,10 @@ export const duracaoDoVideo = (d: Documento) => Math.min(30, Math.max(3, d.video
 export const temAnimacao = (d: Documento) => d.camadas.some((c) => c.visivel && c.animacao);
 
 /** `zoom`: aproximação DENTRO da moldura da foto (panorâmica), sem a foto crescer por cima do resto */
-export interface EstadoAnimado { alfa: number; dx: number; dy: number; escala: number; rot: number; letras: number | null; zoom: number; /** F-290: largura (virar) */ ex: number }
+export interface EstadoAnimado { alfa: number; dx: number; dy: number; escala: number; rot: number; letras: number | null; zoom: number; /** F-290: largura (virar) */ ex: number; /** F-460: rastro de movimento (0–1) na aproximação gigante */ rastro?: number }
 const PARADO: EstadoAnimado = { alfa: 1, dx: 0, dy: 0, escala: 1, rot: 0, letras: null, zoom: 1, ex: 1 };
 /** soma dois estados (os movimentos se somam sem salto) */
-const somar = (a: EstadoAnimado, b: EstadoAnimado): EstadoAnimado => ({ alfa: a.alfa * b.alfa, dx: a.dx + b.dx, dy: a.dy + b.dy, escala: a.escala * b.escala, rot: a.rot + b.rot, letras: a.letras ?? b.letras, zoom: a.zoom * b.zoom, ex: a.ex * b.ex });
+const somar = (a: EstadoAnimado, b: EstadoAnimado): EstadoAnimado => ({ alfa: a.alfa * b.alfa, dx: a.dx + b.dx, dy: a.dy + b.dy, escala: a.escala * b.escala, rot: a.rot + b.rot, letras: a.letras ?? b.letras, zoom: a.zoom * b.zoom, ex: a.ex * b.ex, rastro: Math.max(a.rastro ?? 0, b.rastro ?? 0) || undefined });
 const suave = (p: number) => 1 - Math.pow(1 - p, 3);
 /** P-34: passa do ponto e volta (curva back) */
 const passaEVolta = (p: number) => 1 + 2.70158 * Math.pow(p - 1, 3) + 1.70158 * Math.pow(p - 1, 2);
@@ -205,7 +207,11 @@ function estadoDe(c: Camada, a: Animacao, t: number, total: number): EstadoAnima
     // na proporção que já tem, batendo como um MARTELO de cima pra baixo (o vidro quebra ATRÁS). Assenta com mola.
     case 'martelo': {
       if (local < 0) return { ...PARADO, alfa: 0 };
-      if (p < 1) { const q = p * p; return { ...PARADO, alfa: Math.min(1, p * 5), escala: 3.3 - 2.3 * q }; }
+      if (p < 1) {
+        const q = p * p, o = a.origem;
+        if (o) { const r = 1 - q; return { ...PARADO, alfa: Math.min(1, p * 5), escala: o.escala - (o.escala - 1) * q, dx: r * (o.cx - (c.x + c.w / 2)), dy: r * (o.cy - (c.y + c.h / 2)), rastro: o.rastro ? o.rastro * Math.sin(Math.PI * Math.min(1, p * 1.15)) : undefined }; }
+        return { ...PARADO, alfa: Math.min(1, p * 5), escala: 3.3 - 2.3 * q };
+      }
       const s = local - a.duracao;
       const amassa = Math.exp(-s * 9) * Math.cos(s * 28);
       const k = 1 - 0.1 * amassa;

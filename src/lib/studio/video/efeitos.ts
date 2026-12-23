@@ -1,3 +1,4 @@
+import { TRANSICOES_PRO, desenharTransicaoPro } from './transicoesPro';
 // SOBRE MÍDIA STUDIO — EDITOR DE VÍDEO (F-227): filtros, ajustes, vinheta e transições, desenhados no canvas.
 import type { Ajustes, Clipe, TipoDeFiltro, TipoDeTransicao } from './linha';
 import { coresDosEfeitos } from '../corDaArte';
@@ -23,6 +24,7 @@ export const TRANSICOES: { id: TipoDeTransicao; nome: string }[] = [
   { id: 'zoom', nome: 'Zoom' }, { id: 'cortina', nome: 'Cortina' }, { id: 'circulo', nome: 'Círculo' }, { id: 'girar', nome: 'Girar' },
   { id: 'flash', nome: 'Flash' }, { id: 'luz', nome: 'Luz' }, { id: 'brilho', nome: 'Brilho' }, { id: 'girar-tudo', nome: 'Girar a cena' }, { id: 'desfocar', nome: 'Desfocar' },
   { id: 'faixa', nome: 'Faixa diagonal (impacto)' },
+  ...TRANSICOES_PRO,
 ];
 
 /** Texto do `ctx.filter` para o clipe: filtro escolhido + ajustes finos. */
@@ -60,6 +62,7 @@ export function caixaDaMidia(mw: number, mh: number, w: number, h: number, c: Pi
  * saem NELA (vídeo comum, sem arte: branco, como antes).
  */
 export function desenharTransicao(ctx: CanvasRenderingContext2D, tipo: TipoDeTransicao, p: number, w: number, h: number, a: () => void, b: () => void, cor = '#ffffff') {
+  if (desenharTransicaoPro(ctx, tipo, p, a, b)) return; // F-457: glitch, swish, zoom com borrão…
   const fx = coresDosEfeitos(cor);
   const e = p < 0.5 ? 2 * p * p : 1 - Math.pow(-2 * p + 2, 2) / 2; // suave nas pontas
   const camada = (f: () => void, prep: () => void) => { ctx.save(); prep(); f(); ctx.restore(); };

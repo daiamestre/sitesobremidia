@@ -18,6 +18,8 @@ import { DURACAO_DA_SUBIDA, SONS, TAMANHO_DA_FRASE, centroNaTela, impactoResolvi
 
 export interface OpcoesDoPalco {
   titulo?: string; logoUrl?: string | null; segundos?: number;
+  /** F-450: a logo que passa na frente a cada troca do modelo do concreto: a do estabelecimento ou a da promoção (padrão) */
+  logoNaTroca?: 'loja' | 'promocao';
   /** F-235: logo 3D (PNG) no lugar do título escrito */ logoTitulo?: { url: string; largura: number; altura: number } | null;
   /** F-237: fundo OFICIAL do dono (arte pronta com título 3D e palco): o produto entra em cima do palco dele */
   fundo?: FundoDoPalco | null;
