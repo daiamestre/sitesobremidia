@@ -5,7 +5,7 @@
  * num cartão); no rodapé amarelo, telefone e endereço. "Editar e publicar" abre o editor do Studio com a arte pronta.
  */
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import { Clapperboard, ImagePlus, MapPin, PenLine, Phone, Sparkles, Trash2 } from 'lucide-react';
 import { toast } from 'sonner';
 import { PreviaDocumento } from '@/components/studio/PreviaDocumento';
@@ -71,12 +71,12 @@ const animarSeFaltar = (d: Documento) => (temAnimacao(d) ? d : animarTudo(d));
  * F-299 (pedido do dono): "Editar este modelo" abre DIRETO a tela de edição do encarte, com os produtos, a logo e os
  * contatos já guardados neste modelo. O "voltar" do editor leva à página do modelo (lista de produtos, tamanho e logo).
  */
-export function enderecoDoEditorDoEncarte(e: Encarte, produtos: ProdutoTabloide[], quantos: number): string {
+export function enderecoDoEditorDoEncarte(e: Encarte, produtos: ProdutoTabloide[], quantos: number, tamanho: 'totem' | 'tv' = 'totem'): string {
   const dados = lerDados(e.id);
   const logoDoEncarte = lerLogoDoEncarte(e.id);
   const formatos = formatosDoEncarte(e);
   const docs = Object.fromEntries(formatos.map((f) => [f, documentoDoEncarteOficial(e, produtos, { ...dados, quantos, logoDoEncarte }, f)])) as Partial<Record<FormatoArte, Documento>>;
-  const preferido = OPCOES_DE_FORMATO.flatMap((g) => g.itens).find((o) => o.id === 'totem')?.formato;
+  const preferido = OPCOES_DE_FORMATO.flatMap((g) => g.itens).find((o) => o.id === tamanho)?.formato;
   const formato = preferido && docs[preferido] ? preferido : formatos[0];
   const pasta = PASTAS_DE_ENCARTE[e.segmento ?? 'mercado'];
   return enderecoDaArtePronta({ id: e.id, docs, formato: docs[formato]!.formato, nome: `${e.nome.split(' – ')[0]} – encarte`, pasta, voltar: `/studio/pasta/${pasta.chave}?modelo=${encodeURIComponent(e.id)}` });
@@ -94,12 +94,15 @@ export function EncarteOficialCartao({ e, produtos, quantos, aoGravar }: { e: En
   // F-240: o mesmo encarte em pé (9:16) e deitado (16:9); o editor recebe os dois
   const formatos = useMemo(() => formatosDoEncarte(e), [e]);
   // F-246: a escolha é por opção (Totem e Story têm a mesma medida)
-  const [opcao, setOpcao] = useState('totem');
+  // F-471: o tamanho já escolhido no começo do passo a passo vem no endereço
+  const [params] = useSearchParams();
+  const naTv = params.get('tamanho') === 'deitado' && formatos.includes('16:9');
+  const [opcao, setOpcao] = useState(naTv ? 'tv' : 'totem');
   // F-429 (dono): primeiro escolhe se é para impressão ou para stories/telas e redes
   const escolheUso = temEscolhaDeUso(e);
   const [uso, setUso] = useState<UsoDoEncarte | null>(null);
   const grupos = useMemo(() => opcoesDoUso(e, uso), [e, uso]);
-  const escolherUso = (u: UsoDoEncarte) => { setUso(u); setOpcao(opcaoPadraoDoUso(e, u)); };
+  const escolherUso = (u: UsoDoEncarte) => { setUso(u); setOpcao(naTv && opcoesDoUso(e, u).some((g) => g.itens.some((o) => o.id === 'tv')) ? 'tv' : opcaoPadraoDoUso(e, u)); };
   const formato: FormatoArte = OPCOES_DE_FORMATO.flatMap((g) => g.itens).find((o) => o.id === opcao)?.formato ?? formatos[0];
   const docs = useMemo(() => Object.fromEntries(formatos.map((f) => [f, documentoDoEncarteOficial(e, produtos, { ...dados, quantos, logoDoEncarte }, f)])) as Partial<Record<FormatoArte, Documento>>, [e, formatos, produtos, dados, quantos, logoDoEncarte]);
   const doc = docs[formato] ?? docs[formatos[0]]!;

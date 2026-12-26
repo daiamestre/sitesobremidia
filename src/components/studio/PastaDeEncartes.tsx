@@ -60,13 +60,13 @@ export function PastaDeEncartes({ segmento = 'mercado' }: { segmento?: SegmentoD
   const sairDoAssistente = () => setParams((p) => { p.delete('assistente'); p.delete('passo'); return p; });
   const abrirEditor = (o: (typeof oficiais)[number]) => {
     s.gravar(s.produtos);
-    try { navegar(enderecoDoEditorDoEncarte(o, s.produtos, s.quantos)); }
+    try { navegar(enderecoDoEditorDoEncarte(o, s.produtos, s.quantos, params.get('tamanho') === 'deitado' ? 'tv' : 'totem')); }
     catch { toast.error('Não foi possível abrir o editor (a imagem da logo é grande demais). Use uma logo menor.'); }
   };
   const modelo = oficiais.find((o) => o.id === modeloId) ?? oficiais[0];
   // F-303: na escolha, cada modelo passa o VÍDEO gravado (leve); sem vídeo, o desenho ao vivo com os produtos da pessoa
   const capas = useMemo(() => oficiais.map((o) => ({ id: o.id, nome: o.nome.replace(/^Ofertas – /, ''), previa: capaDoEncarte(o.id) ? <VideoDaCapa capa={capaDoEncarte(o.id)!} /> : <PreviaDocumento doc={encarteEmMovimento(documentoDoEncarteOficial(o, s.produtos.slice(0, 8), { quantos: 8 }, '9:16'))} animar sempre className="h-full w-full" /> })), [oficiais, s.produtos]);
-  const editar = (id: string) => { s.gravar(s.produtos); navegar(`/studio/encarte/${id}`); };
+  const editar = (id: string) => { s.gravar(s.produtos); navegar(`/studio/encarte/${id}${params.get('tamanho') === 'deitado' ? '?tamanho=deitado' : ''}`); };
   // os encartes de mercado mostram os produtos da pessoa; açougue e hortifruti mantêm os exemplos deles (fotos do catálogo)
   const fotosDoCatalogo = useFotosDosEncartes();
   // F-248: cada encarte pode trocar a logo pela pasta Logos

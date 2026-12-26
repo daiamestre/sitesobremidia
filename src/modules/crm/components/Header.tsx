@@ -65,7 +65,7 @@ export function CrmHeader({ onMenuClick, onToggleSidebar, sidebarCollapsed = fal
   };
 
   return (
-    <header className="sticky top-0 z-20 bg-slate-950/80 backdrop-blur-md border-b border-white/10 px-4 sm:px-6 py-3 flex items-center justify-between gap-2 sm:gap-4">
+    <header className="sticky top-0 z-20 bg-slate-950/80 backdrop-blur-md border-b border-white/10 px-4 sm:px-6 py-2 flex items-center justify-between gap-2 sm:gap-4">
       {/* Left Title & Mobile Brand */}
       <div className="flex items-center gap-2 sm:gap-3 min-w-0">
         {onMenuClick && (
@@ -95,7 +95,8 @@ export function CrmHeader({ onMenuClick, onToggleSidebar, sidebarCollapsed = fal
         {/* F-134: círculo do perfil (foto ou iniciais) logo depois do botão de menu */}
         <AvatarCabecalho nomeDaSessao={userName} iniciaisDaSessao={userInitials} />
         <div className="md:hidden flex-shrink-0">
-          <Logo size="sm" />
+          {/* F-470: logo na proporção da foto de perfil, para o cabeçalho ficar baixo */}
+          <Logo size="sm" className="[&_img]:h-9" />
         </div>
         <div className="hidden md:flex items-center gap-2">
           <div className="p-2 rounded-xl bg-primary/10 border border-primary/20 text-primary">

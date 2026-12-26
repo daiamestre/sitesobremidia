@@ -14,7 +14,7 @@ import { todasAsCapas } from '@/lib/studio/capasEmVideo';
 import { SEGMENTOS_COM_OFERTAS, nomeDoSegmentoDeOfertas } from '@/lib/studio/pastasDoSegmento';
 import { VideoDaCapa } from '@/components/studio/VideoDaCapa';
 
-type Tipo = 'todos' | 'encarte' | 'palco';
+type Tipo = 'todos' | 'encarte' | 'palco' | 'modelo';
 
 export default function BibliotecaDeLoopPage() {
   // F-303 (dono): só owner/ADM ("uso interno"); os outros usuários gravam os próprios vídeos (Meus Projetos)
@@ -38,7 +38,7 @@ export default function BibliotecaDeLoopPage() {
         </p>
       </div>
       <div className="flex gap-1.5 overflow-x-auto pb-1" role="radiogroup" aria-label="Tipo">
-        {([['todos', 'Todos'], ['encarte', 'Encartes'], ['palco', 'Palco de Ofertas']] as const).map(([id, nome]) => (
+        {([['todos', 'Todos'], ['encarte', 'Encartes'], ['palco', 'Palco de Ofertas'], ['modelo', 'Modelos de vídeo']] as const).map(([id, nome]) => (
           <button key={id} type="button" role="radio" aria-checked={tipo === id} onClick={() => setTipo(id)} className={chip(tipo === id)}>{nome}</button>
         ))}
       </div>
@@ -57,7 +57,7 @@ export default function BibliotecaDeLoopPage() {
               <article key={c.id} className="flex min-w-0 flex-col rounded-xl border border-white/10 bg-[#140632] p-2" data-testid="loop-item">
                 <div className="overflow-hidden rounded-lg bg-black" style={{ aspectRatio: `${c.largura} / ${c.altura}` }}><VideoDaCapa capa={c} /></div>
                 <p className="mt-2 line-clamp-2 text-xs font-bold leading-tight text-white" title={c.nome}>{(c.nome ?? c.id).replace(/^Ofertas – /, '')}</p>
-                <p className="text-[10px] text-slate-400">{c.tipo === 'palco' ? 'Palco de Ofertas' : 'Encarte'} · {c.kb ?? '?'} KB · {c.segundos.toFixed(1)} s · {c.largura}×{c.altura}</p>
+                <p className="text-[10px] text-slate-400">{c.tipo === 'palco' ? 'Palco de Ofertas' : c.tipo === 'modelo' ? 'Modelo de vídeo' : 'Encarte'} · {c.kb ?? '?'} KB · {c.segundos.toFixed(1)} s · {c.largura}×{c.altura}</p>
                 <a href={c.video} download={`${c.id}.mp4`} className="mt-2 flex h-9 items-center justify-center gap-1.5 rounded-lg border border-white/15 text-xs font-semibold text-white hover:bg-white/5"><Download className="h-3.5 w-3.5" />Baixar</a>
               </article>
             ))}

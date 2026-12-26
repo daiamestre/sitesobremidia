@@ -30,7 +30,7 @@ import { guardarNoAcervo } from '@/lib/studio/acervo';
 import { TAMANHO_DOC, camadaNoPonto, imagem, type Camada, type CamadaTexto, type Documento, type FormatoDoc } from '@/lib/studio/documento';
 import { GALERIA_DE_FUNDOS, PainelDoFundo } from './editor/PainelDoFundo';
 import { movimentoDoFundo } from '@/lib/studio/animacao';
-import { FUNDOS_DO_PALCO, SEGUNDOS_POR_PRODUTO, chaveDaCena, impactoDoPalco, vinhetaDoPalco, chaveDoProdutoNoPalco, transicaoDoProduto, fundosDoSegmento, type SegmentoDoStudio, TRANSICOES_DO_CARROSSEL, palcoDoProduto, srcDoFundo, srcSemLogo, type AjustesDoPalco, type FundoDoPalco, type LocucaoDoVideo, type MovimentoDoPalco } from '@/lib/studio/palco';
+import { FUNDOS_DO_PALCO, SEGUNDOS_POR_PRODUTO, chaveDaCena, impactoDoPalco, vinhetaDoPalco, chaveDoProdutoNoPalco, transicaoDoProduto, fundosDoSegmento, fundoServeNoFormato, type SegmentoDoStudio, TRANSICOES_DO_CARROSSEL, palcoDoProduto, srcDoFundo, srcSemLogo, type AjustesDoPalco, type FundoDoPalco, type LocucaoDoVideo, type MovimentoDoPalco } from '@/lib/studio/palco';
 import { comAlfa, corDoDocumento, coresDosEfeitos } from '@/lib/studio/corDaArte';
 import { EscolhaDeModelo } from './GaleriaDeModelos';
 import { PainelDeLocucao } from './PainelDeLocucao';
@@ -50,7 +50,7 @@ import { PreviaDoMotor } from '@/components/studio/PreviaDoMotor';
 import { cn } from '@/lib/utils';
 import { useFotosDosEncartes, fotoDoExemplo, noCentro } from './EncartesDoStudio';
 import { CapaQueGira, type Slide } from '@/components/media/CapaQueGira';
-import { capaDoPalco } from '@/lib/studio/capasEmVideo';
+import { capaDoPalco, capasDosModelos } from '@/lib/studio/capasEmVideo';
 import { VideoDaCapa } from './VideoDaCapa';
 import { logoSalvaDoStudio } from '@/lib/studio/logoDoStudio';
 import { PainelDeProdutos, faltasDoProduto, useProdutosComFotos } from './ProdutosComFotos';
@@ -148,7 +148,12 @@ export function useSlidesDosPalcos(segmento: SegmentoDoStudio): Slide[] {
     const produtos = lerLista(cesta).slice(0, 6).map((p) => ({ ...p, imagem: fotoDoExemplo(fotos.data, p.nome) }));
     const salvas = lerOpcoes(segmento === 'mercado' ? CHAVE_OPCOES : `${CHAVE_OPCOES}-${segmento}`).porFundo ?? {};
     // F-303 (pedido do dono): capa = o VÍDEO gravado do modelo (leve); sem vídeo, o carrossel desenhado ao vivo
-    if (fundosDoSegmento(segmento).some((f) => capaDoPalco(f, segmento))) return fundosDoSegmento(segmento).flatMap((f) => { const v = capaDoPalco(f, segmento); return v ? [{ chave: `v-${f.id}`, video: v.video, imagem: v.poster }] : []; });
+    if (fundosDoSegmento(segmento).some((f) => capaDoPalco(f, segmento))) {
+      const palcos = fundosDoSegmento(segmento).flatMap((f) => { const v = capaDoPalco(f, segmento); return v ? [{ chave: `v-${f.id}`, video: v.video, imagem: v.poster }] : []; });
+      // F-472: os modelos de vídeo gravados passam primeiro, alternados com os palcos
+      const modelos = capasDosModelos('9:16', segmento).map((c) => ({ chave: c.id, video: c.video, imagem: c.poster }));
+      return [...palcos.flatMap((p, n) => (modelos[n] ? [modelos[n], p] : [p])), ...modelos.slice(palcos.length)];
+    }
     return fundosDoSegmento(segmento).map((f) => {
       const o = salvas[f.id] ?? {};
       return { chave: `palco-${f.id}`, animada: () => noCentro('9 / 16', <CarrosselNoPalco produtos={produtos} formato="9:16" className="h-full w-full rounded-none" fundo={f} textoBotao={o.textoBotao ?? f.botoes[0]} movimento={o.movimento} ajustes={o.ajustes} logoDoPalco={lerLogoDoEncarte(`palco-${f.id}`)} />) };
@@ -365,6 +370,15 @@ export function PalcoDeOfertas({ segmento = 'mercado' }: { segmento?: SegmentoDo
       fraseCriada.current = '';
     }
   };
+  // F-472: o card de um modelo de vídeo no Studio abre o passo a passo já com o modelo escolhido (?video=<id>)
+  const videoDoLink = params.get('video');
+  const videoDoLinkAplicado = useRef(false);
+  useEffect(() => {
+    if (videoDoLinkAplicado.current || modeloDoLink == null || !videoDoLink || !estiloDoModelo(videoDoLink)) return;
+    videoDoLinkAplicado.current = true;
+    escolherModeloDeVideo(videoDoLink);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [modeloDoLink, videoDoLink]);
   // F-465: vídeo criado pelo motor — cenário, logo, modelo e frase da receita entram; tudo continua editável
   const fraseCriada = useRef('');
   const [receitaAtual, setReceitaAtual] = useState<ReceitaDeVideo | null>(null);
@@ -381,7 +395,7 @@ export function PalcoDeOfertas({ segmento = 'mercado' }: { segmento?: SegmentoDo
     fraseCriada.current = receita.frase;
   };
   const receitaNaTela = receitaAtual && receitaAtual.id === modeloDeVideo ? receitaAtual : null;
-  const fundoSugerido = receitaNaTela && receitaNaTela.palco !== fundoId ? fundos.find((f) => f.id === receitaNaTela.palco) ?? null : null;
+  const fundoSugerido = receitaNaTela && receitaNaTela.palco !== fundoId ? fundos.find((f) => f.id === receitaNaTela.palco && fundoServeNoFormato(f.id, formato)) ?? null : null;
   const logoDoEstilo = receitaNaTela ? logoDaReceita(receitaNaTela) : null;
   const logoSugerida = logoDoEstilo && logoDoEstilo.id !== logoDoPalco?.id ? logoDoEstilo : null;
   const usarFundoSugerido = (id: string) => {
@@ -476,7 +490,7 @@ export function PalcoDeOfertas({ segmento = 'mercado' }: { segmento?: SegmentoDo
   });
   // F-378 (dono): à vista só os fundos DESTE segmento e os que servem a todos; os dos outros segmentos ficam no botão "Galeria de Fundos"
   const opcoesDeFundo = useMemo(() => { const doSeg = (f: (typeof FUNDOS_DO_PALCO)[number]) => !!f.todosSegmentos || (f.segmento ?? 'mercado') === segmento;
-    return [...FUNDOS_DO_PALCO].sort((x, y) => Number(doSeg(y)) - Number(doSeg(x)))
+    return FUNDOS_DO_PALCO.filter((f) => fundoServeNoFormato(f.id, formato)).sort((x, y) => Number(doSeg(y)) - Number(doSeg(x)))
       .map((f) => ({ id: f.id, nome: f.nome, src: srcSemLogo(f, formato), grupo: doSeg(f) ? 'Fundos deste segmento' : GALERIA_DE_FUNDOS })); }, [formato, segmento]);
   const painelDoFundo = fundo && camadaDoFundo ? (
     <PainelDoFundo segmento={segmento} atual={camadaDoFundo.src ?? null} semImagem={camadaDoFundo.visivel === false} animacao={camadaDoFundo.animacao} opcoes={opcoesDeFundo} deitado={formato === '16:9'}
@@ -696,7 +710,7 @@ export function PalcoDeOfertas({ segmento = 'mercado' }: { segmento?: SegmentoDo
         <p className="pb-1 text-sm font-semibold text-white">Fundo do vídeo</p>
         <p className="pb-2 text-xs text-slate-400">Agora: fundo vermelho desenhado. Toque num fundo para usar.</p>
         <div className={cn('grid gap-1.5', formato === '16:9' ? 'grid-cols-2' : 'grid-cols-3')}>
-          {fundos.map((f) => (
+          {fundos.filter((f) => f.id === fundoId || fundoServeNoFormato(f.id, formato)).map((f) => (
             <button key={f.id} type="button" onClick={() => trocarFundo(f.id)} title={f.nome} aria-label={`Usar o fundo ${f.nome}`} data-testid="fundo-opcao"
               className="overflow-hidden rounded-lg border-2 border-white/10 bg-black hover:border-[#8A2EFF]">
               <img src={srcDoFundo(f, formato)} alt="" loading="lazy" className={cn('w-full object-cover', formato === '16:9' ? 'aspect-video' : 'aspect-[9/16]')} />

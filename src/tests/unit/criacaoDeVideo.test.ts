@@ -115,5 +115,5 @@ describe('motor de criação de vídeos', () => {
       }
     }
     expect(vistas.size).toBeGreaterThan(4);
-  });
+  }, 60000); // monta todos os temas nos dois formatos: passa de 5 s com a máquina ocupada
 });

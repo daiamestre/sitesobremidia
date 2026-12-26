@@ -168,6 +168,9 @@ export const srcDoFundo = (f: FundoDoPalco, formato: FormatoDoc) => f.arte ?? `/
 /** O fundo sem a logo gravada: só entra quando o cliente troca ou mexe na logo (por padrão fica a arte original do dono). */
 export const srcSemLogo = (f: FundoDoPalco, formato: FormatoDoc) => f.arte ?? `/studio/palco/${f.id}-${formato === '9:16' ? 'v' : 'h'}-st.webp`;
 
+/** Quanto cada ponta da fita passa da borda da tela (px), para a câmera na mão nunca mostrar a ponta. */
+export const SOBRA_DA_FAIXA = 320;
+
 export const FUNDOS_DO_PALCO: FundoDoPalco[] = [
   {
     id: 'alerta-de-oferta', nome: 'Alerta de Oferta (sirene)',
@@ -290,6 +293,10 @@ export function fundoNoSegmento(f: FundoDoPalco, s: SegmentoDoStudio): FundoDoPa
   const caixaDoAviso = (fo: FormatoDoc): Caixa => { const bt = f.botao[fo], y = Math.max(fo === '9:16' ? 0.95 : 0.945, bt.y + bt.h + 0.004); return { x: 0.04, y, w: 0.92, h: Math.max(0.02, Math.min(0.045, 0.996 - y)) }; };
   return { ...f, logoPadrao, botoes, ...(textoDoAviso ? { aviso: { texto: textoDoAviso, caixa: { '9:16': caixaDoAviso('9:16'), '16:9': caixaDoAviso('16:9') } } } : {}) };
 }
+/** F-468 (dono, 26/12/2026): a arte deitada destes ainda é a arte em pé com os lados escuros e borrados. Na TV eles não são oferecidos nem usados
+ *  por conta própria até o dono mandar a arte 1920×1080 (trocar o `-h.webp` e tirar o id daqui). Arte já salva com eles não muda. */
+const SO_EM_PE = new Set(['black-friday-fita', 'black-friday-fita-selos', 'natal-luzes-azul', 'natal-verde-dourado', 'ofertas-fogo-vermelho', 'palco-neon-vermelho']);
+export const fundoServeNoFormato = (id: string, formato: FormatoDoc) => formato !== '16:9' || !SO_EM_PE.has(id);
 export const fundosDoSegmento = (s: SegmentoDoStudio) => FUNDOS_DO_PALCO.filter((f) => f.todosSegmentos || (f.segmento ?? 'mercado') === s).map((f) => fundoNoSegmento(f, s));
 
 /** F-259: o aviso obrigatório numa linha (ou duas), no maior tamanho que cabe na caixa, em branco com sombra. */
@@ -410,7 +417,8 @@ function palcoOficial(p: ProdutoNoPalco, formato: FormatoDoc, f: FundoDoPalco, o
   const logoDaArte = !logoEmCamadas && !o.logoDoPalco && !o.ajustes?.[formato]?.['Logo do palco'] && !fundoTrocado && f.semLogoNaArte !== true;
   c.push({ ...imagem('Fundo oficial', logoDaArte ? srcDoFundo(f, formato) : srcSemLogo(f, formato), 0, 0, W, H), bloqueada: true });
   (f.faixas?.linhas[formato] ?? []).forEach((l, i) => {
-    const comp = Math.hypot(l.ate[0] - l.de[0], l.ate[1] - l.de[1]);
+    // F-468 (dono, 26/12/2026): a fita passa da borda com folga nas DUAS pontas; curta, a ponta aparecia cortada dentro da tela
+    const comp = Math.hypot(l.ate[0] - l.de[0], l.ate[1] - l.de[1]) + 2 * SOBRA_DA_FAIXA;
     const cx = (l.de[0] + l.ate[0]) / 2, cy = (l.de[1] + l.ate[1]) / 2;
     const giro = (Math.atan2(l.ate[1] - l.de[1], l.ate[0] - l.de[0]) * 180) / Math.PI;
     const rot = giro > 90 ? giro - 180 : giro < -90 ? giro + 180 : giro; // o texto nunca fica de cabeça para baixo

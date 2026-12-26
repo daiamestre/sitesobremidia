@@ -18,7 +18,6 @@ import {
   Calendar, 
   Zap, 
   ArrowRight, 
-  Smartphone, 
   Menu, 
   Megaphone, 
   UserCheck,
@@ -263,12 +262,6 @@ export default function Index() {
         <Link to="/auth?tab=signup" className="col-span-1">
           <Button variant="outline" className="w-full font-bold h-11 px-6 rounded-xl border-white/20 bg-white/5 text-white hover:bg-white/10">Cadastre-se</Button>
         </Link>
-        <Link to="/install" className="col-span-2">
-          <Button className="w-full h-11 px-6 rounded-xl font-bold bg-[#FFD400] text-[#1a0b3d] hover:bg-[#FFE34D] sm-reflexo">
-            <Smartphone className="mr-2 h-5 w-5" />
-            Instalar App
-          </Button>
-        </Link>
       </div>
     </div>
   );
@@ -284,18 +277,18 @@ export default function Index() {
       {/* Header */}
       {/* F-146: acima do conteúdo (o <main> também é z-10 e vinha depois, por isso passava por cima) e com fundo fechado */}
       <header className="sticky top-0 z-40 border-b border-border/50 bg-background/95 backdrop-blur-md" data-testid="cabecalho-inicio">
-        <div className="container mx-auto px-4 sm:px-6 py-3.5 sm:py-4 flex items-center justify-between">
-          <div className="flex items-center gap-2 sm:gap-3">
+        <div className="container mx-auto px-3 sm:px-6 py-2 sm:py-2.5 flex items-center justify-between gap-2">
+          <div className="flex shrink-0 items-center gap-1 sm:gap-3">
             {/* Hamburger 3-lines Menu Button opening Lateral Sheet */}
             <Sheet>
               <SheetTrigger asChild>
                 <Button 
                   variant="ghost" 
                   size="icon" 
-                  className="hover:bg-white/10 text-white transition-all rounded-xl p-2.5 sm:p-3 h-auto w-auto"
+                  className="hover:bg-white/10 text-white transition-all rounded-xl p-1.5 sm:p-2 h-auto w-auto"
                   title="Menu"
                 >
-                  <Menu className="h-7 w-7 sm:h-8 sm:w-8 text-white" strokeWidth={2.8} />
+                  <Menu className="h-6 w-6 sm:h-7 sm:w-7 text-white" strokeWidth={2.8} />
                 </Button>
               </SheetTrigger>
               <SheetContent side="left" className="bg-slate-950 border-r border-white/10 text-white p-6 w-[300px] sm:w-[360px]">
@@ -360,17 +353,17 @@ export default function Index() {
               </SheetContent>
             </Sheet>
 
-            <Logo size="md" />
+            <Logo size="md" className="[&>img]:h-10 sm:[&>img]:h-12 shrink-0" />
           </div>
 
-          <div className="flex items-center gap-3 sm:gap-4">
+          <div className="flex shrink-0 items-center gap-2 sm:gap-3">
             <Link to="/auth?tab=login">
-              <Button className="gradient-primary glow-primary font-bold text-base sm:text-lg md:text-xl px-6 sm:px-8 py-2.5 sm:py-3.5 h-auto rounded-xl transition-all duration-300 hover:scale-105 shadow-xl">
+              <Button className="gradient-primary glow-primary font-bold text-sm sm:text-base h-10 sm:h-11 px-3.5 sm:px-6 rounded-xl shadow-lg">
                 Entrar
               </Button>
             </Link>
             <Link to="/auth?tab=signup">
-              <Button variant="outline" className="border-primary/60 text-foreground font-bold text-base sm:text-lg md:text-xl px-6 sm:px-8 py-2.5 sm:py-3.5 h-auto rounded-xl hover:bg-primary/10 hover:border-primary transition-all duration-300 hover:scale-105 shadow-md">
+              <Button variant="outline" className="border-primary/60 text-foreground font-bold text-sm sm:text-base h-10 sm:h-11 px-3 sm:px-6 rounded-xl hover:bg-primary/10 hover:border-primary">
                 Cadastre-se
               </Button>
             </Link>
@@ -388,13 +381,14 @@ export default function Index() {
         </section>
 
         {/* Portals Grid */}
-        <section className="container mx-auto px-4 py-8 sm:py-12">
-          <div className="text-center mb-8">
-            <h2 className="text-2xl sm:text-3xl font-display font-bold text-white mb-3">Escolha seu acesso</h2>
-            <p className="text-slate-400">Selecione o ambiente correspondente ao seu perfil corporativo</p>
+        <section className="container mx-auto px-4 py-6 sm:py-8">
+          <div className="text-center mb-4 sm:mb-5">
+            <h2 className="text-xl sm:text-2xl font-display font-bold text-white mb-1">Escolha seu acesso</h2>
+            <p className="text-sm text-slate-400">Selecione o ambiente correspondente ao seu perfil corporativo</p>
           </div>
           
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 max-w-6xl mx-auto">
+          {/* pedido do dono 26/12/2026: cards menores, sempre 2 em cima e 2 embaixo, no celular e no computador */}
+          <div className="grid grid-cols-2 gap-3 sm:gap-4 max-w-2xl mx-auto">
             {portals.map((portal) => {
               const escolhido = acessoEscolhido === portal.title;
               return (
@@ -402,19 +396,19 @@ export default function Index() {
                 onClick={(e) => escolherAcesso(e, portal.title, portal.link)} data-testid="opcao-acesso" data-escolhido={escolhido ? 'sim' : 'nao'}>
                 {/* F-146: todas as opções com a mesma borda azulada; a escolhida fica verde */}
                 <div
-                  className={`h-full border bg-slate-900/60 backdrop-blur-md p-6 rounded-2xl transition-transform duration-200 flex flex-col items-center text-center
+                  className={`h-full border bg-slate-900/60 backdrop-blur-md p-3 sm:p-4 rounded-2xl transition-transform duration-200 flex flex-col items-center text-center
                     ${escolhido
                       ? 'border-emerald-400 bg-emerald-500/10 -translate-y-1'
                       : 'border-primary/50 hover:bg-primary/10 hover:-translate-y-1'}`}
                   style={{ boxShadow: escolhido ? '0 0 0 1px rgba(52,211,153,.9), 0 0 28px 2px rgba(16,185,129,.55)' : '0 0 22px 0 hsl(var(--primary) / .28)' }}
                 >
-                  <div className={`p-4 rounded-xl mb-5 transition-colors ${escolhido ? 'bg-emerald-500 text-white' : 'bg-primary/15 text-primary group-hover:bg-primary group-hover:text-white'}`}>
-                    <portal.icon className="h-8 w-8" />
+                  <div className={`p-2.5 rounded-xl mb-2 transition-colors ${escolhido ? 'bg-emerald-500 text-white' : 'bg-primary/15 text-primary group-hover:bg-primary group-hover:text-white'}`}>
+                    <portal.icon className="h-6 w-6" />
                   </div>
-                  <h3 className={`font-display font-bold text-lg sm:text-xl mb-3 transition-colors ${escolhido ? 'text-emerald-300' : 'text-white group-hover:text-primary'}`}>
+                  <h3 className={`font-display font-bold text-[15px] leading-tight sm:text-lg mb-1 transition-colors ${escolhido ? 'text-emerald-300' : 'text-white group-hover:text-primary'}`}>
                     {portal.title}
                   </h3>
-                  <p className="text-sm sm:text-base text-slate-300">{portal.description}</p>
+                  <p className="text-xs leading-snug sm:text-sm text-slate-300">{portal.description}</p>
                 </div>
               </Link>
               );

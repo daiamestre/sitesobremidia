@@ -30,7 +30,7 @@ function CapaDoSegmento({ segmento, atraso = 0 }: { segmento: SegmentoDoStudio; 
 const quantosEncartes = (s: SegmentoDoStudio) => encartesDoSegmento(s).length + (s === 'mercado' ? ENCARTES.length : 0);
 const quantosPalcos = (s: SegmentoDoStudio) => fundosDoSegmento(s).length + (s === 'mercado' ? 1 : 0);
 
-function Subpasta({ para, titulo, texto, selo, capa, testid }: { para: string; titulo: string; texto: string; selo: ReactNode; capa: ReactNode; testid: string }) {
+export function Subpasta({ para, titulo, texto, selo, capa, testid }: { para: string; titulo: string; texto: string; selo: ReactNode; capa: ReactNode; testid: string }) {
   return (
     <article className="sm-cartao-luz flex min-w-0 flex-col overflow-hidden rounded-2xl p-2 sm:p-3" data-testid={testid}>
       <Link to={para} aria-label={`Abrir a pasta ${titulo}`} className="relative flex h-60 items-center justify-center overflow-hidden rounded-xl bg-black sm:h-80">
@@ -76,8 +76,8 @@ export function CartaoDaPastaDeOfertas({ segmento, atraso = 0 }: { segmento: Seg
   const para = `/studio/pasta/${pastaDeOfertasDe(segmento)}`;
   const nome = nomeDoSegmentoDeOfertas(segmento);
   return (
-    <article className="sm-cartao-luz group flex flex-col overflow-hidden rounded-xl p-3" data-testid={`studio-pasta-ofertas-${segmento}`}>
-      <Link to={para} aria-label={`Abrir a pasta ${nome}: encartes e palco de ofertas`} className="relative block h-44 overflow-hidden rounded-lg bg-black">
+    <article className="sm-cartao-luz group flex flex-col overflow-hidden rounded-xl p-2 sm:p-3" data-testid={`studio-pasta-ofertas-${segmento}`}>
+      <Link to={para} aria-label={`Abrir a pasta ${nome}: encartes e palco de ofertas`} className="relative block aspect-[9/16] overflow-hidden rounded-lg bg-black">
         <CapaDoSegmento segmento={segmento} atraso={atraso * 700} />
         <span className="absolute bottom-2 left-2 flex items-center gap-1 rounded-full bg-black/65 px-2 py-0.5 text-[10px] font-bold text-white backdrop-blur"><FolderOpen className="h-3 w-3 text-[#FFD400]" />2 pastas</span>
       </Link>

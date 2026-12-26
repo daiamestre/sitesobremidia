@@ -22,6 +22,15 @@ const abrir = () => render(
 );
 
 describe('F-146 — tela inicial', () => {
+  it('F-469: acessos em 2 colunas em todo tamanho e sem botão de instalar', () => {
+    abrir();
+    const grade = screen.getAllByTestId('opcao-acesso')[0].parentElement!;
+    expect(grade.className).toContain('grid-cols-2');
+    expect(grade.className).not.toMatch(/(sm|md|lg):grid-cols-/);
+    expect(screen.queryByText(/instalar app/i)).toBeNull();
+    expect(document.querySelector('a[href="/install"]')).toBeNull();
+  });
+
   beforeEach(() => { vi.useFakeTimers(); });
   afterEach(() => { vi.useRealTimers(); });
 

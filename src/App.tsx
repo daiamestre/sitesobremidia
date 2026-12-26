@@ -169,6 +169,7 @@ const StudioEditor = lazyWithRetry(() => import("./pages/studioai/EditorPage"));
 const StudioIA = lazyWithRetry(() => import("./pages/studioai/IAPage"));
 const StudioPasta = lazyWithRetry(() => import("./pages/studioai/PastaPage"));
 const StudioVideo = lazyWithRetry(() => import("./pages/studioai/VideoEditorPage"));
+const StudioCriar = lazyWithRetry(() => import("./pages/studioai/CriarPage"));
 const StudioEncarte = lazyWithRetry(() => import("./pages/studioai/EncartePage"));
 const StudioAgentesInicio = lazyWithRetry(() => import("./pages/studio/StudioPaginas").then((m) => ({ default: m.StudioAgentesInicio })));
 const StudioAgentesNovo = lazyWithRetry(() => import("./pages/studio/StudioPaginas").then((m) => ({ default: m.StudioAgentesNovo })));
@@ -389,7 +390,8 @@ const App = () => {
                     <Route path="editar/:modeloId" element={<StudioEditor />} />
                     <Route path="projeto/:projetoId" element={<StudioEditor />} />
                     <Route path="ia" element={<StudioIA />} />
-                    <Route path="encarte/:encarteId" element={<StudioEncarte />} />
+                    <Route path="criar" element={<StudioCriar />} />
+                      <Route path="encarte/:encarteId" element={<StudioEncarte />} />
                     <Route path="logos" element={<Navigate to="/studio/video" replace />} />{/* F-441: o Texto 3D saiu das logos; os 2 modelos ficam só no vídeo */}
                     <Route path="agentes" element={<StudioAgentesInicio />} />
                     <Route path="agentes/novo" element={<StudioAgentesNovo />} />

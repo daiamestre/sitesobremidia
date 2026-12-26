@@ -1,3 +1,4 @@
+import { BotaoInstalarApp } from '@/components/perfil/BotaoInstalarApp';
 import { ImagemPrivada } from '@/components/ui/ImagemPrivada';
 import { useState, useMemo } from 'react';
 import { Outlet, Navigate, Link, useLocation, useNavigate } from 'react-router-dom';
@@ -281,6 +282,7 @@ export default function CustomerPortalLayout() {
 
           {/* Seção do usuário no rodapé da sidebar */}
           <div className={cn('border-t border-white/10 bg-slate-900/50 flex-shrink-0', sidebarCollapsed ? 'p-2' : 'p-3')}>
+            <BotaoInstalarApp recolhido={sidebarCollapsed} className="mb-2" />
             <div className={cn('flex items-center gap-3 mb-2 rounded-xl bg-slate-900/80 border border-white/5', sidebarCollapsed ? 'p-1.5 justify-center' : 'p-2')}>
               {usuario.avatar_url ? (
                 <ImagemPrivada src={usuario.avatar_url} alt="" title={user?.email}
@@ -379,6 +381,7 @@ export default function CustomerPortalLayout() {
                 })}
               </nav>
               <div className="p-3 border-t border-white/10">
+                <BotaoInstalarApp onClick={() => setMobileMenuOpen(false)} className="mb-2" />
                 <Button
                   variant="outline"
                   size="sm"

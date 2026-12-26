@@ -36,7 +36,7 @@ describe('modelos de vídeo por segmento', () => {
       for (const [, src] of tudo.matchAll(/"(\/studio\/[^"?]+)"/g)) if (!existsSync(`public${src}`)) faltando.add(src);
     }
     expect([...faltando]).toEqual([]);
-  });
+  }, 60000);
 
   it('no palco o nome do produto fica em cima dele, com a letra padrão (não a 3D)', () => {
     for (const { s, m } of todos.filter((x) => x.m.tipo === 'palco' && x.s.produtos.length)) {

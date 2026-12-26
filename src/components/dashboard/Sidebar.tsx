@@ -1,3 +1,4 @@
+import { BotaoInstalarApp } from '@/components/perfil/BotaoInstalarApp';
 import { NavLink, useLocation } from 'react-router-dom';
 import { cn } from '@/lib/utils';
 import { Logo } from '@/components/Logo';
@@ -96,6 +97,7 @@ export function Sidebar({ onNavigate, hideCollapse }: { onNavigate?: () => void;
 
       {/* Footer */}
       <div className="p-2 border-t border-sidebar-border space-y-1">
+        <BotaoInstalarApp recolhido={collapsed} onClick={onNavigate} />
         {(isAdmin || isOwner) && (
           <NavLink
             to="/workspace/corporate"

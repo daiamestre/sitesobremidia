@@ -31,7 +31,7 @@ describe('F-306: assistente de criação', () => {
   });
   it('encarte: produtos → sua loja → criar (abre o editor de sempre)', () => {
     expect(encartes).toContain('textoConcluir="Criar meu encarte"');
-    expect(encartes).toContain('navegar(enderecoDoEditorDoEncarte(o, s.produtos, s.quantos))');
+    expect(encartes).toContain('navegar(enderecoDoEditorDoEncarte(o, s.produtos, s.quantos, ');
   });
   it('etapa obrigatória trava o Avançar; voltar não perde nada; a etapa fica no endereço', () => {
     expect(assistente).toContain('disabled={!e.pronta}');

@@ -1,3 +1,4 @@
+import { BotaoInstalarApp } from '@/components/perfil/BotaoInstalarApp';
 import { Link, useLocation } from 'react-router-dom';
 import { useEffect, useState } from 'react';
 import { Logo } from '@/components/Logo';
@@ -228,6 +229,7 @@ export function CrmSidebar({ onNavigate, collapsed = false }: { onNavigate?: () 
 
       {/* Bottom Profile & Logout */}
       <div className={cn('border-t border-white/10 bg-slate-900/50', collapsed ? 'p-2' : 'p-3')}>
+        <BotaoInstalarApp recolhido={collapsed} onClick={onNavigate} className="mb-2" />
         <div className={cn('flex items-center gap-3 mb-2 rounded-xl bg-slate-900/80 border border-white/5', collapsed ? 'p-1.5 justify-center' : 'p-2')}>
           <div className="w-9 h-9 rounded-full gradient-primary flex items-center justify-center text-white font-bold text-sm shadow-md flex-shrink-0" title={userEmail}>
             {userInitials}

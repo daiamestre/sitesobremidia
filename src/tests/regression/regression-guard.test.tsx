@@ -32,6 +32,11 @@ vi.mock('@/hooks/useCentral', () => ({
   useConversas: () => ({ data: [], isLoading: false }),
 }));
 
+// O menu mostra o Mapa só para o dono, por isso lê a conta (useAuth).
+vi.mock('@/contexts/AuthContext', () => ({
+  useAuth: () => ({ isOwner: true }),
+}));
+
 vi.mock('@/hooks/useRbac', () => ({
   useRbac: () => ({ isOwner: true, role: 'OWNER' }),
 }));

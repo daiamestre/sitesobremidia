@@ -10,7 +10,7 @@ import { documentoDoEncarteOficial, encartesDoSegmento, formatosDoEncarte } from
 import type { LogoDaPasta } from '../logos';
 import { LOGOS_DE_PROMOCAO } from '../logosDePromocao';
 import { DURACAO_DA_SUBIDA, SONS, type ImpactoDoPalco, type SomNoVideo } from '../impacto';
-import { EFEITOS_DO_PALCO, fundosDoSegmento, projetoDoCarrossel, type EstiloDeBalao, type MovimentoDoPalco, type OpcoesDoPalco, type ProdutoNoPalco, type SegmentoDoStudio } from '../palco';
+import { EFEITOS_DO_PALCO, fundoServeNoFormato, fundosDoSegmento, projetoDoCarrossel, type EstiloDeBalao, type MovimentoDoPalco, type OpcoesDoPalco, type ProdutoNoPalco, type SegmentoDoStudio } from '../palco';
 import type { EfeitoDeTela } from '../efeitosDeTela';
 import { duracaoDoClipe, inicios, transicaoEntre, type ProjetoDeVideo, type TipoDeTransicao } from './linha';
 
@@ -397,8 +397,14 @@ function comAberturaDoEstilo(p: ProjetoDeVideo, estilo: TrocaDeImpacto, formato:
   const iLogo = camadas.findIndex((x) => x.nome === 'Logo do início');
   const iFrase = camadas.findIndex((x) => x.nome === 'Frase da abertura');
   if (iLogo < 0) return p;
-  const logo = camadas[iLogo];
-  const frase = iFrase >= 0 ? camadas[iFrase] : null;
+  // F-468: na TV (deitado) a logo e a frase do fogo e do concreto abrem grandes e centradas; os efeitos seguem a logo. Em pé não muda.
+  const naTv = W > H && (estilo === 'fogo' || estilo === 'cacos');
+  const naCaixa = (c: Camada, w: number, h: number, meioY: number): Camada => ({ ...c, w: Math.round(w), h: Math.round(h), x: Math.round((W - w) / 2), y: Math.round(meioY - h / 2) });
+  const logo = naTv ? naCaixa(camadas[iLogo], W * 0.5, H * 0.5, H * 0.36) : camadas[iLogo];
+  const fraseBase = iFrase >= 0 ? camadas[iFrase] : null;
+  const frase = naTv && fraseBase?.tipo === 'texto'
+    ? { ...naCaixa(fraseBase, W * 0.62, H * 0.15, H * 0.7), tamanho: Math.round(Math.min(H * 0.1, (W * 0.6) / (Math.max(1, fraseBase.texto.length) * 0.62))) } as Camada
+    : fraseBase;
   const ani = (tipo: TipoDeAnimacao, atraso: number, duracao: number, depois: TipoDeAnimacao | null = null) => ({ tipo, atraso, duracao, depois });
   // a parte VISÍVEL da logo (entra inteira na caixa, proporção ~1,4 : 1) — os efeitos seguem a logo
   const vw = Math.min(logo.w, logo.h * 1.4), vh = vw / 1.4;
@@ -443,8 +449,8 @@ function comAberturaDoEstilo(p: ProjetoDeVideo, estilo: TrocaDeImpacto, formato:
       { efeito: 'tela-zonza', em: 0.55, dur: 0.4, forca: 0.35 },
     );
     if (logoDoCliente) {
-      const lw = W * 0.78, lh = H * 0.3;
-      const cliente = { ...logo, id: 'logo-do-cliente-na-abertura', nome: 'Sua logo na abertura', src: logoDoCliente, x: Math.round((W - lw) / 2), y: Math.round(H * 0.3 - lh / 2), w: Math.round(lw), h: Math.round(lh), animacao: ani('martelo', 2.83, 0.36, 'respirar') } as Camada;
+      const lw = W * 0.78, lh = H * (naTv ? 0.42 : 0.3), ly = H * (naTv ? 0.36 : 0.3);
+      const cliente = { ...logo, id: 'logo-do-cliente-na-abertura', nome: 'Sua logo na abertura', src: logoDoCliente, x: Math.round((W - lw) / 2), y: Math.round(ly - lh / 2), w: Math.round(lw), h: Math.round(lh), animacao: ani('martelo', 2.83, 0.36, 'respirar') } as Camada;
       extrasNaFrente.push(cliente);
       const tc = 3.19; tBatidas.push(tc);
       // referência quadro a quadro: 2,66–2,83 s o FUNDO e a logo da promoção são puxados e ESTICADOS de lado, NÍTIDOS (sem
@@ -474,7 +480,7 @@ function comAberturaDoEstilo(p: ProjetoDeVideo, estilo: TrocaDeImpacto, formato:
     );
     // a frase prata aparece com os carrinhos saindo (por cima deles, nada a cobre)
     // na referência a frase fica um pouco mais alta (centro a ~55% da tela) e à vista até o fogo cobrir aos ~5,9 s
-    if (frase) novaFrase = { ...frase, w: Math.round(frase.w * 0.95), x: Math.round(frase.x + frase.w * 0.025), y: Math.round(H * 0.555 - frase.h / 2), animacao: ani('chegar-gigante', tCarros + 0.06, 0.15, 'pulsar') };
+    if (frase) novaFrase = { ...frase, w: Math.round(frase.w * 0.95), x: Math.round(frase.x + frase.w * 0.025), y: Math.round(H * (naTv ? 0.65 : 0.555) - frase.h / 2), animacao: ani('chegar-gigante', tCarros + 0.06, 0.15, 'pulsar') };
     batidaDaFrase = tCarros + 0.21;
     // a abertura cresce até o tempo da referência (a troca para os produtos é aos ~5,8 s)
     if (logoDoCliente) duracaoMinima0 = 6.15;
@@ -497,9 +503,9 @@ function comAberturaDoEstilo(p: ProjetoDeVideo, estilo: TrocaDeImpacto, formato:
       frente.push({ ...no('Anel de fogo 3D ao redor da logo (efeito 3D)', 'fogo-3d-anel', x, y, H * 1.3, { inicio: t + 0.02, mistura: 'alfa' }), id: `fogo-3d-anel-${Math.round(t * 100)}` });
     };
     const tb = 0.3, tf = 2.0, ts = frase || logoDoCliente ? (frase ? 3.7 : 2.6) : null;
-    const kL = Math.min(1, (H * (frase ? 0.36 : 0.44)) / logo.h, (W * 0.9) / logo.w);
+    const kL = Math.min(1, (H * (naTv ? 0.5 : frase ? 0.36 : 0.44)) / logo.h, (W * 0.9) / logo.w);
     const lw0 = Math.round(logo.w * kL), lh0 = Math.round(logo.h * kL);
-    const lcy = frase ? H * 0.34 : cy;
+    const lcy = naTv ? cy : frase ? H * 0.34 : cy;
     const saidaAb = logoDoCliente && ts != null ? { saida: { tipo: 'aumentar' as const, duracao: 0.15, em: ts } } : {};
     novaLogo = { ...logo, w: lw0, h: lh0, x: Math.round(W / 2 - lw0 / 2), y: Math.round(lcy - lh0 / 2), animacao: { ...ani('martelo', 0, tb, 'respirar'), origem: { cx: W / 2, cy: lcy, escala: 4.2, rastro: 1 }, ...saidaAb } };
     tBatidas.push(tb);
@@ -517,14 +523,14 @@ function comAberturaDoEstilo(p: ProjetoDeVideo, estilo: TrocaDeImpacto, formato:
     explosaoGrandeDaLoja(W / 2, lcy, tb);
     if (frase) {
       const kF = Math.min(1, (W * 0.88) / frase.w), fw0 = Math.round(frase.w * kF), fh0 = Math.round(frase.h * kF);
-      const fy0 = Math.min(H * 0.8 - fh0, lcy + lh0 / 2 + H * 0.03);
+      const fy0 = Math.min(H * (naTv ? 0.72 : 0.8) - fh0, lcy + lh0 / 2 + H * 0.03);
       novaFrase = { ...frase, w: fw0, h: fh0, x: Math.round(W / 2 - fw0 / 2), y: Math.round(fy0), animacao: { ...ani('martelo', tf - 0.26, 0.26, 'pulsar'), origem: { cx: W / 2, cy: H / 2, escala: 4.5, rastro: 1 }, ...saidaAb } };
       batidaDaFrase = tf;
       telaDaAbertura.push({ efeito: 'soco-de-zoom', em: tf, dur: 0.16, forca: 0.25 });
     }
     if (logoDoCliente && ts != null) {
       telaDaAbertura.push({ efeito: 'imersao', em: ts - 0.1, dur: 0.45 });
-      const lw = W * 0.78, lh = H * 0.3, tc = ts + 0.32;
+      const lw = W * 0.78, lh = H * (naTv ? 0.42 : 0.3), tc = ts + 0.32;
       paredeExplodindo(H * 0.45, tc);
       explosaoGrandeDaLoja(W / 2, H * 0.45, tc);
       extrasNaFrente.push({ ...logo, id: 'logo-do-cliente-na-abertura', nome: 'Sua logo na abertura', src: logoDoCliente, x: Math.round((W - lw) / 2), y: Math.round(H * 0.45 - lh / 2), w: Math.round(lw), h: Math.round(lh), animacao: { ...ani('martelo', ts + 0.02, tc - ts - 0.02, 'respirar'), origem: { cx: W / 2, cy: H * 0.45, escala: 4.2, rastro: 1 } } } as Camada);
@@ -574,7 +580,7 @@ function comAberturaDoEstilo(p: ProjetoDeVideo, estilo: TrocaDeImpacto, formato:
     frente.push(tela('Confete da abertura (efeito)', 'confete', { inicio: 0.1, velocidade: 1.3 }, 1));
   }
   // monta na ordem: o que é de trás da frase, a frase, o de trás da logo, a logo, e o que cobre a tela por último
-  const resto = camadas.filter((x) => x !== logo && x !== frase);
+  const resto = camadas.filter((_, i) => i !== iLogo && i !== iFrase); // pelo lugar: na TV a logo e a frase são cópias maiores, e a original não pode ficar atrás
   const iFundo = Math.max(0, resto.findIndex((x) => x.nome === 'Fundo oficial')) + 1;
   const novas: Camada[] = [...resto.slice(0, iFundo), ...atrasDaFrase, ...(novaFrase ? [novaFrase] : []), ...atras, novaLogo, ...resto.slice(iFundo).filter((x) => !((estilo === 'fogo' || estilo === 'cacos' || estilo === 'natal') && (x.nome === 'Botão' || (logoDoCliente && x.nome === 'Logo do estabelecimento')))), ...extrasNaFrente, ...frente];
   // a abertura que cresce empurra o resto (sons e falas depois dela) pelo mesmo tanto
@@ -857,9 +863,8 @@ const logoDaPromocao = (id: string): LogoDaPasta | null => {
 export const logoDoEstilo = (e: EstiloDoConcorrente, s: SegmentoDeVideo): LogoDaPasta =>
   (e.logosDoSegmento?.[s.id] ?? e.logos).map(logoDaPromocao).find((x): x is LogoDaPasta => !!x) ?? logoDoSegmento(s);
 // F-468: estes 6 fundos ainda são a arte em pé com os lados borrados; na AMOSTRA deitada entra um fundo 16:9 de verdade (o fundo da pessoa nunca muda)
-const SO_EM_PE = new Set(['black-friday-fita', 'black-friday-fita-selos', 'natal-luzes-azul', 'natal-verde-dourado', 'ofertas-fogo-vermelho', 'palco-neon-vermelho']);
 const fundoDoEstilo = (e: EstiloDoConcorrente, pasta: SegmentoDoStudio, formato: FormatoDoc = FORMATO) => {
-  const todos = fundosDoSegmento(pasta), deitados = formato === '16:9' ? todos.filter((f) => !SO_EM_PE.has(f.id) && (e.troca === 'natal' || !f.id.startsWith('natal'))) : todos, fundos = deitados.length ? deitados : todos;
+  const todos = fundosDoSegmento(pasta), deitados = formato === '16:9' ? todos.filter((f) => fundoServeNoFormato(f.id, formato) && (e.troca === 'natal' || !f.id.startsWith('natal'))) : todos, fundos = deitados.length ? deitados : todos;
   return (e.fundo && fundos.find((f) => e.fundo!.test(`${f.id} ${f.nome}`))) || fundos[0];
 };
 const encarteDoEstilo = (pasta: SegmentoDoStudio, formato: FormatoDoc = FORMATO) => encartesDoSegmento(pasta).find((x) => (formatosDoEncarte(x) as string[]).includes(formato));
@@ -1017,8 +1022,8 @@ export function comPadraoDoMotor(p: ProjetoDeVideo, troca: TrocaDeImpacto, forma
       }
       if (x.nome === 'Preço') { const e = Math.min((W * (deitado ? 0.36 : 0.62)) / x.w, (H * (deitado ? 0.34 : 0.19)) / x.h); return [{ ...x, ...centro(coluna, H * (deitado ? 0.58 : 0.735) - (x.h * e) / 2, x.w * e, x.h * e) }]; }
       if (x.nome === 'Nome do produto' && x.tipo === 'texto') {
-        const texto = quantidadeJunta(x.texto), w = W * (deitado ? 0.48 : 0.92);
-        return [{ ...x, texto, acimaDoProduto: false, tamanho: Math.round(Math.min(H * (deitado ? 0.06 : 0.034), w / (Math.max(1, texto.length) * 0.58))), ...centro(meio, H * (deitado ? 0.08 : 0.272), w, H * (deitado ? 0.09 : 0.05)) }];
+        const texto = quantidadeJunta(x.texto), w = W * (deitado ? 0.4 : 0.92);
+        return [{ ...x, texto, acimaDoProduto: false, tamanho: Math.round(Math.min(H * (deitado ? 0.06 : 0.034), w / (Math.max(1, texto.length) * 0.58))), ...centro(deitado ? W * 0.345 : meio, H * (deitado ? 0.125 : 0.272), w, H * (deitado ? 0.09 : 0.05)) }];
       }
       if (x.nome === 'Logo do palco') { const e = Math.min((W * (deitado ? 0.27 : 0.92)) / x.w, (H * (deitado ? 0.32 : 0.24)) / x.h); return [{ ...x, ...centro(deitado ? W * 0.7 : coluna, H * 0.018, x.w * e, x.h * e) }]; }
       if (x.nome === 'Botão') return [{ ...x, x: Math.round(coluna - x.w / 2), y: Math.round(H * (deitado ? 0.83 : 0.875)) }];

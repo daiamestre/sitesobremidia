@@ -7,7 +7,7 @@
  */
 import indice from './capasEmVideo.json';
 
-export interface CapaEmVideo { video: string; poster: string; largura: number; altura: number; segundos: number; kb?: number; nome?: string; segmento?: string; tipo?: 'encarte' | 'palco' }
+export interface CapaEmVideo { video: string; poster: string; largura: number; altura: number; segundos: number; kb?: number; nome?: string; segmento?: string; tipo?: 'encarte' | 'palco' | 'modelo' }
 const CAPAS = indice as Record<string, CapaEmVideo>;
 
 /** a capa gravada do modelo (`encarte-<id>` ou `palco-<id>`), se existir */
@@ -18,3 +18,7 @@ export const chaveDaCapaDoPalco = (f: { id: string; todosSegmentos?: boolean }, 
 export const capaDoPalco = (f: { id: string; todosSegmentos?: boolean }, segmento?: string | null) => capaEmVideo(chaveDaCapaDoPalco(f, segmento));
 /** F-303: todas as capas gravadas (a Biblioteca de Loop) */
 export const todasAsCapas = () => Object.entries(CAPAS).map(([id, c]) => ({ id, ...c }));
+/** F-472: os MODELOS DE VÍDEO já gravados (nunca em tempo real), que passam nos cards junto com encartes e palcos */
+export const capasDosModelos = (formato: '16:9' | '9:16', segmento = 'mercado') => todasAsCapas()
+  .filter((c) => c.tipo === 'modelo' && c.segmento === segmento && (formato === '16:9') === (c.largura > c.altura))
+  .map((c) => ({ ...c, modelo: c.id.replace(/^modelo-/, '').replace(/-h$/, '') }));

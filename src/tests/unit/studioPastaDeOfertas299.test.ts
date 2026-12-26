@@ -50,6 +50,6 @@ describe('F-299: encartes e palco na mesma pasta do segmento', () => {
   });
   it('"Editar este modelo" vai direto para a edição (encarte: o editor; palco: a mesa do palco)', () => {
     expect(fs.readFileSync('src/components/studio/EncarteOficial.tsx', 'utf8')).toContain('export function enderecoDoEditorDoEncarte');
-    expect(fs.readFileSync('src/components/studio/PastaDeEncartes.tsx', 'utf8')).toContain('navegar(enderecoDoEditorDoEncarte(o, s.produtos, s.quantos))');
+    expect(fs.readFileSync('src/components/studio/PastaDeEncartes.tsx', 'utf8')).toContain('navegar(enderecoDoEditorDoEncarte(o, s.produtos, s.quantos, ');
   });
 });

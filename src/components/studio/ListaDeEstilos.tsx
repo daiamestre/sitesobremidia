@@ -68,7 +68,7 @@ export function ListaDeEstilos({ segmento, formato, ativo, aoEscolher, aoEscolhe
     <div className="space-y-2">
       <button type="button" onClick={() => setAberta((a) => !a)} aria-expanded={aberta} data-testid="abrir-lista-de-estilos"
         className="flex h-11 w-full items-center justify-between gap-2 rounded-xl border border-white/15 bg-white/5 px-3 text-left text-sm font-semibold text-white">
-        <span className="truncate">{nomeDoTema ?? 'Escolha o estilo do vídeo'}</span>
+        <span className="truncate">{nomeDoTema ?? (ativo ? estiloDoModelo(ativo)?.nome : null) ?? 'Escolha o estilo do vídeo'}</span>
         <ChevronDown className={`h-4 w-4 shrink-0 transition-transform ${aberta ? 'rotate-180' : ''}`} />
       </button>
       {aberta && (
