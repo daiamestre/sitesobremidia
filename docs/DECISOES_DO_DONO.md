@@ -215,3 +215,12 @@ Ordem do dono: a logo "Feirinha do Hortifrúti" (placa de madeira com alface) fi
 ## LOGO DO ENCARTE OCUPA O ESPAÇO TODO (17/12/2026)
 
 Ordem do dono: a logo do encarte é sempre do tamanho do espaço que ela pode ocupar (na Roleta de Ofertas, a roleta inteira), encaixada e fazendo parte da composição. Nunca logo pequena no meio do espaço. Continua camada trocável.
+
+---
+
+## MODELOS DE VÍDEO APROVADOS (26/12/2026)
+
+O dono aprovou os 6 modelos de impacto, em pé (9x16) e em TV deitada (16x9): Queima de Estoque (`video-explosao-de-fogo`), Concreto quebrando (`video-vidro-quebrando`), Onda de choque (`video-onda-de-choque`), Explosão de cinema (`video-explosao-de-cinema`), Encarte explosivo (`video-encarte-explosivo`) e Festa de ofertas (`video-festa-de-ofertas`).
+
+- São a referência para criar vídeos novos. O estilo deles (abertura, efeitos e trocas) só muda com pedido novo do dono.
+- A pessoa pode trocar fundo, logos, produtos, balões de preço e textos; nunca o estilo do vídeo.
