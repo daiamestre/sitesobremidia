@@ -29,6 +29,7 @@ Os arquivos de `public/studio/efeitos/` foram cortados no trecho do efeito, redu
 | explosao-em-anel-grande.mp4 | SOBRE MÍDIA (gerado por código: scripts/studio/efeitos/explosao-em-anel-grande.py, sem material de terceiros) | — |
 | parede-explodindo.mp4 | SOBRE MÍDIA (renderizado no Blender: scripts/studio/efeitos/parede-explodindo.py, sem material de terceiros) | — |
 | concreto-voando.mp4 | SOBRE MÍDIA (renderizado no Blender: scripts/studio/efeitos/concreto-voando.py, sem material de terceiros) | — |
+| estrelas-douradas.mp4 | SOBRE MÍDIA (renderizado no Blender: scripts/studio/efeitos/natal-vermelho.py, sem material de terceiros) | — |
 | fogo-3d-anel.mp4 | SOBRE MÍDIA (renderizado no Blender: scripts/studio/efeitos/fogo-3d-anel.py, sem material de terceiros) | — |
 | vidro-moldura.mp4 | MrWashingt0n | https://pixabay.com/videos/id-385632/ |
 | porta-de-aco.mp4 | olenchic (fundo verde trocado por preto — F-445) | https://pixabay.com/videos/id-166613/ |

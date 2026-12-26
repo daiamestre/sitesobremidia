@@ -563,7 +563,29 @@ function desenharBalaoEstrela(ctx: CanvasRenderingContext2D, c: CamadaSelo) {
  * cordão dourado saindo dele; "POR APENAS:" pequeno em branco, o inteiro GIGANTE em amarelo, os centavos brancos no alto à
  * direita e a unidade embaixo dos centavos. Levemente inclinada, com volume (degradê, brilho em cima e sombra).
  */
+function desenharPrecoSolto(ctx: CanvasRenderingContext2D, c: CamadaSelo) {
+  const bruto = (c.valor || '').trim(), fonte = c.fonte || 'anton', moeda = c.moeda ?? 'R$', base = (c.base || '').toUpperCase();
+  const [inteiro, cent] = bruto.includes(',') ? [bruto.split(',')[0], ',' + bruto.split(',')[1]] : [bruto, c.sufixo || ''];
+  const mede = (f: string, t: string) => { ctx.font = f; return ctx.measureText(t).width; };
+  ctx.save(); ctx.textBaseline = 'alphabetic'; ctx.textAlign = 'left';
+  const medidas = (ti: number) => { const tc = ti * 0.46, tm = ti * 0.24, tb = ti * 0.2, ar = ti * 0.05;
+    const lm = moeda ? mede(fonteCanvas(fonte, tm), moeda) + ar : 0, li = mede(fonteCanvas(fonte, ti), inteiro);
+    const ld = Math.max(mede(fonteCanvas(fonte, tc), cent), base ? mede(fonteCanvas(fonte, tb), base) : 0); return { tc, tm, tb, ar, lm, li, tot: lm + li + ar + ld }; };
+  // o grupo inteiro (R$, inteiro, centavos e unidade) encolhe junto: nada passa da placa
+  let ti = c.h * 1.12, m = medidas(ti); if (m.tot > c.w) { ti *= c.w / m.tot; m = medidas(ti); }
+  ctx.font = fonteCanvas(fonte, ti); const q = ctx.measureText(inteiro), alto = q.actualBoundingBoxAscent || ti * 0.75;
+  const x = -m.tot / 2, yb = alto / 2, xc = x + m.lm + m.li + m.ar;
+  ctx.shadowColor = 'rgba(0,0,0,.45)'; ctx.shadowBlur = ti * 0.03; ctx.shadowOffsetY = ti * 0.02;
+  ctx.fillStyle = c.corValor || '#ffffff'; ctx.fillText(inteiro, x + m.lm, yb);
+  const noAlto = (f: string, t: string, px: number, cor: string) => { ctx.font = f; const a = ctx.measureText(t.replace(',', '') || t).actualBoundingBoxAscent; ctx.fillStyle = cor; ctx.fillText(t, px, yb - alto + a); };
+  if (moeda) noAlto(fonteCanvas(fonte, m.tm), moeda, x, c.corMoeda || '#ffffff');
+  if (cent) noAlto(fonteCanvas(fonte, m.tc), cent, xc, c.corSufixo || '#ffffff');
+  if (base) { ctx.font = fonteCanvas(fonte, m.tb); ctx.fillStyle = c.corTexto || '#ffffff'; ctx.fillText(base, xc + m.ar, yb); }
+  ctx.restore();
+}
 function desenharBalaoEtiqueta(ctx: CanvasRenderingContext2D, c: CamadaSelo) {
+  // F-463: sem cor = só os números, para o preço assentar numa placa que já é o desenho (placa de Natal)
+  if (c.cor === 'rgba(0,0,0,0)') { desenharPrecoSolto(ctx, c); return; }
   const w = c.w, h = c.h, x0 = -w / 2, y0 = -h / 2, ponta = h * 0.42, r = h * 0.14;
   ctx.save();
   ctx.rotate(-0.05);
@@ -601,7 +623,7 @@ function desenharBalaoEtiqueta(ctx: CanvasRenderingContext2D, c: CamadaSelo) {
   const xa = x0 + ponta + w * 0.02, larg = w - ponta - w * 0.06;
   ctx.textBaseline = 'alphabetic'; ctx.textAlign = 'left';
   const topo = (c.topo || 'POR APENAS:').toUpperCase();
-  let tt = h * 0.15; ctx.font = fonteCanvas('poppins', tt, 800);
+  const tt = h * 0.15; ctx.font = fonteCanvas('poppins', tt, 800);
   ctx.fillStyle = c.corTopo || '#ffffff'; ctx.fillText(topo, xa, y0 + h * 0.22);
   // inteiro gigante + centavos à direita, o grupo centralizado na área útil
   let ti = h * 0.66; ctx.font = fonteCanvas(c.fonte || 'anton', ti);

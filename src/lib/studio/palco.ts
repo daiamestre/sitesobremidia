@@ -263,6 +263,18 @@ export const FUNDOS_DO_PALCO: FundoDoPalco[] = [
     corBotao: '#0a7a33', bordaBotao: '#ffd21f', corTema: '#0d5a2a',
     botoes: ['OFERTAS', 'NATAL', 'FELIZ NATAL'],
   },
+  {
+    // F-463 (referência r03): vermelho vivo, neve leve, estrelas douradas desfocadas e pinheiro, feito em 3D por nós
+    id: 'natal-vermelho', nome: 'Natal (vermelho com estrelas douradas)', estilo: 'Natal', todosSegmentos: true, nitido: true, semLogoNaArte: true,
+    titulo: { '9:16': { x: 0.04, y: 0.02, w: 0.92, h: 0.37 }, '16:9': { x: 0.235, y: 0.012, w: 0.53, h: 0.49 } },
+    logoPadrao: LOGOS_DE_PROMOCAO.find((l) => l.id === 'promocao-natal-de-ofertas-guirlanda') ?? LOGO_ALERTA_DE_OFERTA,
+    produto: { '9:16': { x: 0.29, y: 0.505, w: 0.42, h: 0.275 }, '16:9': { x: 0.415, y: 0.475, w: 0.17, h: 0.27 } },
+    nome_: { '9:16': { x: 0.06, y: 0.405, w: 0.88, h: 0.09, alinhamento: 'center' }, '16:9': { x: 0.19, y: 0.5, w: 0.215, h: 0.2, alinhamento: 'right' } },
+    preco: { '9:16': { cx: 0.8, cy: 0.64, d: 0.22 }, '16:9': { cx: 0.66, cy: 0.6, d: 0.2 } },
+    botao: { '9:16': { x: 0.28, y: 0.91, w: 0.44, h: 0.06 }, '16:9': { x: 0.366, y: 0.8, w: 0.268, h: 0.09 } },
+    corBotao: '#8b0010', bordaBotao: '#ffd21f', corTema: '#8b0010',
+    botoes: ['OFERTAS', 'NATAL', 'FELIZ NATAL'],
+  },
 ];
 /** F-259/F-360: os fundos de uma pasta — o fundo "todos os segmentos" aparece em qualquer uma (dono, 24/11/2026) */
 /**

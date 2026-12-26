@@ -110,7 +110,8 @@ describe('as telas', () => {
     const painel = fs.readFileSync('src/components/studio/ProdutosComFotos.tsx', 'utf8');
     expect(painel).toContain('produtos-quantidade');
     expect(painel).toContain('produtos-aviso-quantidade');
-    expect(fs.readFileSync('src/components/studio/PalcoDeOfertas.tsx', 'utf8')).toMatch(/\.slice\(0, s\.quantos\)/);
+    // F-445 (pedido do dono): no palco e no vídeo passam TODOS os produtos da lista que têm preço
+    expect(fs.readFileSync('src/components/studio/PalcoDeOfertas.tsx', 'utf8')).toMatch(/comPreco = useMemo\(\(\) => s\.produtos\.filter\(\(p\) => p\.preco != null\), \[s\.produtos\]\)/);
     const pasta = fs.readFileSync('src/components/studio/PastaDeEncartes.tsx', 'utf8');
     expect(pasta.match(/quantos=\{s\.quantos\}/g)?.length).toBeGreaterThanOrEqual(2); // F-306: o passo a passo usa o mesmo cartão
     expect(fs.readFileSync('src/pages/studioai/EncartePage.tsx', 'utf8')).toMatch(/encarteComQuantidade\(naPasta, lerQuantidade\(\)\)/);

@@ -202,7 +202,7 @@ export function linhasComEscala(c: PedacoDeTexto): { linhas: string[]; escalas: 
   paragrafos.forEach((paragrafo, pi) => {
     const s = esc ? esc[pi] : 1;
     const k = cor ? cor[pi] : null;
-    const palavras = paragrafo.split(/\s+/).filter(Boolean);
+    const palavras = paragrafo.split(/[^\S\u00a0]+/).filter(Boolean);
     if (!palavras.length) { linhas.push(''); escalas.push(s); cores.push(k); return; }
     let linha = '';
     for (const p of palavras) {

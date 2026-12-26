@@ -76,6 +76,8 @@ export interface ProjetoDeVideo {
   sons?: SomNoVideo[];
   /** F-449: modelo de impacto (ex.: Queima de Estoque): o estilo, as transições e as trocas de cena não mudam */
   estiloTravado?: string;
+  /** F-467: a receita do motor que gerou o vídeo; salvar o vídeo com ela é o que ensina o motor */
+  receita?: unknown;
 }
 
 /** a arte do editor de imagens que vai para o editor de vídeo (guardada na aba do navegador) */

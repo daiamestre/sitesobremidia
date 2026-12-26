@@ -14,7 +14,7 @@
 
 export type IdEfeitoDeTela =
   | 'chacoalhar' | 'chacoalhar-forte' | 'puxar' | 'tela-zonza' | 'embacar-e-focar' | 'soco-de-zoom' | 'clarao'
-  | 'troca-de-impacto' | 'tremor-continuo' | 'esticar' | 'calor' | 'concreto-quebrando' | 'imersao';
+  | 'troca-de-impacto' | 'tremor-continuo' | 'esticar' | 'calor' | 'concreto-quebrando' | 'imersao' | 'giro-sair' | 'giro-entrar';
 
 export interface EfeitoDeTela {
   efeito: IdEfeitoDeTela;
@@ -37,6 +37,8 @@ export const EFEITOS_DE_TELA: { id: IdEfeitoDeTela; nome: string; dur: number; d
   { id: 'troca-de-impacto', nome: 'Troca de impacto (padrão dos concorrentes)', dur: 0.6, descricao: 'Clarão + puxão da tela + tremor + embaçado que volta ao foco: a troca de produto/cena usada em todos os vídeos de referência.' },
   { id: 'concreto-quebrando', nome: 'Concreto preto quebrando', dur: 0.9, descricao: 'A parede de concreto preto atrás da logo racha a partir do ponto da batida e estoura em placas 3D que voam para a câmera, com poeira cinza, preenchendo a tela toda (sem fogo).' },
   { id: 'imersao', nome: 'Imersão (puxa o fundo para trás)', dur: 0.45, descricao: 'A cena inteira é puxada para o fundo com rastro de zoom (túnel) e volta ao lugar: a troca limpa do concorrente, sem chacoalhar nem esticar.' },
+  { id: 'giro-sair', nome: 'Giro que leva a cena', dur: 0.26, descricao: 'A cena inteira encolhe, inclina e gira num redemoinho espelhado, saindo da tela' },
+  { id: 'giro-entrar', nome: 'Giro que traz a cena', dur: 0.5, descricao: 'A cena chega gigante e inclinada, com rastro, e endireita no lugar' },
   { id: 'calor', nome: 'Calor do fogo (imagem turva)', dur: 1.2, descricao: 'A tela toda tremula em ondas finas e fica turva, como o ar sobre o asfalto quente, enquanto o fogo passa.' },
   { id: 'tremor-continuo', nome: 'Tremor contínuo', dur: 2.5, descricao: 'Tela tremendo baixinho o tempo todo (texto ou logo em destaque vibrando).' },
 ];
@@ -67,11 +69,11 @@ const PADRAO = Object.fromEntries(EFEITOS_DE_TELA.map((e) => [e.id, e.dur])) as 
 /** saltos sempre iguais (o vídeo sai idêntico a cada gravação) */
 function salto(n: number) { const x = Math.sin(n * 127.1 + 311.7) * 43758.5453; return (x - Math.floor(x)) * 2 - 1; }
 
-interface Pose { dx: number; dy: number; zoom: number; rot: number; borrar: number; rastroX: number; rastroY: number; fantasma: number; clarear: number; esticarX: number; esticarY: number; ondular: number; calor: number; aquecer: number; zoomRastro: number }
+interface Pose { dx: number; dy: number; zoom: number; rot: number; borrar: number; rastroX: number; rastroY: number; fantasma: number; clarear: number; esticarX: number; esticarY: number; ondular: number; calor: number; aquecer: number; zoomRastro: number; giroRastro: number; espelho: boolean }
 
 /** como a tela fica neste instante somando todos os efeitos ativos (medidas em fração da tela) */
 export function poseDaTela(lista: EfeitoDeTela[], t: number): Pose | null {
-  const p: Pose = { dx: 0, dy: 0, zoom: 0, rot: 0, borrar: 0, rastroX: 0, rastroY: 0, fantasma: 0, clarear: 0, esticarX: 0, esticarY: 0, ondular: 0, calor: 0, aquecer: 0, zoomRastro: 0 };
+  const p: Pose = { dx: 0, dy: 0, zoom: 0, rot: 0, borrar: 0, rastroX: 0, rastroY: 0, fantasma: 0, clarear: 0, esticarX: 0, esticarY: 0, ondular: 0, calor: 0, aquecer: 0, zoomRastro: 0, giroRastro: 0, espelho: false };
   let ativo = false;
   for (const e of expandir(lista)) {
     const dur = e.dur ?? PADRAO[e.efeito] ?? 0.3, u = (t - e.em) / dur, f = e.forca ?? 1;
@@ -114,6 +116,18 @@ export function poseDaTela(lista: EfeitoDeTela[], t: number): Pose | null {
         const k = u < 0.3 ? Math.sin((Math.PI / 2) * (u / 0.3)) : Math.pow((1 - u) / 0.7, 2);
         p.zoom -= 0.2 * f * k; p.zoomRastro += 0.065 * f * k; p.borrar += 0.004 * f * k; break;
       }
+      case 'giro-sair': {
+        // F-463 (r03, 6,85 s): a composição toda encolhe e inclina, depois rodopia com borrão concêntrico; em volta, a própria cena espelhada
+        const a = Math.min(1, u / 0.4), b = Math.max(0, (u - 0.4) / 0.6);
+        p.espelho = true; p.zoom += -0.24 * f * a + 0.5 * f * b * b; p.rot += 0.09 * f * a + 1.15 * f * b * b;
+        p.giroRastro += 0.34 * f * b; p.zoomRastro += 0.03 * f * b; p.borrar += 0.003 * f * b; break;
+      }
+      case 'giro-entrar': {
+        // F-463 (r03, 7,1 s): vem gigante e torta (-20°), com rastro de zoom, e assenta passando um pouquinho do ponto
+        const k = Math.pow(1 - u, 3), volta = Math.sin(Math.PI * Math.max(0, (u - 0.55) / 0.45)) * 0.012;
+        p.espelho = true; p.zoom += 1.9 * f * k - volta * f; p.rot += -0.42 * f * Math.pow(1 - u, 2.4) + volta * f;
+        p.zoomRastro += 0.085 * f * k; p.giroRastro += 0.12 * f * k; p.borrar += 0.006 * f * k; break;
+      }
       case 'tremor-continuo': { p.dx += salto(q) * 0.006 * f; p.dy += salto(q + 50) * 0.006 * f; break; }
     }
   }
@@ -121,6 +135,19 @@ export function poseDaTela(lista: EfeitoDeTela[], t: number): Pose | null {
 }
 
 let reserva: HTMLCanvasElement | null = null;
+
+/** A cena no meio e espelhada em volta (5 × 3), em meia resolução: montada uma vez por quadro, o rastro do giro só copia. */
+let mosaico: HTMLCanvasElement | null = null;
+function montarMosaico(W: number, H: number) {
+  if (!mosaico) mosaico = document.createElement('canvas');
+  const w = Math.round(W / 2), h = Math.round(H / 2);
+  if (mosaico.width !== w * 5 || mosaico.height !== h * 3) { mosaico.width = w * 5; mosaico.height = h * 3; }
+  const g = mosaico.getContext('2d')!;
+  for (let gx = -2; gx <= 2; gx++) for (let gy = -1; gy <= 1; gy++) {
+    g.setTransform(gx % 2 ? -1 : 1, 0, 0, gy ? -1 : 1, (gx + 2.5) * w, (gy + 1.5) * h);
+    g.drawImage(reserva!, -w / 2, -h / 2, w, h);
+  }
+}
 
 /** aplica os efeitos de tela sobre o que já está desenhado em `ctx` (chamar no FIM do quadro) */
 export function aplicarEfeitosDeTela(ctx: CanvasRenderingContext2D, lista: EfeitoDeTela[] | null | undefined, t: number) {
@@ -136,25 +163,28 @@ export function aplicarEfeitosDeTela(ctx: CanvasRenderingContext2D, lista: Efeit
   ctx.setTransform(1, 0, 0, 1, 0, 0);
   // a tela andando nunca mostra borda: aumenta o bastante para cobrir o deslocamento
   const cobrir = 1 + 2 * Math.max(Math.abs(p.dx) + p.rastroX, Math.abs(p.dy) + p.rastroY) + Math.abs(p.rot) * 1.2 + p.fantasma * 2;
-  const zoom = (1 + p.zoom) * cobrir;
-  const copia = (ox: number, oy: number, z: number, alfa: number) => {
+  const zoom = (1 + p.zoom) * (p.espelho ? 1 : cobrir);
+  const copia = (ox: number, oy: number, z: number, alfa: number, giro = 0) => {
     ctx.globalAlpha = alfa;
     ctx.setTransform(1, 0, 0, 1, 0, 0);
-    ctx.translate(W / 2 + (p.dx + ox) * W, H / 2 + (p.dy + oy) * H); ctx.rotate(p.rot); ctx.scale(z, z);
+    ctx.translate(W / 2 + (p.dx + ox) * W, H / 2 + (p.dy + oy) * H); ctx.rotate(p.rot + giro); ctx.scale(z, z);
     // esticar: preso na borda de trás, a imagem se estica para o lado puxado (cresce, então nunca mostra borda)
     if (p.esticarX) { const ax = -Math.sign(p.esticarX) * W / 2; ctx.translate(ax, 0); ctx.scale(1 + Math.abs(p.esticarX), 1); ctx.translate(-ax, 0); }
     if (p.esticarY) { const ay = -Math.sign(p.esticarY) * H / 2; ctx.translate(0, ay); ctx.scale(1, 1 + Math.abs(p.esticarY)); ctx.translate(0, -ay); }
-    ctx.drawImage(reserva!, -W / 2, -H / 2);
+    // giro: a cena continua espelhada para todos os lados, então encolher e rodar nunca mostra borda preta
+    if (p.espelho) ctx.drawImage(mosaico!, -2.5 * W, -1.5 * H, 5 * W, 3 * H);
+    else ctx.drawImage(reserva!, -W / 2, -H / 2);
   };
+  if (p.espelho) montarMosaico(W, H);
   ctx.filter = p.borrar > 0.0005 ? `blur(${(p.borrar * m).toFixed(1)}px)` : 'none';
   ctx.clearRect(0, 0, W, H);
   // rastro de movimento: média de cópias ao longo do caminho (a primeira inteira, as outras pesando 1/(i+1))
   // imersão: as cópias maiores vêm primeiro (cobrem a tela inteira, nunca aparece borda) e as menores por cima = túnel de zoom
-  const n = p.rastroX + p.rastroY > 0.002 || p.zoomRastro > 0.002 ? 6 : 1;
+  const n = p.giroRastro > 0.01 ? 9 : p.rastroX + p.rastroY > 0.002 || p.zoomRastro > 0.002 ? 6 : 1;
   for (let i = 0; i < n; i++) {
     const s = n > 1 ? i / (n - 1) - 0.5 : 0;
     const z = zoom * (1 + (n - 1 - i) * p.zoomRastro);
-    copia(s * p.rastroX * Math.sign(p.dx || 1), s * p.rastroY * Math.sign(p.dy || 1), z, 1 / (i + 1));
+    copia(s * p.rastroX * Math.sign(p.dx || 1), s * p.rastroY * Math.sign(p.dy || 1), z, 1 / (i + 1), s * p.giroRastro);
   }
   if (p.fantasma > 0.001) { copia(p.fantasma, p.fantasma * 0.4, zoom * (1 + p.fantasma), 0.45); copia(-p.fantasma, -p.fantasma * 0.3, zoom, 0.3); }
   ctx.filter = 'none';
@@ -241,7 +271,7 @@ function concreto(ctx: CanvasRenderingContext2D, s: number, dur: number, f: numb
     }
     // anel lascado em volta da cratera
     ctx.strokeStyle = 'rgba(0,0,0,0.9)'; ctx.lineWidth = 5 * u; ctx.beginPath();
-    for (let q = 0; q <= 40; q++) { const an = (q / 40) * TAU, rr = R0 * (1.05 + 0.12 * salto(semente + q * 3)); q ? ctx.lineTo(ox + Math.cos(an) * rr, oy + Math.sin(an) * rr) : ctx.moveTo(ox + Math.cos(an) * rr, oy + Math.sin(an) * rr); }
+    for (let q = 0; q <= 40; q++) { const an = (q / 40) * TAU, rr = R0 * (1.05 + 0.12 * salto(semente + q * 3)); if (q) ctx.lineTo(ox + Math.cos(an) * rr, oy + Math.sin(an) * rr); else ctx.moveTo(ox + Math.cos(an) * rr, oy + Math.sin(an) * rr); }
     ctx.stroke();
   }
   // 2) F-456 (dono: "pedaços se despedaçando em 3D ultra realista"): blocos GROSSOS de parede em 3D de verdade — prisma extrudado
@@ -288,7 +318,7 @@ function concreto(ctx: CanvasRenderingContext2D, s: number, dur: number, f: numb
     blocos.push({ z: tam, desenha: () => {
       // rastro de movimento (borrão para fora)
       ctx.globalAlpha = alfa * 0.18; ctx.fillStyle = '#0a0a0a';
-      ctx.beginPath(); fr.forEach((pt, q) => { const [X, Y] = proj(pt); const dx = -Math.cos(ang) * tam * 0.5, dy = -Math.sin(ang) * tam * 0.5; q ? ctx.lineTo(X + dx, Y + dy) : ctx.moveTo(X + dx, Y + dy); }); ctx.closePath(); ctx.fill();
+      ctx.beginPath(); fr.forEach((pt, q) => { const [X, Y] = proj(pt); const dx = -Math.cos(ang) * tam * 0.5, dy = -Math.sin(ang) * tam * 0.5; if (q) ctx.lineTo(X + dx, Y + dy); else ctx.moveTo(X + dx, Y + dy); }); ctx.closePath(); ctx.fill();
       ctx.globalAlpha = alfa;
       const vis = faces.map((fc) => {
         let nx = 0, ny = 0, nz = 0, zc = 0; const P = fc.pts;

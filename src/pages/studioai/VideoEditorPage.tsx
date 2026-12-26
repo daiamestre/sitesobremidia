@@ -23,6 +23,7 @@ import { PublicarDialog } from '@/components/studioai/PublicarDialog';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { useAuth } from '@/contexts/AuthContext';
 import { supabase } from '@/integrations/supabase/client';
+import { receitaValida } from '@/lib/studio/video/criacao';
 import { uploadToR2 } from '@/lib/r2Upload';
 import { guardarNoAcervo, type TipoNoAcervo } from '@/lib/studio/acervo';
 import { TAMANHO_DOC, alturaDoTexto, alturaDosItens, forma, imagem, itens, selo, texto, type Camada, type Documento, type FormatoDoc, telaDoFormato } from '@/lib/studio/documento';
@@ -126,7 +127,7 @@ export function EditorDeVideo({ embutido = false, projetoInicial = null, nomeIni
   const projetoId = embutido ? undefined : params.projetoId;
   const navegar = useNavigate();
   const qc = useQueryClient();
-  const { user } = useAuth();
+  const { user, isOwner } = useAuth();
   const saldo = useQuery({ queryKey: ['studio-ai-saldo'], queryFn: meuSaldo, staleTime: 30_000 });
   const clienteId = saldo.data?.cliente ?? null;
   const maxGaleria = clienteId ? 20 : 180; // anunciante: até 20 s (regra das mídias dele)
@@ -458,13 +459,23 @@ export function EditorDeVideo({ embutido = false, projetoInicial = null, nomeIni
   });
 
   const agir = async (n: string, f: () => Promise<void>) => { setOcupado(n); try { await f(); } catch (e) { toast.error((e as Error).message || 'Não foi possível concluir.'); } finally { setOcupado(null); } };
+  // F-467: o vídeo salvo já ensina o motor; o dono também aprova direto, para toda a empresa
+  const aprovarComoExemplo = async () => {
+    const receita = p.receita;
+    if (!receitaValida(receita)) throw new Error('Este vídeo não foi criado pelos modelos novos.');
+    const db = supabase as unknown as { rpc: (n: string, a: Record<string, unknown>) => Promise<{ error: { message: string } | null }> };
+    const { error } = await db.rpc('studio_conhecimento_publicar', { p_escopo: 'empresa', p_tipo: 'referencia', p_chave: `video-${receita.id}`.slice(0, 80), p_conteudo: receita, p_motivo: 'Vídeo aprovado como exemplo' });
+    if (error) throw new Error(error.message);
+    void qc.invalidateQueries({ queryKey: ['studio-videos-aprovados'] });
+    toast.success('Vídeo aprovado! Ele vai servir de exemplo para os próximos.');
+  };
   const salvar = () => agir('salvar', async () => {
     if (enviando > 0) throw new Error('Espere terminar de guardar as mídias na nuvem (alguns segundos) e salve de novo.');
     if ([...p.clipes.map((c) => c.src), ...p.audios.map((a) => a.src)].some((s) => s.startsWith('blob:'))) throw new Error('Alguma mídia não foi guardada na nuvem. Remova-a e adicione de novo.');
     const id = await salvarProjeto({ id: idProjeto, modeloId: 'video', nome: nome.trim() || 'Meu vídeo', formato: p.formato, dados: p as unknown as Record<string, unknown>, miniatura: null });
     setIdProjeto(id);
     if (!projetoId) navegar(`/studio/video/${id}`, { replace: true });
-    void qc.invalidateQueries({ queryKey: ['studio-projetos'] });
+    void qc.invalidateQueries({ queryKey: ['studio-projetos'] }); void qc.invalidateQueries({ queryKey: ['studio-videos-aprovados'] });
     toast.success('Projeto de vídeo salvo em Meus Projetos.');
   });
   const exportar = () => agir('exportar', async () => {
@@ -509,7 +520,7 @@ export function EditorDeVideo({ embutido = false, projetoInicial = null, nomeIni
     // F-310: o modelo do vídeo salvo vai para o acervo do SOBRE MÍDIA, no segmento em que foi criado (silencioso)
     guardarNoAcervo({ tipo: mesa?.modeloDoVideo?.tipo ?? 'arte', segmento: mesa?.modeloDoVideo?.segmento, nome: mesa?.modeloDoVideo?.nome ?? (nome.trim() || 'Meu vídeo'), url: enviado.capa, video: enviado.video, dados: { ...(mesa?.modeloDoVideo?.dados ?? { videoDoEditor: true }), chave: `projeto:${id}` } });
     if (!projetoId && !embutido) navegar(`/studio/video/${id}`, { replace: true });
-    void qc.invalidateQueries({ queryKey: ['studio-projetos'] });
+    void qc.invalidateQueries({ queryKey: ['studio-projetos'] }); void qc.invalidateQueries({ queryKey: ['studio-videos-aprovados'] });
     if (publicar) {
       if (total > maxGaleria) { toast.success('Vídeo salvo em Meus Projetos.'); toast.error(`Para as telas, o vídeo pode ter até ${maxGaleria} s (este tem ${Math.round(total)} s). Corte para publicar.`); return; }
       toast.success('Vídeo salvo em Meus Projetos. Agora escolha a tela para publicar.');
@@ -621,6 +632,7 @@ export function EditorDeVideo({ embutido = false, projetoInicial = null, nomeIni
             <button type="button" onClick={() => salvarEmMeusProjetos(false)} disabled={!!ocupado} className="flex h-11 items-center justify-center gap-1.5 rounded-lg bg-[#5D1BFF] text-sm font-semibold text-white" data-testid="video-salvar-projetos">{ocupado === 'salvar-projeto' ? <Loader2 className="h-4 w-4 animate-spin" /> : <FolderOpen className="h-4 w-4" />}Salvar em Meus Projetos</button>
             <button type="button" onClick={() => salvarEmMeusProjetos(true)} disabled={!!ocupado} className="flex h-11 items-center justify-center gap-1.5 rounded-lg bg-[#25D366] text-sm font-bold text-[#0b2a17]" data-testid="video-salvar-publicar">{ocupado === 'salvar-publicar' ? <Loader2 className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4" />}Salvar e publicar numa tela</button>
             <button type="button" onClick={() => baixar(exportado.v.video, nomeDoArquivo(nome).replace(/\.png$/i, '') + '.' + exportado.v.ext)} className="flex h-11 items-center justify-center gap-1.5 rounded-lg border border-white/15 text-sm text-white" data-testid="video-baixar"><Download className="h-4 w-4" />Baixar no aparelho</button>
+            {isOwner && p.receita ? <button type="button" onClick={() => agir('aprovar', aprovarComoExemplo)} disabled={!!ocupado} data-testid="video-aprovar" className="flex h-11 items-center justify-center gap-1.5 rounded-lg bg-[#FFD400] text-sm font-bold text-black disabled:opacity-60">Aprovar este vídeo como exemplo</button> : null}
           </div>
         </div>
   );

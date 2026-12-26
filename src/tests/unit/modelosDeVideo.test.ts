@@ -60,6 +60,18 @@ describe('modelos de vídeo por segmento', () => {
           const produtos = p.clipes.filter((c) => c.documento?.camadas.some((x) => x.nome === 'Produto')).length;
           expect(camadas(p).filter((c) => c.nome === 'Logo passando na troca').length, `${s.id} ${m.id}`).toBe(produtos);
         }
+        // F-463: no Natal a troca é o giro em mosaico com a chuva de estrelas, uma em cada entrada de produto
+        else if (e.troca === 'natal') {
+          const produtos = p.clipes.filter((c) => c.documento?.camadas.some((x) => x.nome === 'Produto')).length;
+          expect(produtos, `${s.id} ${m.id}`).toBeGreaterThan(0);
+          expect(camadas(p).filter((c) => c.nome === 'Estrelas da troca (efeito)').length, `${s.id} ${m.id}`).toBe(produtos);
+        }
+        // F-464: no encarte a troca é a faixa diagonal que cruza a tela (referência r08), não a filmagem da explosão
+        else if (e.troca === 'explosao') {
+          const produtos = p.clipes.filter((c) => c.documento?.camadas.some((x) => x.nome === 'Produto')).length;
+          expect(camadas(p).filter((c) => c.nome === 'Faixa da passagem').length, `${s.id} ${m.id}`).toBeGreaterThanOrEqual(Math.max(2, produtos));
+          expect(trocas.length, `${s.id} ${m.id}`).toBe(0);
+        }
         else expect(trocas.length, `${s.id} ${m.id}`).toBeGreaterThanOrEqual(2);
         for (const c of p.clipes) { const ids = (c.documento?.camadas ?? []).map((x) => x.id); expect(new Set(ids).size, `${m.id} ${c.nome}`).toBe(ids.length); }
         for (const t of trocas) expect(t).toMatchObject({ tipo: 'efeito', efeito: TROCAS_DE_IMPACTO[e.troca].efeito });

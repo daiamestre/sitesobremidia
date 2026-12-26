@@ -801,5 +801,126 @@
   "nome": "Feirinha do Hortifrúti",
   "segmento": "hortifruti",
   "tipo": "encarte"
+ },
+ "palco-natal-vermelho": {
+  "video": "/studio/capas/palco-natal-vermelho.mp4",
+  "poster": "/studio/capas/palco-natal-vermelho.jpg",
+  "largura": 540,
+  "altura": 960,
+  "segundos": 7.8,
+  "kb": 755,
+  "nome": "Natal (vermelho com estrelas douradas)",
+  "segmento": "mercado",
+  "tipo": "palco"
+ },
+ "palco-natal-vermelho--farmacia": {
+  "video": "/studio/capas/palco-natal-vermelho--farmacia.mp4",
+  "poster": "/studio/capas/palco-natal-vermelho--farmacia.jpg",
+  "largura": 540,
+  "altura": 960,
+  "segundos": 7.8,
+  "kb": 766,
+  "nome": "Natal (vermelho com estrelas douradas)",
+  "segmento": "farmacia",
+  "tipo": "palco"
+ },
+ "palco-natal-vermelho--padaria": {
+  "video": "/studio/capas/palco-natal-vermelho--padaria.mp4",
+  "poster": "/studio/capas/palco-natal-vermelho--padaria.jpg",
+  "largura": 540,
+  "altura": 960,
+  "segundos": 7.8,
+  "kb": 726,
+  "nome": "Natal (vermelho com estrelas douradas)",
+  "segmento": "padaria",
+  "tipo": "palco"
+ },
+ "palco-natal-vermelho--adega": {
+  "video": "/studio/capas/palco-natal-vermelho--adega.mp4",
+  "poster": "/studio/capas/palco-natal-vermelho--adega.jpg",
+  "largura": 540,
+  "altura": 960,
+  "segundos": 7.8,
+  "kb": 736,
+  "nome": "Natal (vermelho com estrelas douradas)",
+  "segmento": "adega",
+  "tipo": "palco"
+ },
+ "palco-natal-vermelho--acougue": {
+  "video": "/studio/capas/palco-natal-vermelho--acougue.mp4",
+  "poster": "/studio/capas/palco-natal-vermelho--acougue.jpg",
+  "largura": 540,
+  "altura": 960,
+  "segundos": 7.8,
+  "kb": 727,
+  "nome": "Natal (vermelho com estrelas douradas)",
+  "segmento": "acougue",
+  "tipo": "palco"
+ },
+ "palco-natal-vermelho--suplementos": {
+  "video": "/studio/capas/palco-natal-vermelho--suplementos.mp4",
+  "poster": "/studio/capas/palco-natal-vermelho--suplementos.jpg",
+  "largura": 540,
+  "altura": 960,
+  "segundos": 7.8,
+  "kb": 757,
+  "nome": "Natal (vermelho com estrelas douradas)",
+  "segmento": "suplementos",
+  "tipo": "palco"
+ },
+ "palco-natal-vermelho--hortifruti": {
+  "video": "/studio/capas/palco-natal-vermelho--hortifruti.mp4",
+  "poster": "/studio/capas/palco-natal-vermelho--hortifruti.jpg",
+  "largura": 540,
+  "altura": 960,
+  "segundos": 7.8,
+  "kb": 711,
+  "nome": "Natal (vermelho com estrelas douradas)",
+  "segmento": "hortifruti",
+  "tipo": "palco"
+ },
+ "palco-natal-vermelho--pet": {
+  "video": "/studio/capas/palco-natal-vermelho--pet.mp4",
+  "poster": "/studio/capas/palco-natal-vermelho--pet.jpg",
+  "largura": 540,
+  "altura": 960,
+  "segundos": 7.8,
+  "kb": 772,
+  "nome": "Natal (vermelho com estrelas douradas)",
+  "segmento": "pet",
+  "tipo": "palco"
+ },
+ "palco-natal-vermelho--beleza": {
+  "video": "/studio/capas/palco-natal-vermelho--beleza.mp4",
+  "poster": "/studio/capas/palco-natal-vermelho--beleza.jpg",
+  "largura": 540,
+  "altura": 960,
+  "segundos": 7.8,
+  "kb": 728,
+  "nome": "Natal (vermelho com estrelas douradas)",
+  "segmento": "beleza",
+  "tipo": "palco"
+ },
+ "palco-natal-vermelho--eletronicos": {
+  "video": "/studio/capas/palco-natal-vermelho--eletronicos.mp4",
+  "poster": "/studio/capas/palco-natal-vermelho--eletronicos.jpg",
+  "largura": 540,
+  "altura": 960,
+  "segundos": 7.8,
+  "kb": 753,
+  "nome": "Natal (vermelho com estrelas douradas)",
+  "segmento": "eletronicos",
+  "tipo": "palco"
+ },
+ "palco-natal-vermelho--moda": {
+  "video": "/studio/capas/palco-natal-vermelho--moda.mp4",
+  "poster": "/studio/capas/palco-natal-vermelho--moda.jpg",
+  "largura": 540,
+  "altura": 960,
+  "segundos": 7.8,
+  "kb": 699,
+  "nome": "Natal (vermelho com estrelas douradas)",
+  "segmento": "moda",
+  "tipo": "palco"
  }
 }

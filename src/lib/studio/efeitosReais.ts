@@ -62,6 +62,8 @@ export const EFEITOS_REAIS: EfeitoReal[] = [
   { id: 'parede-explodindo', nome: 'Parede de concreto explodindo (3D)', grupo: 'fumaca', dur: 1.5, laco: false, proporcao: 16 / 9, autor: 'SOBRE MÍDIA', pagina: '' },
   // F-461 (dono): pedaços grandes da parede 3D que vêm PARA A FRENTE da logo depois da batida (scripts/studio/efeitos/concreto-voando.py).
   { id: 'concreto-voando', nome: 'Concreto voando para a frente (3D)', grupo: 'fumaca', dur: 1.2, laco: false, proporcao: 16 / 9, autor: 'SOBRE MÍDIA', pagina: '' },
+  // F-463 (dono): estrelas e papéis dourados que explodem do centro (scripts/studio/efeitos/natal-vermelho.py estouro).
+  { id: 'estrelas-douradas', nome: 'Estrelas douradas explodindo (3D)', grupo: 'festa', dur: 1.3, laco: false, proporcao: 1, autor: 'SOBRE MÍDIA', pagina: '' },
   // F-462 (dono): anel de fogo 3D laranja com fumaça (Mantaflow no Blender: scripts/studio/efeitos/fogo-3d-anel.py), a logo fica no furo.
   { id: 'fogo-3d-anel', nome: 'Anel de fogo 3D (fumaça em círculo)', grupo: 'fumaca', dur: 1.2, laco: false, proporcao: 16 / 9, autor: 'SOBRE MÍDIA', pagina: '' },
 ];
@@ -321,13 +323,15 @@ export function desenharEfeito(ctx: CanvasRenderingContext2D, c: CamadaEfeito, t
   const q = quadroDoEfeito(ctx, c, tempo, totalDaArte);
   if (!q || q.alfa <= 0) return;
   // F-458: no modo 'alfa' a filmagem tem o dobro da altura (cor em cima, opacidade embaixo)
-  const emp = c.mistura === 'alfa', qh = emp ? q.h / 2 : q.h;
+  // F-463: o PÔSTER (imagem parada enquanto a filmagem carrega) não é empilhado: lido como empilhado, ele cobria a arte inteira
+  const parada = typeof HTMLImageElement !== 'undefined' && q.fonte instanceof HTMLImageElement;
+  const emp = c.mistura === 'alfa' && !parada, qh = emp ? q.h / 2 : q.h;
   const r = Math.max(c.w / q.w, c.h / qh);
   // F-445: 'esticado' estica a filmagem deitada para o alto (a largura fica só N× a caixa): labareda alta e NÍTIDA em vez de ampliada 8×
   const [dw, dh] = c.esticado ? [c.w * Math.max(1, c.esticado), c.h] : [q.w * r, qh * r];
   // a âncora: o fogo nasce embaixo (a base da filmagem fica na base da caixa); o resto, pelo meio
   const y0 = c.ancora === 'baixo' ? c.h / 2 - dh : c.ancora === 'cima' ? -c.h / 2 : -dh / 2;
-  const modo = c.mistura ?? 'chave';
+  const modo = c.mistura === 'alfa' && !emp ? 'chave' : c.mistura ?? 'chave';
   // a parte da filmagem que cai dentro da caixa (em 0..1) e quanto esfumar cada borda (a da base fica firme no fogo do chão)
   const u0 = (dw - c.w) / 2 / dw, v0 = (-c.h / 2 - y0) / dh;
   const janela: [number, number, number, number] = [u0, v0, 1 - u0, v0 + c.h / dh];

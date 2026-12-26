@@ -42,7 +42,11 @@ import type { ImpactoDoPalco } from '@/lib/studio/impacto';
 import { AssistenteDeCriacao, type EtapaDoAssistente } from './AssistenteDeCriacao';
 import type { TipoDeTransicao } from '@/lib/studio/video/linha';
 import { CHAVE_PROJETO_DO_CORE } from '@/lib/studio/video/doCore';
-import { ESTILOS_DOS_CONCORRENTES, amostraDoModelo, estiloDoModelo, movimentoDoModelo, projetoNoModelo } from '@/lib/studio/video/modelosDeVideo';
+import { amostraDoModelo, estiloDoModelo, movimentoDoModelo, projetoNoModelo } from '@/lib/studio/video/modelosDeVideo';
+import { EscolhaDoTamanho } from '@/components/studio/EscolhaDoTamanho';
+import { estiloDaReceita, logoDaReceita, type ReceitaDeVideo } from '@/lib/studio/video/criacao';
+import { ListaDeEstilos } from '@/components/studio/ListaDeEstilos';
+import { PreviaDoMotor } from '@/components/studio/PreviaDoMotor';
 import { cn } from '@/lib/utils';
 import { useFotosDosEncartes, fotoDoExemplo, noCentro } from './EncartesDoStudio';
 import { CapaQueGira, type Slide } from '@/components/media/CapaQueGira';
@@ -251,6 +255,8 @@ export function PalcoDeOfertas({ segmento = 'mercado' }: { segmento?: SegmentoDo
   const idsDosModelos = useMemo(() => [...fundos.map((f) => f.id), ...(segmento === 'mercado' ? [''] : [])], [fundos, segmento]);
   const brutoDoLink = params.get('modelo');
   const modeloDoLink = brutoDoLink == null ? null : brutoDoLink === 'desenhado' ? '' : brutoDoLink;
+  // F-467: o tamanho é a primeira tela; dali em diante tudo é montado nele
+  const escolhendoTamanho = modeloDoLink == null && !params.get('tamanho');
   const escolhendoModelo = idsDosModelos.length > 1 && (modeloDoLink == null || !idsDosModelos.includes(modeloDoLink));
   // F-306 (pedido do dono): escolher o modelo abre o ASSISTENTE passo a passo; no fim, a tela de edição de sempre
   const escolherModelo = (id: string) => setParams((p) => { p.set('modelo', id || 'desenhado'); p.set('assistente', '1'); p.set('passo', '1'); return p; });
@@ -299,7 +305,7 @@ export function PalcoDeOfertas({ segmento = 'mercado' }: { segmento?: SegmentoDo
     try { localStorage.setItem(chaveOpcoes, JSON.stringify({ fundoId, formato, porFundo: porFundo.current })); } catch { /* sem armazenamento */ }
   }, [chaveOpcoes, fundoId, textoBotao, movimento, formato, ajustes]);
 
-  // F-244: só os produtos escolhidos passam no palco
+  // F-445: passam todos os produtos da lista que têm preço
   const comPreco = useMemo(() => s.produtos.filter((p) => p.preco != null), [s.produtos]);
   // F-300: a LOCUÇÃO (opcional): o agente locutor fala a loja, os produtos e os preços; as falas entram no vídeo
   const [locucao, setLocucao] = useState<LocucaoDoVideo | null>(null);
@@ -339,10 +345,49 @@ export function PalcoDeOfertas({ segmento = 'mercado' }: { segmento?: SegmentoDo
   // F-444 (pedido do dono): o MODELO de vídeo escolhido (null = Impacto Animado). `antesDoModelo` = o movimento do Impacto Animado
   const [modeloDeVideo, setModeloDeVideo] = useState<string | null>(null);
   const antesDoModelo = useRef<MovimentoDoPalco | null>(null);
+  // F-467: balão e estilo de texto escolhidos pela pessoa nunca são trocados por um modelo
+  const balaoEscolhido = useRef(false);
+  const textoEscolhido = useRef(false);
+  const escolherBalao = (b: MovimentoDoPalco['balao'] | null) => {
+    balaoEscolhido.current = !!b;
+    setMovimento((m) => ({ ...m, balao: b ?? undefined }));
+  };
   const escolherModeloDeVideo = (id: string | null) => {
     if (!antesDoModelo.current) antesDoModelo.current = movimento;
-    setMovimento((m) => movimentoDoModelo(id, m, antesDoModelo.current ?? m));
+    const anterior = modeloDeVideo;
+    const daPessoa = { anterior, balao: balaoEscolhido.current, texto: textoEscolhido.current };
+    setMovimento((m) => movimentoDoModelo(id, m, antesDoModelo.current ?? m, daPessoa));
     setModeloDeVideo(id);
+    // F-465: a frase que veio de um vídeo criado sai junto com ele; a que a pessoa escreveu fica
+    const daCriacao = fraseCriada.current;
+    if (daCriacao && !id?.startsWith('video-criado')) {
+      setMovimento((m) => (m.impacto?.textoAbertura === daCriacao ? { ...m, impacto: { ...m.impacto, textoAbertura: '' } } : m));
+      fraseCriada.current = '';
+    }
+  };
+  // F-465: vídeo criado pelo motor — cenário, logo, modelo e frase da receita entram; tudo continua editável
+  const fraseCriada = useRef('');
+  const [receitaAtual, setReceitaAtual] = useState<ReceitaDeVideo | null>(null);
+  const logoDoMotor = useRef<string | null>(null);
+  const usarReceita = (receita: ReceitaDeVideo) => {
+    estiloDaReceita(receita);
+    setReceitaAtual(receita);
+    // F-467: fundo e logo da pessoa ficam; sem logo escolhida, entra a do estilo (e só ela é trocada depois)
+    const logo = logoDaReceita(receita);
+    if (logo && (!logoDoPalco || logoDoPalco.id === logoDoMotor.current)) { escolherLogo(logo); logoDoMotor.current = logo.id; }
+    escolherModeloDeVideo(receita.id);
+    const anterior = fraseCriada.current;
+    setMovimento((m) => (!m.impacto?.textoAbertura || m.impacto.textoAbertura === anterior ? { ...m, impacto: { ...m.impacto, textoAbertura: receita.frase } } : m));
+    fraseCriada.current = receita.frase;
+  };
+  const receitaNaTela = receitaAtual && receitaAtual.id === modeloDeVideo ? receitaAtual : null;
+  const fundoSugerido = receitaNaTela && receitaNaTela.palco !== fundoId ? fundos.find((f) => f.id === receitaNaTela.palco) ?? null : null;
+  const logoDoEstilo = receitaNaTela ? logoDaReceita(receitaNaTela) : null;
+  const logoSugerida = logoDoEstilo && logoDoEstilo.id !== logoDoPalco?.id ? logoDoEstilo : null;
+  const usarFundoSugerido = (id: string) => {
+    const feito = movimento;
+    trocarFundo(id);
+    setMovimento(feito); // o que já foi escolhido no passo a passo continua
   };
   const fimDoDemo = useRef<ReturnType<typeof setTimeout>>();
   useEffect(() => () => clearTimeout(fimDoDemo.current), []);
@@ -521,7 +566,10 @@ export function PalcoDeOfertas({ segmento = 'mercado' }: { segmento?: SegmentoDo
   const noCelular = useIsMobile();
   const mover = (k: keyof MovimentoDoPalco, v: string) => setMovimento((m) => ({ ...m, [k]: v }));
   // P-34: o pacote de impacto (trilha, sons, efeitos, abertura e fechamento) fica guardado junto do movimento, por modelo
-  const mudarImpacto = (mudou: Partial<ImpactoDoPalco>) => setMovimento((m) => ({ ...m, impacto: { ...(m.impacto ?? {}), ...mudou } }));
+  const mudarImpacto = (mudou: Partial<ImpactoDoPalco>) => {
+    if ('modeloDeTexto' in mudou || 'fonteDoTexto' in mudou) textoEscolhido.current = true;
+    setMovimento((m) => ({ ...m, impacto: { ...(m.impacto ?? {}), ...mudou } }));
+  };
   // F-436 (pedido do dono): a frase fica parada na prévia para ser arrastada; "Ver o vídeo" volta a tocar
   const previaDaFrase = (produto: Parameters<typeof vinhetaDoPalco>[1] | undefined, aoVerVideo?: () => void) => produto && (
     <PreviaDaFrase qual={fraseEmEdicao} aoQual={setFraseEmEdicao} aoVerVideo={aoVerVideo}
@@ -558,12 +606,18 @@ export function PalcoDeOfertas({ segmento = 'mercado' }: { segmento?: SegmentoDo
 
   const fotosDeExemplo = useFotosDosEncartes();
   const exemplos = useMemo(() => lerLista(info.cestaDaCapa).slice(0, 3).map((p) => ({ ...p, imagem: fotoDoExemplo(fotosDeExemplo.data, p.nome) })), [fotosDeExemplo.data, info.cestaDaCapa]);
+  // F-465: o vídeo criado toca na prévia com os produtos da pessoa (ou os de exemplo, antes de ela colocar os dela)
+  const projetoDaPrevia = useMemo(() => {
+    const itens = comPreco.length ? comPreco.slice(0, 6) : exemplos;
+    if (!modeloDeVideo?.startsWith('video-criado') || !itens.length) return null;
+    return projetoNoModelo(modeloDeVideo, itens, formato, { titulo, logoTitulo: logoSalvaDoStudio(), fundo, textoBotao, movimento, logoDoPalco, ajustes, loja: nomeDaLoja, logoDaLoja, logoUrl: logoDaLoja?.url ?? null }, segmento);
+  }, [modeloDeVideo, comPreco, exemplos, formato, titulo, fundo, textoBotao, movimento, logoDoPalco, ajustes, nomeDaLoja, logoDaLoja, segmento]);
   const seletorDeFormato = (
     <div className="grid grid-cols-2 gap-1 rounded-xl bg-black/30 p-1" role="radiogroup" aria-label="Formato">
       {(['9:16', '16:9'] as const).map((f) => (
         <button key={f} type="button" role="radio" aria-checked={formato === f} onClick={() => setFormato(f)}
           className={cn('flex h-9 items-center gap-1.5 rounded-lg px-2.5 text-xs font-bold', formato === f ? 'bg-[#5D1BFF] text-white' : 'text-slate-300 hover:bg-white/5')}>
-          {f === '16:9' ? <Monitor className="h-4 w-4" /> : <Smartphone className="h-4 w-4" />}<span className="hidden sm:inline">{f === '16:9' ? 'TV deitada' : 'TV em pé'}</span>
+          {f === '16:9' ? <Monitor className="h-4 w-4" /> : <Smartphone className="h-4 w-4" />}<span className="whitespace-nowrap">{f === '16:9' ? 'TV deitada 16x9' : 'Em pé 9x16'}</span>
         </button>
       ))}
     </div>
@@ -571,6 +625,12 @@ export function PalcoDeOfertas({ segmento = 'mercado' }: { segmento?: SegmentoDo
 
   // F-298 (pedido do dono): ao abrir a pasta, primeiro os MODELOS (cada um com a amostra ao vivo, já com o que foi editado
   // nele); tocou num, abre a edição — que não mostra mais a galeria
+  if (escolhendoTamanho) {
+    return (
+      <EscolhaDoTamanho titulo={info.tituloPalco} voltar={`/studio/pasta/${pastaDeOfertasDe(segmento)}`} atual={formato}
+        aoEscolher={(f) => { setFormato(f); setParams((p) => { p.set('tamanho', f === '16:9' ? 'deitado' : 'em-pe'); return p; }); }} />
+    );
+  }
   if (escolhendoModelo) {
     // F-299: os modelos ficam EM MOVIMENTO; sem produtos com preço, passam os de exemplo do segmento
     const amostra = comPreco.length ? comPreco.slice(0, 3) : exemplos;
@@ -680,31 +740,20 @@ export function PalcoDeOfertas({ segmento = 'mercado' }: { segmento?: SegmentoDo
               {/* F-353: o balão de preço (estilos da referência do dono) */}
               <div className="rounded-xl border border-white/10 bg-black/20 p-2.5" data-testid="assistente-balao">
                 <p className="pb-2 text-sm font-semibold text-white">Balão de preço</p>
-                <EscolhaDoBalao atual={movimento.balao ?? null} aoEscolher={(b) => setMovimento((m) => ({ ...m, balao: b ?? undefined }))} />
+                <EscolhaDoBalao atual={movimento.balao ?? null} aoEscolher={escolherBalao} />
               </div>
-              {/* F-370/F-444 (pedido do dono): os MODELOS de vídeo — o nosso "Impacto Animado" (prévia ao vivo) e os 6 modelos de
-                  impacto, cada um com nome e um VÍDEO DE AMOSTRA; o escolhido vale para o vídeo da pessoa e abre maior no botão. */}
+              {/* F-467 (pedido do dono): "Modelos de vídeos" é a LISTA de estilos; ao tocar num nome, os modelos dele aparecem aqui mesmo */}
               <div className="space-y-2 rounded-xl border border-white/10 bg-black/20 p-2.5" data-testid="assistente-modelos">
                 <p className="text-sm font-semibold text-white">Modelos de vídeos</p>
-                <p className="text-xs text-slate-400">Toque num modelo para usar. O vídeo de amostra mostra como o seu vai ficar.</p>
-                <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
-                  {[{ id: null as string | null, nome: 'Impacto Animado', descricao: 'O nosso: a logo cai e quebra o vidro' }, ...ESTILOS_DOS_CONCORRENTES].map((m) => {
-                    const ativo = modeloDeVideo === m.id;
-                    return (
-                      <button key={m.id ?? 'impacto-animado'} type="button" onClick={() => escolherModeloDeVideo(m.id)} aria-pressed={ativo} title={m.descricao} data-testid="modelo-de-video"
-                        className={cn('overflow-hidden rounded-xl border-2 text-left', ativo ? 'border-[#8A2EFF] bg-[#8A2EFF]/10' : 'border-white/10 hover:border-white/30')}>
-                        <div className="aspect-[9/16] w-full overflow-hidden bg-black/40">
-                          {m.id ? <video src={amostraDoModelo(m.id).video} poster={amostraDoModelo(m.id).poster} muted loop playsInline autoPlay preload="none" className="h-full w-full object-cover" />
-                            : (caixaDaPrevia('modelo', false) || <div className="h-full w-full" />)}
-                        </div>
-                        <div className="p-1.5">
-                          <p className="flex items-center gap-1 text-xs font-bold text-white"><Clapperboard className="h-3.5 w-3.5 shrink-0 text-[#B04DFF]" />{m.nome}</p>
-                          {ativo && <span className="mt-0.5 inline-block rounded-full bg-[#5D1BFF] px-2 py-0.5 text-[10px] font-semibold text-white">Selecionado</span>}
-                        </div>
-                      </button>
-                    );
-                  })}
-                </div>
+                <p className="text-xs text-white/60">Abra a lista, toque no estilo e escolha um dos modelos. O vídeo é montado com o que você colocar no passo a passo.</p>
+                <ListaDeEstilos segmento={segmento} formato={formato} ativo={modeloDeVideo} aoEscolher={usarReceita} aoEscolherModelo={escolherModeloDeVideo} />
+                {(fundoSugerido || logoSugerida) && (
+                  <div className="space-y-1.5 rounded-lg border border-[#5D1BFF]/50 bg-[#5D1BFF]/10 p-2" data-testid="sugestao-do-estilo">
+                    <p className="text-xs font-semibold text-white">Sugestão para este estilo (só troca se você tocar)</p>
+                    {fundoSugerido && <button type="button" onClick={() => usarFundoSugerido(fundoSugerido.id)} className="min-h-11 w-full rounded-lg bg-white/10 px-3 text-left text-sm font-semibold text-white hover:bg-white/20">Usar o fundo: {fundoSugerido.nome.replace(/^Ofertas – /, '')}</button>}
+                    {logoSugerida && <button type="button" onClick={() => escolherLogo(logoSugerida)} className="min-h-11 w-full rounded-lg bg-white/10 px-3 text-left text-sm font-semibold text-white hover:bg-white/20">Usar a logo: {logoSugerida.nome}</button>}
+                  </div>
+                )}
                 <button type="button" onClick={() => setVerModelo(true)} data-testid="previsualizar-modelo"
                   className="h-10 w-full rounded-xl bg-white/10 px-3 text-sm font-semibold text-white hover:bg-white/20">Pré-visualizar modelo de edição</button>
               </div>
@@ -812,9 +861,14 @@ export function PalcoDeOfertas({ segmento = 'mercado' }: { segmento?: SegmentoDo
           <div className="fixed inset-0 z-50 grid place-items-center bg-black/80 p-4" data-testid="modelo-previa" onClick={() => setVerModelo(false)}>
             <div className="w-full max-w-[360px]" onClick={(e) => e.stopPropagation()}>
               <p className="flex items-center justify-center gap-1.5 pb-2 text-center text-base font-bold text-white"><Clapperboard className="h-5 w-5 text-[#B04DFF]" />{estiloDoModelo(modeloDeVideo)?.nome ?? 'Impacto Animado'}</p>
-              {modeloDeVideo ? (
+              {modeloDeVideo?.startsWith('video-criado') && projetoDaPrevia ? (
                 <>
-                  <video src={amostraDoModelo(modeloDeVideo).video} poster={amostraDoModelo(modeloDeVideo).poster} controls autoPlay loop playsInline data-testid="amostra-do-modelo" className="mx-auto aspect-[9/16] w-full max-w-[300px] rounded-xl bg-black" />
+                  <PreviaDoMotor projeto={projetoDaPrevia} />
+                  <p className="pt-2 text-center text-xs text-slate-300">{estiloDoModelo(modeloDeVideo)?.descricao}</p>
+                </>
+              ) : modeloDeVideo ? (
+                <>
+                  <video src={amostraDoModelo(modeloDeVideo, formato).video} poster={amostraDoModelo(modeloDeVideo, formato).poster} controls autoPlay loop playsInline data-testid="amostra-do-modelo" className={`mx-auto w-full rounded-xl bg-black ${formato === '16:9' ? 'aspect-[16/9] max-w-[640px]' : 'aspect-[9/16] max-w-[300px]'}`} />
                   <p className="pt-2 text-center text-xs text-slate-300">{estiloDoModelo(modeloDeVideo)?.descricao}</p>
                 </>
               ) : (caixaDaPrevia('modelo', false) || <p className="text-center text-sm text-slate-400">Escolha um fundo para ver o modelo.</p>)}
@@ -1011,7 +1065,7 @@ export function PalcoDeOfertas({ segmento = 'mercado' }: { segmento?: SegmentoDo
             {/* F-353: o balão de preço se troca também depois de criado (estilos da referência do dono) */}
             <details className="rounded-xl border border-white/10 bg-black/20 p-2" data-testid="palco-secao-balao">
               <summary className="cursor-pointer text-xs font-bold text-white">Trocar o balão de preço</summary>
-              <div className="pt-2"><EscolhaDoBalao atual={movimento.balao ?? null} aoEscolher={(b) => setMovimento((m) => ({ ...m, balao: b ?? undefined }))} /></div>
+              <div className="pt-2"><EscolhaDoBalao atual={movimento.balao ?? null} aoEscolher={escolherBalao} /></div>
             </details>
             {/* F-310: qualquer imagem do aparelho vira um elemento do palco */}
             {docEd && (
