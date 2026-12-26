@@ -922,5 +922,117 @@
   "nome": "Natal (vermelho com estrelas douradas)",
   "segmento": "moda",
   "tipo": "palco"
+ },
+ "modelo-video-encarte-explosivo": {
+  "video": "/studio/capas/modelo-video-encarte-explosivo.mp4",
+  "poster": "/studio/capas/modelo-video-encarte-explosivo.jpg",
+  "largura": 360,
+  "altura": 640,
+  "segundos": 13.8,
+  "kb": 356
+ },
+ "modelo-video-encarte-explosivo-h": {
+  "video": "/studio/capas/modelo-video-encarte-explosivo-h.mp4",
+  "poster": "/studio/capas/modelo-video-encarte-explosivo-h.jpg",
+  "largura": 540,
+  "altura": 304,
+  "segundos": 13.8,
+  "kb": 451
+ },
+ "modelo-video-explosao-de-cinema": {
+  "video": "/studio/capas/modelo-video-explosao-de-cinema.mp4",
+  "poster": "/studio/capas/modelo-video-explosao-de-cinema.jpg",
+  "largura": 360,
+  "altura": 640,
+  "segundos": 20.9,
+  "kb": 645
+ },
+ "modelo-video-explosao-de-cinema-h": {
+  "video": "/studio/capas/modelo-video-explosao-de-cinema-h.mp4",
+  "poster": "/studio/capas/modelo-video-explosao-de-cinema-h.jpg",
+  "largura": 540,
+  "altura": 304,
+  "segundos": 20.9,
+  "kb": 719
+ },
+ "modelo-video-festa-de-ofertas": {
+  "video": "/studio/capas/modelo-video-festa-de-ofertas.mp4",
+  "poster": "/studio/capas/modelo-video-festa-de-ofertas.jpg",
+  "largura": 360,
+  "altura": 640,
+  "segundos": 16.9,
+  "kb": 592
+ },
+ "modelo-video-festa-de-ofertas-h": {
+  "video": "/studio/capas/modelo-video-festa-de-ofertas-h.mp4",
+  "poster": "/studio/capas/modelo-video-festa-de-ofertas-h.jpg",
+  "largura": 540,
+  "altura": 304,
+  "segundos": 16.9,
+  "kb": 642
+ },
+ "modelo-video-onda-de-choque": {
+  "video": "/studio/capas/modelo-video-onda-de-choque.mp4",
+  "poster": "/studio/capas/modelo-video-onda-de-choque.jpg",
+  "largura": 360,
+  "altura": 640,
+  "segundos": 16.9,
+  "kb": 553
+ },
+ "modelo-video-onda-de-choque-h": {
+  "video": "/studio/capas/modelo-video-onda-de-choque-h.mp4",
+  "poster": "/studio/capas/modelo-video-onda-de-choque-h.jpg",
+  "largura": 540,
+  "altura": 304,
+  "segundos": 16.9,
+  "kb": 593
+ },
+ "modelo-video-explosao-de-fogo": {
+  "video": "/studio/capas/modelo-video-explosao-de-fogo.mp4",
+  "poster": "/studio/capas/modelo-video-explosao-de-fogo.jpg",
+  "largura": 360,
+  "altura": 640,
+  "segundos": 22.05,
+  "kb": 724
+ },
+ "modelo-video-explosao-de-fogo-h": {
+  "video": "/studio/capas/modelo-video-explosao-de-fogo-h.mp4",
+  "poster": "/studio/capas/modelo-video-explosao-de-fogo-h.jpg",
+  "largura": 540,
+  "altura": 304,
+  "segundos": 22.05,
+  "kb": 761
+ },
+ "modelo-video-vidro-quebrando": {
+  "video": "/studio/capas/modelo-video-vidro-quebrando.mp4",
+  "poster": "/studio/capas/modelo-video-vidro-quebrando.jpg",
+  "largura": 360,
+  "altura": 640,
+  "segundos": 22.05,
+  "kb": 685
+ },
+ "modelo-video-vidro-quebrando-h": {
+  "video": "/studio/capas/modelo-video-vidro-quebrando-h.mp4",
+  "poster": "/studio/capas/modelo-video-vidro-quebrando-h.jpg",
+  "largura": 540,
+  "altura": 304,
+  "segundos": 22.05,
+  "kb": 726
+ },
+ "modelo-video-natal-vermelho": {
+  "video": "/studio/capas/modelo-video-natal-vermelho.mp4",
+  "poster": "/studio/capas/modelo-video-natal-vermelho.jpg",
+  "largura": 360,
+  "altura": 640,
+  "segundos": 20.9,
+  "kb": 604
+ },
+ "modelo-video-natal-vermelho-h": {
+  "video": "/studio/capas/modelo-video-natal-vermelho-h.mp4",
+  "poster": "/studio/capas/modelo-video-natal-vermelho-h.jpg",
+  "largura": 540,
+  "altura": 304,
+  "segundos": 20.9,
+  "kb": 685
  }
 }

@@ -116,6 +116,13 @@ export const MODELOS_DE_TEXTO = [
   { id: 'ouro-vermelho-3d', nome: 'Texto ouro vermelho 3D', desc: 'Dourado no texto 1 e vermelho no texto 2; mude cor, borda e tamanho' },
   { id: 'prata-3d', nome: 'Texto prata 3D', desc: 'Prateado; mude cor, borda e tamanho' },
   { id: 'letras-arredondadas', nome: 'Letras arredondadas 3D', desc: 'Letras redondas: uma cor na letra e outra na borda' },
+  { id: 'fogo-3d', nome: 'Texto de fogo 3D', desc: 'Metal amarelo e laranja, cor de fogo' },
+  { id: 'ouro-3d', nome: 'Texto ouro 3D', desc: 'Dourado forte com a segunda linha branca' },
+  { id: 'aco-3d', nome: 'Texto aço 3D', desc: 'Prata na frente e laranja embaixo' },
+  { id: 'azul-3d', nome: 'Texto azul 3D', desc: 'Branco com azul elétrico' },
+  { id: 'verde-3d', nome: 'Texto verde 3D', desc: 'Amarelo com verde de feira' },
+  { id: 'vermelho-3d', nome: 'Texto vermelho 3D', desc: 'Branco com vermelho de promoção' },
+  { id: 'rosa-3d', nome: 'Texto rosa 3D', desc: 'Branco com rosa de beleza' },
 ] as const;
 export interface ImpactoResolvido {
   ligado: boolean; chamas: boolean; estrelas: boolean; camera: boolean; explosao: boolean;

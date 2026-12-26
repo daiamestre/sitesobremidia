@@ -30,6 +30,8 @@ const REDONDA: FormaDasLetras = { vao: 10, linhas: 34, borda: 21, fundo: 22 };
 const METAL: FormaDasLetras = { vao: 62, linhas: 92, borda: 62, fundo: 0, palavra: 110 };
 /** F-446: letra quadrada de metal riscado (Black Ops One, OFL): coladas como na frase do vídeo de referência */
 const QUADRADA: FormaDasLetras = { vao: 8, linhas: 46, borda: 24, fundo: 0, palavra: 10 };
+/** Letra cheia (Anton): grossa e estreita, para frase curta de oferta */
+const CHEIA: FormaDasLetras = { vao: 34, linhas: 84, borda: 60, fundo: 0, palavra: 40 };
 export const MEDIDAS: Record<string, ModeloDeLetras> = {
   'oferta-amarela': medidasAmarela as ModeloDeLetras,
   'letras-arredondadas': { ...(medidasRedondas as ModeloDeLetras), forma: REDONDA },
@@ -37,6 +39,13 @@ export const MEDIDAS: Record<string, ModeloDeLetras> = {
   'letras-arredondadas-altas': { ...(medidasAltas as ModeloDeLetras), forma: { ...REDONDA, vao: 16 } },
   'ouro-vermelho-3d': { ...(medidasMetal as ModeloDeLetras), forma: METAL },
   'prata-3d': { ...(medidasMetal as ModeloDeLetras), forma: METAL },
+  'fogo-3d': { ...(medidasAltas as ModeloDeLetras), forma: CHEIA },
+  'ouro-3d': { ...(medidasAltas as ModeloDeLetras), forma: CHEIA },
+  'aco-3d': { ...(medidasAltas as ModeloDeLetras), forma: CHEIA },
+  'azul-3d': { ...(medidasAltas as ModeloDeLetras), forma: CHEIA },
+  'verde-3d': { ...(medidasAltas as ModeloDeLetras), forma: CHEIA },
+  'vermelho-3d': { ...(medidasAltas as ModeloDeLetras), forma: CHEIA },
+  'rosa-3d': { ...(medidasAltas as ModeloDeLetras), forma: CHEIA },
   'letras-quadradas': { ...(medidasQuadradas as ModeloDeLetras), forma: QUADRADA },
 };
 /** F-440: modelos de metal, desenhados em 3D de verdade (texto3d.ts) com as mesmas medidas e opções dos outros modelos. */
@@ -46,8 +55,16 @@ export const CORES_DO_MODELO: Record<string, { cor: string; borda: string | null
   'letras-arredondadas': { cor: '#ffffff', borda: '#eeeef3', cor2: '#ffffff', borda2: '#eeeef3' },
   'ouro-vermelho-3d': { cor: '#ffbf2e', borda: null, cor2: '#ff3b30', borda2: null },
   'prata-3d': { cor: '#f3f4f6', borda: null, cor2: '#f3f4f6', borda2: null },
+  'fogo-3d': { cor: '#ffb400', borda: null, cor2: '#ff3000', borda2: null },
+  'ouro-3d': { cor: '#ffbe00', borda: null, cor2: '#ffffff', borda2: null },
+  'aco-3d': { cor: '#ffffff', borda: null, cor2: '#ff7a00', borda2: null },
+  'azul-3d': { cor: '#ffffff', borda: null, cor2: '#12a0ff', borda2: null },
+  'verde-3d': { cor: '#ffd400', borda: null, cor2: '#ffffff', borda2: null },
+  'vermelho-3d': { cor: '#ffffff', borda: null, cor2: '#ffd000', borda2: null },
+  'rosa-3d': { cor: '#ffffff', borda: null, cor2: '#ff2f92', borda2: null },
 };
-export const ehLetraDeMetal = (modelo: string | null | undefined) => modelo === 'ouro-vermelho-3d' || modelo === 'prata-3d';
+const LETRAS_DE_METAL = new Set(['ouro-vermelho-3d', 'prata-3d', 'fogo-3d', 'ouro-3d', 'aco-3d', 'azul-3d', 'verde-3d', 'vermelho-3d', 'rosa-3d']);
+export const ehLetraDeMetal = (modelo: string | null | undefined) => !!modelo && LETRAS_DE_METAL.has(modelo);
 /** F-436: fontes que o segundo modelo aceita (o primeiro usa as letras originais do dono, que são imagem). */
 export const FONTES_ARREDONDADAS = [
   { id: 'letras-arredondadas', nome: 'Redonda' },

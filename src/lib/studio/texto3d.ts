@@ -36,6 +36,8 @@ export type EstiloTexto3D = {
   rotY: number;
   rotZ: number;
   exposure: number;
+  vivo?: boolean; // cor cheia, sem reflexo de metal nem ajuste de exposição: a cor escolhida é a cor que aparece
+  contorno?: string; // contorno próprio do modelo (letra cheia)
   letras?: string; // F-372: modelo com o alfabeto do dono (letras recortadas da imagem); com ela, não usa o motor 3D
 };
 
@@ -48,6 +50,9 @@ const LUZ_PLASTICO: LuzModelo = { amb: 0.14, key: 1.05, top: 0.5, fill: 0.22, fi
 const GEO_PADRAO: OpcaoGeo = { prof: 0.4, bevT: 0.11, bevS: 0.17, bevSeg: 14, bevO: -0.015, curva: 14 };
 const METAL_PADRAO = { metalness: 1.0, roughness: 0.2, clearcoat: 0.8, clearcoatRoughness: 0.18, envMapIntensity: 1.7 };
 const LUZ_METAL: LuzModelo = { amb: 0.4, key: 2.6, top: 1.2, fill: 1.6, fillCor: 0xfff0d0 };
+/** Letra cheia, de cor viva e brilho de verniz: lê bem de longe na TV (o metal cromado lavava a cor). */
+const LUZ_CHEIA: LuzModelo = { amb: 1.75, key: 1.55, top: 0.9, fill: 0.25, fillCor: 0xffffff };
+const GEO_CHEIA = { prof: 0.42, bevT: 0.05, bevS: 0.028, bevSeg: 4, bevO: -0.028, curva: 8 };
 
 /** Os MODELOS salvos. Escolher um aqui = letras idênticas às fotos, pra qualquer frase. */
 export const ESTILOS_TEXTO_3D: EstiloTexto3D[] = [
@@ -100,6 +105,104 @@ export const ESTILOS_TEXTO_3D: EstiloTexto3D[] = [
     rotY: 0.035,
     rotZ: 0,
     exposure: 1.1,
+  },
+  {
+    id: 'fogo-3d',
+    nome: 'Texto de fogo 3D',
+    cores: ['#ffb400', '#ff3000'],
+    geo: GEO_CHEIA,
+    metal: PLASTICO,
+    vivo: true,
+    luz: LUZ_CHEIA,
+    rotX: -0.12,
+    rotY: 0,
+    rotZ: 0,
+    exposure: 1.05,
+    contorno: '#2a0500',
+  },
+  {
+    id: 'ouro-3d',
+    nome: 'Texto ouro 3D',
+    cores: ['#ffbe00', '#ffffff'],
+    geo: GEO_CHEIA,
+    metal: PLASTICO,
+    vivo: true,
+    luz: LUZ_CHEIA,
+    rotX: -0.12,
+    rotY: 0,
+    rotZ: 0,
+    exposure: 1.05,
+    contorno: '#2b1400',
+  },
+  {
+    id: 'aco-3d',
+    nome: 'Texto aço 3D',
+    cores: ['#ffffff', '#ff7a00'],
+    geo: GEO_CHEIA,
+    metal: PLASTICO,
+    vivo: true,
+    luz: LUZ_CHEIA,
+    rotX: -0.12,
+    rotY: 0,
+    rotZ: 0,
+    exposure: 1.05,
+    contorno: '#10151d',
+  },
+  {
+    id: 'azul-3d',
+    nome: 'Texto azul 3D',
+    cores: ['#ffffff', '#12a0ff'],
+    geo: GEO_CHEIA,
+    metal: PLASTICO,
+    vivo: true,
+    luz: LUZ_CHEIA,
+    rotX: -0.12,
+    rotY: 0,
+    rotZ: 0,
+    exposure: 1.05,
+    contorno: '#04122f',
+  },
+  {
+    id: 'verde-3d',
+    nome: 'Texto verde 3D',
+    cores: ['#ffd400', '#ffffff'],
+    geo: GEO_CHEIA,
+    metal: PLASTICO,
+    vivo: true,
+    luz: LUZ_CHEIA,
+    rotX: -0.12,
+    rotY: 0,
+    rotZ: 0,
+    exposure: 1.05,
+    contorno: '#043014',
+  },
+  {
+    id: 'vermelho-3d',
+    nome: 'Texto vermelho 3D',
+    cores: ['#ffffff', '#ffd000'],
+    geo: GEO_CHEIA,
+    metal: PLASTICO,
+    vivo: true,
+    luz: LUZ_CHEIA,
+    rotX: -0.12,
+    rotY: 0,
+    rotZ: 0,
+    exposure: 1.05,
+    contorno: '#5c0006',
+  },
+  {
+    id: 'rosa-3d',
+    nome: 'Texto rosa 3D',
+    cores: ['#ffffff', '#ff2f92'],
+    geo: GEO_CHEIA,
+    metal: PLASTICO,
+    vivo: true,
+    luz: LUZ_CHEIA,
+    rotX: -0.12,
+    rotY: 0,
+    rotZ: 0,
+    exposure: 1.05,
+    contorno: '#3d0626',
   },
 ];
 
@@ -208,7 +311,7 @@ export function frenteCerta(geo: THREE.BufferGeometry, forma: THREE.Shape, curva
 }
 
 function malha(ps: Pedaco[], cor: string, est: EstiloTexto3D, relevo: number, largura: number, altura: number, gordura: number): THREE.Mesh {
-  const o = est.geo, esc = EM_EM_MAIUSCULAS, geoms: THREE.BufferGeometry[] = [];
+  const o = est.geo, esc = EM_EM_MAIUSCULAS, geoms: THREE.BufferGeometry[] = [], tons: number[] = [];
   for (const { d, w, h, l } of ps) {
     for (const sh of shapesDoTraco(d)) {
       // a borda fecha só os buracos pequenos (a, e); buraco grande (O, D) continua vazado, sem disco da cor da borda
@@ -238,12 +341,30 @@ function malha(ps: Pedaco[], cor: string, est: EstiloTexto3D, relevo: number, la
       geo.scale(l.w / w, l.h / h, 1);
       geo.translate((l.x - largura / 2) / POR_UNIDADE, -(l.y - altura / 2) / POR_UNIDADE, gordura ? -0.16 : 0);
       geoms.push(geo);
+      if (est.vivo && !gordura) tons.push(...degrade(geo, cor, l, altura));
     }
   }
   const junta = mesclar(geoms);
   geoms.forEach((g) => g.dispose());
   junta.computeVertexNormals();
+  if (est.vivo) {
+    if (gordura) return new THREE.Mesh(junta, new THREE.MeshBasicMaterial({ color: new THREE.Color(cor), toneMapped: false }));
+    junta.setAttribute('color', new THREE.Float32BufferAttribute(tons, 3));
+    return new THREE.Mesh(junta, new THREE.MeshPhongMaterial({ vertexColors: true, toneMapped: false, specular: 0x333333, shininess: 40 }));
+  }
   return new THREE.Mesh(junta, matMetal(cor, gordura ? { ...est.metal, metalness: 0.55, roughness: 0.34, envMapIntensity: 0.9 } : est.metal));
+}
+
+/** Letra cheia: mais clara em cima e mais escura embaixo, linha por linha. */
+function degrade(geo: THREE.BufferGeometry, cor: string, l: LetraMontada, altura: number): number[] {
+  const base = new THREE.Color(cor), claro = base.clone().lerp(new THREE.Color('#ffffff'), 0.28), escuro = base.clone().multiplyScalar(0.62);
+  const p = geo.attributes.position, topo = -(l.y - altura / 2) / POR_UNIDADE, alto = l.h / POR_UNIDADE, r: number[] = [], c = new THREE.Color();
+  for (let i = 0; i < p.count; i++) {
+    const t = Math.min(1, Math.max(0, (topo - p.getY(i)) / alto));
+    if (t < 0.5) c.copy(claro).lerp(base, t * 2); else c.copy(base).lerp(escuro, (t - 0.5) * 2);
+    r.push(c.r, c.g, c.b);
+  }
+  return r;
 }
 
 // ---------- renderer singleton ----------
@@ -299,7 +420,8 @@ function renderizar(linhas: string[], est: EstiloTexto3D, w: number, h: number, 
   };
   for (const [cor, ps] of grupos((l) => corDaLetraDeMetal(l, est, op))) bloco.add(malha(ps, cor, est, relevo, b.largura, b.altura, 0));
   // borda de outra cor (só quando o user escolhe: o modelo original não tem)
-  if (op?.contorno) for (const [cor, ps] of grupos((l) => (l.papel === 's' || (l.papel === 'n' && l.linha % 2) ? op.contorno2 || op.contorno! : op.contorno!))) bloco.add(malha(ps, cor, est, relevo, b.largura, b.altura, 0.085));
+  const contorno = op?.contorno ?? est.contorno;
+  if (contorno) for (const [cor, ps] of grupos((l) => (l.papel === 's' || (l.papel === 'n' && l.linha % 2) ? op?.contorno2 || contorno : contorno))) bloco.add(malha(ps, cor, est, relevo, b.largura, b.altura, est.vivo ? 0.15 : 0.085));
   bloco.rotation.x = est.rotX;
   bloco.rotation.y = est.rotY;
   bloco.rotation.z = est.rotZ;

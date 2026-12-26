@@ -120,8 +120,8 @@ const BALOES: Record<string, EstiloDeBalao[]> = {
   'black-friday-fita': ['placa-amarela', 'oval-preto', 'placa-vermelha'], 'black-friday-selos': ['placa-amarela', 'oval-preto', 'placa-vermelha'],
 };
 const TEXTOS: Record<TrocaDeImpacto, string[]> = {
-  fogo: ['prata-3d', 'oferta-amarela'], cacos: ['oferta-amarela', 'prata-3d'], energia: ['prata-3d', 'oferta-amarela', 'ouro-vermelho-3d'], cinema: ['ouro-vermelho-3d', 'prata-3d'],
-  explosao: ['prata-3d', 'oferta-amarela'], confete: ['letras-arredondadas', 'oferta-amarela'], natal: ['letras-arredondadas', 'ouro-vermelho-3d'],
+  fogo: ['fogo-3d', 'ouro-3d'], cacos: ['aco-3d', 'fogo-3d'], energia: ['azul-3d', 'prata-3d', 'ouro-3d'], cinema: ['vermelho-3d', 'ouro-vermelho-3d', 'ouro-3d'],
+  explosao: ['ouro-3d', 'fogo-3d'], confete: ['verde-3d', 'letras-arredondadas'], natal: ['ouro-3d', 'ouro-vermelho-3d'],
 };
 const NOMES_DAS_TROCAS: Record<TrocaDeImpacto, string> = { fogo: 'fogo', cacos: 'concreto quebrando', energia: 'onda de energia', cinema: 'explosão de cinema', explosao: 'explosão', confete: 'chuva de confete', natal: 'giro com estrelas douradas' };
 

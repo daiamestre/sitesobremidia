@@ -224,3 +224,19 @@ O dono aprovou os 6 modelos de impacto. Em pé (9x16) e em TV deitada (16x9): On
 
 - São a referência para criar vídeos novos. O estilo deles (abertura, efeitos e trocas) só muda com pedido novo do dono.
 - A pessoa pode trocar fundo, logos, produtos, balões de preço e textos; nunca o estilo do vídeo.
+
+## VÍDEOS DO STUDIO: TEXTO, TV E AMOSTRAS (26/12/2026)
+
+- **Texto:** "Ofertas Imperdíveis" é só o padrão. O usuário escreve qualquer frase e escolhe o modelo de letra 3D no passo a passo. A frase pronta segue o segmento e o modelo do vídeo. Nada de letra 3D toda branca.
+- **TV 16:9:** só com fundo feito para TV; nunca fundo de Stories/Totem com as bordas borradas ou escurecidas. O dono envia os fundos.
+- **Efeitos na TV:** proporcionais e pelas laterais. Os carrinhos vêm da direita e da esquerda, maiores, e batem no centro. Em pé continuam de cima e de baixo.
+- **Fita "Alerta de Oferta":** atravessa a tela inteira nos dois formatos, sem ponta cortada.
+- **Amostras:** todo modelo novo aparece nos cards que já existem, em vídeo pronto e leve (nunca montado em tempo real).
+- **Narração:** estilo varejo, chamando para o sistema da Sobre Mídia. Cada geração na ElevenLabs só com ordem do dono.
+
+## TELA INICIAL, CABEÇALHO E STUDIO (26/12/2026)
+
+- **Tela inicial:** cabeçalho em uma linha, cards de acesso 2 em 2. O botão Instalar só aparece dentro do sistema, depois do cadastro.
+- **Dentro do sistema:** logo do cabeçalho do tamanho da foto de perfil.
+- **Studio:** card pequeno, botões lado a lado, carrossel visível na primeira tela do celular e acima de Categorias. Explorar e Editar levam ao mesmo passo a passo.
+- **Grade:** vídeos em pé de 2 em 2, em cima; TV empilhada, embaixo; logos como TV.

@@ -219,6 +219,13 @@ const VISUAL_DO_MODELO: Record<string, string> = {
   'letras-arredondadas': 'text-white [text-shadow:2px_2px_0_#8a8a94]',
   'ouro-vermelho-3d': 'text-[#ffbf2e] [text-shadow:2px_2px_0_#7a1410]',
   'prata-3d': 'text-[#f3f4f6] [text-shadow:2px_2px_0_#5b616b]',
+  'fogo-3d': 'text-[#ffb400] [text-shadow:2px_2px_0_#2a0500]',
+  'ouro-3d': 'text-[#ffbe00] [text-shadow:2px_2px_0_#2b1400]',
+  'aco-3d': 'text-[#ffffff] [text-shadow:2px_2px_0_#10151d]',
+  'azul-3d': 'text-[#ffffff] [text-shadow:2px_2px_0_#04122f]',
+  'verde-3d': 'text-[#ffd400] [text-shadow:2px_2px_0_#043014]',
+  'vermelho-3d': 'text-[#ffffff] [text-shadow:2px_2px_0_#5c0006]',
+  'rosa-3d': 'text-[#ffffff] [text-shadow:2px_2px_0_#3d0626]',
 };
 
 export function FrasesDoVideo({ impacto, segmento, loja, aoMudar, previa, aoEditar }: { impacto: ImpactoDoPalco | undefined; segmento: SegmentoDoStudio; loja: string; aoMudar: (mudou: Partial<ImpactoDoPalco>) => void; previa?: ReactNode; aoEditar?: (q: QualFrase) => void }) {
@@ -231,9 +238,9 @@ export function FrasesDoVideo({ impacto, segmento, loja, aoMudar, previa, aoEdit
     <div className="space-y-2" data-testid="impacto-frases">
       {/* F-380 (pedido do dono): a LISTA DE MODELOS DE TEXTO. Tocar seleciona; tocar de novo tira. Sem modelo = sem frase. */}
       <div className="space-y-1.5" data-testid="modelos-de-texto">
-        <p className="text-sm font-semibold text-white">Modelo de texto (opcional)</p>
-        <p className="text-[11px] text-slate-400">Escolha um modelo para a frase aparecer no vídeo. Sem modelo, o vídeo fica sem frase.</p>
-        <div className="grid grid-cols-1 gap-1.5 sm:grid-cols-2">
+        <p className="text-sm font-semibold text-white">Texto do vídeo: escreva o que quiser e escolha o modelo</p>
+        <p className="text-[11px] text-slate-400">Toque num modelo de letra. Tocar de novo tira o texto do vídeo.</p>
+        <div className="grid grid-cols-2 gap-1.5">
           {MODELOS_DE_TEXTO.map((m) => (
             <button key={m.id} type="button" aria-pressed={sel === m.id} onClick={() => aoMudar({ modeloDeTexto: sel === m.id ? null : m.id })} data-testid={`modelo-de-texto-${m.id}`}
               className={cn('flex min-h-12 items-center gap-2 rounded-xl border px-3 py-2 text-left', sel === m.id ? 'border-[#FFD400] bg-[#FFD400]/15' : 'border-white/10 bg-black/20')}>
@@ -243,6 +250,12 @@ export function FrasesDoVideo({ impacto, segmento, loja, aoMudar, previa, aoEdit
           ))}
         </div>
       </div>
+      {sel && (<>
+        <CampoDaFrase titulo="Texto do início" valor={impacto?.textoAbertura ?? ''} sugestao={i.textoAbertura} ajuste={i.ajusteAbertura} idTeste="assistente-frase-inicio"
+          aoTexto={(v) => aoMudar({ textoAbertura: v })} aoAjuste={(a) => aoMudar({ ajusteAbertura: a })} aoTocar={() => aoEditar?.('abertura')} />
+        <CampoDaFrase titulo="Texto do fim" valor={impacto?.textoFechamento ?? ''} sugestao={i.textoFechamento} ajuste={i.ajusteFechamento} idTeste="assistente-frase-fim"
+          aoTexto={(v) => aoMudar({ textoFechamento: v })} aoAjuste={(a) => aoMudar({ ajusteFechamento: a })} aoTocar={() => aoEditar?.('fechamento')} />
+      </>)}
       {/* F-382 (pedido do dono): CÁPSULA "OFERTAS" — liga/desliga e texto próprio (a cápsula alarga sozinha) */}
       <div className="space-y-1.5 rounded-xl border border-white/10 bg-black/20 p-3" data-testid="cartao-capsula">
         <label className="flex min-h-11 items-center gap-2 text-sm font-semibold text-white">
@@ -279,10 +292,6 @@ export function FrasesDoVideo({ impacto, segmento, loja, aoMudar, previa, aoEdit
         )}
         {/* a prévia acompanha as réguas no celular */}
         {previa && <div className="sticky top-2 z-10 mx-auto w-full max-w-[200px] rounded-xl bg-[#140632] p-2 sm:max-w-[260px]">{previa}</div>}
-        <CampoDaFrase titulo="Frase do início (opcional)" valor={impacto?.textoAbertura ?? ''} sugestao={i.textoAbertura} ajuste={i.ajusteAbertura} idTeste="assistente-frase-inicio"
-          aoTexto={(v) => aoMudar({ textoAbertura: v })} aoAjuste={(a) => aoMudar({ ajusteAbertura: a })} aoTocar={() => aoEditar?.('abertura')} />
-        <CampoDaFrase titulo="Frase do fim (opcional)" valor={impacto?.textoFechamento ?? ''} sugestao={i.textoFechamento} ajuste={i.ajusteFechamento} idTeste="assistente-frase-fim"
-          aoTexto={(v) => aoMudar({ textoFechamento: v })} aoAjuste={(a) => aoMudar({ ajusteFechamento: a })} aoTocar={() => aoEditar?.('fechamento')} />
       </>)}
     </div>
   );
