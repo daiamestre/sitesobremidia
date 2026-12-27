@@ -15,7 +15,8 @@ import { ANIMACOES, CONTINUAS, SAIDAS, duracaoDoVideo, type Animacao, type TipoD
 import { EFEITOS_REAIS, NOMES_DOS_GRUPOS, efeitoPorId, posterDoEfeito, type GrupoDoEfeito } from '@/lib/studio/efeitosReais';
 import { REDES_SOCIAIS, linhasDoTexto, type CamadaEfeito, type Camada, type CamadaForma, type CamadaImagem, type CamadaItens, type CamadaRedes, type CamadaSelo, type CamadaTexto, type Degrade, type Documento, type Sombra } from '@/lib/studio/documento';
 import { ESTILOS_TEXTO_3D, estiloTexto3D, modeloDeTextoAtual } from '@/lib/studio/texto3d';
-import { CORES_DO_MODELO, FONTES_ARREDONDADAS, ehLetraDeMetal } from '@/lib/studio/letrasDeImagem';
+import { CORES_DO_MODELO, FONTES_ARREDONDADAS, temCorPropria } from '@/lib/studio/letrasDeImagem';
+import { ehTextoAprovado, usaSegunda } from '@/lib/studio/textosAprovados';
 import { cn } from '@/lib/utils';
 
 export const campo = 'w-full rounded-lg border border-white/10 bg-[#0f0428] px-2.5 py-2 text-sm text-white placeholder:text-slate-500 focus:border-[#8A2EFF] focus:outline-none';
@@ -463,11 +464,11 @@ function PropsTexto({ c, m, textoRef }: { c: CamadaTexto; m: (p: Partial<CamadaT
       <Rot t="Modelo 3D (letras iguais à foto)">
         <select value={modeloDeTextoAtual(c.estilo3d ?? undefined) ?? ''} onChange={(e) => m({ estilo3d: e.target.value || null })} className={campo} aria-label="Modelo 3D">
           <option value="" className="bg-[#140632]">Nenhum (texto normal)</option>
-          {ESTILOS_TEXTO_3D.map((e) => <option key={e.id} value={e.id} className="bg-[#140632]">{e.nome}</option>)}
+          {ESTILOS_TEXTO_3D.filter((e) => !e.antigo || e.id === modeloDeTextoAtual(c.estilo3d ?? undefined)).map((e) => <option key={e.id} value={e.id} className="bg-[#140632]">{e.nome}</option>)}
         </select>
       </Rot>
       {estiloTexto3D(c.estilo3d ?? undefined) && (() => {
-        const modelo = modeloDeTextoAtual(c.estilo3d ?? undefined)!, metal = ehLetraDeMetal(modelo);
+        const modelo = modeloDeTextoAtual(c.estilo3d ?? undefined)!, metal = temCorPropria(modelo);
         const pad = CORES_DO_MODELO[modelo] ?? CORES_DO_MODELO['oferta-amarela'];
         const op = c.opcoesLetras ?? {};
         const mudar = (p: Partial<NonNullable<CamadaTexto['opcoesLetras']>>) => m({ opcoesLetras: { ...op, ...p } });
@@ -488,16 +489,16 @@ function PropsTexto({ c, m, textoRef }: { c: CamadaTexto; m: (p: Partial<CamadaT
                 {ls.length > 1 && ls.map((l, i) => <option key={i} value={String(i)} className="bg-[#140632]">{`Linha ${i + 1}: ${l.slice(0, 24)}`}</option>)}
               </select>
             </Rot>
-            {ls.length > 1 && op.destaque !== 'igual' && (
+            {ls.length > 1 && (op.destaque !== 'igual' || usaSegunda(modelo, 'n', 1)) && (
               <>
                 <Cor t="Cor das frases menores" valor={op.cor2 ?? pad.cor2} onChange={(v) => mudar({ cor2: v })} />
                 <Cor t="Borda das frases menores" valor={op.contorno2 ?? op.contorno ?? pad.borda2 ?? '#000000'} onChange={(v) => mudar({ contorno2: v })} />
               </>
             )}
-            {(metal || modelo === 'letras-arredondadas') && (
+            {((metal && !ehTextoAprovado(modelo)) || modelo === 'letras-arredondadas') && (
               <Rot t="Letra do modelo">
                 <select value={op.fonte ?? (metal ? '' : 'letras-arredondadas')} onChange={(e) => mudar({ fonte: e.target.value || undefined })} className={campo} aria-label="Letra do modelo">
-                  {metal && <option value="" className="bg-[#140632]">Ouro / prata (original)</option>}
+                  {metal && <option value="" className="bg-[#140632]">Letra do modelo (original)</option>}
                   {FONTES_ARREDONDADAS.map((l) => <option key={l.id} value={l.id} className="bg-[#140632]">{l.nome}</option>)}
                 </select>
               </Rot>

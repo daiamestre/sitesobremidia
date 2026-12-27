@@ -240,3 +240,9 @@ O dono aprovou os 6 modelos de impacto. Em pé (9x16) e em TV deitada (16x9): On
 - **Dentro do sistema:** logo do cabeçalho do tamanho da foto de perfil.
 - **Studio:** card pequeno, botões lado a lado, carrossel visível na primeira tela do celular e acima de Categorias. Explorar e Editar levam ao mesmo passo a passo.
 - **Grade:** vídeos em pé de 2 em 2, em cima; TV empilhada, embaixo; logos como TV.
+
+## ESTILOS DE TEXTO APROVADOS (27/12/2026, F-477)
+
+- **Aprovados, 17:** Bold 3D, Charlie, Cinematic, Lightbox, Popcorn, Muesli, Plump, Goldix/Super, Bonbon, Gold, Comic, Rusteel, Bender, Neon, Sparky Fire, Milk e Shrikhand. Os textos de metal criados antes saíram da lista; artes salvas com eles continuam abrindo.
+- **Regra:** todo estilo reescreve qualquer texto do usuário e aceita cor, tamanho e posição (arrastar). Não criar estilo de texto por conta própria: trazer modelos profissionais para o dono aprovar.
+- **Crédito:** 7 estilos têm licença grátis com link para o GraphicsFuel; o link fica embaixo da lista de estilos e não pode sair.

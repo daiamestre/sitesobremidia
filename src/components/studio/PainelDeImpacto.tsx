@@ -7,8 +7,9 @@ import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Flame, Music2, Pause, Play, Sparkles, Volume2, Zap } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { CampoDaFrase, type QualFrase } from './AjusteDasFrases';
-import { CORES_DO_MODELO, FONTES_ARREDONDADAS, ehLetraDeMetal } from '@/lib/studio/letrasDeImagem';
+import { CORES_DO_MODELO, FONTES_ARREDONDADAS, temCorPropria } from '@/lib/studio/letrasDeImagem';
 import { MODELOS_DE_TEXTO, SONS, TRILHAS, impactoResolvido, type ImpactoDoPalco, type SomDeImpacto } from '@/lib/studio/impacto';
+import { ehTextoAprovado } from '@/lib/studio/textosAprovados';
 import { CAMPANHAS_DE_IMPACTO, mesAtual } from '@/lib/studio/logo3d';
 import type { SegmentoDoStudio } from '@/lib/studio/palco';
 
@@ -226,13 +227,31 @@ const VISUAL_DO_MODELO: Record<string, string> = {
   'verde-3d': 'text-[#ffd400] [text-shadow:2px_2px_0_#043014]',
   'vermelho-3d': 'text-[#ffffff] [text-shadow:2px_2px_0_#5c0006]',
   'rosa-3d': 'text-[#ffffff] [text-shadow:2px_2px_0_#3d0626]',
+  // F-477/F-478: os textos aprovados pelo dono
+  'bold-3d': 'text-[#e6e9ed] [text-shadow:2px_2px_0_#f9a512]',
+  'charlie': 'text-[#e63322] [text-shadow:2px_2px_0_#ffffff]',
+  'cinema-3d': 'text-[#49c7e6] [text-shadow:2px_2px_0_#16262e]',
+  'luz-3d': 'text-[#ffffff] [text-shadow:2px_2px_0_#39c4e8]',
+  'pipoca': 'text-[#ea2a35] [text-shadow:2px_2px_0_#ffffff]',
+  'cursiva': 'text-[#f1ead8] [text-shadow:2px_2px_0_#7a1a2c]',
+  'fofinho': 'text-[#fff48a] [text-shadow:2px_2px_0_#a85550]',
+  'super-ouro': 'text-[#ffd24a] [text-shadow:2px_2px_0_#8f150b]',
+  'bombom': 'text-[#ffe100] [text-shadow:2px_2px_0_#8a0f9c]',
+  'ouro-real': 'text-[#f3cf74] [text-shadow:2px_2px_0_#4a2a06]',
+  'quadrinhos': 'text-[#ffffff] [text-shadow:2px_2px_0_#00e676]',
+  'aco-polido': 'text-[#dfe2e7] [text-shadow:2px_2px_0_#2c2f35]',
+  'papel-3d': 'text-[#d8dadd] [text-shadow:2px_2px_0_#101114]',
+  'neon': 'text-[#ffe2b8] [text-shadow:2px_2px_0_#ff2a10]',
+  'brasa': 'text-[#ff9a1a] [text-shadow:2px_2px_0_#ffd400]',
+  'leite': 'text-[#efedff] [text-shadow:2px_2px_0_#8f88d0]',
+  'italico-limpo': 'text-[#ffffff] [text-shadow:2px_2px_0_#000000]',
 };
 
 export function FrasesDoVideo({ impacto, segmento, loja, aoMudar, previa, aoEditar }: { impacto: ImpactoDoPalco | undefined; segmento: SegmentoDoStudio; loja: string; aoMudar: (mudou: Partial<ImpactoDoPalco>) => void; previa?: ReactNode; aoEditar?: (q: QualFrase) => void }) {
   const i = impactoResolvido(impacto, segmento, loja);
   const campo = 'mt-1 w-full resize-none rounded-xl border border-white/10 bg-black/30 px-3 py-2 text-base font-bold uppercase text-white placeholder:text-slate-500 focus:border-[#B04DFF] focus:outline-none';
   const sel = i.modeloDeTexto;
-  const metal = ehLetraDeMetal(sel), escolheFonte = metal || sel === 'letras-arredondadas';
+  const metal = temCorPropria(sel), escolheFonte = (metal && !ehTextoAprovado(sel ?? '')) || sel === 'letras-arredondadas';
   const padrao = CORES_DO_MODELO[sel ?? ''] ?? CORES_DO_MODELO['oferta-amarela'];
   return (
     <div className="space-y-2" data-testid="impacto-frases">
@@ -249,6 +268,8 @@ export function FrasesDoVideo({ impacto, segmento, loja, aoMudar, previa, aoEdit
             </button>
           ))}
         </div>
+        {/* F-477: crédito pedido pela licença gratuita de 7 estilos (Gold, Comic, Rusteel, Bender, Neon, Sparky Fire e Milk) */}
+        <p className="text-[10px] text-slate-500">Alguns estilos de letra inspirados em <a href="https://www.graphicsfuel.com/" target="_blank" rel="noopener noreferrer" className="underline" data-testid="credito-dos-estilos">GraphicsFuel</a>.</p>
       </div>
       {sel && (<>
         <CampoDaFrase titulo="Texto do início" valor={impacto?.textoAbertura ?? ''} sugestao={i.textoAbertura} ajuste={i.ajusteAbertura} idTeste="assistente-frase-inicio"

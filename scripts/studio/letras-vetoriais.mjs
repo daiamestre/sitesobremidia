@@ -15,15 +15,22 @@ const FONTES = {
   'letras-arredondadas-altas': 'public/studio/fontes/Anton.ttf',
   'letras-metal': 'public/studio/fontes/Fredoka.ttf', // F-440: ouro vermelho e prata 3D (a mesma letra do modelo aprovado pelo dono)
   'letras-quadradas': 'public/studio/fontes/BlackOpsOne.ttf', // F-446: letra quadrada de metal riscado (frase do modelo Explosão de fogo, igual à referência)
+  // F-477: letras dos textos profissionais aprovados pelo dono (Google Fonts, licença OFL/Apache: uso comercial livre)
+  'aprovada-montserrat': `${PASTA}/Montserrat.ttf`, 'aprovada-caprasimo': `${PASTA}/Caprasimo.ttf`, 'aprovada-teko': `${PASTA}/Teko.ttf`,
+  'aprovada-luckiest': `${PASTA}/LuckiestGuy.ttf`, 'aprovada-pacifico': `${PASTA}/Pacifico.ttf`, 'aprovada-sniglet': `${PASTA}/Sniglet.ttf`,
+  'aprovada-lemon': `${PASTA}/Lemon.ttf`, 'aprovada-titan': `${PASTA}/TitanOne.ttf`, 'aprovada-alfaslab': `${PASTA}/AlfaSlabOne.ttf`,
+  'aprovada-shrikhand': `${PASTA}/Shrikhand.ttf`,
 };
+// F-477: a manuscrita e a fofinha escrevem com minúsculas, como no modelo aprovado
+const COM_MINUSCULAS = new Set(['aprovada-pacifico', 'aprovada-sniglet', 'aprovada-shrikhand']);
 const SINAIS = [...'ABCDEFGHIJKLMNOPQRSTUVWXYZÁÀÂÃÄÉÈÊËÍÌÎÏÓÒÔÕÖÚÙÛÜÇÑ0123456789$%!?.,:;-+/&()*"\'#@=ªº°|_'];
 const n = (v) => Math.round(v * 10) / 10;
 for (const [id, arq] of Object.entries(FONTES)) {
-  if (SO && SO !== id) continue;
+  if (SO && SO !== id && !(SO === 'aprovadas' && id.startsWith('aprovada-'))) continue;
   const buf = fs.readFileSync(arq);
   const f = opentype.parse(buf.buffer.slice(buf.byteOffset, buf.byteOffset + buf.byteLength));
   const k = 200 / f.charToGlyph('H').getBoundingBox().y2, letras = {}, faltam = [];
-  for (const ch of SINAIS) {
+  for (const ch of COM_MINUSCULAS.has(id) ? [...SINAIS, ...'abcdefghijklmnopqrstuvwxyzáàâãäéèêëíìîïóòôõöúùûüçñ'] : SINAIS) {
     const g = f.charToGlyph(ch);
     if (!g || g.index === 0) { faltam.push(ch); continue; }
     const p = g.getPath(0, 0, f.unitsPerEm), b = p.getBoundingBox(); // y para baixo, linha de base em 0

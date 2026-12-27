@@ -3,6 +3,7 @@
 // em cada troca, impacto quando o preço estoura), efeitos visuais (chamas, estrelas, câmera na mão, explosão no preço),
 // abertura e fechamento com a logo. Trilhas GRATUITAS do Pixabay; os efeitos sonoros já existentes ficam (sem gasto novo).
 import type { SegmentoDoStudio } from './palco';
+import { ehLetraDeMetal } from './letrasDeImagem';
 import { campanhaPorId, type CampanhaDeImpacto } from './logo3d';
 
 /**
@@ -113,16 +114,24 @@ export function centroNaTela(v: number, medida: number, tela: number): number {
 /** F-380: os modelos de texto que o cliente escolhe no passo a passo (as letras 3D do segmento e as letras arredondadas) */
 export const MODELOS_DE_TEXTO = [
   { id: 'oferta-amarela', nome: 'Letras 3D do segmento', desc: 'Texto 3D profissional nas cores do segmento' },
-  { id: 'ouro-vermelho-3d', nome: 'Texto ouro vermelho 3D', desc: 'Dourado no texto 1 e vermelho no texto 2; mude cor, borda e tamanho' },
-  { id: 'prata-3d', nome: 'Texto prata 3D', desc: 'Prateado; mude cor, borda e tamanho' },
+  { id: 'bold-3d', nome: 'Texto impacto 3D', desc: 'Letra grossa com volume alto' },
+  { id: 'charlie', nome: 'Texto cômico listrado', desc: 'Desenho animado com listras' },
+  { id: 'cinema-3d', nome: 'Texto cinema 3D', desc: 'Letra alta de cartaz de cinema' },
+  { id: 'luz-3d', nome: 'Texto letreiro de luz', desc: 'Letreiro aceso com luz em volta' },
+  { id: 'pipoca', nome: 'Texto pipoca 3D', desc: 'Letra divertida com borda grossa' },
+  { id: 'cursiva', nome: 'Texto cursivo 3D', desc: 'Letra de mão com volume' },
+  { id: 'fofinho', nome: 'Texto fofinho 3D', desc: 'Letra redonda e macia' },
+  { id: 'super-ouro', nome: 'Texto super ouro 3D', desc: 'Dourado na principal e vermelho na outra' },
+  { id: 'bombom', nome: 'Texto bombom 3D', desc: 'Letra cheia com cara de doce' },
+  { id: 'ouro-real', nome: 'Texto ouro real 3D', desc: 'Ouro polido com reflexo' },
+  { id: 'quadrinhos', nome: 'Texto quadrinhos 3D', desc: 'Letra de gibi com borda viva' },
+  { id: 'aco-polido', nome: 'Texto aço polido 3D', desc: 'Aço escovado com volume escuro' },
+  { id: 'papel-3d', nome: 'Texto papel 3D', desc: 'Papel recortado com sombra comprida' },
+  { id: 'neon', nome: 'Texto neon', desc: 'Tubo de luz aceso' },
+  { id: 'brasa', nome: 'Texto fogo 3D', desc: 'Metal em brasa com borda quente' },
+  { id: 'leite', nome: 'Texto leite 3D', desc: 'Letra branca, lisa e brilhante' },
+  { id: 'italico-limpo', nome: 'Texto itálico limpo', desc: 'Letra cheia e lisa com sombra suave' },
   { id: 'letras-arredondadas', nome: 'Letras arredondadas 3D', desc: 'Letras redondas: uma cor na letra e outra na borda' },
-  { id: 'fogo-3d', nome: 'Texto de fogo 3D', desc: 'Metal amarelo e laranja, cor de fogo' },
-  { id: 'ouro-3d', nome: 'Texto ouro 3D', desc: 'Dourado forte com a segunda linha branca' },
-  { id: 'aco-3d', nome: 'Texto aço 3D', desc: 'Prata na frente e laranja embaixo' },
-  { id: 'azul-3d', nome: 'Texto azul 3D', desc: 'Branco com azul elétrico' },
-  { id: 'verde-3d', nome: 'Texto verde 3D', desc: 'Amarelo com verde de feira' },
-  { id: 'vermelho-3d', nome: 'Texto vermelho 3D', desc: 'Branco com vermelho de promoção' },
-  { id: 'rosa-3d', nome: 'Texto rosa 3D', desc: 'Branco com rosa de beleza' },
 ] as const;
 export interface ImpactoResolvido {
   ligado: boolean; chamas: boolean; estrelas: boolean; camera: boolean; explosao: boolean;
@@ -185,7 +194,7 @@ export function impactoResolvido(i: ImpactoDoPalco | undefined, segmento: Segmen
     fim: i?.fim ?? 'ofertas',
     dinheiro: ligado && i?.sons !== false && i?.dinheiro !== false,
     reais: ligado && i?.reais !== false,
-    modeloDeTexto: MODELOS_DE_TEXTO.some((m) => m.id === i?.modeloDeTexto) ? i!.modeloDeTexto! : null,
+    modeloDeTexto: MODELOS_DE_TEXTO.some((m) => m.id === i?.modeloDeTexto) || ehLetraDeMetal(i?.modeloDeTexto) /* F-477: os modelos antigos saíram da lista, mas vídeo já salvo com eles continua igual */ ? i!.modeloDeTexto! : null,
     capsula: i?.capsula !== false, textoCapsula: (i?.textoCapsula ?? '').trim().toUpperCase(),
     corTexto1: cor(i?.corTexto1), bordaTexto1: cor(i?.bordaTexto1), corTexto2: cor(i?.corTexto2), bordaTexto2: cor(i?.bordaTexto2),
     fonteDoTexto: i?.fonteDoTexto ?? null, ajusteAbertura: i?.ajusteAbertura ?? {}, ajusteFechamento: i?.ajusteFechamento ?? {},

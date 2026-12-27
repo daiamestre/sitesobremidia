@@ -7,6 +7,17 @@ import medidasEstreitas from './letras/letras-arredondadas-estreitas.json';
 import medidasAltas from './letras/letras-arredondadas-altas.json';
 import medidasMetal from './letras/letras-metal.json';
 import medidasQuadradas from './letras/letras-quadradas.json';
+import aprMontserrat from './letras/aprovada-montserrat.json';
+import aprCaprasimo from './letras/aprovada-caprasimo.json';
+import aprTeko from './letras/aprovada-teko.json';
+import aprLuckiest from './letras/aprovada-luckiest.json';
+import aprPacifico from './letras/aprovada-pacifico.json';
+import aprSniglet from './letras/aprovada-sniglet.json';
+import aprLemon from './letras/aprovada-lemon.json';
+import aprTitan from './letras/aprovada-titan.json';
+import aprAlfaslab from './letras/aprovada-alfaslab.json';
+import aprShrikhand from './letras/aprovada-shrikhand.json';
+import { desenharAprovado, ehTextoAprovado, RECEITAS } from './textosAprovados';
 
 export type LetraDeImagem = {
   x: number; y: number; w: number; h: number;
@@ -20,7 +31,9 @@ export type LetraDeImagem = {
   l?: number; a?: number; d?: string;
 };
 /** F-436: forma do bloco das letras desenhadas (retas, arredondadas, borda grossa e fundo 3D). Medidas com maiúscula = 200. */
-export type FormaDasLetras = { vao: number; linhas: number; borda: number; fundo: number; /** vão extra entre palavras (a borda grossa fecha o espaço) */ palavra?: number };
+export type FormaDasLetras = { vao: number; linhas: number; borda: number; fundo: number; /** vão extra entre palavras (a borda grossa fecha o espaço) */ palavra?: number;
+  /** F-477 (textos aprovados): curva do bloco, inclinação da letra, "Assim" em vez de "ASSIM" e borda na medida da linha */
+  arco?: number; inclina?: number; minusculas?: boolean; acompanha?: boolean };
 export type ModeloDeLetras = { cap: number; espaco: number; letras: Record<string, LetraDeImagem>; forma?: FormaDasLetras };
 export type LetraPosta = { ch: string; x: number; y: number; w: number; h: number };
 
@@ -32,6 +45,7 @@ const METAL: FormaDasLetras = { vao: 62, linhas: 92, borda: 62, fundo: 0, palavr
 const QUADRADA: FormaDasLetras = { vao: 8, linhas: 46, borda: 24, fundo: 0, palavra: 10 };
 /** Letra cheia (Anton): grossa e estreita, para frase curta de oferta */
 const CHEIA: FormaDasLetras = { vao: 34, linhas: 84, borda: 60, fundo: 0, palavra: 40 };
+const aprovada = (m: unknown, forma: Partial<FormaDasLetras>): ModeloDeLetras => ({ ...(m as ModeloDeLetras), forma: { vao: 0, linhas: 60, borda: 40, fundo: 20, acompanha: true, ...forma } });
 export const MEDIDAS: Record<string, ModeloDeLetras> = {
   'oferta-amarela': medidasAmarela as ModeloDeLetras,
   'letras-arredondadas': { ...(medidasRedondas as ModeloDeLetras), forma: REDONDA },
@@ -47,6 +61,23 @@ export const MEDIDAS: Record<string, ModeloDeLetras> = {
   'vermelho-3d': { ...(medidasAltas as ModeloDeLetras), forma: CHEIA },
   'rosa-3d': { ...(medidasAltas as ModeloDeLetras), forma: CHEIA },
   'letras-quadradas': { ...(medidasQuadradas as ModeloDeLetras), forma: QUADRADA },
+  'bold-3d': aprovada(aprMontserrat, { vao: 14, linhas: 88, borda: 16, fundo: 84 }),
+  charlie: aprovada(aprCaprasimo, { vao: 16, linhas: 74, borda: 20, fundo: 34 }),
+  'cinema-3d': aprovada(aprTeko, { vao: 8, linhas: 46, borda: 38, fundo: 12, inclina: 0.176 }),
+  'luz-3d': aprovada(aprMontserrat, { vao: 14, linhas: 74, borda: 56, fundo: 6 }),
+  pipoca: aprovada(aprLuckiest, { vao: 22, linhas: 74, borda: 42, fundo: 6, arco: 0.1 }),
+  cursiva: aprovada(aprPacifico, { linhas: 40, borda: 36, fundo: 6, minusculas: true }),
+  fofinho: aprovada(aprSniglet, { vao: 12, linhas: 50, borda: 56, fundo: 0, arco: 0.1, minusculas: true }),
+  'super-ouro': aprovada(aprLemon, { vao: 8, linhas: 80, borda: 41, fundo: 20 }),
+  bombom: aprovada(aprLemon, { vao: 8, linhas: 80, borda: 41, fundo: 20 }),
+  'ouro-real': aprovada(aprTeko, { vao: 14, linhas: 46, borda: 14, fundo: 14 }),
+  'quadrinhos': aprovada(aprLuckiest, { vao: 26, linhas: 78, borda: 46, fundo: 24 }),
+  'aco-polido': aprovada(aprTitan, { vao: 16, linhas: 62, borda: 20, fundo: 20 }),
+  'papel-3d': aprovada(aprLuckiest, { vao: 10, linhas: 56, borda: 60, fundo: 10 }),
+  'neon': aprovada(aprPacifico, { linhas: 44, borda: 54, fundo: 0, minusculas: true }),
+  'brasa': aprovada(aprAlfaslab, { vao: 10, linhas: 54, borda: 14, fundo: 16 }),
+  'leite': aprovada(aprTitan, { vao: 10, linhas: 50, borda: 12, fundo: 6 }),
+  'italico-limpo': aprovada(aprShrikhand, { vao: 2, linhas: 50, borda: 0, fundo: 16, minusculas: true }),
 };
 /** F-440: modelos de metal, desenhados em 3D de verdade (texto3d.ts) com as mesmas medidas e opções dos outros modelos. */
 /** F-440: as cores com que cada modelo nasce (o que os seletores de cor mostram antes de o user mexer). borda null = sem borda. */
@@ -62,9 +93,19 @@ export const CORES_DO_MODELO: Record<string, { cor: string; borda: string | null
   'verde-3d': { cor: '#ffd400', borda: null, cor2: '#ffffff', borda2: null },
   'vermelho-3d': { cor: '#ffffff', borda: null, cor2: '#ffd000', borda2: null },
   'rosa-3d': { cor: '#ffffff', borda: null, cor2: '#ff2f92', borda2: null },
+  ...Object.fromEntries(Object.entries(RECEITAS).map(([id, [p, s = p]]) => [id, { cor: p.cor, borda: p.borda, cor2: s.cor, borda2: s.borda }])),
 };
 const LETRAS_DE_METAL = new Set(['ouro-vermelho-3d', 'prata-3d', 'fogo-3d', 'ouro-3d', 'aco-3d', 'azul-3d', 'verde-3d', 'vermelho-3d', 'rosa-3d']);
 export const ehLetraDeMetal = (modelo: string | null | undefined) => !!modelo && LETRAS_DE_METAL.has(modelo);
+/** F-477: modelo que já vem com as próprias cores (metal antigo ou texto aprovado): só muda quando o cliente escolhe a cor */
+export const temCorPropria = (modelo: string | null | undefined): boolean => ehLetraDeMetal(modelo) || (!!modelo && ehTextoAprovado(modelo));
+/** F-477: sinais que o teclado do celular troca sozinho viram o sinal que a letra tem (senão sumiriam do texto) */
+const SINAL_PARECIDO: Record<string, string> = { '–': '-', '—': '-', '−': '-', '’': "'", '‘': "'", '´': "'", '`': "'", '“': '"', '”': '"', '„': '"', '«': '"', '»': '"', '•': '-', '·': '-', '×': 'x', '÷': '/', '[': '(', ']': ')', '{': '(', '}': ')', '²': '2', '³': '3', '¹': '1', '€': 'E', '£': 'L' };
+function letraQueExiste(bruto: string, m: ModeloDeLetras): string {
+  if (m.letras[bruto]) return bruto;
+  const troca = SINAL_PARECIDO[bruto] ?? bruto.normalize('NFD')[0];
+  return m.letras[troca] ? troca : troca.toLocaleUpperCase('pt-BR');
+}
 /** F-436: fontes que o segundo modelo aceita (o primeiro usa as letras originais do dono, que são imagem). */
 export const FONTES_ARREDONDADAS = [
   { id: 'letras-arredondadas', nome: 'Redonda' },
@@ -72,10 +113,13 @@ export const FONTES_ARREDONDADAS = [
   { id: 'letras-arredondadas-altas', nome: 'Alta' },
   { id: 'letras-quadradas', nome: 'Quadrada riscada' },
 ];
+/** F-477: "Assim" nos modelos com minúscula; palavra que a pessoa já misturou (iPhone) fica como ela digitou. */
+export const caixaDoModelo = (t: string, m: ModeloDeLetras) => (!m.forma?.minusculas ? t.toLocaleUpperCase('pt-BR')
+  : t.replace(/\S+/g, (w) => { const M = w.toLocaleUpperCase('pt-BR'), n = w.toLocaleLowerCase('pt-BR'); return w !== M && w !== n && w[0] !== n[0] ? w : n.replace(/\p{L}/u, (l) => l.toLocaleUpperCase('pt-BR')); }));
 /** Letras que o texto usa de verdade: o modelo, ou a fonte escolhida dentro do modelo desenhado. */
 export function idDasLetras(modelo: string, op?: OpcoesDeLetras | null): string {
   const f = op?.fonte;
-  return f && MEDIDAS[modelo]?.forma && MEDIDAS[f]?.forma ? f : modelo;
+  return f && !ehTextoAprovado(modelo) && MEDIDAS[modelo]?.forma && MEDIDAS[f]?.forma ? f : modelo;
 }
 export function medidaDe(modelo: string, op?: OpcoesDeLetras | null): ModeloDeLetras {
   const id = idDasLetras(modelo, op);
@@ -105,9 +149,9 @@ export function avanco(a: LetraDeImagem, b: LetraDeImagem, aperto = 0): number {
 export function arranjarLinha(texto: string, m: ModeloDeLetras, aperto = 0): { postas: LetraPosta[]; largura: number } {
   const postas: LetraPosta[] = [];
   let x = 0, fim = 0, ant: LetraDeImagem | null = null;
-  for (const bruto of texto.toLocaleUpperCase('pt-BR')) {
+  for (const bruto of caixaDoModelo(texto, m)) {
     if (/\s/.test(bruto)) { x = fim + (m.espaco + (m.forma?.palavra ?? 0)) * (aperto ? 0.55 : 1); ant = null; continue; }
-    const ch = m.letras[bruto] ? bruto : bruto === '–' || bruto === '—' ? '-' : bruto.normalize('NFD')[0];
+    const ch = letraQueExiste(bruto, m);
     const g = m.letras[ch];
     if (!g) continue;
     const w = g.w * g.e, h = g.h * g.e;
@@ -180,7 +224,7 @@ export function papeisDasLinhas(linhas: string[], destaque?: OpcoesDeLetras['des
   return igual;
 }
 
-export type LetraMontada = { ch: string; x: number; y: number; w: number; h: number; giro: number; papel: Papel; linha: number };
+export type LetraMontada = { ch: string; x: number; y: number; w: number; h: number; giro: number; /** F-477: letra virada na curva do bloco (radianos) */ gira?: number; papel: Papel; linha: number };
 export type Montagem = { letras: LetraMontada[]; largura: number; altura: number };
 
 const espacosDoComeco = (l: string) => /^[ \t]*/.exec(l)![0].length;
@@ -229,7 +273,7 @@ export function montarBloco(linhas: string[], m: ModeloDeLetras, op?: OpcoesDeLe
     const fundo = Math.max(0, ...ant.postas.map((p) => p.y + p.h)) * ant.k, topo = Math.max(...a.postas.map((p) => -p.y)) * a.k;
     const rabo = fundo > CORPO * 0.12, acento = topo > CORPO * a.k * 1.12; // cedilha/vírgula não é coberta; o acento pousa na lateral vermelha de cima
     const enc = Math.min(1, ant.k, a.k); // linha menor encaixa menos
-    const junta = fm ? (rabo ? 8 : acento ? fm.linhas + 34 : fm.linhas) : -(rabo ? 4 : acento ? ENCAIXE + 10 : ENCAIXE) * enc;
+    const junta = fm?.acompanha ? (rabo && fm.minusculas ? 0.25 : acento ? 0.7 : 1) * fm.linhas * Math.max(ant.k, a.k) : fm ? (rabo ? 8 : acento ? fm.linhas + 34 : fm.linhas) : -(rabo ? 4 : acento ? ENCAIXE + 10 : ENCAIXE) * enc;
     ys.push(ys[i - 1] + (fundo + topo + junta + (i ? a.antes : 0) * CORPO * 0.7) * alto);
   });
   const meio = ys[ys.length - 1] / 2;
@@ -243,9 +287,14 @@ export function montarBloco(linhas: string[], m: ModeloDeLetras, op?: OpcoesDeLe
       letras.push({ ch: p.ch, x: x0, y: base + p.y * a.k * alto * f, w: x1 - x0, h: p.h * a.k * alto * f, giro: INCLINA_, papel: a.papel, linha: i });
     }
   });
+  if (fm?.arco) for (const l of letras) { // F-477: bloco em curva, com cada letra virada junto
+    const u = ((l.x + l.w / 2) / bloco) * 2 - 1, A = (fm.arco * bloco) / 2;
+    l.y += A * u * u; l.gira = Math.atan(2 * fm.arco * u);
+  }
   let ax = Infinity, ay = Infinity, bx = -Infinity, by = -Infinity;
   for (const l of letras) { const d = (l.w / 2) * l.giro * 0.4; ax = Math.min(ax, l.x); bx = Math.max(bx, l.x + l.w); ay = Math.min(ay, l.y - d); by = Math.max(by, l.y + l.h + d); }
   if (fm) { ax -= fm.borda; bx += fm.borda; ay -= fm.borda; by += fm.borda + fm.fundo; } // a borda e o fundo 3D fazem parte do tamanho
+  if (fm?.acompanha) { const q = Math.max(...arr.map((a) => a.k)) - 1, i = (fm.inclina ?? 0) * m.cap, v = fm.arco ? 22 : 0; ax -= fm.borda * q + i * 0.25 + v; bx += fm.borda * q + i + v; ay -= fm.borda * q + v / 2; by += (fm.borda + fm.fundo) * q + v; if (fm.fundo === 34) bx += 34; }
   for (const l of letras) { l.x -= ax; l.y -= ay; }
   return { letras, largura: bx - ax, altura: by - ay };
 }
@@ -258,8 +307,8 @@ export function alturaDoBloco(linhas: string[], m: ModeloDeLetras, w: number, op
 
 /** Quebra a frase em linhas como na foto (bloco compacto). Se o cliente apertou Enter, vale o que ele digitou. */
 export function quebrarParaBloco(texto: string, m: ModeloDeLetras, op?: OpcoesDeLetras | null): string[] {
-  if (op?.comoDigitado) return texto.replace(/\s+$/, '').toLocaleUpperCase('pt-BR').split('\n');
-  const t = texto.trim().toLocaleUpperCase('pt-BR');
+  if (op?.comoDigitado) return caixaDoModelo(texto.replace(/\s+$/, ''), m).split('\n');
+  const t = caixaDoModelo(texto.trim(), m);
   if (t.includes('\n')) return t.split('\n');
   const pal = t.split(/\s+/).filter(Boolean);
   if (pal.length < 2 || pal.length > 9) return [t];
@@ -416,7 +465,8 @@ export async function desenharComLetras(linhas: string[], modelo: string, w: num
     const g = cv.getContext('2d');
     if (!g) return null;
     const b = montarBloco(linhas, desenhada, op), k = Math.min(cv.width / b.largura, cv.height / b.altura);
-    desenharArredondadas(g, b, desenhada, k, (cv.width - b.largura * k) / 2, (cv.height - b.altura * k) / 2, op);
+    const ox = (cv.width - b.largura * k) / 2, oy = (cv.height - b.altura * k) / 2;
+    if (ehTextoAprovado(modelo)) desenharAprovado(g, b, desenhada, k, ox, oy, modelo, op); else desenharArredondadas(g, b, desenhada, k, ox, oy, op);
     return cv;
   }
   const r = await carregar(modelo);

@@ -25,10 +25,10 @@ const FINS_DA_FITA: Record<TrocaDeImpacto, string> = {
 
 /** as letras 3D que combinam com o tema de cada modelo */
 export const TEXTO_DO_MODELO: Record<TrocaDeImpacto, string> = {
-  fogo: 'fogo-3d', cacos: 'aco-3d', energia: 'azul-3d', cinema: 'vermelho-3d', explosao: 'ouro-3d', confete: 'verde-3d', natal: 'ouro-3d',
+  fogo: 'super-ouro', cacos: 'aco-polido', energia: 'luz-3d', cinema: 'cinema-3d', explosao: 'bold-3d', confete: 'pipoca', natal: 'ouro-real',
 };
 /** segmentos com cor própria: valem nos modelos de tema livre (fogo, concreto, cinema e Natal têm a cor do tema) */
-const TEXTO_DO_SEGMENTO: Record<string, string> = { hortifruti: 'verde-3d', farmacia: 'azul-3d', beleza: 'rosa-3d' };
+const TEXTO_DO_SEGMENTO: Record<string, string> = { hortifruti: 'fofinho', farmacia: 'luz-3d', beleza: 'cursiva' };
 
 const indice = (segmento?: string | null) => Math.max(0, (SEGMENTOS as readonly string[]).indexOf(segmento ?? 'mercado'));
 

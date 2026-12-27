@@ -39,6 +39,7 @@ export type EstiloTexto3D = {
   vivo?: boolean; // cor cheia, sem reflexo de metal nem ajuste de exposição: a cor escolhida é a cor que aparece
   contorno?: string; // contorno próprio do modelo (letra cheia)
   letras?: string; // F-372: modelo com o alfabeto do dono (letras recortadas da imagem); com ela, não usa o motor 3D
+  antigo?: true; // F-477: fora da lista de escolha; vale só para arte já salva
 };
 
 // --- modelo PLÁSTICO (aprovado pelo dono: SUPER azul + OFERTA laranja, letras infladas, itálicas, brilho de plástico) ---
@@ -83,7 +84,7 @@ export const ESTILOS_TEXTO_3D: EstiloTexto3D[] = [
     exposure: 1,
   },
   {
-    id: 'prata-3d',
+    id: 'prata-3d', antigo: true,
     nome: 'Texto prata 3D',
     cores: ['#f3f4f6'],
     geo: GEO_PADRAO,
@@ -95,7 +96,7 @@ export const ESTILOS_TEXTO_3D: EstiloTexto3D[] = [
     exposure: 1.1,
   },
   {
-    id: 'ouro-vermelho-3d',
+    id: 'ouro-vermelho-3d', antigo: true,
     nome: 'Texto ouro vermelho 3D',
     cores: ['#ffbf2e', '#ff3b30'],
     geo: GEO_PADRAO,
@@ -107,7 +108,7 @@ export const ESTILOS_TEXTO_3D: EstiloTexto3D[] = [
     exposure: 1.1,
   },
   {
-    id: 'fogo-3d',
+    id: 'fogo-3d', antigo: true,
     nome: 'Texto de fogo 3D',
     cores: ['#ffb400', '#ff3000'],
     geo: GEO_CHEIA,
@@ -121,7 +122,7 @@ export const ESTILOS_TEXTO_3D: EstiloTexto3D[] = [
     contorno: '#2a0500',
   },
   {
-    id: 'ouro-3d',
+    id: 'ouro-3d', antigo: true,
     nome: 'Texto ouro 3D',
     cores: ['#ffbe00', '#ffffff'],
     geo: GEO_CHEIA,
@@ -135,7 +136,7 @@ export const ESTILOS_TEXTO_3D: EstiloTexto3D[] = [
     contorno: '#2b1400',
   },
   {
-    id: 'aco-3d',
+    id: 'aco-3d', antigo: true,
     nome: 'Texto aço 3D',
     cores: ['#ffffff', '#ff7a00'],
     geo: GEO_CHEIA,
@@ -149,7 +150,7 @@ export const ESTILOS_TEXTO_3D: EstiloTexto3D[] = [
     contorno: '#10151d',
   },
   {
-    id: 'azul-3d',
+    id: 'azul-3d', antigo: true,
     nome: 'Texto azul 3D',
     cores: ['#ffffff', '#12a0ff'],
     geo: GEO_CHEIA,
@@ -163,7 +164,7 @@ export const ESTILOS_TEXTO_3D: EstiloTexto3D[] = [
     contorno: '#04122f',
   },
   {
-    id: 'verde-3d',
+    id: 'verde-3d', antigo: true,
     nome: 'Texto verde 3D',
     cores: ['#ffd400', '#ffffff'],
     geo: GEO_CHEIA,
@@ -177,7 +178,7 @@ export const ESTILOS_TEXTO_3D: EstiloTexto3D[] = [
     contorno: '#043014',
   },
   {
-    id: 'vermelho-3d',
+    id: 'vermelho-3d', antigo: true,
     nome: 'Texto vermelho 3D',
     cores: ['#ffffff', '#ffd000'],
     geo: GEO_CHEIA,
@@ -191,7 +192,7 @@ export const ESTILOS_TEXTO_3D: EstiloTexto3D[] = [
     contorno: '#5c0006',
   },
   {
-    id: 'rosa-3d',
+    id: 'rosa-3d', antigo: true,
     nome: 'Texto rosa 3D',
     cores: ['#ffffff', '#ff2f92'],
     geo: GEO_CHEIA,
@@ -204,6 +205,24 @@ export const ESTILOS_TEXTO_3D: EstiloTexto3D[] = [
     exposure: 1.05,
     contorno: '#3d0626',
   },
+  // F-477: os textos aprovados pelo dono (desenhados em textosAprovados.ts, com qualquer texto)
+  { id: 'bold-3d', nome: 'Texto impacto 3D', letras: 'bold-3d', cores: ['#ffffff'], geo: GEO_PLASTICO, metal: PLASTICO, luz: LUZ_PLASTICO, rotX: 0, rotY: 0, rotZ: 0, exposure: 1 },
+  { id: 'charlie', nome: 'Texto cômico listrado', letras: 'charlie', cores: ['#ffffff'], geo: GEO_PLASTICO, metal: PLASTICO, luz: LUZ_PLASTICO, rotX: 0, rotY: 0, rotZ: 0, exposure: 1 },
+  { id: 'cinema-3d', nome: 'Texto cinema 3D', letras: 'cinema-3d', cores: ['#ffffff'], geo: GEO_PLASTICO, metal: PLASTICO, luz: LUZ_PLASTICO, rotX: 0, rotY: 0, rotZ: 0, exposure: 1 },
+  { id: 'luz-3d', nome: 'Texto letreiro de luz', letras: 'luz-3d', cores: ['#ffffff'], geo: GEO_PLASTICO, metal: PLASTICO, luz: LUZ_PLASTICO, rotX: 0, rotY: 0, rotZ: 0, exposure: 1 },
+  { id: 'pipoca', nome: 'Texto pipoca 3D', letras: 'pipoca', cores: ['#ffffff'], geo: GEO_PLASTICO, metal: PLASTICO, luz: LUZ_PLASTICO, rotX: 0, rotY: 0, rotZ: 0, exposure: 1 },
+  { id: 'cursiva', nome: 'Texto cursivo 3D', letras: 'cursiva', cores: ['#ffffff'], geo: GEO_PLASTICO, metal: PLASTICO, luz: LUZ_PLASTICO, rotX: 0, rotY: 0, rotZ: 0, exposure: 1 },
+  { id: 'fofinho', nome: 'Texto fofinho 3D', letras: 'fofinho', cores: ['#ffffff'], geo: GEO_PLASTICO, metal: PLASTICO, luz: LUZ_PLASTICO, rotX: 0, rotY: 0, rotZ: 0, exposure: 1 },
+  { id: 'super-ouro', nome: 'Texto super ouro 3D', letras: 'super-ouro', cores: ['#ffffff'], geo: GEO_PLASTICO, metal: PLASTICO, luz: LUZ_PLASTICO, rotX: 0, rotY: 0, rotZ: 0, exposure: 1 },
+  { id: 'bombom', nome: 'Texto bombom 3D', letras: 'bombom', cores: ['#ffffff'], geo: GEO_PLASTICO, metal: PLASTICO, luz: LUZ_PLASTICO, rotX: 0, rotY: 0, rotZ: 0, exposure: 1 },
+  { id: 'ouro-real', nome: 'Texto ouro real 3D', letras: 'ouro-real', cores: ['#ffffff'], geo: GEO_PLASTICO, metal: PLASTICO, luz: LUZ_PLASTICO, rotX: 0, rotY: 0, rotZ: 0, exposure: 1 },
+  { id: 'quadrinhos', nome: 'Texto quadrinhos 3D', letras: 'quadrinhos', cores: ['#ffffff'], geo: GEO_PLASTICO, metal: PLASTICO, luz: LUZ_PLASTICO, rotX: 0, rotY: 0, rotZ: 0, exposure: 1 },
+  { id: 'aco-polido', nome: 'Texto aço polido 3D', letras: 'aco-polido', cores: ['#ffffff'], geo: GEO_PLASTICO, metal: PLASTICO, luz: LUZ_PLASTICO, rotX: 0, rotY: 0, rotZ: 0, exposure: 1 },
+  { id: 'papel-3d', nome: 'Texto papel 3D', letras: 'papel-3d', cores: ['#ffffff'], geo: GEO_PLASTICO, metal: PLASTICO, luz: LUZ_PLASTICO, rotX: 0, rotY: 0, rotZ: 0, exposure: 1 },
+  { id: 'neon', nome: 'Texto neon', letras: 'neon', cores: ['#ffffff'], geo: GEO_PLASTICO, metal: PLASTICO, luz: LUZ_PLASTICO, rotX: 0, rotY: 0, rotZ: 0, exposure: 1 },
+  { id: 'brasa', nome: 'Texto fogo 3D', letras: 'brasa', cores: ['#ffffff'], geo: GEO_PLASTICO, metal: PLASTICO, luz: LUZ_PLASTICO, rotX: 0, rotY: 0, rotZ: 0, exposure: 1 },
+  { id: 'leite', nome: 'Texto leite 3D', letras: 'leite', cores: ['#ffffff'], geo: GEO_PLASTICO, metal: PLASTICO, luz: LUZ_PLASTICO, rotX: 0, rotY: 0, rotZ: 0, exposure: 1 },
+  { id: 'italico-limpo', nome: 'Texto itálico limpo', letras: 'italico-limpo', cores: ['#ffffff'], geo: GEO_PLASTICO, metal: PLASTICO, luz: LUZ_PLASTICO, rotX: 0, rotY: 0, rotZ: 0, exposure: 1 },
 ];
 
 /** Modelos apagados do sistema (F-440): a arte salva com um deles abre com o modelo que ficou. */

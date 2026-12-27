@@ -13,7 +13,8 @@ import { corDoDocumento, escurecer } from './corDaArte';
 import { chaveCanonica } from '@/lib/tabloide/chave';
 import { camadasDaLogoDoSegmento, ehSegmentoComLogoEditavel, type SegmentoComLogo } from './logoEditavel';
 import { formatarPreco, type ProdutoTabloide } from '@/lib/tabloide/parseProdutos';
-import { ehLetraDeMetal, medidaDe, papeisDasLinhas, quebrarPorLargura, temRecuo, type OpcoesDeLetras } from './letrasDeImagem';
+import { medidaDe, papeisDasLinhas, quebrarPorLargura, temCorPropria, temRecuo, type OpcoesDeLetras } from './letrasDeImagem';
+import { ehTextoAprovado } from './textosAprovados';
 import { DURACAO_DA_SUBIDA, SONS, TAMANHO_DA_FRASE, centroNaTela, impactoResolvido, type AjusteDaFrase, type ImpactoDoPalco, type ImpactoResolvido, type SomNoVideo } from './impacto';
 
 export interface OpcoesDoPalco {
@@ -667,15 +668,17 @@ export function fraseDeLetras(nome: string, frase: string, b: Caixa, tela: { w: 
   const nomeU = loja.trim().toUpperCase();
   const iNome = nomeU && linhas.length > 1 ? linhas.findIndex((l) => l.trim() === nomeU) : -1;
   const redondas = i.modeloDeTexto === 'letras-arredondadas';
-  const metal = ehLetraDeMetal(i.modeloDeTexto); // F-440: ouro + vermelho e prata mantêm as cores do próprio modelo
+  const metal = temCorPropria(i.modeloDeTexto); // F-440: ouro + vermelho e prata mantêm as cores do próprio modelo
+  // F-477: nos estilos aprovados a letra É o estilo; fonte guardada de um estilo anterior não entra neles
+  const fonte = ehTextoAprovado(i.modeloDeTexto ?? '') ? null : i.fonteDoTexto;
   const estilo3d = metal ? i.modeloDeTexto! : redondas ? 'letras-arredondadas' : 'oferta-amarela';
   const seg = redondas || metal ? { cor: null, contorno: null, cor2: null } : coresDaFraseDoSegmento(corTema, corBotao);
   // F-382 (pedido do dono): texto 1 (nome da loja) só UM POUCO maior que o texto 2, letras esticadas e coladas; cores do cliente
   const opcoesLetras: OpcoesDeLetras = {
     cor: i.corTexto1 ?? seg.cor, contorno: i.bordaTexto1 ?? seg.contorno,
     cor2: i.corTexto2 ?? seg.cor2, contorno2: i.bordaTexto2 ?? (metal ? i.bordaTexto1 : null) ?? null,
-    destaque: iNome >= 0 ? iNome : 'auto', menor: i.fonteDoTexto === 'letras-quadradas' ? 1 : 0.8, compacto: true, // F-446: a frase quadrada tem as 2 linhas do mesmo tamanho, como na referência
-    ...((redondas || metal) && i.fonteDoTexto ? { fonte: i.fonteDoTexto } : {}), ...(aj.alinhamento ? { alinhamento: aj.alinhamento } : {}),
+    destaque: iNome >= 0 ? iNome : 'auto', menor: fonte === 'letras-quadradas' ? 1 : 0.8, compacto: true, // F-446: a frase quadrada tem as 2 linhas do mesmo tamanho, como na referência
+    ...((redondas || metal) && fonte ? { fonte } : {}), ...(aj.alinhamento ? { alinhamento: aj.alinhamento } : {}),
   };
   const m = medidaDe(estilo3d, opcoesLetras);
   const fixar = (novas: string[], origem: number[]) => {
