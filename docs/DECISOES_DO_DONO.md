@@ -246,3 +246,10 @@ O dono aprovou os 6 modelos de impacto. Em pé (9x16) e em TV deitada (16x9): On
 - **Aprovados, 17:** Bold 3D, Charlie, Cinematic, Lightbox, Popcorn, Muesli, Plump, Goldix/Super, Bonbon, Gold, Comic, Rusteel, Bender, Neon, Sparky Fire, Milk e Shrikhand. Os textos de metal criados antes saíram da lista; artes salvas com eles continuam abrindo.
 - **Regra:** todo estilo reescreve qualquer texto do usuário e aceita cor, tamanho e posição (arrastar). Não criar estilo de texto por conta própria: trazer modelos profissionais para o dono aprovar.
 - **Crédito:** 7 estilos têm licença grátis com link para o GraphicsFuel; o link fica embaixo da lista de estilos e não pode sair.
+
+## FUNDOS COM IA (28/12/2026, F-479)
+
+- **Padrão fixo:** todo fundo criado com IA segue a receita ultra realista de `docs/studio/FUNDOS_COM_IA.md`. A versão feita por cima de desenho-guia foi descartada.
+- **Fidelidade:** o fundo tem de trazer os mesmos objetos, composição e detalhes da referência. Conferir objeto por objeto antes de mandar.
+- **Sem arcos:** nunca arcos nem arcos de neon no fundo.
+- **Aprovação:** o dono aprova cada fundo antes de entrar no sistema.
