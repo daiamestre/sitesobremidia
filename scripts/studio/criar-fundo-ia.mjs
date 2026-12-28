@@ -5,7 +5,7 @@
  *   node scripts/studio/criar-fundo-ia.mjs --receita natal-laranja [--quantas 2]
  *   node scripts/studio/criar-fundo-ia.mjs --cena cena.txt --nome volta-as-aulas [--formato deitado]
  * --cena: arquivo de texto em inglês só com a cena; o acabamento e as proibições entram sozinhos.
- * Cota: perto de 20 imagens por dia, dividida com os recursos de IA do sistema; renova às 21h de Brasília.
+ * Cota: até umas 48 imagens por dia, dividida com os recursos de IA do sistema; renova às 21h de Brasília.
  * Sai em scratch/fundos-ia/ para o dono aprovar. Só a CENA vem da IA: produto, título e logo entram por cima.
  */
 import fs from 'node:fs';

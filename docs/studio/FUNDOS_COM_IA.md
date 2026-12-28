@@ -19,4 +19,4 @@ Vale para **toda** criação de fundo de vídeo e palco. Ferramenta: `node scrip
 - Nunca arcos nem arcos de neon. Nunca texto, logo, mascote, produto ou pessoa no fundo.
 - Imagem de outra empresa serve de estudo (tema, composição, cores, tipos de objeto). Não entra na IA e não se copia marca nem mascote. Imagem do próprio dono pode ser recriada fiel.
 - Encarte usa o fundo que o dono manda. Fundo de TV 16:9 também vem do dono; não esticar o fundo em pé.
-- Custo zero: perto de 20 imagens por dia. A cota é a mesma dos recursos de IA do sistema que usam a Cloudflare e renova às 21h de Brasília. Não gastar tudo em teste.
+- Custo zero: a cota diária (10.000 neurons) dá perto de 48 imagens de 1088×1920 (208 neurons cada) se nada mais usar. A cota é a mesma dos recursos de IA do sistema que usam a Cloudflare e renova às 21h de Brasília. Não gastar tudo em teste.
