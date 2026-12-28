@@ -3,6 +3,7 @@
 // existem no Studio, no formato dos vídeos das referências (abertura e fim com frase 3D editável, troca com impacto e música).
 // O nome do produto continua na regra do palco: sempre em cima do produto, a uma distância média, com a letra padrão.
 // Nunca foto de banco, logo feita pelo sistema ou marca de concorrente.
+import { comEfeitosDoFundo } from '@/lib/studio/video/efeitosDosFundos';
 import { efeitoReal, forma as camadaDeForma, imagem, TAMANHO_DOC, texto as camadaDeTexto, type Camada, type Documento, type FormatoDoc } from '../documento';
 import { coreografia, duracaoDoVideo, temAnimacao, type TipoDeAnimacao } from '../animacao';
 import { capaDoEncarte, capaDoPalco, type CapaEmVideo } from '../capasEmVideo';
@@ -946,7 +947,7 @@ export function projetoDoModeloDeVideo(id: string, seg: string, produtos?: Produ
   const encarte = estilo ? (estilo.comEncarte ? encarteDoEstilo(pasta, formato) : undefined) : encartesDoSegmento(pasta).find((e) => `encarte-${e.id}` === id);
   const p = montarNoEstilo(estilo ?? null, encarte, estilo && !encarte ? lista.slice(0, estilo.produtos) : lista, formato, opcoes, logo);
   // F-449: o vídeo sai igual ao modelo escolhido: o usuário troca fundo, logos, produtos e balões, mas não o estilo nem as transições
-  return { ...p, estiloTravado: estilo?.nome ?? encarte?.nome ?? fundo.nome };
+  return { ...(estilo || encarte ? p : comEfeitosDoFundo(p, fundo.id, undefined, formato)), estiloTravado: estilo?.nome ?? encarte?.nome ?? fundo.nome };
 }
 
 /** monta o vídeo: o palco com os produtos e, no modelo com encarte, o encarte inteiro no meio; por fim o jeito do modelo */
@@ -1176,7 +1177,7 @@ function aplicarModelo(id: string | null, atual: MovimentoDoPalco, antes: Movime
 /** o vídeo do palco no modelo escolhido (sem modelo: o Impacto Animado de sempre) */
 export function projetoNoModelo(id: string | null, produtos: ProdutoNoPalco[], formato: FormatoDoc, opcoes: OpcoesDoPalco, pasta: SegmentoDoStudio): ProjetoDeVideo {
   const e = estiloDoModelo(id);
-  if (!e) return projetoDoCarrossel(produtos, formato, opcoes);
+  if (!e) return comEfeitosDoFundo(projetoDoCarrossel(produtos, formato, opcoes), opcoes.fundo?.id, opcoes.movimento, formato);
   const encarte = e.comEncarte ? encartesDoSegmento(pasta).find((x) => (formatosDoEncarte(x) as string[]).includes(formato)) : undefined;
   // tudo o que a pessoa editou no passo a passo (logo dela, logo do estabelecimento, textos, fundo, balão, trocas, trilha,
   // locução, ajustes de cada elemento) vai junto: o modelo só decide o jeito da abertura e dos efeitos

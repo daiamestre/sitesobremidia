@@ -12,7 +12,7 @@ import { logoParaImagem } from './logo3d';
 import { desenharEfeito, prepararEfeitos } from './efeitosReais';
 import { finalizarRecorte, semFundoNoNavegador } from '../tabloide/recorte';
 import { caixaDoLink, linkSemTransformacao, pedeSemFundo } from '../tabloide/fotoPorLink';
-import { aplicarEfeitosDeTela, desenharConcretoQuebrando } from './efeitosDeTela';
+import { aplicarEfeitosDeTela, desenharConcretoQuebrando, desenharLuzesDoFundo } from './efeitosDeTela';
 import { aplicarCamera, desenharChamas, desenharEstrelas, desenharExplosaoAtras, desenharExplosaoFrente, desenharFogoNaLogo, desenharQuebraAtras, desenharQuebraFrente, indiceDoFundo, instanteDoImpacto, tremorDoImpacto } from './efeitosDeImpacto';
 
 export type Imagens = Map<string, HTMLImageElement>;
@@ -920,7 +920,7 @@ export function desenharDocumento(ctx: CanvasRenderingContext2D, d: Documento, i
     } else desenharCamada(ctx, c, imgs, escala, tempo, total, rapido);
     if (fx && i === iFundo) particulas();
     // F-451: o concreto quebra POR TRÁS de tudo (logo, frase, produtos): logo depois do fundo
-    if (tempo !== undefined && i === iFundo && d.efeitos?.tela?.length) desenharConcretoQuebrando(ctx, d.efeitos.tela, tempo);
+    if (tempo !== undefined && i === iFundo && d.efeitos?.tela?.length) { desenharLuzesDoFundo(ctx, d.efeitos.tela, tempo); desenharConcretoQuebrando(ctx, d.efeitos.tela, tempo); }
     if (d.vinhetaProduto && c.nome === 'Fundo oficial') realceDoFundo(ctx, d, w, h, escala);
   });
   ctx.restore();

@@ -14,7 +14,8 @@
 
 export type IdEfeitoDeTela =
   | 'chacoalhar' | 'chacoalhar-forte' | 'puxar' | 'tela-zonza' | 'embacar-e-focar' | 'soco-de-zoom' | 'clarao'
-  | 'troca-de-impacto' | 'tremor-continuo' | 'esticar' | 'calor' | 'concreto-quebrando' | 'imersao' | 'giro-sair' | 'giro-entrar';
+  | 'troca-de-impacto' | 'tremor-continuo' | 'esticar' | 'calor' | 'concreto-quebrando' | 'imersao' | 'giro-sair' | 'giro-entrar'
+  | 'pontos-de-luz' | 'estrelas-piscando' | 'luz-de-sirene';
 
 export interface EfeitoDeTela {
   efeito: IdEfeitoDeTela;
@@ -40,6 +41,9 @@ export const EFEITOS_DE_TELA: { id: IdEfeitoDeTela; nome: string; dur: number; d
   { id: 'giro-sair', nome: 'Giro que leva a cena', dur: 0.26, descricao: 'A cena inteira encolhe, inclina e gira num redemoinho espelhado, saindo da tela' },
   { id: 'giro-entrar', nome: 'Giro que traz a cena', dur: 0.5, descricao: 'A cena chega gigante e inclinada, com rastro, e endireita no lugar' },
   { id: 'calor', nome: 'Calor do fogo (imagem turva)', dur: 1.2, descricao: 'A tela toda tremula em ondas finas e fica turva, como o ar sobre o asfalto quente, enquanto o fogo passa.' },
+  { id: 'pontos-de-luz', nome: 'Pontos de luz dourada', dur: 60, descricao: 'Pontos de luz desfocados flutuando devagar atrás dos produtos.' },
+  { id: 'estrelas-piscando', nome: 'Brilhos piscando', dur: 60, descricao: 'Brilhos dourados que acendem e apagam atrás dos produtos.' },
+  { id: 'luz-de-sirene', nome: 'Luz de sirene', dur: 60, descricao: 'A luz laranja do giroflex varre o fundo, pulsando.' },
   { id: 'tremor-continuo', nome: 'Tremor contínuo', dur: 2.5, descricao: 'Tela tremendo baixinho o tempo todo (texto ou logo em destaque vibrando).' },
 ];
 
@@ -76,6 +80,7 @@ export function poseDaTela(lista: EfeitoDeTela[], t: number): Pose | null {
   const p: Pose = { dx: 0, dy: 0, zoom: 0, rot: 0, borrar: 0, rastroX: 0, rastroY: 0, fantasma: 0, clarear: 0, esticarX: 0, esticarY: 0, ondular: 0, calor: 0, aquecer: 0, zoomRastro: 0, giroRastro: 0, espelho: false };
   let ativo = false;
   for (const e of expandir(lista)) {
+    if (LUZES_DO_FUNDO.has(e.efeito)) continue; // só acendem o fundo: a tela não se mexe
     const dur = e.dur ?? PADRAO[e.efeito] ?? 0.3, u = (t - e.em) / dur, f = e.forca ?? 1;
     if (!(u >= 0 && u < 1)) continue;
     ativo = true;
@@ -227,6 +232,47 @@ export function desenharConcretoQuebrando(ctx: CanvasRenderingContext2D, lista: 
     if (s < -0.1 || s > dur) continue;
     concreto(ctx, s, dur, e.forca ?? 1, Math.round(e.em * 100), e.y ?? 0.46);
   }
+}
+
+const LUZES_DO_FUNDO = new Set<IdEfeitoDeTela>(['pontos-de-luz', 'estrelas-piscando', 'luz-de-sirene']);
+
+/** F-481: as luzes que dão vida ao fundo parado (logo depois do fundo, atrás de tudo). Só somam luz: o fundo não muda de cor. */
+export function desenharLuzesDoFundo(ctx: CanvasRenderingContext2D, lista: EfeitoDeTela[] | null | undefined, t: number) {
+  if (!lista?.some((e) => LUZES_DO_FUNDO.has(e.efeito))) return;
+  const W = ctx.canvas.width, H = ctx.canvas.height, m = Math.min(W, H), TAU = Math.PI * 2, r = (n: number) => (salto(n) + 1) / 2;
+  ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalCompositeOperation = 'lighter';
+  for (const e of lista) {
+    const s = t - e.em, f = e.forca ?? 1;
+    if (!LUZES_DO_FUNDO.has(e.efeito) || s < 0 || s > (e.dur ?? PADRAO[e.efeito])) continue;
+    if (e.efeito === 'luz-de-sirene') {
+      const pulso = 0.5 + 0.5 * Math.sin(s * TAU * 1.1), varre = W * (0.5 + 0.42 * Math.sin(s * TAU * 0.55));
+      const g = ctx.createRadialGradient(varre, H * 0.12, 0, varre, H * 0.12, Math.hypot(W, H) * 0.62), a = f * (0.12 + 0.34 * pulso);
+      g.addColorStop(0, `rgba(255,150,50,${a})`); g.addColorStop(0.45, `rgba(255,80,0,${a * 0.4})`); g.addColorStop(1, 'rgba(255,60,0,0)');
+      ctx.fillStyle = g; ctx.fillRect(0, 0, W, H); continue;
+    }
+    if (e.efeito === 'pontos-de-luz') {
+      for (let i = 0; i < Math.round(34 * f); i++) {
+        const perto = r(i * 3 + 1) ** 3, raio = m * (0.004 + 0.022 * perto), px = (r(i * 5 + 2) + 0.02 * Math.sin(s * (0.5 + r(i)) + i)) * W;
+        const py = ((r(i * 7 + 3) + s * (0.018 + 0.05 * perto)) % 1.08 - 0.04) * H, a = (0.7 - 0.4 * perto) * (0.35 + 0.65 * Math.sin(s * (0.9 + r(i * 11)) + i * 2.4) ** 2);
+        const g = ctx.createRadialGradient(px, py, 0, px, py, raio); g.addColorStop(0, `rgba(255,240,200,${a})`); g.addColorStop(0.4, `rgba(255,196,90,${a * 0.7})`); g.addColorStop(1, 'rgba(255,180,60,0)');
+        ctx.fillStyle = g; ctx.fillRect(px - raio, py - raio, raio * 2, raio * 2);
+      }
+      continue;
+    }
+    for (let i = 0; i < Math.round(14 * f); i++) {
+      // cada brilho acende em lugares diferentes, com ponta fina em cruz (reflexo de lente)
+      const ciclo = 1.3 + r(i * 13) * 1.4, volta = Math.floor(s / ciclo + r(i * 17)), u = (s / ciclo + r(i * 17)) % 1, a = Math.sin(Math.PI * u) ** 3;
+      const n = i * 31 + volta * 97, px = r(n) * W, py = r(n + 9) * H, raio = m * (0.018 + 0.035 * r(n + 5)) * (0.6 + 0.4 * a);
+      if (a < 0.03) continue;
+      const g = ctx.createRadialGradient(px, py, 0, px, py, raio * 0.42); g.addColorStop(0, `rgba(255,255,240,${a})`); g.addColorStop(0.3, `rgba(255,214,120,${a * 0.6})`); g.addColorStop(1, 'rgba(255,190,80,0)');
+      ctx.fillStyle = g; ctx.fillRect(px - raio, py - raio, raio * 2, raio * 2);
+      for (const [lx, ly] of [[1, 0.035], [0.035, 1]]) {
+        ctx.save(); ctx.translate(px, py); ctx.scale(lx, ly); const b = ctx.createRadialGradient(0, 0, 0, 0, 0, raio); b.addColorStop(0, `rgba(255,250,225,${a})`); b.addColorStop(1, 'rgba(255,214,120,0)');
+        ctx.fillStyle = b; ctx.beginPath(); ctx.arc(0, 0, raio, 0, TAU); ctx.fill(); ctx.restore();
+      }
+    }
+  }
+  ctx.restore();
 }
 
 function concreto(ctx: CanvasRenderingContext2D, s: number, dur: number, f: number, semente: number, yImpacto = 0.46) {

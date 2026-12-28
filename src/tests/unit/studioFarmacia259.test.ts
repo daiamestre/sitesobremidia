@@ -67,7 +67,9 @@ describe('palco de ofertas da farmácia', () => {
     expect(PASTA_PALCO_FARMACIA).toBe('palco-de-ofertas-farmacia');
     // o palco de antes continua o primeiro; F-296: o modelo complementar entra na galeria depois dele
     // F-360: os fundos do dono "todos os segmentos" aparecem no fim de QUALQUER segmento, na ordem do array
-    const todos360 = ['natal-luzes-azul', 'ofertas-fogo-vermelho', 'palco-neon-vermelho', 'natal-verde-dourado', 'natal-vermelho'];
+    const todos360 = ['natal-luzes-azul', 'ofertas-fogo-vermelho', 'palco-neon-vermelho', 'natal-verde-dourado', 'natal-vermelho',
+    // F-480: os 6 fundos novos, cada um em 2 tipos
+    'natal-laranja-1', 'natal-laranja-2', 'natal-painel-vermelho-1', 'natal-painel-vermelho-2', 'natal-verde-1', 'natal-verde-2', 'amarelo-fitas-1', 'amarelo-fitas-2', 'preto-sirene-1', 'preto-sirene-2', 'oferta-maluca-1', 'oferta-maluca-2'];
     expect(fundos.map((f) => f.id)).toEqual(['saude-em-oferta', ...todos360]);
     expect(fundosDoSegmento('mercado').map((f) => f.id)).toEqual(['alerta-de-oferta', 'black-friday-fita', 'black-friday-fita-selos', ...todos360]); // F-357: Black Friday do dono · F-360: fundos "todos os segmentos"
     for (const k of ['9:16', '16:9'] as const) {

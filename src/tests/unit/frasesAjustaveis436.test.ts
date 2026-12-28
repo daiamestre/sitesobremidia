@@ -25,8 +25,8 @@ describe('F-436: frases do vídeo ajustáveis', () => {
     expect(centroNaTela(0.4, 200, 1000)).toBe(0.4);
     expect(centroNaTela(0.1, 1200, 1000)).toBe(0.5);
   });
-  it('os modelos existem (2 do dono + 17 aprovados, F-477) e o ajuste salvo chega ao vídeo', () => {
-    expect(MODELOS_DE_TEXTO).toHaveLength(19);
+  it('os modelos existem (3 mantidos + 17 aprovados, F-477/F-478) e o ajuste salvo chega ao vídeo', () => {
+    expect(MODELOS_DE_TEXTO).toHaveLength(20);
     const i = impactoResolvido({ modeloDeTexto: 'letras-arredondadas', ajusteAbertura: { tamanho: 1.4, x: 0.3 } }, 'mercado', 'Loja');
     expect(i.ajusteAbertura).toEqual({ tamanho: 1.4, x: 0.3 });
   });

@@ -491,7 +491,7 @@ export function PalcoDeOfertas({ segmento = 'mercado' }: { segmento?: SegmentoDo
   // F-378 (dono): à vista só os fundos DESTE segmento e os que servem a todos; os dos outros segmentos ficam no botão "Galeria de Fundos"
   const opcoesDeFundo = useMemo(() => { const doSeg = (f: (typeof FUNDOS_DO_PALCO)[number]) => !!f.todosSegmentos || (f.segmento ?? 'mercado') === segmento;
     return FUNDOS_DO_PALCO.filter((f) => fundoServeNoFormato(f.id, formato)).sort((x, y) => Number(doSeg(y)) - Number(doSeg(x)))
-      .map((f) => ({ id: f.id, nome: f.nome, src: srcSemLogo(f, formato), grupo: doSeg(f) ? 'Fundos deste segmento' : GALERIA_DE_FUNDOS })); }, [formato, segmento]);
+      .map((f) => ({ id: f.id, nome: f.nome, src: srcSemLogo(f, formato), grupo: doSeg(f) ? f.estilo ?? 'Fundos deste segmento' : GALERIA_DE_FUNDOS })); }, [formato, segmento]);
   const painelDoFundo = fundo && camadaDoFundo ? (
     <PainelDoFundo segmento={segmento} atual={camadaDoFundo.src ?? null} semImagem={camadaDoFundo.visivel === false} animacao={camadaDoFundo.animacao} opcoes={opcoesDeFundo} deitado={formato === '16:9'}
       aoTrocar={({ id, src }) => { const f = FUNDOS_DO_PALCO.find((x) => x.id === id); mudarFundoDaArte((fo) => ({ src: f ? srcSemLogo(f, fo) : src, visivel: true } as Partial<Camada>)); }}

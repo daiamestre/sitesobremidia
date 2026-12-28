@@ -172,6 +172,16 @@ export const srcSemLogo = (f: FundoDoPalco, formato: FormatoDoc) => f.arte ?? `/
 /** Quanto cada ponta da fita passa da borda da tela (px), para a câmera na mão nunca mostrar a ponta. */
 export const SOBRA_DA_FAIXA = 320;
 
+/** F-480: os 6 fundos com Tipo 1 e Tipo 2. `produto` por tipo quando a arte tem pódio (o pé do produto encosta no topo dele) */
+const FUNDOS_EM_DOIS_TIPOS: { id: string; nome: string; estilo: string; logo?: string; corBotao: string; corTema: string; botoes: string[]; produto?: ({ x: number; y: number; w: number; h: number } | undefined)[]; botaoY?: (number | undefined)[] }[] = [
+  { id: 'natal-laranja', nome: 'Natal laranja', estilo: 'Natal', logo: 'promocao-natal-de-ofertas-guirlanda', corBotao: '#8b0010', corTema: '#e8590c', botoes: ['OFERTAS', 'NATAL', 'FELIZ NATAL'], produto: [{ x: 0.27, y: 0.47, w: 0.46, h: 0.295 }, { x: 0.29, y: 0.4, w: 0.42, h: 0.26 }], botaoY: [0.86, 0.8] },
+  { id: 'natal-painel-vermelho', nome: 'Natal painel vermelho', estilo: 'Natal', logo: 'promocao-mega-natal-de-ofertas-vermelho', corBotao: '#8b0010', corTema: '#a30f18', botoes: ['OFERTAS', 'NATAL', 'FELIZ NATAL'], produto: [undefined, { x: 0.25, y: 0.49, w: 0.46, h: 0.31 }], botaoY: [0.84, 0.87] },
+  { id: 'natal-verde', nome: 'Natal verde', estilo: 'Natal', logo: 'promocao-mega-natal-de-ofertas-verde', corBotao: '#0a7a33', corTema: '#0d5a2a', botoes: ['OFERTAS', 'NATAL', 'FELIZ NATAL'] },
+  { id: 'amarelo-fitas', nome: 'Amarelo com fitas', estilo: 'Black Friday', logo: 'promocao-semana-black-friday-amarela', corBotao: '#111111', corTema: '#f5b400', botoes: ['OFERTAS', 'IMPERDÍVEL', 'BLACK FRIDAY'] },
+  { id: 'preto-sirene', nome: 'Preto com sirene', estilo: 'Black Friday', logo: 'promocao-semana-black-friday-amarela', corBotao: '#b3000c', corTema: '#1a1a1a', botoes: ['OFERTAS', 'IMPERDÍVEL', 'BLACK FRIDAY'] },
+  { id: 'oferta-maluca', nome: 'Oferta maluca', estilo: 'Oferta Maluca', corBotao: '#b3000c', corTema: '#d8121c', botoes: ['OFERTAS', 'IMPERDÍVEL', 'SÓ HOJE'], produto: [undefined, { x: 0.22, y: 0.52, w: 0.56, h: 0.37 }], botaoY: [undefined, 0.905] },
+];
+
 export const FUNDOS_DO_PALCO: FundoDoPalco[] = [
   {
     id: 'alerta-de-oferta', nome: 'Alerta de Oferta (sirene)',
@@ -210,7 +220,7 @@ export const FUNDOS_DO_PALCO: FundoDoPalco[] = [
   // F-357 (pedido do dono, 23/11/2026): FUNDOS DE BLACK FRIDAY enviados por ele (scripts/studio/fundo-do-dono-palco.mjs), na pasta
   // do mercado. Sem logo gravada (a logo é camada); caixas do Alerta de Oferta (produto, nome, balão e botão nos mesmos lugares).
   ...([['black-friday-fita', 'Black Friday (fita amarela)'], ['black-friday-fita-selos', 'Black Friday (fita e selos %)']] as const).map(([id, nome]): FundoDoPalco => ({
-    id, nome, segmento: 'mercado', semLogoNaArte: true, // F-360: a arte do dono não tem logo pintada; a camada da logo fica visível
+    id, nome, segmento: 'mercado', estilo: 'Black Friday', semLogoNaArte: true, // F-360: a arte do dono não tem logo pintada; a camada da logo fica visível
     titulo: { '9:16': { x: 0.05, y: 0.04, w: 0.9, h: 0.3 }, '16:9': { x: 0.235, y: 0.012, w: 0.53, h: 0.49 } },
     logoPadrao: LOGOS_DE_PROMOCAO.find((l) => l.id === 'promocao-semana-black-friday-amarela') ?? LOGO_ALERTA_DE_OFERTA,
     produto: { '9:16': { x: 0.22, y: 0.445, w: 0.56, h: 0.3 }, '16:9': { x: 0.415, y: 0.475, w: 0.17, h: 0.27 } },
@@ -279,6 +289,20 @@ export const FUNDOS_DO_PALCO: FundoDoPalco[] = [
     corBotao: '#8b0010', bordaBotao: '#ffd21f', corTema: '#8b0010',
     botoes: ['OFERTAS', 'NATAL', 'FELIZ NATAL'],
   },
+  // F-480 (pedido do dono): 6 fundos ultra realistas, cada um com 2 tipos para a pessoa escolher, separados por tema na lista. Só em pé.
+  ...FUNDOS_EM_DOIS_TIPOS.flatMap((f) => ([1, 2] as const).map((tipo): FundoDoPalco => {
+    const caixa = f.produto?.[tipo - 1] ?? { x: 0.24, y: 0.47, w: 0.52, h: 0.31 };
+    return {
+      id: `${f.id}-${tipo}`, nome: `${f.nome} · Tipo ${tipo}`, estilo: f.estilo, todosSegmentos: true, nitido: true, semLogoNaArte: true,
+      titulo: { '9:16': { x: 0.06, y: 0.03, w: 0.88, h: 0.3 }, '16:9': { x: 0.235, y: 0.012, w: 0.53, h: 0.49 } },
+      logoPadrao: LOGOS_DE_PROMOCAO.find((l) => l.id === f.logo) ?? LOGO_ALERTA_DE_OFERTA,
+      produto: { '9:16': caixa, '16:9': { x: 0.415, y: 0.475, w: 0.17, h: 0.27 } },
+      nome_: { '9:16': { x: 0.07, y: caixa.y - 0.1, w: 0.86, h: 0.085, alinhamento: 'center' }, '16:9': { x: 0.19, y: 0.5, w: 0.215, h: 0.2, alinhamento: 'right' } },
+      preco: { '9:16': { cx: 0.8, cy: caixa.y + caixa.h * 0.5, d: 0.23 }, '16:9': { cx: 0.66, cy: 0.6, d: 0.2 } },
+      botao: { '9:16': { x: 0.27, y: f.botaoY?.[tipo - 1] ?? 0.82, w: 0.46, h: 0.062 }, '16:9': { x: 0.366, y: 0.8, w: 0.268, h: 0.09 } },
+      corBotao: f.corBotao, bordaBotao: '#ffd21f', corTema: f.corTema, botoes: f.botoes,
+    };
+  })),
 ];
 /** F-259/F-360: os fundos de uma pasta — o fundo "todos os segmentos" aparece em qualquer uma (dono, 24/11/2026) */
 /**
@@ -296,7 +320,8 @@ export function fundoNoSegmento(f: FundoDoPalco, s: SegmentoDoStudio): FundoDoPa
 }
 /** F-468 (dono, 26/12/2026): a arte deitada destes ainda é a arte em pé com os lados escuros e borrados. Na TV eles não são oferecidos nem usados
  *  por conta própria até o dono mandar a arte 1920×1080 (trocar o `-h.webp` e tirar o id daqui). Arte já salva com eles não muda. */
-const SO_EM_PE = new Set(['black-friday-fita', 'black-friday-fita-selos', 'natal-luzes-azul', 'natal-verde-dourado', 'ofertas-fogo-vermelho', 'palco-neon-vermelho']);
+const SO_EM_PE = new Set(['black-friday-fita', 'black-friday-fita-selos', 'natal-luzes-azul', 'natal-verde-dourado', 'ofertas-fogo-vermelho', 'palco-neon-vermelho',
+  ...FUNDOS_EM_DOIS_TIPOS.flatMap((f) => [`${f.id}-1`, `${f.id}-2`])]);
 export const fundoServeNoFormato = (id: string, formato: FormatoDoc) => formato !== '16:9' || !SO_EM_PE.has(id);
 export const fundosDoSegmento = (s: SegmentoDoStudio) => FUNDOS_DO_PALCO.filter((f) => f.todosSegmentos || (f.segmento ?? 'mercado') === s).map((f) => fundoNoSegmento(f, s));
 

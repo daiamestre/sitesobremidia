@@ -35,7 +35,7 @@ export const TEMAS_DE_VIDEO: Record<string, Tema> = {
   'fim-de-ano': { nome: 'Fim de ano', logos: ['ofertas-fim-de-ano-baloes', 'ofertas-de-fim-de-ano', 'fecha-mes-de-dezembro', 'dezembro-arrasador'], palcos: NEUTROS, trocas: [...FESTIVAS, 'fogo'], frases: ['FIM DE ANO\nDE OFERTAS!', 'DEZEMBRO\nDE PREÇO BAIXO!'], janela: 0 },
   inauguracao: { nome: 'Inauguração', logos: ['inauguracao-nova-loja'], palcos: NEON, trocas: ['energia', 'confete', 'explosao'], frases: ['CHEGOU A\nNOVA LOJA!', 'VENHA\nCONHECER!'], janela: 0 },
   natal: {
-    nome: 'Natal', janela: 30, trocas: ['natal', 'energia', 'confete'], palcos: ['natal-vermelho', 'natal-verde-dourado', 'natal-luzes-azul'],
+    nome: 'Natal', janela: 30, trocas: ['natal', 'energia', 'confete'], palcos: ['natal-vermelho', 'natal-verde-dourado', 'natal-luzes-azul', 'natal-laranja-1', 'natal-laranja-2', 'natal-painel-vermelho-1', 'natal-painel-vermelho-2', 'natal-verde-1', 'natal-verde-2'],
     logos: ['natal-de-ofertas-coroa', 'natal-de-ofertas-gorro', 'natal-de-ofertas-escudo', 'natal-de-ofertas-enfeite', 'natal-de-ofertas-guirlanda', 'natal-de-ofertas-dourado', 'natal-de-ofertas-verde', 'natal-de-ofertas-vermelho',
       'ofertas-de-natal-dourado', 'ofertas-de-natal-azul', 'ofertas-de-natal-faixa', 'mega-natal-de-ofertas-verde', 'mega-natal-de-ofertas-vermelho', 'ofertas-natalinas', 'ofertas-do-natal', 'saldao-de-natal'],
     frases: ['SEU NATAL\nMAIS BARATO!', 'CEIA CHEIA,\nPREÇO BAIXO!', 'O NATAL\nCHEGOU AQUI!'],
@@ -48,7 +48,7 @@ export const TEMAS_DE_VIDEO: Record<string, Tema> = {
     frases: ['VIRADA COM\nPREÇO BAIXO!', 'ANO NOVO,\nPREÇO NOVO!', 'SUA FESTA\nMAIS BARATA!'],
   },
   blackfriday: {
-    nome: 'Black Friday', janela: 30, trocas: ['energia', 'cinema', 'cacos', 'fogo', 'explosao'], palcos: ['black-friday-fita', 'black-friday-selos', 'palco-neon-vermelho', 'ofertas-fogo-vermelho'],
+    nome: 'Black Friday', janela: 30, trocas: ['energia', 'cinema', 'cacos', 'fogo', 'explosao'], palcos: ['black-friday-fita', 'black-friday-fita-selos', 'amarelo-fitas-1', 'amarelo-fitas-2', 'preto-sirene-1', 'preto-sirene-2', 'palco-neon-vermelho', 'ofertas-fogo-vermelho'],
     logos: ['black-friday-etiqueta-pendurada-vermelho', 'black-friday-etiqueta-vermelho', 'black-friday-dados', 'black-friday-megafone', 'mes-da-black-friday', 'esquenta-black-friday-laranja', 'esquenta-black-friday-vermelha',
       'semana-black-friday-prata', 'semana-black-friday-amarela', 'semana-black-friday-vermelha', 'black-das-black', 'black-friday-raios', 'black-friday-carrinho', 'black-friday-placa', 'black-friday-redonda'],
     frases: ['PREÇO QUE\nDESPENCA!', 'A BLACK\nCOMEÇOU!', 'É AGORA\nOU NUNCA!'],
@@ -117,7 +117,9 @@ const ENTRADAS: Record<TrocaDeImpacto, TipoDeAnimacao[]> = {
 const BALOES: Record<string, EstiloDeBalao[]> = {
   'palco-neon-vermelho': ['placa-amarela', 'placa-dourada', 'placa-vermelha'], 'ofertas-fogo-vermelho': ['placa-amarela', 'placa-dourada', 'oval-vermelho'],
   'natal-vermelho': ['placa-vermelha', 'placa-dourada', 'placa-verde'], 'natal-verde-dourado': ['placa-vermelha', 'oval-vermelho', 'placa-dourada'], 'natal-luzes-azul': ['placa-vermelha', 'placa-amarela', 'oval-vermelho'],
-  'black-friday-fita': ['placa-amarela', 'oval-preto', 'placa-vermelha'], 'black-friday-selos': ['placa-amarela', 'oval-preto', 'placa-vermelha'],
+  'black-friday-fita': ['placa-amarela', 'oval-preto', 'placa-vermelha'], 'black-friday-fita-selos': ['placa-amarela', 'oval-preto', 'placa-vermelha'],
+  'natal-laranja-1': ['placa-vermelha', 'placa-dourada', 'oval-vermelho'], 'natal-laranja-2': ['placa-vermelha', 'placa-dourada', 'oval-vermelho'], 'natal-painel-vermelho-1': ['placa-vermelha', 'placa-dourada', 'oval-vermelho'], 'natal-painel-vermelho-2': ['placa-vermelha', 'placa-dourada', 'oval-vermelho'], 'natal-verde-1': ['placa-vermelha', 'placa-dourada', 'oval-vermelho'], 'natal-verde-2': ['placa-vermelha', 'placa-dourada', 'oval-vermelho'],
+  'amarelo-fitas-1': ['placa-amarela', 'placa-vermelha', 'placa-dourada'], 'amarelo-fitas-2': ['placa-amarela', 'placa-vermelha', 'placa-dourada'], 'preto-sirene-1': ['placa-amarela', 'placa-vermelha', 'placa-dourada'], 'preto-sirene-2': ['placa-amarela', 'placa-vermelha', 'placa-dourada'], 'oferta-maluca-1': ['placa-amarela', 'placa-vermelha', 'placa-dourada'], 'oferta-maluca-2': ['placa-amarela', 'placa-vermelha', 'placa-dourada'],
 };
 const TEXTOS: Record<TrocaDeImpacto, string[]> = {
   fogo: ['super-ouro', 'brasa'], cacos: ['aco-polido', 'brasa'], energia: ['luz-3d', 'neon', 'ouro-real'], cinema: ['cinema-3d', 'bold-3d', 'super-ouro'],

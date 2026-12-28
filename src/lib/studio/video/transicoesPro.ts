@@ -45,6 +45,12 @@ export const TRANSICOES_PRO = [
   { id: 'swish-de-luz', nome: 'Swish de luz (risco de luz atravessa)' },
   { id: 'tremor-rgb', nome: 'Tremor RGB (chacoalha com separação de cor)' },
   { id: 'chicote-vertical', nome: 'Chicote vertical com listras (sobe ↑ e quica)' },
+  // F-481: as trocas que combinam com os fundos ultrarrealistas
+  { id: 'coluna-de-luz', nome: 'Coluna de luz dourada' },
+  { id: 'chuva-de-luz', nome: 'Clarão com chuva de luz dourada' },
+  { id: 'faixa-diagonal', nome: 'Faixa diagonal vermelha e amarela' },
+  { id: 'clarao-de-sirene', nome: 'Clarão de sirene' },
+  { id: 'portas-brancas', nome: 'Portas brancas batendo' },
 ] as const;
 
 /** Texto e cor da transição "Texto vem à frente" (o modelo pode trocar: ex. "OFERTAS", "BLACK"). */
@@ -352,6 +358,100 @@ function revelar(dst: Ctx, src: Tela, W: number, H: number, forma: (x: Ctx) => v
 }
 
 const entraSai = (p: number) => (p < 0.5 ? 4 * p ** 3 : 1 - (-2 * p + 2) ** 3 / 2);
+
+/** Um ponto de luz desfocado (bokeh): miolo claro, borda suave; somar com 'lighter'. */
+function pontoDeLuz(x: Ctx, px: number, py: number, r: number, alfa: number, cor = '255,196,92') {
+  if (alfa < 0.01 || r < 0.5) return;
+  const g = x.createRadialGradient(px, py, 0, px, py, r);
+  g.addColorStop(0, `rgba(255,246,214,${alfa})`); g.addColorStop(0.35, `rgba(${cor},${alfa * 0.75})`); g.addColorStop(0.8, `rgba(${cor},${alfa * 0.28})`); g.addColorStop(1, `rgba(${cor},0)`);
+  x.fillStyle = g; x.fillRect(px - r, py - r, r * 2, r * 2);
+}
+
+/** F-481 — as trocas dos fundos ultrarrealistas. `p` vai de 0 a 1; a cena nova assume no pico da luz (ou com a tela coberta). */
+function trocarDoFundo(ctx: Ctx, tipo: string, A: Tela, B: Tela, W: number, H: number, p: number) {
+  const m = Math.min(W, H), forte = Math.max(0, 1 - Math.abs(p - 0.5) / 0.5);
+  if (tipo === 'coluna-de-luz') {
+    // a luz nasce fina no meio, abre para os lados e a cena nova aparece por dentro dela
+    const abre = ss(0.18, 0.86, p), meia = W * 0.62 * abre;
+    centrado(ctx, A, W, H, 1 + 0.06 * p, 1 + 0.06 * p);
+    if (meia > 1) { ctx.save(); ctx.beginPath(); ctx.rect(W / 2 - meia, 0, meia * 2, H); ctx.clip(); const z = 1.1 - 0.1 * ss(0.2, 1, p); centrado(ctx, B, W, H, z, z); ctx.restore(); }
+    ctx.globalCompositeOperation = 'lighter';
+    const luz = ss(0, 0.25, p) * (1 - ss(0.7, 1, p));
+    for (const lado of [-1, 1]) {
+      const cx = W / 2 + lado * meia, larg = W * (0.1 + 0.16 * luz);
+      const g = ctx.createLinearGradient(cx - larg, 0, cx + larg, 0);
+      g.addColorStop(0, 'rgba(255,150,30,0)'); g.addColorStop(0.36, `rgba(255,176,64,${0.5 * luz})`); g.addColorStop(0.5, `rgba(255,250,226,${luz})`); g.addColorStop(0.64, `rgba(255,176,64,${0.5 * luz})`); g.addColorStop(1, 'rgba(255,150,30,0)');
+      ctx.fillStyle = g; ctx.fillRect(cx - larg, 0, larg * 2, H);
+    }
+    for (let i = 0; i < 170; i++) {
+      const lado = i % 2 ? 1 : -1, px = W / 2 + lado * meia + (rnd(i * 1.7) - 0.5) * W * 0.34, py = ((rnd(i * 2.3 + 4) + p * (0.5 + rnd(i * 3.1))) % 1.1) * H;
+      pontoDeLuz(ctx, px, py, m * (0.003 + 0.013 * rnd(i * 5.3) ** 3), luz * (0.45 + 0.55 * Math.sin(p * 40 + i * 1.9) ** 2));
+    }
+  } else if (tipo === 'chuva-de-luz') {
+    const z = p < 0.36 ? 1 + 0.25 * p : 1.12 - 0.12 * ss(0.36, 1, p);
+    centrado(ctx, p < 0.36 ? A : B, W, H, z, z);
+    const flash = p < 0.36 ? ss(0.12, 0.36, p) : 1 - ss(0.36, 0.62, p);
+    ctx.fillStyle = `rgba(255,250,236,${flash})`; ctx.fillRect(0, 0, W, H);
+    ctx.globalCompositeOperation = 'lighter';
+    const cai = ss(0.3, 0.48, p) * (1 - ss(0.72, 1, p));
+    for (let i = 0; i < 120; i++) {
+      const perto = rnd(i * 7.7) ** 2, px = rnd(i * 1.3 + 2) * W, py = (rnd(i * 2.9) * 1.2 - 0.35 + (p - 0.3) * (0.5 + perto)) * H;
+      pontoDeLuz(ctx, px, py, m * (0.006 + 0.07 * perto), cai * (0.75 - 0.4 * perto));
+    }
+  } else if (tipo === 'faixa-diagonal') {
+    // a fita atravessa da direita para a esquerda, cobre a tela inteira no meio e leva a cena antiga embora
+    const ang = -0.42, diag = Math.hypot(W, H), alt = diag * 1.35, comp = diag * 1.12;
+    const u = p < 0.5 ? 0.5 * (1 - (1 - 2 * p) ** 1.6) : 0.5 + 0.5 * (2 * p - 1) ** 1.6;
+    const cx = W / 2 + (0.5 - u) * 2 * (comp / 2 + diag * 0.56), tras = comp / 2;
+    ctx.drawImage(A, 0, 0);
+    ctx.save(); ctx.translate(cx, H / 2); ctx.rotate(ang);
+    ctx.save(); ctx.beginPath(); ctx.rect(0, -alt, diag * 3, alt * 2); ctx.clip(); ctx.rotate(-ang); ctx.translate(-cx, -H / 2); ctx.drawImage(B, 0, 0); ctx.restore();
+    ctx.shadowColor = 'rgba(0,0,0,.55)'; ctx.shadowBlur = m * 0.06;
+    const pano = ctx.createLinearGradient(-tras, 0, tras, 0);
+    for (let k = 0; k <= 14; k++) { const v = 0.5 + 0.5 * Math.sin(k * 2.1 + 0.6); pano.addColorStop(k / 14, `rgb(${Math.round(150 + 78 * v)},${Math.round(6 + 16 * v)},${Math.round(12 + 14 * v)})`); }
+    ctx.fillStyle = pano; ctx.fillRect(-tras, -alt, tras * 2, alt * 2); ctx.shadowBlur = 0; ctx.shadowColor = 'transparent';
+    for (const lado of [-1, 1]) {
+      const e = m * 0.07, x0 = lado * (tras - e * 1.6) - e / 2, ouro = ctx.createLinearGradient(x0, 0, x0 + e, 0);
+      ouro.addColorStop(0, '#c98a00'); ouro.addColorStop(0.3, '#ffd21f'); ouro.addColorStop(0.5, '#fff3b0'); ouro.addColorStop(0.7, '#ffcf12'); ouro.addColorStop(1, '#b87600');
+      ctx.fillStyle = ouro; ctx.fillRect(x0, -alt, e, alt * 2);
+    }
+    ctx.restore();
+  } else if (tipo === 'clarao-de-sirene') {
+    const z = p < 0.45 ? 1 + 0.16 * ss(0, 0.45, p) : 1.14 - 0.14 * ss(0.45, 1, p);
+    centrado(ctx, p < 0.45 ? A : B, W, H, z, z);
+    ctx.globalCompositeOperation = 'lighter';
+    // dois fachos girando como o giroflex, que se juntam no clarão
+    for (const lado of [0, Math.PI]) {
+      const a = lado + p * 9, cx = W / 2, cy = H * 0.42, R = Math.hypot(W, H);
+      ctx.save(); ctx.translate(cx, cy); ctx.rotate(a);
+      const g = ctx.createRadialGradient(0, 0, 0, 0, 0, R); g.addColorStop(0, `rgba(255,190,110,${0.9 * forte})`); g.addColorStop(0.4, `rgba(255,96,10,${0.45 * forte})`); g.addColorStop(1, 'rgba(255,60,0,0)');
+      ctx.filter = `blur(${Math.round(m * 0.03)}px)`; ctx.fillStyle = g; ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(R, -R * 0.3); ctx.lineTo(R, R * 0.3); ctx.closePath(); ctx.fill(); ctx.restore();
+    }
+    const flash = p < 0.45 ? ss(0.2, 0.45, p) : 1 - ss(0.45, 0.85, p);
+    const f = ctx.createRadialGradient(W / 2, H * 0.42, 0, W / 2, H * 0.42, Math.hypot(W, H) * 0.7);
+    f.addColorStop(0, `rgba(255,252,240,${flash})`); f.addColorStop(0.55, `rgba(255,170,70,${flash})`); f.addColorStop(1, `rgba(255,90,10,${flash})`);
+    ctx.fillStyle = f; ctx.fillRect(0, 0, W, H);
+  } else {
+    // duas folhas brancas entram com rastro, batem no meio (com quique e clarão) e abrem já com a cena nova
+    const fecha = ss(0, 0.36, p), abre = ss(0.54, 1, p), quique = p > 0.42 && p < 0.52 ? Math.sin((p - 0.42) / 0.1 * Math.PI) * 0.018 : 0;
+    const vao = Math.max(1 - fecha, abre) + quique, veloz = p < 0.36 || p > 0.54 ? Math.sin(Math.PI * Math.min(1, vao)) : 0;
+    const z = 1 + 0.08 * (1 - abre); if (p < 0.4) ctx.drawImage(A, 0, 0); else centrado(ctx, B, W, H, z, z);
+    for (const lado of [-1, 1]) borrao(ctx, 1 + 7 * veloz, (f) => {
+      const x0 = W / 2 + lado * (W / 2) * (vao + f * 0.12 * veloz), g = ctx.createLinearGradient(x0, 0, x0 + lado * W * 0.52, 0);
+      g.addColorStop(0, '#c9ced6'); g.addColorStop(0.015, '#ffffff'); g.addColorStop(0.1, '#f4f6f9'); g.addColorStop(0.55, '#ffffff'); g.addColorStop(1, '#dfe4ea');
+      ctx.save(); ctx.shadowColor = 'rgba(0,0,0,.5)'; ctx.shadowBlur = m * 0.05; ctx.fillStyle = g; ctx.fillRect(lado < 0 ? x0 - W * 0.56 : x0, -10, W * 0.56, H + 20); ctx.restore();
+      // almofadas rebaixadas da folha: sombra em cima e à esquerda, luz embaixo e à direita
+      for (const [y0, y1] of [[0.05, 0.46], [0.54, 0.95]]) {
+        const px = Math.min(x0 + lado * W * 0.07, x0 + lado * W * 0.43), lw = W * 0.36, py = H * y0, ph = H * (y1 - y0), e = Math.max(2, m * 0.012);
+        const d = ctx.createLinearGradient(px, py, px + lw, py + ph); d.addColorStop(0, '#dde2e8'); d.addColorStop(0.5, '#f1f4f7'); d.addColorStop(1, '#fbfcfd'); ctx.fillStyle = d; ctx.fillRect(px, py, lw, ph);
+        ctx.fillStyle = 'rgba(70,80,95,.32)'; ctx.fillRect(px, py, lw, e); ctx.fillRect(px, py, e, ph);
+        ctx.fillStyle = 'rgba(255,255,255,.95)'; ctx.fillRect(px, py + ph - e, lw, e); ctx.fillRect(px + lw - e, py, e, ph);
+      }
+    });
+    const bate = p > 0.34 ? Math.max(0, 1 - (p - 0.34) / 0.16) : 0;
+    if (bate > 0) { ctx.globalCompositeOperation = 'lighter'; const g = ctx.createLinearGradient(W * 0.3, 0, W * 0.7, 0); g.addColorStop(0, 'rgba(255,226,150,0)'); g.addColorStop(0.5, `rgba(255,236,180,${bate})`); g.addColorStop(1, 'rgba(255,226,150,0)'); ctx.fillStyle = g; ctx.fillRect(0, 0, W, H); }
+  }
+}
 
 /** Clareia (f>0) ou escurece (f<0) uma cor #rrggbb. */
 function tom(hex: string, f: number) {
@@ -791,6 +891,9 @@ export function desenharTransicaoPro(ctx: CanvasRenderingContext2D, tipo: string
       case 'chicote-lateral': case 'chicote-diagonal': case 'cai-do-ceu': case 'soco-tremor': case 'giro-chicote':
       case 'glitter-dourado': case 'glitter-colorido': case 'swish-de-luz': case 'tremor-rgb': case 'chicote-vertical':
         chicotear(ctx, F.c, A.c, B.c, W, H, p, CHICOTES[tipo]);
+        break;
+      case 'coluna-de-luz': case 'chuva-de-luz': case 'faixa-diagonal': case 'clarao-de-sirene': case 'portas-brancas':
+        trocarDoFundo(ctx, tipo, A.c, B.c, W, H, p);
         break;
       case 'cubo-3d': {
         const phi = -(Math.PI / 2) * entraSai(p), h = W / 2, D0 = W * 2.2, co = Math.cos(phi), si = Math.sin(phi);
