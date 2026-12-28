@@ -13,6 +13,7 @@ import { desenharEfeito, prepararEfeitos } from './efeitosReais';
 import { finalizarRecorte, semFundoNoNavegador } from '../tabloide/recorte';
 import { caixaDoLink, linkSemTransformacao, pedeSemFundo } from '../tabloide/fotoPorLink';
 import { aplicarEfeitosDeTela, desenharConcretoQuebrando } from './efeitosDeTela';
+import { desenharAmbiente } from './ambienteDosFundos';
 import { aplicarCamera, desenharChamas, desenharEstrelas, desenharExplosaoAtras, desenharExplosaoFrente, desenharFogoNaLogo, desenharQuebraAtras, desenharQuebraFrente, indiceDoFundo, instanteDoImpacto, tremorDoImpacto } from './efeitosDeImpacto';
 
 export type Imagens = Map<string, HTMLImageElement>;
@@ -894,7 +895,7 @@ export function desenharDocumento(ctx: CanvasRenderingContext2D, d: Documento, i
   // vídeos e projetos salvos antes
   const fx = tempo !== undefined && d.efeitos ? { ...d.efeitos, chamas: false, explosao: false } : null;
   const iFundo = fx ? indiceDoFundo(d) : -1;
-  const particulas = () => { if (fx?.chamas) desenharChamas(ctx, tempo!, w, h); if (fx?.estrelas) desenharEstrelas(ctx, tempo!, w, h); };
+  const particulas = () => { if (fx?.chamas) desenharChamas(ctx, tempo!, w, h); if (fx?.estrelas) desenharEstrelas(ctx, tempo!, w, h); if (fx?.ambiente) desenharAmbiente(ctx, fx.ambiente, tempo!, w, h); };
   if (fx && iFundo < 0) particulas();
   // F-317: a câmera treme quando a logo de campanha bate no centro
   // F-445: `tremor` chacoalha a tela SEM quebrar nada (logo do cliente que cai) e a tela é empurrada para trás na batida

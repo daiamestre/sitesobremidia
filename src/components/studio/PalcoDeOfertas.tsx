@@ -42,6 +42,7 @@ import type { ImpactoDoPalco } from '@/lib/studio/impacto';
 import { AssistenteDeCriacao, type EtapaDoAssistente } from './AssistenteDeCriacao';
 import type { TipoDeTransicao } from '@/lib/studio/video/linha';
 import { CHAVE_PROJETO_DO_CORE } from '@/lib/studio/video/doCore';
+import { efeitosDoFundo } from '@/lib/studio/video/efeitosDosFundos';
 import { amostraDoModelo, estiloDoModelo, movimentoDoModelo, projetoNoModelo } from '@/lib/studio/video/modelosDeVideo';
 import { EscolhaDoTamanho } from '@/components/studio/EscolhaDoTamanho';
 import { estiloDaReceita, logoDaReceita, type ReceitaDeVideo } from '@/lib/studio/video/criacao';
@@ -578,6 +579,8 @@ export function PalcoDeOfertas({ segmento = 'mercado' }: { segmento?: SegmentoDo
   const [fraseEmEdicao, setFraseEmEdicao] = useState<QualFrase>('abertura');
   const [ajustandoFrase, setAjustandoFrase] = useState(true);
   const noCelular = useIsMobile();
+  // F-481: fundo que tem a troca de cena dele
+  const trocaDoFundo = !!efeitosDoFundo(fundoId);
   const mover = (k: keyof MovimentoDoPalco, v: string) => setMovimento((m) => ({ ...m, [k]: v }));
   // P-34: o pacote de impacto (trilha, sons, efeitos, abertura e fechamento) fica guardado junto do movimento, por modelo
   const mudarImpacto = (mudou: Partial<ImpactoDoPalco>) => {
@@ -1118,7 +1121,8 @@ export function PalcoDeOfertas({ segmento = 'mercado' }: { segmento?: SegmentoDo
               <p className="text-xs text-slate-300" data-testid="palco-mov-travado">No modelo {estiloEscolhido.nome} as trocas de cena são fixas: troque fundo, logos, produtos, balões e textos à vontade.</p>
             ) : (
             <label className="block text-xs text-slate-300">Troca de um produto para o outro
-              <select value={movimento.transicao ?? transicaoDoProduto(movimento, '')} onChange={(e) => mover('transicao', e.target.value)} className={campoCss} data-testid="palco-mov-transicao">
+              <select value={movimento.transicao ?? (trocaDoFundo ? '' : transicaoDoProduto(movimento, ''))} onChange={(e) => setMovimento((m) => ({ ...m, transicao: (e.target.value || undefined) as TipoDeTransicao | undefined }))} className={campoCss} data-testid="palco-mov-transicao">
+                {trocaDoFundo && <option value="">A do fundo escolhido</option>}
                 {TRANSICOES_DO_CARROSSEL.map((o) => <option key={o.id} value={o.id}>{o.nome}</option>)}
               </select>
             </label>

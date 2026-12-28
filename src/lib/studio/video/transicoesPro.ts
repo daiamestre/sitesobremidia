@@ -45,6 +45,13 @@ export const TRANSICOES_PRO = [
   { id: 'swish-de-luz', nome: 'Swish de luz (risco de luz atravessa)' },
   { id: 'tremor-rgb', nome: 'Tremor RGB (chacoalha com separação de cor)' },
   { id: 'chicote-vertical', nome: 'Chicote vertical com listras (sobe ↑ e quica)' },
+  // F-481: as trocas dos fundos recriados das referências
+  { id: 'tranco-dourado', nome: 'Tranco vertical dourado' },
+  { id: 'chuva-de-ouro', nome: 'Clarão com chuva de ouro' },
+  { id: 'coluna-de-luz', nome: 'Coluna de luz dourada' },
+  { id: 'faixa-vermelha', nome: 'Faixa vermelha e amarela ←' },
+  { id: 'clarao-quente', nome: 'Clarão quente (revela a cena)' },
+  { id: 'portas-brancas', nome: 'Portas brancas batendo' },
 ] as const;
 
 /** Texto e cor da transição "Texto vem à frente" (o modelo pode trocar: ex. "OFERTAS", "BLACK"). */
@@ -156,6 +163,7 @@ const CHICOTES: Record<string, Chicote> = {
   'swish-de-luz': { sai: [0.7, 0, 0, 0.12], entra: [-0.55, 0, 0, 0.1], tremor: 0.7, brilho: 'luz' },
   'tremor-rgb': { sai: [0.08, 0, 0.04, 0.3], entra: [-0.06, 0.03, -0.03, 0.25], tremor: 2.2, rgb: 1 },
   'chicote-vertical': { sai: [0, -0.7, 0, 0.12], entra: [0, 0.55, 0, 0.12], tremor: 1.2, mola: 1.2, listras: 'h' },
+  'tranco-dourado': { sai: [0, 0.5, 0, 0.12], entra: [0, -0.42, 0, 0.14], tremor: 1.1, mola: 1.1, brilho: 'ouro', flash: 0.35 },
 };
 
 /** Desenha a cena com a pose (o buraco que abre na borda é coberto por uma cópia da própria cena, como no whip pan). */
@@ -330,6 +338,23 @@ function chicotear(ctx: Ctx, Fc: Tela, Ac: Tela, Bc: Tela, W: number, H: number,
   if (r.flash && tc > -0.08 && tc < 0.25) { S.x.save(); S.x.globalCompositeOperation = 'lighter'; S.x.globalAlpha = r.flash * (tc < 0 ? 1 + tc / 0.08 : 1 - tc / 0.25); S.x.fillStyle = '#fff4dc'; S.x.fillRect(0, 0, W, H); S.x.restore(); }
   const d = (r.rgb ?? 0) * W * (0.008 + 0.03 * v) * (1 - ss(0.8, 1, p));
   if (d > 0.6) separarRGB(ctx, S.c, W, H, [[d, 0], [0, 0], [-d, d * 0.2]]); else ctx.drawImage(S.c, 0, 0);
+}
+
+/** F-481 — chuva de luzes douradas desfocadas (bokeh) caindo; `xs` limita a largura (a coluna de luz usa só o meio). */
+function choverOuro(x: Ctx, W: number, H: number, p: number, forca: number, n: number, largura = 1, tam = 1) {
+  if (forca < 0.01) return;
+  x.save(); x.globalCompositeOperation = 'lighter';
+  for (let i = 0; i < n; i++) {
+    const px = W / 2 + (rnd(i * 1.7 + 2) - 0.5) * W * 1.05 * largura, vel = 0.5 + rnd(i * 3.1) * 0.9;
+    const py = ((rnd(i * 5.3 + 1) + p * vel) % 1.15 - 0.07) * H, r = (rnd(i * 7.9) ** 2 * 46 + 5) * tam * (W / 1080);
+    const cor = ['255,196,72', '255,232,170', '255,166,40'][i % 3];
+    x.globalAlpha = Math.min(1, forca * (0.35 + 0.65 * rnd(i * 2.3)));
+    const g = x.createRadialGradient(px, py, 0, px, py, r);
+    if (r > 20 * tam * (W / 1080)) { g.addColorStop(0, `rgba(${cor},0.38)`); g.addColorStop(0.7, `rgba(${cor},0.5)`); g.addColorStop(1, `rgba(${cor},0)`); }
+    else { g.addColorStop(0, '#fff'); g.addColorStop(0.35, `rgba(${cor},0.9)`); g.addColorStop(1, `rgba(${cor},0)`); }
+    x.fillStyle = g; x.fillRect(px - r, py - r, 2 * r, 2 * r);
+  }
+  x.restore();
 }
 
 /** Caminho de mancha orgânica (tinta, queimado) — só monta o caminho; quem chama pinta. */
@@ -792,6 +817,79 @@ export function desenharTransicaoPro(ctx: CanvasRenderingContext2D, tipo: string
       case 'glitter-dourado': case 'glitter-colorido': case 'swish-de-luz': case 'tremor-rgb': case 'chicote-vertical':
         chicotear(ctx, F.c, A.c, B.c, W, H, p, CHICOTES[tipo]);
         break;
+      case 'tranco-dourado':
+        chicotear(ctx, F.c, A.c, B.c, W, H, p, CHICOTES[tipo]);
+        break;
+      case 'chuva-de-ouro': {
+        const z = p < 0.4 ? 1 + 0.08 * ss(0, 0.4, p) : 1 + 0.1 * (1 - ss(0.4, 1, p));
+        centrado(ctx, p < 0.4 ? A.c : B.c, W, H, z, z);
+        const cl = p < 0.4 ? ss(0.12, 0.38, p) : 1 - ss(0.42, 0.78, p);
+        ctx.globalAlpha = cl; ctx.fillStyle = '#fffaf0'; ctx.fillRect(0, 0, W, H); ctx.globalAlpha = 1;
+        choverOuro(ctx, W, H, p, ss(0.05, 0.4, p) * (1 - ss(0.72, 1, p)), 110);
+        break;
+      }
+      case 'coluna-de-luz': {
+        // a coluna nasce fina no meio, abre até as bordas trazendo a cena nova e some
+        const abre = ss(0.18, 0.82, p), meio = (abre * 0.62) * W;
+        ctx.drawImage(A.c, 0, 0);
+        if (abre > 0) ctx.drawImage(B.c, W / 2 - meio, 0, 2 * meio, H, W / 2 - meio, 0, 2 * meio, H);
+        const f = ss(0, 0.22, p) * (1 - ss(0.7, 1, p)), larg = W * (0.05 + 0.13 * f);
+        ctx.globalCompositeOperation = 'lighter';
+        for (const cx of abre > 0.02 ? [W / 2 - meio, W / 2 + meio] : [W / 2]) {
+          const g = ctx.createLinearGradient(cx - larg, 0, cx + larg, 0);
+          g.addColorStop(0, 'rgba(255,120,20,0)'); g.addColorStop(0.3, 'rgba(255,130,30,0.22)'); g.addColorStop(0.44, 'rgba(255,170,70,0.6)'); g.addColorStop(0.5, 'rgba(255,240,205,1)'); g.addColorStop(0.56, 'rgba(255,170,70,0.6)'); g.addColorStop(0.7, 'rgba(255,130,30,0.22)'); g.addColorStop(1, 'rgba(255,120,20,0)');
+          ctx.globalAlpha = f; ctx.fillStyle = g; ctx.fillRect(cx - larg, 0, 2 * larg, H);
+        }
+        ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over';
+        choverOuro(ctx, W, H, p, f, 130, 0.2 + abre, 0.5);
+        break;
+      }
+      case 'faixa-vermelha': {
+        // a faixa corre da direita para a esquerda; à direita dela já é a cena nova
+        const inc = H * 0.16, larg = W * 0.62, e = p * p * (3 - 2 * p), x0 = W + inc + W * 0.12 - e * (W + larg + 2 * inc + W * 0.24);
+        const faixa = (x: Ctx, a: number, b: number) => { x.beginPath(); x.moveTo(a + inc, 0); x.lineTo(b + inc, 0); x.lineTo(b - inc, H); x.lineTo(a - inc, H); x.closePath(); };
+        ctx.drawImage(A.c, 0, 0);
+        ctx.save(); faixa(ctx, x0 + larg / 2, W * 3); ctx.clip(); ctx.drawImage(B.c, 0, 0); ctx.restore();
+        const bd = W * 0.045, S = tela(4, W, H); S.x.clearRect(0, 0, W, H);
+        const g = S.x.createLinearGradient(x0, 0, x0 + larg, 0); g.addColorStop(0, '#a30010'); g.addColorStop(0.45, '#ee1c25'); g.addColorStop(1, '#a30010');
+        S.x.fillStyle = '#ffd400'; faixa(S.x, x0 - bd, x0 + larg + bd); S.x.fill();
+        S.x.fillStyle = g; faixa(S.x, x0, x0 + larg); S.x.fill();
+        const rastro = pico(p) * W * 0.05;
+        ctx.save(); ctx.shadowColor = 'rgba(0,0,0,0.5)'; ctx.shadowBlur = W * 0.03; ctx.drawImage(S.c, 0, 0); ctx.restore();
+        for (let i = 1; i <= 6; i++) { ctx.globalAlpha = 0.16; ctx.drawImage(S.c, (rastro * i) / 6, 0); }
+        ctx.globalAlpha = 1;
+        break;
+      }
+      case 'clarao-quente': {
+        const corte = 0.38, z = p < corte ? 1 + 0.05 * ss(0, corte, p) : 1 + 0.14 * (1 - ss(corte, 1, p));
+        centrado(ctx, p < corte ? A.c : B.c, W, H, z, z);
+        const f = p < corte ? Math.pow(p / corte, 2) : 1 - ss(corte, 0.95, p), R = Math.hypot(W, H) * (0.35 + 0.65 * f);
+        const g = ctx.createRadialGradient(W / 2, H * 0.45, 0, W / 2, H * 0.45, R);
+        g.addColorStop(0, 'rgba(255,255,255,1)'); g.addColorStop(0.35, 'rgba(255,226,170,1)'); g.addColorStop(0.7, 'rgba(255,130,30,0.85)'); g.addColorStop(1, 'rgba(255,70,0,0.55)');
+        // a luz SOMA na cena (não lava de cinza) e só no pico cobre tudo
+        ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = f; ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+        ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = Math.pow(f, 5); ctx.fillRect(0, 0, W, H); ctx.globalAlpha = 1;
+        break;
+      }
+      case 'portas-brancas': {
+        // fecham com força (borrão), tremem na batida e abrem na cena nova
+        const em = (q: number) => (q < 0.4 ? Math.pow(Math.max(0, q) / 0.4, 2.4) : q < 0.52 ? 1 : 1 - Math.pow((Math.min(1, q) - 0.52) / 0.48, 0.75));
+        const bate = p > 0.4 && p < 0.7 ? Math.sin((p - 0.4) * 90) * (0.7 - p) * W * 0.05 : 0;
+        ctx.drawImage(p < 0.46 ? A.c : B.c, 0, bate);
+        const S = tela(4, W, H), m = W / 2;
+        borrao(ctx, 9, (fr) => {
+          const x = em(p + fr * 0.05) * m;
+          S.x.clearRect(0, 0, W, H);
+          for (const l of [0, 1]) {
+            S.x.save(); if (l) { S.x.translate(W, 0); S.x.scale(-1, 1); } S.x.translate(x - m, bate);
+            const g = S.x.createLinearGradient(0, 0, m, 0); g.addColorStop(0, '#dfe3e8'); g.addColorStop(0.55, '#ffffff'); g.addColorStop(0.95, '#eef0f3'); g.addColorStop(1, '#aab0b8');
+            S.x.fillStyle = g; S.x.fillRect(0, -H * 0.05, m, H * 1.1);
+            S.x.restore();
+          }
+          ctx.drawImage(S.c, 0, 0);
+        });
+        break;
+      }
       case 'cubo-3d': {
         const phi = -(Math.PI / 2) * entraSai(p), h = W / 2, D0 = W * 2.2, co = Math.cos(phi), si = Math.sin(phi);
         const proj = (x: number, z: number): [number, number] => { const X = x * co - z * si, Z = x * si + z * co, s = D0 / (Z + h + D0); return [W / 2 + X * s, s]; };

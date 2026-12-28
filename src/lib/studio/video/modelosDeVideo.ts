@@ -13,6 +13,7 @@ import { DURACAO_DA_SUBIDA, SONS, type ImpactoDoPalco, type SomNoVideo } from '.
 import { EFEITOS_DO_PALCO, fundoServeNoFormato, fundosDoSegmento, projetoDoCarrossel, type EstiloDeBalao, type MovimentoDoPalco, type OpcoesDoPalco, type ProdutoNoPalco, type SegmentoDoStudio } from '../palco';
 import type { EfeitoDeTela } from '../efeitosDeTela';
 import { duracaoDoClipe, inicios, transicaoEntre, type ProjetoDeVideo, type TipoDeTransicao } from './linha';
+import { comEfeitosDoFundo } from './efeitosDosFundos';
 import { fechamentoDoModelo, fitaDoModelo, fraseDoModelo, textoDoModelo } from './frasesDosModelos';
 
 export interface ModeloDeVideo { id: string; nome: string; descricao: string; formato: '9:16'; tipo: 'palco' | 'encarte' | 'estilo'; capa: CapaEmVideo | null;
@@ -187,7 +188,7 @@ const acharSegmento = (seg: string) => SEGMENTOS_DE_VIDEO.find((s) => s.id === s
 // encartes e recortes do catálogo. Nunca a marca, a música ou a mídia deles.
 export type TrocaDeImpacto = 'fogo' | 'cacos' | 'energia' | 'cinema' | 'explosao' | 'confete' | 'natal';
 /** a filmagem que COBRE a tela no corte: o pico (s, na filmagem) cai exatamente no meio da troca, e a filmagem segue na cena nova */
-interface ReceitaDaTroca { /** F-450: troca sem filmagem (o modelo monta a sua) */ semFilmagem?: boolean; /** F-462: só nas trocas de produto (o fechamento segue o dissolver) */ soProdutos?: boolean; efeito: string; pico: number; /** a filmagem começa deste segundo (pula o começo fraco) e quanto esticar para o alto */ desde?: number; esticado?: number; velocidade: number; escala: number; mistura?: 'chave' | 'screen' | 'lighter'; /** F-447: um véu de fogo na TELA TODA, mesclado (screen) por cima dos produtos, com esta opacidade */ brilho?: number; tipo: TipoDeTransicao; nome: string; /** F-445: o fogo nasce no chão e sobe (a caixa é a tela inteira) */ alto?: number; subida?: number; vida?: number; densa?: number; ancora?: 'baixo' }
+export interface ReceitaDaTroca { /** F-450: troca sem filmagem (o modelo monta a sua) */ semFilmagem?: boolean; /** F-462: só nas trocas de produto (o fechamento segue o dissolver) */ soProdutos?: boolean; efeito: string; pico: number; /** a filmagem começa deste segundo (pula o começo fraco) e quanto esticar para o alto */ desde?: number; esticado?: number; velocidade: number; escala: number; mistura?: 'chave' | 'screen' | 'lighter'; /** F-447: um véu de fogo na TELA TODA, mesclado (screen) por cima dos produtos, com esta opacidade */ brilho?: number; tipo: TipoDeTransicao; nome: string; /** F-445: o fogo nasce no chão e sobe (a caixa é a tela inteira) */ alto?: number; subida?: number; vida?: number; densa?: number; ancora?: 'baixo' }
 export const TROCAS_DE_IMPACTO: Record<TrocaDeImpacto, ReceitaDaTroca> = {
   // F-445 (referência v24): o fogo NASCE EMBAIXO e sobe cobrindo o produto que sai; o novo surge no fogo, no MESMO fundo (sem zoom de tela)
   // quadro a quadro (v24, brilho medido): as labaredas sobem ~0,25 s antes do meio da troca e cobrem a tela no pico (0,15 s antes do
@@ -277,9 +278,10 @@ export const ESTILOS_DOS_CONCORRENTES: EstiloDoConcorrente[] = [
  * então os sons de whoosh, queda e preço continuam no ponto; cada corte ganha o estrondo.
  */
 /** `respeitar` (F-444, Palco): a troca que a pessoa mudou à mão fica a dela — o efeito do modelo só entra onde a troca é a do modelo */
-export function comTrocasDeImpacto(p: ProjetoDeVideo, troca: TrocaDeImpacto, formato: FormatoDoc = FORMATO, respeitar = false): ProjetoDeVideo {
-  const r = TROCAS_DE_IMPACTO[troca];
-  const daPessoa = (t?: { tipo: string } | null) => respeitar && t?.tipo !== r.tipo;
+export function comTrocasDeImpacto(p: ProjetoDeVideo, receita: TrocaDeImpacto | ReceitaDaTroca, formato: FormatoDoc = FORMATO, respeitar: boolean | ((k: number) => boolean) = false): ProjetoDeVideo {
+  const r = typeof receita === 'string' ? TROCAS_DE_IMPACTO[receita] : receita, troca = typeof receita === 'string' ? receita : 'fundo';
+  // F-481: `respeitar` também pode dizer, troca por troca, qual foi escolhida à mão
+  const daPessoa = (k: number, t?: { tipo: string } | null) => (typeof respeitar === 'function' ? respeitar(k) : respeitar && t?.tipo !== r.tipo);
   const { w: W, h: H } = TAMANHO_DOC[formato];
   const w = Math.round(W * r.escala), h = Math.round(H * r.escala), x = Math.round((W - w) / 2), y = Math.round((H - h) / 2);
   const pico = (r.pico - (r.desde ?? 0)) / r.velocidade;
@@ -291,7 +293,7 @@ export function comTrocasDeImpacto(p: ProjetoDeVideo, troca: TrocaDeImpacto, for
   const extras: SomNoVideo[] = [];
   for (let k = 0; k < clipes.length - 1; k++) {
     const a = clipes[k], b = clipes[k + 1];
-    if (!a.documento || !b.documento || !a.transicao || a.transicao.tipo === 'corte' || daPessoa(a.transicao)) continue;
+    if (!a.documento || !b.documento || !a.transicao || a.transicao.tipo === 'corte' || daPessoa(k, a.transicao)) continue;
     if (r.soProdutos && !b.documento.camadas.some((x) => x.nome === 'Produto')) continue;
     // na TV a tela é larga: o que em pé puxa para cima, deitado puxa de lado
     a.transicao = { ...a.transicao, tipo: W > H && r.tipo === 'deslizar-cima' ? 'deslizar-esquerda' : r.tipo };
@@ -308,7 +310,7 @@ export function comTrocasDeImpacto(p: ProjetoDeVideo, troca: TrocaDeImpacto, for
   }
   const ini = inicios(clipes);
   for (let k = 0; !r.semFilmagem && k < clipes.length - 1; k++) {
-    if (!clipes[k].documento || !clipes[k + 1].documento || clipes[k].transicao?.tipo === 'corte' || daPessoa(clipes[k].transicao)) continue;
+    if (!clipes[k].documento || !clipes[k + 1].documento || clipes[k].transicao?.tipo === 'corte' || daPessoa(k, clipes[k].transicao)) continue;
     extras.push({ som: 'impacto', em: +(ini[k + 1] + transicaoEntre(clipes, k) / 2 - 0.04).toFixed(3), volume: SONS.impacto.volume * 0.7 });
   }
   return { ...p, clipes, sons: p.sons ? [...p.sons, ...extras].sort((m, n) => m.em - n.em) : p.sons };
@@ -944,7 +946,8 @@ export function projetoDoModeloDeVideo(id: string, seg: string, produtos?: Produ
     movimento: { impacto: { modeloDeTexto: 'oferta-amarela', textoAbertura: s.frase, textoFechamento: s.chamada } },
   };
   const encarte = estilo ? (estilo.comEncarte ? encarteDoEstilo(pasta, formato) : undefined) : encartesDoSegmento(pasta).find((e) => `encarte-${e.id}` === id);
-  const p = montarNoEstilo(estilo ?? null, encarte, estilo && !encarte ? lista.slice(0, estilo.produtos) : lista, formato, opcoes, logo);
+  const montado = montarNoEstilo(estilo ?? null, encarte, estilo && !encarte ? lista.slice(0, estilo.produtos) : lista, formato, opcoes, logo);
+  const p = !estilo && !encarte ? comEfeitosDoFundo(montado, fundo.id, opcoes, formato) : montado;
   // F-449: o vídeo sai igual ao modelo escolhido: o usuário troca fundo, logos, produtos e balões, mas não o estilo nem as transições
   return { ...p, estiloTravado: estilo?.nome ?? encarte?.nome ?? fundo.nome };
 }
@@ -1176,7 +1179,7 @@ function aplicarModelo(id: string | null, atual: MovimentoDoPalco, antes: Movime
 /** o vídeo do palco no modelo escolhido (sem modelo: o Impacto Animado de sempre) */
 export function projetoNoModelo(id: string | null, produtos: ProdutoNoPalco[], formato: FormatoDoc, opcoes: OpcoesDoPalco, pasta: SegmentoDoStudio): ProjetoDeVideo {
   const e = estiloDoModelo(id);
-  if (!e) return projetoDoCarrossel(produtos, formato, opcoes);
+  if (!e) return comEfeitosDoFundo(projetoDoCarrossel(produtos, formato, opcoes), opcoes.fundo?.id, opcoes, formato);
   const encarte = e.comEncarte ? encartesDoSegmento(pasta).find((x) => (formatosDoEncarte(x) as string[]).includes(formato)) : undefined;
   // tudo o que a pessoa editou no passo a passo (logo dela, logo do estabelecimento, textos, fundo, balão, trocas, trilha,
   // locução, ajustes de cada elemento) vai junto: o modelo só decide o jeito da abertura e dos efeitos

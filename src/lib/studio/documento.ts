@@ -2,6 +2,7 @@
 // textos, selo, lista com ícones) em 16:9 (1920×1080) E 9:16 (1080×1920). Cada camada pode ser arrastada, girada,
 // redimensionada, recolorida e trocada de fonte no editor; o mesmo desenho (desenhar.ts) faz a prévia e o PNG.
 // A foto sempre ocupa uma área quadrada (1080×1080) nos dois formatos: a foto quadrada 1024 px não perde qualidade.
+import type { AmbienteDoFundo } from './ambienteDosFundos';
 import { MEDIDAS, alturaDoBloco, medidaDe, quebrarParaBloco, type OpcoesDeLetras } from './letrasDeImagem';
 import { fonteCanvas, fonteDoStudio } from './fontes';
 import type { ModeloDeArte } from './modelos';
@@ -164,7 +165,7 @@ export type TipoDeCamada = Camada['tipo'];
 
 export interface Documento { versao: 2; formato: FormatoArte; fundo: string; /** F-296: a cor da arte (encarte/palco): flash, luz e brilho das trocas saem nela, girada pelo tom escolhido */ corTema?: string; camadas: Camada[]; /** F-225: duração do vídeo (s) quando há animação */ video?: { duracao: number } | null; /** P-34: efeitos de impacto do vídeo (chamas, estrelas, câmera na mão, explosão no preço) */ efeitos?: EfeitosDaArte | null; /** F-360: vinheta sutil ao redor do produto (fundos nítidos) */ vinhetaProduto?: boolean }
 /** P-34 (pedido do dono, no padrão do concorrente que gera vídeo com IA): efeitos desenhados por cima do fundo e em volta do preço. Só no vídeo/animação. */
-export interface EfeitosDaArte { chamas?: boolean; estrelas?: boolean; camera?: boolean; explosao?: boolean; /** F-317: a logo que cai quebra a parede (rachaduras, blocos, poeira, tremor) */ quebra?: boolean; /** F-317: a logo que cai fica pegando fogo */ fogo?: boolean; /** F-320: a quebra é das FILMAGENS (cacos, explosão, poeira): o desenho só treme a tela e dá o clarão — sem as listras de rachadura desenhadas */ quebraReal?: boolean; /** F-445: a logo que cai faz a tela chacoalhar e ser empurrada, sem quebrar nada nem pegar fogo */ tremor?: boolean; /** F-446: efeitos de tela padrão tirados dos concorrentes (chacoalhar, puxar, embaçar, zonza, clarão, troca de impacto) */ tela?: EfeitoDeTela[] }
+export interface EfeitosDaArte { /** F-481: o efeito parado do fundo (pontos de luz, sirene, LED) */ ambiente?: AmbienteDoFundo; chamas?: boolean; estrelas?: boolean; camera?: boolean; explosao?: boolean; /** F-317: a logo que cai quebra a parede (rachaduras, blocos, poeira, tremor) */ quebra?: boolean; /** F-317: a logo que cai fica pegando fogo */ fogo?: boolean; /** F-320: a quebra é das FILMAGENS (cacos, explosão, poeira): o desenho só treme a tela e dá o clarão — sem as listras de rachadura desenhadas */ quebraReal?: boolean; /** F-445: a logo que cai faz a tela chacoalhar e ser empurrada, sem quebrar nada nem pegar fogo */ tremor?: boolean; /** F-446: efeitos de tela padrão tirados dos concorrentes (chacoalhar, puxar, embaçar, zonza, clarão, troca de impacto) */ tela?: EfeitoDeTela[] }
 
 // ───────────────────────────────────────────────────────────── medida de texto (canvas; reserva por estimativa)
 let ctxMedida: CanvasRenderingContext2D | null | undefined;
