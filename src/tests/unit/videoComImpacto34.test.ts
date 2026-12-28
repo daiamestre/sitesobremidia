@@ -76,7 +76,7 @@ describe('P-34: vídeo com impacto', () => {
   });
 
   it('F-380: modelo de texto selecionável — sem modelo, nem a frase do início nem a do fim; prévia com a listra', () => {
-    expect(MODELOS_DE_TEXTO.map((m) => m.id)).toEqual(['oferta-amarela', 'bold-3d', 'charlie', 'cinema-3d', 'luz-3d', 'pipoca', 'cursiva', 'fofinho', 'super-ouro', 'bombom', 'ouro-real', 'quadrinhos', 'aco-polido', 'papel-3d', 'neon', 'brasa', 'leite', 'italico-limpo', 'letras-arredondadas']);
+    expect(MODELOS_DE_TEXTO.map((m) => m.id)).toEqual(['oferta-amarela', 'prata-3d', 'bold-3d', 'charlie', 'cinema-3d', 'luz-3d', 'pipoca', 'cursiva', 'fofinho', 'super-ouro', 'bombom', 'ouro-real', 'quadrinhos', 'aco-polido', 'papel-3d', 'neon', 'brasa', 'leite', 'italico-limpo', 'letras-arredondadas']);
     for (const t of ['abertura', 'fechamento'] as const) {
       const sem = vinhetaDoPalco(t, produtos[0], '9:16', o, 3).camadas.map((c) => c.nome);
       expect(sem.some((n) => n.startsWith('Frase'))).toBe(false);

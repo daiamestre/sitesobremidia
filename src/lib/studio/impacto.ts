@@ -3,7 +3,7 @@
 // em cada troca, impacto quando o preço estoura), efeitos visuais (chamas, estrelas, câmera na mão, explosão no preço),
 // abertura e fechamento com a logo. Trilhas GRATUITAS do Pixabay; os efeitos sonoros já existentes ficam (sem gasto novo).
 import type { SegmentoDoStudio } from './palco';
-import { ehLetraDeMetal } from './letrasDeImagem';
+import { textoAtual } from './letrasDeImagem';
 import { campanhaPorId, type CampanhaDeImpacto } from './logo3d';
 
 /**
@@ -114,6 +114,7 @@ export function centroNaTela(v: number, medida: number, tela: number): number {
 /** F-380: os modelos de texto que o cliente escolhe no passo a passo (as letras 3D do segmento e as letras arredondadas) */
 export const MODELOS_DE_TEXTO = [
   { id: 'oferta-amarela', nome: 'Letras 3D do segmento', desc: 'Texto 3D profissional nas cores do segmento' },
+  { id: 'prata-3d', nome: 'Texto prata 3D', desc: 'Metal prateado com volume' },
   { id: 'bold-3d', nome: 'Texto impacto 3D', desc: 'Letra grossa com volume alto' },
   { id: 'charlie', nome: 'Texto cômico listrado', desc: 'Desenho animado com listras' },
   { id: 'cinema-3d', nome: 'Texto cinema 3D', desc: 'Letra alta de cartaz de cinema' },
@@ -194,7 +195,7 @@ export function impactoResolvido(i: ImpactoDoPalco | undefined, segmento: Segmen
     fim: i?.fim ?? 'ofertas',
     dinheiro: ligado && i?.sons !== false && i?.dinheiro !== false,
     reais: ligado && i?.reais !== false,
-    modeloDeTexto: MODELOS_DE_TEXTO.some((m) => m.id === i?.modeloDeTexto) || ehLetraDeMetal(i?.modeloDeTexto) /* F-477: os modelos antigos saíram da lista, mas vídeo já salvo com eles continua igual */ ? i!.modeloDeTexto! : null,
+    modeloDeTexto: MODELOS_DE_TEXTO.find((m) => m.id === textoAtual(i?.modeloDeTexto ?? ''))?.id ?? null /* F-478: texto excluído abre com o aprovado parecido */,
     capsula: i?.capsula !== false, textoCapsula: (i?.textoCapsula ?? '').trim().toUpperCase(),
     corTexto1: cor(i?.corTexto1), bordaTexto1: cor(i?.bordaTexto1), corTexto2: cor(i?.corTexto2), bordaTexto2: cor(i?.bordaTexto2),
     fonteDoTexto: i?.fonteDoTexto ?? null, ajusteAbertura: i?.ajusteAbertura ?? {}, ajusteFechamento: i?.ajusteFechamento ?? {},

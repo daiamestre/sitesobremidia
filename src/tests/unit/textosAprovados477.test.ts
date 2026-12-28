@@ -3,13 +3,13 @@ import { MODELOS_DE_TEXTO, impactoResolvido } from '@/lib/studio/impacto';
 import type { CamadaTexto } from '@/lib/studio/documento';
 import { fraseDeLetras } from '@/lib/studio/palco';
 import { MEDIDAS, arranjarLinha, caixaDoModelo, idDasLetras, temCorPropria } from '@/lib/studio/letrasDeImagem';
-import { ESTILOS_TEXTO_3D } from '@/lib/studio/texto3d';
+import { ESTILOS_TEXTO_3D, estiloTexto3D, modeloDeTextoAtual } from '@/lib/studio/texto3d';
 import { RECEITAS, usaSegunda } from '@/lib/studio/textosAprovados';
 import { TEXTO_DO_MODELO } from '@/lib/studio/video/frasesDosModelos';
 
 const APROVADOS = ['bold-3d', 'charlie', 'cinema-3d', 'luz-3d', 'pipoca', 'cursiva', 'fofinho', 'super-ouro', 'bombom',
   'ouro-real', 'quadrinhos', 'aco-polido', 'papel-3d', 'neon', 'brasa', 'leite', 'italico-limpo'];
-const ANTIGOS = ['ouro-vermelho-3d', 'prata-3d', 'fogo-3d', 'ouro-3d', 'aco-3d', 'azul-3d', 'verde-3d', 'vermelho-3d', 'rosa-3d'];
+const EXCLUIDOS = ['ouro-vermelho-3d', 'fogo-3d', 'ouro-3d', 'aco-3d', 'azul-3d', 'verde-3d', 'vermelho-3d', 'rosa-3d'];
 
 describe('F-477: os 17 textos aprovados pelo dono', () => {
   it('aparecem na lista, com cor editável', () => {
@@ -22,9 +22,15 @@ describe('F-477: os 17 textos aprovados pelo dono', () => {
       expect(arranjarLinha(caixaDoModelo(t, m), m).postas.length, `${id}: ${t}`).toBe(letras);
     }
   });
-  it('os antigos saem da lista, mas as artes salvas com eles continuam abrindo', () => {
+  it('F-478: os 8 excluídos somem de tudo, o prata fica, e a arte salva abre com um texto aprovado', () => {
     const lista = MODELOS_DE_TEXTO.map((m) => m.id as string);
-    for (const id of ANTIGOS) { expect(lista, id).not.toContain(id); expect(MEDIDAS[id], id).toBeTruthy(); expect(ESTILOS_TEXTO_3D.some((e) => e.id === id), id).toBe(true); }
+    expect(lista).toContain('prata-3d'); expect(ESTILOS_TEXTO_3D.some((e) => e.id === 'prata-3d')).toBe(true);
+    for (const id of EXCLUIDOS) {
+      expect(lista, id).not.toContain(id); expect(ESTILOS_TEXTO_3D.some((e) => e.id === id), id).toBe(false);
+      const novo = modeloDeTextoAtual(id)!;
+      expect(APROVADOS, id).toContain(novo); expect(estiloTexto3D(id)?.id, id).toBe(novo);
+      expect(impactoResolvido({ modeloDeTexto: id as never }, 'mercado', '').modeloDeTexto, id).toBe(novo);
+    }
   });
   it('a fonte guardada de um estilo anterior não passa por cima do estilo aprovado', () => {
     const c = { x: 0, y: 0, w: 1000, h: 500 }, tela = { w: 1080, h: 1920 };

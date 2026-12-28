@@ -10,7 +10,7 @@
 
 import * as THREE from 'three';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
-import { desenharComLetras, medidaDe, montarBloco, MEDIDAS, type LetraMontada, type OpcoesDeLetras } from './letrasDeImagem';
+import { desenharComLetras, medidaDe, montarBloco, MEDIDAS, TEXTOS_APAGADOS, type LetraMontada, type OpcoesDeLetras } from './letrasDeImagem';
 
 // ---------- geometria/material de um modelo ----------
 /** medidas em "em" da fonte (o tamanho com que o visual foi aprovado) */
@@ -39,7 +39,6 @@ export type EstiloTexto3D = {
   vivo?: boolean; // cor cheia, sem reflexo de metal nem ajuste de exposição: a cor escolhida é a cor que aparece
   contorno?: string; // contorno próprio do modelo (letra cheia)
   letras?: string; // F-372: modelo com o alfabeto do dono (letras recortadas da imagem); com ela, não usa o motor 3D
-  antigo?: true; // F-477: fora da lista de escolha; vale só para arte já salva
 };
 
 // --- modelo PLÁSTICO (aprovado pelo dono: SUPER azul + OFERTA laranja, letras infladas, itálicas, brilho de plástico) ---
@@ -51,9 +50,6 @@ const LUZ_PLASTICO: LuzModelo = { amb: 0.14, key: 1.05, top: 0.5, fill: 0.22, fi
 const GEO_PADRAO: OpcaoGeo = { prof: 0.4, bevT: 0.11, bevS: 0.17, bevSeg: 14, bevO: -0.015, curva: 14 };
 const METAL_PADRAO = { metalness: 1.0, roughness: 0.2, clearcoat: 0.8, clearcoatRoughness: 0.18, envMapIntensity: 1.7 };
 const LUZ_METAL: LuzModelo = { amb: 0.4, key: 2.6, top: 1.2, fill: 1.6, fillCor: 0xfff0d0 };
-/** Letra cheia, de cor viva e brilho de verniz: lê bem de longe na TV (o metal cromado lavava a cor). */
-const LUZ_CHEIA: LuzModelo = { amb: 1.75, key: 1.55, top: 0.9, fill: 0.25, fillCor: 0xffffff };
-const GEO_CHEIA = { prof: 0.42, bevT: 0.05, bevS: 0.028, bevSeg: 4, bevO: -0.028, curva: 8 };
 
 /** Os MODELOS salvos. Escolher um aqui = letras idênticas às fotos, pra qualquer frase. */
 export const ESTILOS_TEXTO_3D: EstiloTexto3D[] = [
@@ -84,7 +80,7 @@ export const ESTILOS_TEXTO_3D: EstiloTexto3D[] = [
     exposure: 1,
   },
   {
-    id: 'prata-3d', antigo: true,
+    id: 'prata-3d',
     nome: 'Texto prata 3D',
     cores: ['#f3f4f6'],
     geo: GEO_PADRAO,
@@ -94,116 +90,6 @@ export const ESTILOS_TEXTO_3D: EstiloTexto3D[] = [
     rotY: 0.035,
     rotZ: 0,
     exposure: 1.1,
-  },
-  {
-    id: 'ouro-vermelho-3d', antigo: true,
-    nome: 'Texto ouro vermelho 3D',
-    cores: ['#ffbf2e', '#ff3b30'],
-    geo: GEO_PADRAO,
-    metal: METAL_PADRAO,
-    luz: LUZ_METAL,
-    rotX: -0.07,
-    rotY: 0.035,
-    rotZ: 0,
-    exposure: 1.1,
-  },
-  {
-    id: 'fogo-3d', antigo: true,
-    nome: 'Texto de fogo 3D',
-    cores: ['#ffb400', '#ff3000'],
-    geo: GEO_CHEIA,
-    metal: PLASTICO,
-    vivo: true,
-    luz: LUZ_CHEIA,
-    rotX: -0.12,
-    rotY: 0,
-    rotZ: 0,
-    exposure: 1.05,
-    contorno: '#2a0500',
-  },
-  {
-    id: 'ouro-3d', antigo: true,
-    nome: 'Texto ouro 3D',
-    cores: ['#ffbe00', '#ffffff'],
-    geo: GEO_CHEIA,
-    metal: PLASTICO,
-    vivo: true,
-    luz: LUZ_CHEIA,
-    rotX: -0.12,
-    rotY: 0,
-    rotZ: 0,
-    exposure: 1.05,
-    contorno: '#2b1400',
-  },
-  {
-    id: 'aco-3d', antigo: true,
-    nome: 'Texto aço 3D',
-    cores: ['#ffffff', '#ff7a00'],
-    geo: GEO_CHEIA,
-    metal: PLASTICO,
-    vivo: true,
-    luz: LUZ_CHEIA,
-    rotX: -0.12,
-    rotY: 0,
-    rotZ: 0,
-    exposure: 1.05,
-    contorno: '#10151d',
-  },
-  {
-    id: 'azul-3d', antigo: true,
-    nome: 'Texto azul 3D',
-    cores: ['#ffffff', '#12a0ff'],
-    geo: GEO_CHEIA,
-    metal: PLASTICO,
-    vivo: true,
-    luz: LUZ_CHEIA,
-    rotX: -0.12,
-    rotY: 0,
-    rotZ: 0,
-    exposure: 1.05,
-    contorno: '#04122f',
-  },
-  {
-    id: 'verde-3d', antigo: true,
-    nome: 'Texto verde 3D',
-    cores: ['#ffd400', '#ffffff'],
-    geo: GEO_CHEIA,
-    metal: PLASTICO,
-    vivo: true,
-    luz: LUZ_CHEIA,
-    rotX: -0.12,
-    rotY: 0,
-    rotZ: 0,
-    exposure: 1.05,
-    contorno: '#043014',
-  },
-  {
-    id: 'vermelho-3d', antigo: true,
-    nome: 'Texto vermelho 3D',
-    cores: ['#ffffff', '#ffd000'],
-    geo: GEO_CHEIA,
-    metal: PLASTICO,
-    vivo: true,
-    luz: LUZ_CHEIA,
-    rotX: -0.12,
-    rotY: 0,
-    rotZ: 0,
-    exposure: 1.05,
-    contorno: '#5c0006',
-  },
-  {
-    id: 'rosa-3d', antigo: true,
-    nome: 'Texto rosa 3D',
-    cores: ['#ffffff', '#ff2f92'],
-    geo: GEO_CHEIA,
-    metal: PLASTICO,
-    vivo: true,
-    luz: LUZ_CHEIA,
-    rotX: -0.12,
-    rotY: 0,
-    rotZ: 0,
-    exposure: 1.05,
-    contorno: '#3d0626',
   },
   // F-477: os textos aprovados pelo dono (desenhados em textosAprovados.ts, com qualquer texto)
   { id: 'bold-3d', nome: 'Texto impacto 3D', letras: 'bold-3d', cores: ['#ffffff'], geo: GEO_PLASTICO, metal: PLASTICO, luz: LUZ_PLASTICO, rotX: 0, rotY: 0, rotZ: 0, exposure: 1 },
@@ -225,11 +111,25 @@ export const ESTILOS_TEXTO_3D: EstiloTexto3D[] = [
   { id: 'italico-limpo', nome: 'Texto itálico limpo', letras: 'italico-limpo', cores: ['#ffffff'], geo: GEO_PLASTICO, metal: PLASTICO, luz: LUZ_PLASTICO, rotX: 0, rotY: 0, rotZ: 0, exposure: 1 },
 ];
 
-/** Modelos apagados do sistema (F-440): a arte salva com um deles abre com o modelo que ficou. */
+/** F-478: o ouro + vermelho saiu dos textos; o desenho dele serve só ao título 3D da logo (logo3d.ts), aprovado pelo dono. */
+const OURO_VERMELHO_DA_LOGO: EstiloTexto3D = {
+  id: 'ouro-vermelho-3d',
+  nome: 'Texto ouro vermelho 3D',
+  cores: ['#ffbf2e', '#ff3b30'],
+  geo: GEO_PADRAO,
+  metal: METAL_PADRAO,
+  luz: LUZ_METAL,
+  rotX: -0.07,
+  rotY: 0.035,
+  rotZ: 0,
+  exposure: 1.1,
+};
+
+/** Modelos apagados do sistema (F-440 e F-478): a arte salva com um deles abre com o modelo parecido que ficou. */
 const PRATEADOS = new Set(['metal-cromado', 'prata']);
 export function modeloDeTextoAtual(id: string | undefined): string | undefined {
   if (!id || ESTILOS_TEXTO_3D.some((e) => e.id === id)) return id;
-  return PRATEADOS.has(id) ? 'prata-3d' : 'ouro-vermelho-3d';
+  return PRATEADOS.has(id) ? 'prata-3d' : TEXTOS_APAGADOS[id] ?? 'super-ouro';
 }
 export function estiloTexto3D(id: string | undefined): EstiloTexto3D | undefined {
   const atual = modeloDeTextoAtual(id);
@@ -541,7 +441,7 @@ export function texto3DPronto(linhas: string[], estiloId: string, w: number, h: 
 
 /** Desenho na hora (sem esperar): para as telas que pintam a frase de uma vez. Só os modelos de metal; null sem WebGL. */
 export function textoDeMetalNaHora(linhas: string[], estiloId: string, w: number, h: number, op?: OpcoesDeLetras | null): HTMLCanvasElement | null {
-  const est = estiloTexto3D(estiloId);
+  const est = estiloId === OURO_VERMELHO_DA_LOGO.id ? OURO_VERMELHO_DA_LOGO : estiloTexto3D(estiloId);
   if (!est || est.letras) return null;
   const chave = chaveTexto3D(linhas, est.id, w, h, op), pronto = CACHE.get(chave);
   if (pronto) return pronto;

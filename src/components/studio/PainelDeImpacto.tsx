@@ -218,15 +218,7 @@ export function FimDoVideo({ impacto, segmento, loja, aoMudar }: { impacto: Impa
 /** F-353: as FRASES do início e do fim (letra 3D profissional por padrão) — no 1º passo do passo a passo */
 const VISUAL_DO_MODELO: Record<string, string> = {
   'letras-arredondadas': 'text-white [text-shadow:2px_2px_0_#8a8a94]',
-  'ouro-vermelho-3d': 'text-[#ffbf2e] [text-shadow:2px_2px_0_#7a1410]',
   'prata-3d': 'text-[#f3f4f6] [text-shadow:2px_2px_0_#5b616b]',
-  'fogo-3d': 'text-[#ffb400] [text-shadow:2px_2px_0_#2a0500]',
-  'ouro-3d': 'text-[#ffbe00] [text-shadow:2px_2px_0_#2b1400]',
-  'aco-3d': 'text-[#ffffff] [text-shadow:2px_2px_0_#10151d]',
-  'azul-3d': 'text-[#ffffff] [text-shadow:2px_2px_0_#04122f]',
-  'verde-3d': 'text-[#ffd400] [text-shadow:2px_2px_0_#043014]',
-  'vermelho-3d': 'text-[#ffffff] [text-shadow:2px_2px_0_#5c0006]',
-  'rosa-3d': 'text-[#ffffff] [text-shadow:2px_2px_0_#3d0626]',
   // F-477/F-478: os textos aprovados pelo dono
   'bold-3d': 'text-[#e6e9ed] [text-shadow:2px_2px_0_#f9a512]',
   'charlie': 'text-[#e63322] [text-shadow:2px_2px_0_#ffffff]',

@@ -464,7 +464,7 @@ function PropsTexto({ c, m, textoRef }: { c: CamadaTexto; m: (p: Partial<CamadaT
       <Rot t="Modelo 3D (letras iguais à foto)">
         <select value={modeloDeTextoAtual(c.estilo3d ?? undefined) ?? ''} onChange={(e) => m({ estilo3d: e.target.value || null })} className={campo} aria-label="Modelo 3D">
           <option value="" className="bg-[#140632]">Nenhum (texto normal)</option>
-          {ESTILOS_TEXTO_3D.filter((e) => !e.antigo || e.id === modeloDeTextoAtual(c.estilo3d ?? undefined)).map((e) => <option key={e.id} value={e.id} className="bg-[#140632]">{e.nome}</option>)}
+          {ESTILOS_TEXTO_3D.map((e) => <option key={e.id} value={e.id} className="bg-[#140632]">{e.nome}</option>)}
         </select>
       </Rot>
       {estiloTexto3D(c.estilo3d ?? undefined) && (() => {

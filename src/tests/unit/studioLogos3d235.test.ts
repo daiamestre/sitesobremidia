@@ -37,6 +37,6 @@ describe('a logo salva vale nos encartes e no palco', () => {
     expect(fs.readFileSync('src/components/studioai/StudioAILayout.tsx', 'utf8')).not.toMatch(/Logos 3D/);
     expect(fs.readFileSync('src/components/studio/PastaDeLogos.tsx', 'utf8')).not.toMatch(/Criar logo 3D/);
     const { MODELOS_DE_TEXTO } = await import('@/lib/studio/impacto');
-    expect(MODELOS_DE_TEXTO.map((m) => m.nome).slice(0, 3)).toEqual(['Letras 3D do segmento', 'Texto impacto 3D', 'Texto cômico listrado']);
+    expect(MODELOS_DE_TEXTO.map((m) => m.nome).slice(0, 3)).toEqual(['Letras 3D do segmento', 'Texto prata 3D', 'Texto impacto 3D']);
   });
 });
