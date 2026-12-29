@@ -16,7 +16,7 @@
   "largura": 540,
   "altura": 960,
   "segundos": 7.8,
-  "kb": 762,
+  "kb": 815,
   "nome": "Ofertas de Farmácia (verde)",
   "segmento": "farmacia",
   "tipo": "palco"
@@ -49,7 +49,7 @@
   "largura": 540,
   "altura": 960,
   "segundos": 7.8,
-  "kb": 877,
+  "kb": 859,
   "nome": "Alerta de Oferta (sirene)",
   "segmento": "mercado",
   "tipo": "palco"
@@ -269,7 +269,7 @@
   "largura": 540,
   "altura": 960,
   "segundos": 7.8,
-  "kb": 761,
+  "kb": 767,
   "nome": "Black Friday (fita amarela)",
   "segmento": "mercado",
   "tipo": "palco"
@@ -280,7 +280,7 @@
   "largura": 540,
   "altura": 960,
   "segundos": 7.8,
-  "kb": 823,
+  "kb": 834,
   "nome": "Black Friday (fita e selos %)",
   "segmento": "mercado",
   "tipo": "palco"
@@ -291,7 +291,7 @@
   "largura": 540,
   "altura": 960,
   "segundos": 7.8,
-  "kb": 824,
+  "kb": 833,
   "nome": "Natal (luzes e rena)",
   "segmento": "mercado",
   "tipo": "palco"
@@ -302,7 +302,7 @@
   "largura": 540,
   "altura": 960,
   "segundos": 7.8,
-  "kb": 821,
+  "kb": 827,
   "nome": "Ofertas (fogo vermelho)",
   "segmento": "mercado",
   "tipo": "palco"
@@ -313,7 +313,7 @@
   "largura": 540,
   "altura": 960,
   "segundos": 7.8,
-  "kb": 810,
+  "kb": 795,
   "nome": "Palco Neon (vermelho)",
   "segmento": "mercado",
   "tipo": "palco"
@@ -324,7 +324,7 @@
   "largura": 540,
   "altura": 960,
   "segundos": 7.8,
-  "kb": 842,
+  "kb": 832,
   "nome": "Natal (verde e dourado)",
   "segmento": "mercado",
   "tipo": "palco"
@@ -335,7 +335,7 @@
   "largura": 540,
   "altura": 960,
   "segundos": 7.8,
-  "kb": 838,
+  "kb": 864,
   "nome": "Natal (luzes e rena)",
   "segmento": "farmacia",
   "tipo": "palco"
@@ -346,7 +346,7 @@
   "largura": 540,
   "altura": 960,
   "segundos": 7.8,
-  "kb": 817,
+  "kb": 829,
   "nome": "Ofertas (fogo vermelho)",
   "segmento": "farmacia",
   "tipo": "palco"
@@ -357,7 +357,7 @@
   "largura": 540,
   "altura": 960,
   "segundos": 7.8,
-  "kb": 815,
+  "kb": 845,
   "nome": "Palco Neon (vermelho)",
   "segmento": "farmacia",
   "tipo": "palco"
@@ -368,7 +368,7 @@
   "largura": 540,
   "altura": 960,
   "segundos": 7.8,
-  "kb": 848,
+  "kb": 862,
   "nome": "Natal (verde e dourado)",
   "segmento": "farmacia",
   "tipo": "palco"
@@ -379,7 +379,7 @@
   "largura": 540,
   "altura": 960,
   "segundos": 7.8,
-  "kb": 823,
+  "kb": 859,
   "nome": "Natal (luzes e rena)",
   "segmento": "padaria",
   "tipo": "palco"
@@ -390,7 +390,7 @@
   "largura": 540,
   "altura": 960,
   "segundos": 7.8,
-  "kb": 794,
+  "kb": 814,
   "nome": "Ofertas (fogo vermelho)",
   "segmento": "padaria",
   "tipo": "palco"
@@ -401,7 +401,7 @@
   "largura": 540,
   "altura": 960,
   "segundos": 7.8,
-  "kb": 793,
+  "kb": 826,
   "nome": "Palco Neon (vermelho)",
   "segmento": "padaria",
   "tipo": "palco"
@@ -412,7 +412,7 @@
   "largura": 540,
   "altura": 960,
   "segundos": 7.8,
-  "kb": 847,
+  "kb": 842,
   "nome": "Natal (verde e dourado)",
   "segmento": "padaria",
   "tipo": "palco"
@@ -423,7 +423,7 @@
   "largura": 540,
   "altura": 960,
   "segundos": 7.8,
-  "kb": 825,
+  "kb": 870,
   "nome": "Natal (luzes e rena)",
   "segmento": "adega",
   "tipo": "palco"
@@ -434,7 +434,7 @@
   "largura": 540,
   "altura": 960,
   "segundos": 7.8,
-  "kb": 799,
+  "kb": 806,
   "nome": "Ofertas (fogo vermelho)",
   "segmento": "adega",
   "tipo": "palco"
@@ -445,7 +445,7 @@
   "largura": 540,
   "altura": 960,
   "segundos": 7.8,
-  "kb": 779,
+  "kb": 837,
   "nome": "Palco Neon (vermelho)",
   "segmento": "adega",
   "tipo": "palco"
@@ -456,7 +456,7 @@
   "largura": 540,
   "altura": 960,
   "segundos": 7.8,
-  "kb": 833,
+  "kb": 844,
   "nome": "Natal (verde e dourado)",
   "segmento": "adega",
   "tipo": "palco"
@@ -467,7 +467,7 @@
   "largura": 540,
   "altura": 960,
   "segundos": 7.8,
-  "kb": 824,
+  "kb": 829,
   "nome": "Natal (luzes e rena)",
   "segmento": "acougue",
   "tipo": "palco"
@@ -478,7 +478,7 @@
   "largura": 540,
   "altura": 960,
   "segundos": 7.8,
-  "kb": 789,
+  "kb": 810,
   "nome": "Ofertas (fogo vermelho)",
   "segmento": "acougue",
   "tipo": "palco"
@@ -489,7 +489,7 @@
   "largura": 540,
   "altura": 960,
   "segundos": 7.8,
-  "kb": 781,
+  "kb": 851,
   "nome": "Palco Neon (vermelho)",
   "segmento": "acougue",
   "tipo": "palco"
@@ -500,7 +500,7 @@
   "largura": 540,
   "altura": 960,
   "segundos": 7.8,
-  "kb": 852,
+  "kb": 874,
   "nome": "Natal (verde e dourado)",
   "segmento": "acougue",
   "tipo": "palco"
@@ -511,7 +511,7 @@
   "largura": 540,
   "altura": 960,
   "segundos": 7.8,
-  "kb": 828,
+  "kb": 856,
   "nome": "Natal (luzes e rena)",
   "segmento": "suplementos",
   "tipo": "palco"
@@ -522,7 +522,7 @@
   "largura": 540,
   "altura": 960,
   "segundos": 7.8,
-  "kb": 788,
+  "kb": 827,
   "nome": "Ofertas (fogo vermelho)",
   "segmento": "suplementos",
   "tipo": "palco"
@@ -533,7 +533,7 @@
   "largura": 540,
   "altura": 960,
   "segundos": 7.8,
-  "kb": 798,
+  "kb": 835,
   "nome": "Palco Neon (vermelho)",
   "segmento": "suplementos",
   "tipo": "palco"
@@ -544,7 +544,7 @@
   "largura": 540,
   "altura": 960,
   "segundos": 7.8,
-  "kb": 849,
+  "kb": 848,
   "nome": "Natal (verde e dourado)",
   "segmento": "suplementos",
   "tipo": "palco"
@@ -555,7 +555,7 @@
   "largura": 540,
   "altura": 960,
   "segundos": 7.8,
-  "kb": 830,
+  "kb": 856,
   "nome": "Natal (luzes e rena)",
   "segmento": "hortifruti",
   "tipo": "palco"
@@ -566,7 +566,7 @@
   "largura": 540,
   "altura": 960,
   "segundos": 7.8,
-  "kb": 810,
+  "kb": 837,
   "nome": "Ofertas (fogo vermelho)",
   "segmento": "hortifruti",
   "tipo": "palco"
@@ -577,7 +577,7 @@
   "largura": 540,
   "altura": 960,
   "segundos": 7.8,
-  "kb": 797,
+  "kb": 831,
   "nome": "Palco Neon (vermelho)",
   "segmento": "hortifruti",
   "tipo": "palco"
@@ -588,7 +588,7 @@
   "largura": 540,
   "altura": 960,
   "segundos": 7.8,
-  "kb": 840,
+  "kb": 866,
   "nome": "Natal (verde e dourado)",
   "segmento": "hortifruti",
   "tipo": "palco"
@@ -599,7 +599,7 @@
   "largura": 540,
   "altura": 960,
   "segundos": 7.8,
-  "kb": 820,
+  "kb": 845,
   "nome": "Natal (luzes e rena)",
   "segmento": "pet",
   "tipo": "palco"
@@ -610,7 +610,7 @@
   "largura": 540,
   "altura": 960,
   "segundos": 7.8,
-  "kb": 801,
+  "kb": 822,
   "nome": "Ofertas (fogo vermelho)",
   "segmento": "pet",
   "tipo": "palco"
@@ -621,7 +621,7 @@
   "largura": 540,
   "altura": 960,
   "segundos": 7.8,
-  "kb": 796,
+  "kb": 813,
   "nome": "Palco Neon (vermelho)",
   "segmento": "pet",
   "tipo": "palco"
@@ -632,7 +632,7 @@
   "largura": 540,
   "altura": 960,
   "segundos": 7.8,
-  "kb": 844,
+  "kb": 858,
   "nome": "Natal (verde e dourado)",
   "segmento": "pet",
   "tipo": "palco"
@@ -643,7 +643,7 @@
   "largura": 540,
   "altura": 960,
   "segundos": 7.8,
-  "kb": 826,
+  "kb": 838,
   "nome": "Natal (luzes e rena)",
   "segmento": "beleza",
   "tipo": "palco"
@@ -654,7 +654,7 @@
   "largura": 540,
   "altura": 960,
   "segundos": 7.8,
-  "kb": 791,
+  "kb": 829,
   "nome": "Ofertas (fogo vermelho)",
   "segmento": "beleza",
   "tipo": "palco"
@@ -665,7 +665,7 @@
   "largura": 540,
   "altura": 960,
   "segundos": 7.8,
-  "kb": 792,
+  "kb": 832,
   "nome": "Palco Neon (vermelho)",
   "segmento": "beleza",
   "tipo": "palco"
@@ -676,7 +676,7 @@
   "largura": 540,
   "altura": 960,
   "segundos": 7.8,
-  "kb": 829,
+  "kb": 852,
   "nome": "Natal (verde e dourado)",
   "segmento": "beleza",
   "tipo": "palco"
@@ -687,7 +687,7 @@
   "largura": 540,
   "altura": 960,
   "segundos": 7.8,
-  "kb": 823,
+  "kb": 808,
   "nome": "Natal (luzes e rena)",
   "segmento": "eletronicos",
   "tipo": "palco"
@@ -698,7 +698,7 @@
   "largura": 540,
   "altura": 960,
   "segundos": 7.8,
-  "kb": 761,
+  "kb": 824,
   "nome": "Ofertas (fogo vermelho)",
   "segmento": "eletronicos",
   "tipo": "palco"
@@ -709,7 +709,7 @@
   "largura": 540,
   "altura": 960,
   "segundos": 7.8,
-  "kb": 791,
+  "kb": 831,
   "nome": "Palco Neon (vermelho)",
   "segmento": "eletronicos",
   "tipo": "palco"
@@ -720,7 +720,7 @@
   "largura": 540,
   "altura": 960,
   "segundos": 7.8,
-  "kb": 847,
+  "kb": 861,
   "nome": "Natal (verde e dourado)",
   "segmento": "eletronicos",
   "tipo": "palco"
@@ -731,7 +731,7 @@
   "largura": 540,
   "altura": 960,
   "segundos": 7.8,
-  "kb": 802,
+  "kb": 829,
   "nome": "Natal (luzes e rena)",
   "segmento": "moda",
   "tipo": "palco"
@@ -742,7 +742,7 @@
   "largura": 540,
   "altura": 960,
   "segundos": 7.8,
-  "kb": 762,
+  "kb": 800,
   "nome": "Ofertas (fogo vermelho)",
   "segmento": "moda",
   "tipo": "palco"
@@ -753,7 +753,7 @@
   "largura": 540,
   "altura": 960,
   "segundos": 7.8,
-  "kb": 786,
+  "kb": 819,
   "nome": "Palco Neon (vermelho)",
   "segmento": "moda",
   "tipo": "palco"
@@ -764,7 +764,7 @@
   "largura": 540,
   "altura": 960,
   "segundos": 7.8,
-  "kb": 821,
+  "kb": 817,
   "nome": "Natal (verde e dourado)",
   "segmento": "moda",
   "tipo": "palco"
@@ -808,7 +808,7 @@
   "largura": 540,
   "altura": 960,
   "segundos": 7.8,
-  "kb": 755,
+  "kb": 753,
   "nome": "Natal (vermelho com estrelas douradas)",
   "segmento": "mercado",
   "tipo": "palco"
@@ -819,7 +819,7 @@
   "largura": 540,
   "altura": 960,
   "segundos": 7.8,
-  "kb": 766,
+  "kb": 783,
   "nome": "Natal (vermelho com estrelas douradas)",
   "segmento": "farmacia",
   "tipo": "palco"
@@ -830,7 +830,7 @@
   "largura": 540,
   "altura": 960,
   "segundos": 7.8,
-  "kb": 726,
+  "kb": 747,
   "nome": "Natal (vermelho com estrelas douradas)",
   "segmento": "padaria",
   "tipo": "palco"
@@ -841,7 +841,7 @@
   "largura": 540,
   "altura": 960,
   "segundos": 7.8,
-  "kb": 736,
+  "kb": 772,
   "nome": "Natal (vermelho com estrelas douradas)",
   "segmento": "adega",
   "tipo": "palco"
@@ -852,7 +852,7 @@
   "largura": 540,
   "altura": 960,
   "segundos": 7.8,
-  "kb": 727,
+  "kb": 750,
   "nome": "Natal (vermelho com estrelas douradas)",
   "segmento": "acougue",
   "tipo": "palco"
@@ -863,7 +863,7 @@
   "largura": 540,
   "altura": 960,
   "segundos": 7.8,
-  "kb": 757,
+  "kb": 781,
   "nome": "Natal (vermelho com estrelas douradas)",
   "segmento": "suplementos",
   "tipo": "palco"
@@ -874,7 +874,7 @@
   "largura": 540,
   "altura": 960,
   "segundos": 7.8,
-  "kb": 711,
+  "kb": 741,
   "nome": "Natal (vermelho com estrelas douradas)",
   "segmento": "hortifruti",
   "tipo": "palco"
@@ -885,7 +885,7 @@
   "largura": 540,
   "altura": 960,
   "segundos": 7.8,
-  "kb": 772,
+  "kb": 780,
   "nome": "Natal (vermelho com estrelas douradas)",
   "segmento": "pet",
   "tipo": "palco"
@@ -896,7 +896,7 @@
   "largura": 540,
   "altura": 960,
   "segundos": 7.8,
-  "kb": 728,
+  "kb": 774,
   "nome": "Natal (vermelho com estrelas douradas)",
   "segmento": "beleza",
   "tipo": "palco"
@@ -907,7 +907,7 @@
   "largura": 540,
   "altura": 960,
   "segundos": 7.8,
-  "kb": 753,
+  "kb": 774,
   "nome": "Natal (vermelho com estrelas douradas)",
   "segmento": "eletronicos",
   "tipo": "palco"
@@ -918,7 +918,7 @@
   "largura": 540,
   "altura": 960,
   "segundos": 7.8,
-  "kb": 699,
+  "kb": 734,
   "nome": "Natal (vermelho com estrelas douradas)",
   "segmento": "moda",
   "tipo": "palco"
@@ -1041,7 +1041,7 @@
   "largura": 540,
   "altura": 960,
   "segundos": 7.8,
-  "kb": 781,
+  "kb": 790,
   "nome": "Natal laranja · Tipo 1",
   "segmento": "mercado",
   "tipo": "palco"
@@ -1052,7 +1052,7 @@
   "largura": 540,
   "altura": 960,
   "segundos": 7.8,
-  "kb": 770,
+  "kb": 765,
   "nome": "Natal laranja · Tipo 2",
   "segmento": "mercado",
   "tipo": "palco"
@@ -1063,7 +1063,7 @@
   "largura": 540,
   "altura": 960,
   "segundos": 7.8,
-  "kb": 811,
+  "kb": 819,
   "nome": "Natal painel vermelho · Tipo 1",
   "segmento": "mercado",
   "tipo": "palco"
@@ -1074,7 +1074,7 @@
   "largura": 540,
   "altura": 960,
   "segundos": 7.8,
-  "kb": 827,
+  "kb": 823,
   "nome": "Natal painel vermelho · Tipo 2",
   "segmento": "mercado",
   "tipo": "palco"
@@ -1085,7 +1085,7 @@
   "largura": 540,
   "altura": 960,
   "segundos": 7.8,
-  "kb": 794,
+  "kb": 776,
   "nome": "Natal verde · Tipo 1",
   "segmento": "mercado",
   "tipo": "palco"
@@ -1096,7 +1096,7 @@
   "largura": 540,
   "altura": 960,
   "segundos": 7.8,
-  "kb": 783,
+  "kb": 781,
   "nome": "Natal verde · Tipo 2",
   "segmento": "mercado",
   "tipo": "palco"
@@ -1107,7 +1107,7 @@
   "largura": 540,
   "altura": 960,
   "segundos": 7.8,
-  "kb": 799,
+  "kb": 816,
   "nome": "Amarelo com fitas · Tipo 1",
   "segmento": "mercado",
   "tipo": "palco"
@@ -1118,7 +1118,7 @@
   "largura": 540,
   "altura": 960,
   "segundos": 7.8,
-  "kb": 751,
+  "kb": 769,
   "nome": "Amarelo com fitas · Tipo 2",
   "segmento": "mercado",
   "tipo": "palco"
@@ -1129,7 +1129,7 @@
   "largura": 540,
   "altura": 960,
   "segundos": 7.8,
-  "kb": 819,
+  "kb": 822,
   "nome": "Preto com sirene · Tipo 1",
   "segmento": "mercado",
   "tipo": "palco"
@@ -1140,7 +1140,7 @@
   "largura": 540,
   "altura": 960,
   "segundos": 7.8,
-  "kb": 804,
+  "kb": 814,
   "nome": "Preto com sirene · Tipo 2",
   "segmento": "mercado",
   "tipo": "palco"
@@ -1151,7 +1151,7 @@
   "largura": 540,
   "altura": 960,
   "segundos": 7.8,
-  "kb": 808,
+  "kb": 843,
   "nome": "Oferta maluca · Tipo 1",
   "segmento": "mercado",
   "tipo": "palco"
@@ -1162,7 +1162,7 @@
   "largura": 540,
   "altura": 960,
   "segundos": 7.8,
-  "kb": 766,
+  "kb": 784,
   "nome": "Oferta maluca · Tipo 2",
   "segmento": "mercado",
   "tipo": "palco"
@@ -1173,7 +1173,7 @@
   "largura": 540,
   "altura": 960,
   "segundos": 7.8,
-  "kb": 836,
+  "kb": 838,
   "nome": "Natal laranja · Tipo 1",
   "segmento": "farmacia",
   "tipo": "palco"
@@ -1184,7 +1184,7 @@
   "largura": 540,
   "altura": 960,
   "segundos": 7.8,
-  "kb": 838,
+  "kb": 839,
   "nome": "Natal laranja · Tipo 2",
   "segmento": "farmacia",
   "tipo": "palco"
@@ -1195,7 +1195,7 @@
   "largura": 540,
   "altura": 960,
   "segundos": 7.8,
-  "kb": 851,
+  "kb": 870,
   "nome": "Natal painel vermelho · Tipo 1",
   "segmento": "farmacia",
   "tipo": "palco"
@@ -1206,7 +1206,7 @@
   "largura": 540,
   "altura": 960,
   "segundos": 7.8,
-  "kb": 861,
+  "kb": 878,
   "nome": "Natal painel vermelho · Tipo 2",
   "segmento": "farmacia",
   "tipo": "palco"
@@ -1217,7 +1217,7 @@
   "largura": 540,
   "altura": 960,
   "segundos": 7.8,
-  "kb": 812,
+  "kb": 827,
   "nome": "Natal verde · Tipo 1",
   "segmento": "farmacia",
   "tipo": "palco"
@@ -1228,7 +1228,7 @@
   "largura": 540,
   "altura": 960,
   "segundos": 7.8,
-  "kb": 809,
+  "kb": 828,
   "nome": "Natal verde · Tipo 2",
   "segmento": "farmacia",
   "tipo": "palco"
@@ -1239,7 +1239,7 @@
   "largura": 540,
   "altura": 960,
   "segundos": 7.8,
-  "kb": 809,
+  "kb": 813,
   "nome": "Amarelo com fitas · Tipo 1",
   "segmento": "farmacia",
   "tipo": "palco"
@@ -1250,7 +1250,7 @@
   "largura": 540,
   "altura": 960,
   "segundos": 7.8,
-  "kb": 750,
+  "kb": 773,
   "nome": "Amarelo com fitas · Tipo 2",
   "segmento": "farmacia",
   "tipo": "palco"
@@ -1261,7 +1261,7 @@
   "largura": 540,
   "altura": 960,
   "segundos": 7.8,
-  "kb": 819,
+  "kb": 833,
   "nome": "Preto com sirene · Tipo 1",
   "segmento": "farmacia",
   "tipo": "palco"
@@ -1272,7 +1272,7 @@
   "largura": 540,
   "altura": 960,
   "segundos": 7.8,
-  "kb": 820,
+  "kb": 827,
   "nome": "Preto com sirene · Tipo 2",
   "segmento": "farmacia",
   "tipo": "palco"
@@ -1283,7 +1283,7 @@
   "largura": 540,
   "altura": 960,
   "segundos": 7.8,
-  "kb": 835,
+  "kb": 862,
   "nome": "Oferta maluca · Tipo 1",
   "segmento": "farmacia",
   "tipo": "palco"
@@ -1294,7 +1294,7 @@
   "largura": 540,
   "altura": 960,
   "segundos": 7.8,
-  "kb": 788,
+  "kb": 789,
   "nome": "Oferta maluca · Tipo 2",
   "segmento": "farmacia",
   "tipo": "palco"
@@ -1305,7 +1305,7 @@
   "largura": 540,
   "altura": 960,
   "segundos": 7.8,
-  "kb": 775,
+  "kb": 800,
   "nome": "Natal laranja · Tipo 1",
   "segmento": "padaria",
   "tipo": "palco"
@@ -1316,7 +1316,7 @@
   "largura": 540,
   "altura": 960,
   "segundos": 7.8,
-  "kb": 799,
+  "kb": 805,
   "nome": "Natal laranja · Tipo 2",
   "segmento": "padaria",
   "tipo": "palco"
@@ -1327,7 +1327,7 @@
   "largura": 540,
   "altura": 960,
   "segundos": 7.8,
-  "kb": 833,
+  "kb": 836,
   "nome": "Natal painel vermelho · Tipo 1",
   "segmento": "padaria",
   "tipo": "palco"
@@ -1338,7 +1338,7 @@
   "largura": 540,
   "altura": 960,
   "segundos": 7.8,
-  "kb": 821,
+  "kb": 811,
   "nome": "Natal painel vermelho · Tipo 2",
   "segmento": "padaria",
   "tipo": "palco"
@@ -1349,7 +1349,7 @@
   "largura": 540,
   "altura": 960,
   "segundos": 7.8,
-  "kb": 795,
+  "kb": 798,
   "nome": "Natal verde · Tipo 1",
   "segmento": "padaria",
   "tipo": "palco"
@@ -1360,7 +1360,7 @@
   "largura": 540,
   "altura": 960,
   "segundos": 7.8,
-  "kb": 820,
+  "kb": 818,
   "nome": "Natal verde · Tipo 2",
   "segmento": "padaria",
   "tipo": "palco"
@@ -1371,7 +1371,7 @@
   "largura": 540,
   "altura": 960,
   "segundos": 7.8,
-  "kb": 838,
+  "kb": 810,
   "nome": "Amarelo com fitas · Tipo 1",
   "segmento": "padaria",
   "tipo": "palco"
@@ -1382,7 +1382,7 @@
   "largura": 540,
   "altura": 960,
   "segundos": 7.8,
-  "kb": 695,
+  "kb": 720,
   "nome": "Amarelo com fitas · Tipo 2",
   "segmento": "padaria",
   "tipo": "palco"
@@ -1393,7 +1393,7 @@
   "largura": 540,
   "altura": 960,
   "segundos": 7.8,
-  "kb": 809,
+  "kb": 814,
   "nome": "Preto com sirene · Tipo 1",
   "segmento": "padaria",
   "tipo": "palco"
@@ -1404,7 +1404,7 @@
   "largura": 540,
   "altura": 960,
   "segundos": 7.8,
-  "kb": 808,
+  "kb": 823,
   "nome": "Preto com sirene · Tipo 2",
   "segmento": "padaria",
   "tipo": "palco"
@@ -1415,7 +1415,7 @@
   "largura": 540,
   "altura": 960,
   "segundos": 7.8,
-  "kb": 828,
+  "kb": 837,
   "nome": "Oferta maluca · Tipo 1",
   "segmento": "padaria",
   "tipo": "palco"
@@ -1426,7 +1426,7 @@
   "largura": 540,
   "altura": 960,
   "segundos": 7.8,
-  "kb": 755,
+  "kb": 785,
   "nome": "Oferta maluca · Tipo 2",
   "segmento": "padaria",
   "tipo": "palco"
@@ -1437,7 +1437,7 @@
   "largura": 540,
   "altura": 960,
   "segundos": 7.8,
-  "kb": 821,
+  "kb": 825,
   "nome": "Natal laranja · Tipo 1",
   "segmento": "adega",
   "tipo": "palco"
@@ -1448,7 +1448,7 @@
   "largura": 540,
   "altura": 960,
   "segundos": 7.8,
-  "kb": 790,
+  "kb": 800,
   "nome": "Natal laranja · Tipo 2",
   "segmento": "adega",
   "tipo": "palco"
@@ -1459,7 +1459,7 @@
   "largura": 540,
   "altura": 960,
   "segundos": 7.8,
-  "kb": 836,
+  "kb": 859,
   "nome": "Natal painel vermelho · Tipo 1",
   "segmento": "adega",
   "tipo": "palco"
@@ -1470,7 +1470,7 @@
   "largura": 540,
   "altura": 960,
   "segundos": 7.8,
-  "kb": 842,
+  "kb": 865,
   "nome": "Natal painel vermelho · Tipo 2",
   "segmento": "adega",
   "tipo": "palco"
@@ -1481,7 +1481,7 @@
   "largura": 540,
   "altura": 960,
   "segundos": 7.8,
-  "kb": 827,
+  "kb": 834,
   "nome": "Natal verde · Tipo 1",
   "segmento": "adega",
   "tipo": "palco"
@@ -1492,7 +1492,7 @@
   "largura": 540,
   "altura": 960,
   "segundos": 7.8,
-  "kb": 819,
+  "kb": 829,
   "nome": "Natal verde · Tipo 2",
   "segmento": "adega",
   "tipo": "palco"
@@ -1503,7 +1503,7 @@
   "largura": 540,
   "altura": 960,
   "segundos": 7.8,
-  "kb": 826,
+  "kb": 836,
   "nome": "Amarelo com fitas · Tipo 1",
   "segmento": "adega",
   "tipo": "palco"
@@ -1514,7 +1514,7 @@
   "largura": 540,
   "altura": 960,
   "segundos": 7.8,
-  "kb": 748,
+  "kb": 789,
   "nome": "Amarelo com fitas · Tipo 2",
   "segmento": "adega",
   "tipo": "palco"
@@ -1525,7 +1525,7 @@
   "largura": 540,
   "altura": 960,
   "segundos": 7.8,
-  "kb": 817,
+  "kb": 821,
   "nome": "Preto com sirene · Tipo 1",
   "segmento": "adega",
   "tipo": "palco"
@@ -1536,7 +1536,7 @@
   "largura": 540,
   "altura": 960,
   "segundos": 7.8,
-  "kb": 805,
+  "kb": 820,
   "nome": "Preto com sirene · Tipo 2",
   "segmento": "adega",
   "tipo": "palco"
@@ -1547,7 +1547,7 @@
   "largura": 540,
   "altura": 960,
   "segundos": 7.8,
-  "kb": 830,
+  "kb": 878,
   "nome": "Oferta maluca · Tipo 1",
   "segmento": "adega",
   "tipo": "palco"
@@ -1558,7 +1558,7 @@
   "largura": 540,
   "altura": 960,
   "segundos": 7.8,
-  "kb": 781,
+  "kb": 804,
   "nome": "Oferta maluca · Tipo 2",
   "segmento": "adega",
   "tipo": "palco"
@@ -1569,7 +1569,7 @@
   "largura": 540,
   "altura": 960,
   "segundos": 7.8,
-  "kb": 794,
+  "kb": 806,
   "nome": "Natal laranja · Tipo 1",
   "segmento": "acougue",
   "tipo": "palco"
@@ -1580,7 +1580,7 @@
   "largura": 540,
   "altura": 960,
   "segundos": 7.8,
-  "kb": 786,
+  "kb": 792,
   "nome": "Natal laranja · Tipo 2",
   "segmento": "acougue",
   "tipo": "palco"
@@ -1591,7 +1591,7 @@
   "largura": 540,
   "altura": 960,
   "segundos": 7.8,
-  "kb": 820,
+  "kb": 823,
   "nome": "Natal painel vermelho · Tipo 1",
   "segmento": "acougue",
   "tipo": "palco"
@@ -1602,7 +1602,7 @@
   "largura": 540,
   "altura": 960,
   "segundos": 7.8,
-  "kb": 835,
+  "kb": 826,
   "nome": "Natal painel vermelho · Tipo 2",
   "segmento": "acougue",
   "tipo": "palco"
@@ -1613,7 +1613,7 @@
   "largura": 540,
   "altura": 960,
   "segundos": 7.8,
-  "kb": 790,
+  "kb": 804,
   "nome": "Natal verde · Tipo 1",
   "segmento": "acougue",
   "tipo": "palco"
@@ -1635,7 +1635,7 @@
   "largura": 540,
   "altura": 960,
   "segundos": 7.8,
-  "kb": 808,
+  "kb": 803,
   "nome": "Amarelo com fitas · Tipo 1",
   "segmento": "acougue",
   "tipo": "palco"
@@ -1646,7 +1646,7 @@
   "largura": 540,
   "altura": 960,
   "segundos": 7.8,
-  "kb": 687,
+  "kb": 720,
   "nome": "Amarelo com fitas · Tipo 2",
   "segmento": "acougue",
   "tipo": "palco"
@@ -1657,7 +1657,7 @@
   "largura": 540,
   "altura": 960,
   "segundos": 7.8,
-  "kb": 822,
+  "kb": 839,
   "nome": "Preto com sirene · Tipo 1",
   "segmento": "acougue",
   "tipo": "palco"
@@ -1668,7 +1668,7 @@
   "largura": 540,
   "altura": 960,
   "segundos": 7.8,
-  "kb": 802,
+  "kb": 833,
   "nome": "Preto com sirene · Tipo 2",
   "segmento": "acougue",
   "tipo": "palco"
@@ -1679,7 +1679,7 @@
   "largura": 540,
   "altura": 960,
   "segundos": 7.8,
-  "kb": 823,
+  "kb": 811,
   "nome": "Oferta maluca · Tipo 1",
   "segmento": "acougue",
   "tipo": "palco"
@@ -1690,7 +1690,7 @@
   "largura": 540,
   "altura": 960,
   "segundos": 7.8,
-  "kb": 763,
+  "kb": 783,
   "nome": "Oferta maluca · Tipo 2",
   "segmento": "acougue",
   "tipo": "palco"
@@ -1701,7 +1701,7 @@
   "largura": 540,
   "altura": 960,
   "segundos": 7.8,
-  "kb": 801,
+  "kb": 804,
   "nome": "Natal laranja · Tipo 1",
   "segmento": "suplementos",
   "tipo": "palco"
@@ -1712,7 +1712,7 @@
   "largura": 540,
   "altura": 960,
   "segundos": 7.8,
-  "kb": 815,
+  "kb": 806,
   "nome": "Natal laranja · Tipo 2",
   "segmento": "suplementos",
   "tipo": "palco"
@@ -1723,7 +1723,7 @@
   "largura": 540,
   "altura": 960,
   "segundos": 7.8,
-  "kb": 831,
+  "kb": 829,
   "nome": "Natal painel vermelho · Tipo 1",
   "segmento": "suplementos",
   "tipo": "palco"
@@ -1734,7 +1734,7 @@
   "largura": 540,
   "altura": 960,
   "segundos": 7.8,
-  "kb": 832,
+  "kb": 833,
   "nome": "Natal painel vermelho · Tipo 2",
   "segmento": "suplementos",
   "tipo": "palco"
@@ -1745,7 +1745,7 @@
   "largura": 540,
   "altura": 960,
   "segundos": 7.8,
-  "kb": 797,
+  "kb": 793,
   "nome": "Natal verde · Tipo 1",
   "segmento": "suplementos",
   "tipo": "palco"
@@ -1756,7 +1756,7 @@
   "largura": 540,
   "altura": 960,
   "segundos": 7.8,
-  "kb": 816,
+  "kb": 800,
   "nome": "Natal verde · Tipo 2",
   "segmento": "suplementos",
   "tipo": "palco"
@@ -1767,7 +1767,7 @@
   "largura": 540,
   "altura": 960,
   "segundos": 7.8,
-  "kb": 822,
+  "kb": 834,
   "nome": "Amarelo com fitas · Tipo 1",
   "segmento": "suplementos",
   "tipo": "palco"
@@ -1778,7 +1778,7 @@
   "largura": 540,
   "altura": 960,
   "segundos": 7.8,
-  "kb": 715,
+  "kb": 738,
   "nome": "Amarelo com fitas · Tipo 2",
   "segmento": "suplementos",
   "tipo": "palco"
@@ -1789,7 +1789,7 @@
   "largura": 540,
   "altura": 960,
   "segundos": 7.8,
-  "kb": 809,
+  "kb": 834,
   "nome": "Preto com sirene · Tipo 1",
   "segmento": "suplementos",
   "tipo": "palco"
@@ -1800,7 +1800,7 @@
   "largura": 540,
   "altura": 960,
   "segundos": 7.8,
-  "kb": 814,
+  "kb": 824,
   "nome": "Preto com sirene · Tipo 2",
   "segmento": "suplementos",
   "tipo": "palco"
@@ -1811,7 +1811,7 @@
   "largura": 540,
   "altura": 960,
   "segundos": 7.8,
-  "kb": 825,
+  "kb": 828,
   "nome": "Oferta maluca · Tipo 1",
   "segmento": "suplementos",
   "tipo": "palco"
@@ -1822,7 +1822,7 @@
   "largura": 540,
   "altura": 960,
   "segundos": 7.8,
-  "kb": 778,
+  "kb": 784,
   "nome": "Oferta maluca · Tipo 2",
   "segmento": "suplementos",
   "tipo": "palco"
@@ -1833,7 +1833,7 @@
   "largura": 540,
   "altura": 960,
   "segundos": 7.8,
-  "kb": 801,
+  "kb": 807,
   "nome": "Natal laranja · Tipo 1",
   "segmento": "hortifruti",
   "tipo": "palco"
@@ -1844,7 +1844,7 @@
   "largura": 540,
   "altura": 960,
   "segundos": 7.8,
-  "kb": 801,
+  "kb": 799,
   "nome": "Natal laranja · Tipo 2",
   "segmento": "hortifruti",
   "tipo": "palco"
@@ -1855,7 +1855,7 @@
   "largura": 540,
   "altura": 960,
   "segundos": 7.8,
-  "kb": 817,
+  "kb": 826,
   "nome": "Natal painel vermelho · Tipo 1",
   "segmento": "hortifruti",
   "tipo": "palco"
@@ -1866,7 +1866,7 @@
   "largura": 540,
   "altura": 960,
   "segundos": 7.8,
-  "kb": 835,
+  "kb": 831,
   "nome": "Natal painel vermelho · Tipo 2",
   "segmento": "hortifruti",
   "tipo": "palco"
@@ -1877,7 +1877,7 @@
   "largura": 540,
   "altura": 960,
   "segundos": 7.8,
-  "kb": 787,
+  "kb": 801,
   "nome": "Natal verde · Tipo 1",
   "segmento": "hortifruti",
   "tipo": "palco"
@@ -1888,7 +1888,7 @@
   "largura": 540,
   "altura": 960,
   "segundos": 7.8,
-  "kb": 815,
+  "kb": 818,
   "nome": "Natal verde · Tipo 2",
   "segmento": "hortifruti",
   "tipo": "palco"
@@ -1899,7 +1899,7 @@
   "largura": 540,
   "altura": 960,
   "segundos": 7.8,
-  "kb": 818,
+  "kb": 825,
   "nome": "Amarelo com fitas · Tipo 1",
   "segmento": "hortifruti",
   "tipo": "palco"
@@ -1910,7 +1910,7 @@
   "largura": 540,
   "altura": 960,
   "segundos": 7.8,
-  "kb": 691,
+  "kb": 709,
   "nome": "Amarelo com fitas · Tipo 2",
   "segmento": "hortifruti",
   "tipo": "palco"
@@ -1921,7 +1921,7 @@
   "largura": 540,
   "altura": 960,
   "segundos": 7.8,
-  "kb": 822,
+  "kb": 821,
   "nome": "Preto com sirene · Tipo 1",
   "segmento": "hortifruti",
   "tipo": "palco"
@@ -1932,7 +1932,7 @@
   "largura": 540,
   "altura": 960,
   "segundos": 7.8,
-  "kb": 812,
+  "kb": 833,
   "nome": "Preto com sirene · Tipo 2",
   "segmento": "hortifruti",
   "tipo": "palco"
@@ -1943,7 +1943,7 @@
   "largura": 540,
   "altura": 960,
   "segundos": 7.8,
-  "kb": 825,
+  "kb": 849,
   "nome": "Oferta maluca · Tipo 1",
   "segmento": "hortifruti",
   "tipo": "palco"
@@ -1954,7 +1954,7 @@
   "largura": 540,
   "altura": 960,
   "segundos": 7.8,
-  "kb": 783,
+  "kb": 804,
   "nome": "Oferta maluca · Tipo 2",
   "segmento": "hortifruti",
   "tipo": "palco"
@@ -1965,7 +1965,7 @@
   "largura": 540,
   "altura": 960,
   "segundos": 7.8,
-  "kb": 796,
+  "kb": 797,
   "nome": "Natal laranja · Tipo 1",
   "segmento": "pet",
   "tipo": "palco"
@@ -1976,7 +1976,7 @@
   "largura": 540,
   "altura": 960,
   "segundos": 7.8,
-  "kb": 813,
+  "kb": 820,
   "nome": "Natal laranja · Tipo 2",
   "segmento": "pet",
   "tipo": "palco"
@@ -1987,7 +1987,7 @@
   "largura": 540,
   "altura": 960,
   "segundos": 7.8,
-  "kb": 830,
+  "kb": 827,
   "nome": "Natal painel vermelho · Tipo 1",
   "segmento": "pet",
   "tipo": "palco"
@@ -1998,7 +1998,7 @@
   "largura": 540,
   "altura": 960,
   "segundos": 7.8,
-  "kb": 819,
+  "kb": 849,
   "nome": "Natal painel vermelho · Tipo 2",
   "segmento": "pet",
   "tipo": "palco"
@@ -2009,7 +2009,7 @@
   "largura": 540,
   "altura": 960,
   "segundos": 7.8,
-  "kb": 794,
+  "kb": 811,
   "nome": "Natal verde · Tipo 1",
   "segmento": "pet",
   "tipo": "palco"
@@ -2020,7 +2020,7 @@
   "largura": 540,
   "altura": 960,
   "segundos": 7.8,
-  "kb": 791,
+  "kb": 825,
   "nome": "Natal verde · Tipo 2",
   "segmento": "pet",
   "tipo": "palco"
@@ -2031,7 +2031,7 @@
   "largura": 540,
   "altura": 960,
   "segundos": 7.8,
-  "kb": 839,
+  "kb": 828,
   "nome": "Amarelo com fitas · Tipo 1",
   "segmento": "pet",
   "tipo": "palco"
@@ -2042,7 +2042,7 @@
   "largura": 540,
   "altura": 960,
   "segundos": 7.8,
-  "kb": 737,
+  "kb": 753,
   "nome": "Amarelo com fitas · Tipo 2",
   "segmento": "pet",
   "tipo": "palco"
@@ -2053,7 +2053,7 @@
   "largura": 540,
   "altura": 960,
   "segundos": 7.8,
-  "kb": 815,
+  "kb": 834,
   "nome": "Preto com sirene · Tipo 1",
   "segmento": "pet",
   "tipo": "palco"
@@ -2064,7 +2064,7 @@
   "largura": 540,
   "altura": 960,
   "segundos": 7.8,
-  "kb": 800,
+  "kb": 825,
   "nome": "Preto com sirene · Tipo 2",
   "segmento": "pet",
   "tipo": "palco"
@@ -2075,7 +2075,7 @@
   "largura": 540,
   "altura": 960,
   "segundos": 7.8,
-  "kb": 835,
+  "kb": 841,
   "nome": "Oferta maluca · Tipo 1",
   "segmento": "pet",
   "tipo": "palco"
@@ -2086,7 +2086,7 @@
   "largura": 540,
   "altura": 960,
   "segundos": 7.8,
-  "kb": 788,
+  "kb": 803,
   "nome": "Oferta maluca · Tipo 2",
   "segmento": "pet",
   "tipo": "palco"
@@ -2097,7 +2097,7 @@
   "largura": 540,
   "altura": 960,
   "segundos": 7.8,
-  "kb": 794,
+  "kb": 783,
   "nome": "Natal laranja · Tipo 1",
   "segmento": "beleza",
   "tipo": "palco"
@@ -2108,7 +2108,7 @@
   "largura": 540,
   "altura": 960,
   "segundos": 7.8,
-  "kb": 791,
+  "kb": 807,
   "nome": "Natal laranja · Tipo 2",
   "segmento": "beleza",
   "tipo": "palco"
@@ -2119,7 +2119,7 @@
   "largura": 540,
   "altura": 960,
   "segundos": 7.8,
-  "kb": 824,
+  "kb": 823,
   "nome": "Natal painel vermelho · Tipo 1",
   "segmento": "beleza",
   "tipo": "palco"
@@ -2130,7 +2130,7 @@
   "largura": 540,
   "altura": 960,
   "segundos": 7.8,
-  "kb": 828,
+  "kb": 829,
   "nome": "Natal painel vermelho · Tipo 2",
   "segmento": "beleza",
   "tipo": "palco"
@@ -2141,7 +2141,7 @@
   "largura": 540,
   "altura": 960,
   "segundos": 7.8,
-  "kb": 793,
+  "kb": 802,
   "nome": "Natal verde · Tipo 1",
   "segmento": "beleza",
   "tipo": "palco"
@@ -2152,7 +2152,7 @@
   "largura": 540,
   "altura": 960,
   "segundos": 7.8,
-  "kb": 788,
+  "kb": 794,
   "nome": "Natal verde · Tipo 2",
   "segmento": "beleza",
   "tipo": "palco"
@@ -2163,7 +2163,7 @@
   "largura": 540,
   "altura": 960,
   "segundos": 7.8,
-  "kb": 828,
+  "kb": 827,
   "nome": "Amarelo com fitas · Tipo 1",
   "segmento": "beleza",
   "tipo": "palco"
@@ -2174,7 +2174,7 @@
   "largura": 540,
   "altura": 960,
   "segundos": 7.8,
-  "kb": 686,
+  "kb": 724,
   "nome": "Amarelo com fitas · Tipo 2",
   "segmento": "beleza",
   "tipo": "palco"
@@ -2185,7 +2185,7 @@
   "largura": 540,
   "altura": 960,
   "segundos": 7.8,
-  "kb": 803,
+  "kb": 811,
   "nome": "Preto com sirene · Tipo 1",
   "segmento": "beleza",
   "tipo": "palco"
@@ -2196,7 +2196,7 @@
   "largura": 540,
   "altura": 960,
   "segundos": 7.8,
-  "kb": 804,
+  "kb": 813,
   "nome": "Preto com sirene · Tipo 2",
   "segmento": "beleza",
   "tipo": "palco"
@@ -2207,7 +2207,7 @@
   "largura": 540,
   "altura": 960,
   "segundos": 7.8,
-  "kb": 835,
+  "kb": 844,
   "nome": "Oferta maluca · Tipo 1",
   "segmento": "beleza",
   "tipo": "palco"
@@ -2218,7 +2218,7 @@
   "largura": 540,
   "altura": 960,
   "segundos": 7.8,
-  "kb": 769,
+  "kb": 775,
   "nome": "Oferta maluca · Tipo 2",
   "segmento": "beleza",
   "tipo": "palco"
@@ -2229,7 +2229,7 @@
   "largura": 540,
   "altura": 960,
   "segundos": 7.8,
-  "kb": 810,
+  "kb": 809,
   "nome": "Natal laranja · Tipo 1",
   "segmento": "eletronicos",
   "tipo": "palco"
@@ -2240,7 +2240,7 @@
   "largura": 540,
   "altura": 960,
   "segundos": 7.8,
-  "kb": 816,
+  "kb": 812,
   "nome": "Natal laranja · Tipo 2",
   "segmento": "eletronicos",
   "tipo": "palco"
@@ -2251,7 +2251,7 @@
   "largura": 540,
   "altura": 960,
   "segundos": 7.8,
-  "kb": 843,
+  "kb": 842,
   "nome": "Natal painel vermelho · Tipo 1",
   "segmento": "eletronicos",
   "tipo": "palco"
@@ -2262,7 +2262,7 @@
   "largura": 540,
   "altura": 960,
   "segundos": 7.8,
-  "kb": 831,
+  "kb": 846,
   "nome": "Natal painel vermelho · Tipo 2",
   "segmento": "eletronicos",
   "tipo": "palco"
@@ -2273,7 +2273,7 @@
   "largura": 540,
   "altura": 960,
   "segundos": 7.8,
-  "kb": 813,
+  "kb": 816,
   "nome": "Natal verde · Tipo 1",
   "segmento": "eletronicos",
   "tipo": "palco"
@@ -2284,7 +2284,7 @@
   "largura": 540,
   "altura": 960,
   "segundos": 7.8,
-  "kb": 808,
+  "kb": 801,
   "nome": "Natal verde · Tipo 2",
   "segmento": "eletronicos",
   "tipo": "palco"
@@ -2295,7 +2295,7 @@
   "largura": 540,
   "altura": 960,
   "segundos": 7.8,
-  "kb": 828,
+  "kb": 821,
   "nome": "Amarelo com fitas · Tipo 1",
   "segmento": "eletronicos",
   "tipo": "palco"
@@ -2306,7 +2306,7 @@
   "largura": 540,
   "altura": 960,
   "segundos": 7.8,
-  "kb": 726,
+  "kb": 735,
   "nome": "Amarelo com fitas · Tipo 2",
   "segmento": "eletronicos",
   "tipo": "palco"
@@ -2317,7 +2317,7 @@
   "largura": 540,
   "altura": 960,
   "segundos": 7.8,
-  "kb": 812,
+  "kb": 819,
   "nome": "Preto com sirene · Tipo 1",
   "segmento": "eletronicos",
   "tipo": "palco"
@@ -2339,7 +2339,7 @@
   "largura": 540,
   "altura": 960,
   "segundos": 7.8,
-  "kb": 815,
+  "kb": 831,
   "nome": "Oferta maluca · Tipo 1",
   "segmento": "eletronicos",
   "tipo": "palco"
@@ -2350,7 +2350,7 @@
   "largura": 540,
   "altura": 960,
   "segundos": 7.8,
-  "kb": 776,
+  "kb": 790,
   "nome": "Oferta maluca · Tipo 2",
   "segmento": "eletronicos",
   "tipo": "palco"
@@ -2361,7 +2361,7 @@
   "largura": 540,
   "altura": 960,
   "segundos": 7.8,
-  "kb": 788,
+  "kb": 798,
   "nome": "Natal laranja · Tipo 1",
   "segmento": "moda",
   "tipo": "palco"
@@ -2372,7 +2372,7 @@
   "largura": 540,
   "altura": 960,
   "segundos": 7.8,
-  "kb": 777,
+  "kb": 801,
   "nome": "Natal laranja · Tipo 2",
   "segmento": "moda",
   "tipo": "palco"
@@ -2394,7 +2394,7 @@
   "largura": 540,
   "altura": 960,
   "segundos": 7.8,
-  "kb": 830,
+  "kb": 829,
   "nome": "Natal painel vermelho · Tipo 2",
   "segmento": "moda",
   "tipo": "palco"
@@ -2405,7 +2405,7 @@
   "largura": 540,
   "altura": 960,
   "segundos": 7.8,
-  "kb": 782,
+  "kb": 787,
   "nome": "Natal verde · Tipo 1",
   "segmento": "moda",
   "tipo": "palco"
@@ -2416,7 +2416,7 @@
   "largura": 540,
   "altura": 960,
   "segundos": 7.8,
-  "kb": 815,
+  "kb": 801,
   "nome": "Natal verde · Tipo 2",
   "segmento": "moda",
   "tipo": "palco"
@@ -2427,7 +2427,7 @@
   "largura": 540,
   "altura": 960,
   "segundos": 7.8,
-  "kb": 798,
+  "kb": 818,
   "nome": "Amarelo com fitas · Tipo 1",
   "segmento": "moda",
   "tipo": "palco"
@@ -2438,7 +2438,7 @@
   "largura": 540,
   "altura": 960,
   "segundos": 7.8,
-  "kb": 696,
+  "kb": 715,
   "nome": "Amarelo com fitas · Tipo 2",
   "segmento": "moda",
   "tipo": "palco"
@@ -2449,7 +2449,7 @@
   "largura": 540,
   "altura": 960,
   "segundos": 7.8,
-  "kb": 809,
+  "kb": 815,
   "nome": "Preto com sirene · Tipo 1",
   "segmento": "moda",
   "tipo": "palco"
@@ -2460,7 +2460,7 @@
   "largura": 540,
   "altura": 960,
   "segundos": 7.8,
-  "kb": 788,
+  "kb": 798,
   "nome": "Preto com sirene · Tipo 2",
   "segmento": "moda",
   "tipo": "palco"
@@ -2471,7 +2471,7 @@
   "largura": 540,
   "altura": 960,
   "segundos": 7.8,
-  "kb": 787,
+  "kb": 815,
   "nome": "Oferta maluca · Tipo 1",
   "segmento": "moda",
   "tipo": "palco"
@@ -2482,7 +2482,7 @@
   "largura": 540,
   "altura": 960,
   "segundos": 7.8,
-  "kb": 758,
+  "kb": 781,
   "nome": "Oferta maluca · Tipo 2",
   "segmento": "moda",
   "tipo": "palco"
