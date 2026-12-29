@@ -1177,7 +1177,7 @@ function aplicarModelo(id: string | null, atual: MovimentoDoPalco, antes: Movime
 /** o vídeo do palco no modelo escolhido (sem modelo: o Impacto Animado de sempre) */
 export function projetoNoModelo(id: string | null, produtos: ProdutoNoPalco[], formato: FormatoDoc, opcoes: OpcoesDoPalco, pasta: SegmentoDoStudio): ProjetoDeVideo {
   const e = estiloDoModelo(id);
-  if (!e) return comEfeitosDoFundo(projetoDoCarrossel(produtos, formato, opcoes), opcoes.fundo?.id, opcoes.movimento, formato);
+  if (!e) return comEfeitosDoFundo(projetoDoCarrossel(produtos, formato, opcoes), opcoes.fundo?.id, opcoes.movimento, formato, opcoes.ajustes);
   const encarte = e.comEncarte ? encartesDoSegmento(pasta).find((x) => (formatosDoEncarte(x) as string[]).includes(formato)) : undefined;
   // tudo o que a pessoa editou no passo a passo (logo dela, logo do estabelecimento, textos, fundo, balão, trocas, trilha,
   // locução, ajustes de cada elemento) vai junto: o modelo só decide o jeito da abertura e dos efeitos
