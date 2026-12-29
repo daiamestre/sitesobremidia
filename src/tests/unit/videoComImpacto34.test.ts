@@ -138,7 +138,7 @@ describe('P-34: vídeo com impacto', () => {
   it('o passo a passo tem a trilha e os efeitos e ENTREGA o vídeo pronto no fim', () => {
     const palco = fs.readFileSync('src/components/studio/PalcoDeOfertas.tsx', 'utf8');
     // F-353: a música e o som de dinheiro ficam na etapa do locutor
-    expect(palco).toContain('<MusicaDoVideo impacto={movimento.impacto}');
+    expect(palco).toMatch(/<MusicaDoVideo semDinheiro=\{modeloDeVideo === ID_OFERTA_RELAMPAGO\} impacto=\{movimento\.impacto\}/);
     expect(palco).toContain('data-testid="palco-impacto"');
     expect(palco).toMatch(/setPedidoDeVideo\(\(n\) => n \+ 1\); lateral\.current/);
     expect(fs.readFileSync('src/pages/studioai/VideoEditorPage.tsx', 'utf8')).toContain("a.id.startsWith('trilha-')");
