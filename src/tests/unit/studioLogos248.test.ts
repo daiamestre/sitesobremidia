@@ -62,10 +62,12 @@ describe('palco e encartes A4', () => {
     const f = FUNDOS_DO_PALCO[0];
     for (const fm of ['9:16', '16:9'] as const) {
       expect(fs.existsSync(`public${srcDoFundo(f, fm)}`), fm).toBe(true);
-      // regra do dono: por padrão fica a arte original dele, com a logo gravada; a camada é invisível e só abre as opções ao toque
+      // em pé fica a arte original do dono, com a logo gravada (camada invisível, só abre as opções ao toque);
+      // deitado a logo da campanha é sempre camada, no canto superior direito (arrumação pedida em 29/12)
+      const deitado = fm === '16:9';
       const padrao = palcoDoProduto(produto, fm, { fundo: f });
-      expect(padrao.camadas.find((c) => c.nome === 'Fundo oficial')).toMatchObject({ src: srcDoFundo(f, fm) });
-      expect(padrao.camadas.find((c) => c.nome === 'Logo do palco')).toMatchObject({ src: f.logoPadrao.url, ajuste: 'conter', opacidade: 0 });
+      expect(padrao.camadas.find((c) => c.nome === 'Fundo oficial')).toMatchObject({ src: deitado ? srcSemLogo(f, fm) : srcDoFundo(f, fm) });
+      expect(padrao.camadas.find((c) => c.nome === 'Logo do palco')).toMatchObject({ src: f.logoPadrao.url, ajuste: 'conter', opacidade: deitado ? 1 : 0 });
       expect(fs.existsSync(`public${srcSemLogo(f, fm)}`), fm).toBe(true);
       const trocada = palcoDoProduto(produto, fm, { fundo: f, logoDoPalco: LOGO_MEGA_OFERTA });
       expect(trocada.camadas.find((c) => c.nome === 'Logo do palco')).toMatchObject({ src: LOGO_MEGA_OFERTA.url, opacidade: 1 });

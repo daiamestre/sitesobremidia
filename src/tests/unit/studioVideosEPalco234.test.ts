@@ -36,20 +36,21 @@ describe('versão em vídeo de cada modelo (coreografia)', () => {
 
 describe('palco de ofertas (mercado)', () => {
   const produto = { nome: 'Coca-Cola 2L', preco: 9.99, precoDe: 12.99, unidade: null, imagem: { url: 'https://x/coca.png', fonte: 'OPENFOODFACTS' as const } };
-  it('um produto no palco: título, logo, pedestal, produto inteiro flutuando, nome e preço pulsando', () => {
+  it('um produto no palco, sem fundo escolhido: fundo real, logo da campanha, produto inteiro flutuando, nome e preço pulsando', () => {
     for (const f of ['9:16', '16:9'] as const) {
       const d = palcoDoProduto(produto, f, { movimento: { impacto: { desligado: true } } }); // P-34: o palco sem o pacote de impacto
       const nome = (n: string) => d.camadas.find((c) => c.nome === n)!;
-      expect(nome('Título')).toMatchObject({ tipo: 'texto', texto: 'SUPER OFERTAS' });
+      expect(nome('Fundo oficial')).toMatchObject({ src: expect.stringContaining('/studio/palco/ofertas-fogo-vermelho-') }); // F-485: o palco desenhado no código saiu
+      expect(nome('Logo do palco')).toMatchObject({ tipo: 'imagem', ajuste: 'conter' });
       expect(nome('Produto')).toMatchObject({ tipo: 'imagem', src: 'https://x/coca.png', ajuste: 'conter' });
-      expect(nome('Produto').animacao).toMatchObject({ tipo: 'zoom', depois: 'flutuar' });
-      expect(nome('Nome do produto')).toMatchObject({ texto: 'Coca-Cola 2L' });
+      expect(nome('Produto').animacao).toMatchObject({ tipo: 'subir', depois: 'flutuar' });
+      expect(nome('Nome do produto')).toMatchObject({ tipo: 'texto' });
+      expect((nome('Nome do produto') as { texto?: string }).texto!.replace(/\u00a0/g, ' ')).toBe('Coca-Cola 2L');
       expect(nome('Preço')).toMatchObject({ tipo: 'selo', valor: '9', sufixo: ',99', topo: 'DE 12,99 POR', corTopo: '#d90f1f', corValor: '#ffffff' });
       expect(nome('Preço').animacao).toMatchObject({ depois: 'pulsar' });
       expect(d.video?.duracao).toBe(SEGUNDOS_POR_PRODUTO);
-      expect(d.camadas.some((c) => c.nome === 'Sua logo')).toBe(true);
     }
-    expect(palcoDoProduto(produto, '9:16', { logoUrl: 'https://x/logo.png' }).camadas.find((c) => c.nome === 'Logo')).toMatchObject({ tipo: 'imagem', ajuste: 'conter' });
+    expect(palcoDoProduto(produto, '9:16', { logoUrl: 'https://x/logo.png' }).camadas.find((c) => 'src' in c && c.src === 'https://x/logo.png')).toMatchObject({ tipo: 'imagem', ajuste: 'conter' });
   });
   it('o carrossel vira um projeto do editor de vídeo: um clipe por produto, deslizando, com nome e preço de cada vez', () => {
     const p = projetoDoCarrossel([produto, { ...produto, nome: 'Café Pilão 500g', preco: 18.9, precoDe: null }], '9:16', { movimento: { impacto: { desligado: true } } });
@@ -74,14 +75,14 @@ describe('palco de ofertas (mercado)', () => {
 
 describe('F-237 — fundo OFICIAL do Palco de Ofertas (arte do dono)', () => {
   it('o produto entra no palco da arte: inteiro, pé no tampo, centrado; nome na faixa do palco; botão no lugar do "YOUR LOGO"', async () => {
-    const { FUNDOS_DO_PALCO, palcoDoProduto: palco, srcDoFundo } = await import('@/lib/studio/palco');
+    const { FUNDOS_DO_PALCO, palcoDoProduto: palco, srcDoFundo, srcSemLogo } = await import('@/lib/studio/palco');
     const f = FUNDOS_DO_PALCO[0];
     expect(f.id).toBe('alerta-de-oferta');
     for (const formato of ['9:16', '16:9'] as const) {
       expect(fs.existsSync(`public${srcDoFundo(f, formato)}`), formato).toBe(true);
       const d = palco({ nome: 'Arroz Camil 5kg', preco: 25.9, precoDe: null, unidade: null, imagem: { url: 'https://x/a.png', fonte: 'OPENFOODFACTS' } }, formato, { fundo: f, textoBotao: 'ALERTAS', movimento: { impacto: { desligado: true } } });
       const nome = (n: string) => d.camadas.find((c) => c.nome === n)!;
-      expect(nome('Fundo oficial')).toMatchObject({ tipo: 'imagem', src: srcDoFundo(f, formato), bloqueada: true });
+      expect(nome('Fundo oficial')).toMatchObject({ tipo: 'imagem', src: formato === '16:9' ? srcSemLogo(f, formato) : srcDoFundo(f, formato), bloqueada: true });
       const pr = nome('Produto');
       expect(pr).toMatchObject({ ajuste: 'conter', focoY: 100, focoX: 50 });
       // centrado no palco e com o pé encostando no tampo
@@ -97,15 +98,14 @@ describe('F-237 — fundo OFICIAL do Palco de Ofertas (arte do dono)', () => {
       const balao = nome('Preço');
       expect(balao).toMatchObject({ tipo: 'selo', realista: true, cor: '#FFC400', moeda: 'R$', valor: '25', sufixo: ',90', topo: 'POR APENAS', corTopo: '#0a8a3a', corValor: '#ffffff' });
       expect(balao.animacao).toMatchObject({ tipo: 'zoom', depois: 'pulsar' });
-      // F-240: tamanho normal (proporcional ao produto) e do outro lado do nome; deitado, o nome fica colado à esquerda do produto
+      // F-240: tamanho normal (proporcional ao produto) e do outro lado do nome; deitado (pedido do dono em 28/12), nome à esquerda, produto no meio, balão à direita
       expect(balao.w).toBeLessThanOrEqual(Math.min(pr.w, pr.h) * 1.05);
       expect(balao.x + balao.w / 2).toBeGreaterThan(pr.x + pr.w / 2);
       if (formato === '16:9') {
         const n = nome('Nome do produto');
-        expect(n).toMatchObject({ alinhamento: 'right' });
-        expect(pr.x - (n.x + n.w)).toBeLessThan(W * 0.02);
+        expect(n).toMatchObject({ alinhamento: 'center' });
         expect(n.x + n.w).toBeLessThanOrEqual(pr.x);
-        expect(balao.x - (pr.x + pr.w)).toBeLessThan(W * 0.04);
+        expect(balao.x).toBeGreaterThanOrEqual(pr.x + pr.w); // balão inteiro à direita
       }
       // nenhum texto (nome do produto, botão) passa por cima do balão
       for (const c of d.camadas.filter((x) => x.tipo === 'texto')) {

@@ -28,9 +28,9 @@ describe('a logo salva vale nos encartes e no palco', () => {
   });
   it('no palco, a logo 3D ocupa o lugar do título, inteira e flutuando', () => {
     const d = palcoDoProduto({ nome: 'Arroz', preco: 5, precoDe: null, unidade: null, imagem: null }, '9:16', { logoTitulo: { url: 'https://x/logo.png', largura: 1600, altura: 700 } });
-    const t = d.camadas.filter((c) => c.nome === 'Título');
+    const t = d.camadas.filter((c) => c.nome === 'Logo do palco');
     expect(t).toHaveLength(1);
-    expect(t[0]).toMatchObject({ tipo: 'imagem', src: 'https://x/logo.png', ajuste: 'conter' });
+    expect(t[0]).toMatchObject({ tipo: 'imagem', src: 'https://x/logo.png', ajuste: 'conter', opacidade: 1 });
   });
   it('F-441: o Texto 3D saiu das logos; ouro vermelho e prata são o 2º e 3º modelo de texto do vídeo', async () => {
     expect(fs.readFileSync('src/App.tsx', 'utf8')).toMatch(/path="logos" element={<Navigate to="\/studio\/video" replace \/>}/);

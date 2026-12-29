@@ -13,7 +13,7 @@
 // → virou o efeito `troca-de-impacto`. Tremor contínuo baixo atrás do texto (v33: 0,3–2,9 s) → `tremor-continuo`.
 
 export type IdEfeitoDeTela =
-  | 'chacoalhar' | 'chacoalhar-forte' | 'puxar' | 'tela-zonza' | 'embacar-e-focar' | 'soco-de-zoom' | 'clarao'
+  | 'chacoalhar' | 'batida-de-preco' | 'chacoalhar-forte' | 'puxar' | 'tela-zonza' | 'embacar-e-focar' | 'soco-de-zoom' | 'clarao'
   | 'troca-de-impacto' | 'tremor-continuo' | 'esticar' | 'calor' | 'concreto-quebrando' | 'imersao' | 'giro-sair' | 'giro-entrar'
   | 'pontos-de-luz' | 'estrelas-piscando' | 'luz-de-sirene';
 
@@ -28,6 +28,7 @@ export interface EfeitoDeTela {
 
 export const EFEITOS_DE_TELA: { id: IdEfeitoDeTela; nome: string; dur: number; descricao: string }[] = [
   { id: 'chacoalhar', nome: 'Chacoalhar a tela', dur: 0.3, descricao: 'A tela toda treme em saltos curtos que vão diminuindo (batida, logo chegando).' },
+  { id: 'batida-de-preco', nome: 'Batida do preço', dur: 0.2, descricao: 'Golpe curto da câmera no quadro em que o preço bate (medido na referência: 0,73% → −0,51% → 0,21% da largura).' },
   { id: 'chacoalhar-forte', nome: 'Chacoalhar forte com borrão', dur: 0.32, descricao: 'Saltos grandes de um lado para o outro com rastro de movimento, como câmera sacudida.' },
   { id: 'puxar', nome: 'Puxar o fundo', dur: 0.2, descricao: 'A tela é puxada para um lado com rastro e volta no lugar (transição de chicote).' },
   { id: 'tela-zonza', nome: 'Tela zonza', dur: 0.6, descricao: 'Imagem dobrada (fantasma), balançando e embaçada, como tontura depois do impacto.' },
@@ -87,6 +88,9 @@ export function poseDaTela(lista: EfeitoDeTela[], t: number): Pose | null {
     const cai = (1 - u) * (1 - u);
     const q = Math.floor((t - e.em) * 30); // muda a cada quadro, como na referência
     switch (e.efeito) {
+      case 'batida-de-preco': { // F-483: tabela medida quadro a quadro (30 fps)
+        p.dx += ([0.0073, -0.0051, 0.0021, 0.001, 0.0004][q] ?? 0) * f; p.dy += ([-0.0016, -0.001, -0.0006, -0.0004][q] ?? 0) * f; break;
+      }
       case 'chacoalhar': {
         p.dx += salto(q) * 0.035 * f * cai; p.dy += salto(q + 50) * 0.03 * f * cai; p.rot += salto(q + 90) * 0.012 * f * cai;
         p.rastroX += Math.abs(salto(q)) * 0.012 * f * cai; p.borrar += 0.004 * f * cai; break;

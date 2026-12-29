@@ -35,6 +35,9 @@ const cena = (id ? receitas[id].cena : fs.readFileSync(arquivo, 'utf8')).trim();
 const nome = arg('--nome', id ?? path.basename(arquivo, path.extname(arquivo)));
 const quantas = Math.min(4, Math.max(1, Number(arg('--quantas', 2)) || 2));
 const [w, h, larg, alt, sentido] = formato;
+// --base: arte em pé que JÁ É do sistema; a IA refaz a mesma arte deitada (pedido do dono 29/12/2026: igual, só que em 16:9)
+const arqBase = arg('--base');
+const base = arqBase ? await sharp(arqBase).resize(512, 512, { fit: 'inside' }).png().toBuffer() : null;
 
 try { carregarSegredos(); } catch { /* sem cofre: variáveis de ambiente */ }
 exigir('CLOUDFLARE_ACCOUNT_ID', 'CLOUDFLARE_API_TOKEN');
@@ -45,10 +48,11 @@ let semCota = false;
 const resultados = await Promise.all(Array.from({ length: quantas }, async (_, i) => {
   const semente = (i + 1) * 11;
   const corpo = new FormData();
-  corpo.append('prompt', `${sentido} sale background. ${cena} ${ACABAMENTO} ${PROIBIDO}`);
+  corpo.append('prompt', base ? `${cena} ${PROIBIDO}` : `${sentido} sale background. ${cena} ${ACABAMENTO} ${(id && receitas[id].proibido) || PROIBIDO}`);
   corpo.append('width', String(w));
   corpo.append('height', String(h));
   corpo.append('seed', String(semente));
+  if (base) corpo.append('input_image_0', new Blob([base], { type: 'image/png' }), 'base.png');
   const r = await fetch(`https://api.cloudflare.com/client/v4/accounts/${process.env.CLOUDFLARE_ACCOUNT_ID}/ai/run/@cf/black-forest-labs/flux-2-klein-4b`, {
     method: 'POST', headers: { Authorization: `Bearer ${process.env.CLOUDFLARE_API_TOKEN}` }, body: corpo,
   });

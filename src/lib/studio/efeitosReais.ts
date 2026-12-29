@@ -62,6 +62,8 @@ export const EFEITOS_REAIS: EfeitoReal[] = [
   { id: 'parede-explodindo', nome: 'Parede de concreto explodindo (3D)', grupo: 'fumaca', dur: 1.5, laco: false, proporcao: 16 / 9, autor: 'SOBRE MÍDIA', pagina: '' },
   // F-461 (dono): pedaços grandes da parede 3D que vêm PARA A FRENTE da logo depois da batida (scripts/studio/efeitos/concreto-voando.py).
   { id: 'concreto-voando', nome: 'Concreto voando para a frente (3D)', grupo: 'fumaca', dur: 1.2, laco: false, proporcao: 16 / 9, autor: 'SOBRE MÍDIA', pagina: '' },
+  // F-483: moeda de ouro 3D girando (scripts/studio/objetos/objetos3d.py): cor em cima, transparência embaixo (mistura 'alfa')
+  { id: 'moeda-girando', nome: 'Moeda de ouro girando (3D)', grupo: 'festa', dur: 0.8, laco: true, proporcao: 1, autor: 'SOBRE MÍDIA', pagina: '' },
   // F-463 (dono): estrelas e papéis dourados que explodem do centro (scripts/studio/efeitos/natal-vermelho.py estouro).
   { id: 'estrelas-douradas', nome: 'Estrelas douradas explodindo (3D)', grupo: 'festa', dur: 1.3, laco: false, proporcao: 1, autor: 'SOBRE MÍDIA', pagina: '' },
   // F-462 (dono): anel de fogo 3D laranja com fumaça (Mantaflow no Blender: scripts/studio/efeitos/fogo-3d-anel.py), a logo fica no furo.

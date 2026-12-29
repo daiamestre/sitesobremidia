@@ -929,7 +929,7 @@
   "largura": 360,
   "altura": 640,
   "segundos": 13.8,
-  "kb": 360
+  "kb": 415
  },
  "modelo-video-encarte-explosivo-h": {
   "video": "/studio/capas/modelo-video-encarte-explosivo-h.mp4",
@@ -937,7 +937,7 @@
   "largura": 540,
   "altura": 304,
   "segundos": 13.8,
-  "kb": 452
+  "kb": 355
  },
  "modelo-video-explosao-de-cinema": {
   "video": "/studio/capas/modelo-video-explosao-de-cinema.mp4",
@@ -945,7 +945,7 @@
   "largura": 360,
   "altura": 640,
   "segundos": 20.9,
-  "kb": 642
+  "kb": 618
  },
  "modelo-video-explosao-de-cinema-h": {
   "video": "/studio/capas/modelo-video-explosao-de-cinema-h.mp4",
@@ -953,7 +953,7 @@
   "largura": 540,
   "altura": 304,
   "segundos": 20.9,
-  "kb": 725
+  "kb": 640
  },
  "modelo-video-festa-de-ofertas": {
   "video": "/studio/capas/modelo-video-festa-de-ofertas.mp4",
@@ -961,7 +961,7 @@
   "largura": 360,
   "altura": 640,
   "segundos": 16.9,
-  "kb": 591
+  "kb": 569
  },
  "modelo-video-festa-de-ofertas-h": {
   "video": "/studio/capas/modelo-video-festa-de-ofertas-h.mp4",
@@ -969,7 +969,7 @@
   "largura": 540,
   "altura": 304,
   "segundos": 16.9,
-  "kb": 642
+  "kb": 607
  },
  "modelo-video-onda-de-choque": {
   "video": "/studio/capas/modelo-video-onda-de-choque.mp4",
@@ -977,7 +977,7 @@
   "largura": 360,
   "altura": 640,
   "segundos": 16.9,
-  "kb": 553
+  "kb": 571
  },
  "modelo-video-onda-de-choque-h": {
   "video": "/studio/capas/modelo-video-onda-de-choque-h.mp4",
@@ -985,39 +985,39 @@
   "largura": 540,
   "altura": 304,
   "segundos": 16.9,
-  "kb": 600
+  "kb": 605
  },
  "modelo-video-explosao-de-fogo": {
   "video": "/studio/capas/modelo-video-explosao-de-fogo.mp4",
   "poster": "/studio/capas/modelo-video-explosao-de-fogo.jpg",
   "largura": 360,
   "altura": 640,
-  "segundos": 22.05,
-  "kb": 726
+  "segundos": 22.1,
+  "kb": 763
  },
  "modelo-video-explosao-de-fogo-h": {
   "video": "/studio/capas/modelo-video-explosao-de-fogo-h.mp4",
   "poster": "/studio/capas/modelo-video-explosao-de-fogo-h.jpg",
   "largura": 540,
   "altura": 304,
-  "segundos": 22.05,
-  "kb": 769
+  "segundos": 22.1,
+  "kb": 782
  },
  "modelo-video-vidro-quebrando": {
   "video": "/studio/capas/modelo-video-vidro-quebrando.mp4",
   "poster": "/studio/capas/modelo-video-vidro-quebrando.jpg",
   "largura": 360,
   "altura": 640,
-  "segundos": 22.05,
-  "kb": 685
+  "segundos": 22.1,
+  "kb": 666
  },
  "modelo-video-vidro-quebrando-h": {
   "video": "/studio/capas/modelo-video-vidro-quebrando-h.mp4",
   "poster": "/studio/capas/modelo-video-vidro-quebrando-h.jpg",
   "largura": 540,
   "altura": 304,
-  "segundos": 22.05,
-  "kb": 734
+  "segundos": 22.1,
+  "kb": 680
  },
  "modelo-video-natal-vermelho": {
   "video": "/studio/capas/modelo-video-natal-vermelho.mp4",
@@ -1025,7 +1025,7 @@
   "largura": 360,
   "altura": 640,
   "segundos": 20.9,
-  "kb": 608
+  "kb": 647
  },
  "modelo-video-natal-vermelho-h": {
   "video": "/studio/capas/modelo-video-natal-vermelho-h.mp4",
@@ -1033,7 +1033,7 @@
   "largura": 540,
   "altura": 304,
   "segundos": 20.9,
-  "kb": 686
+  "kb": 612
  },
  "palco-natal-laranja-1": {
   "video": "/studio/capas/palco-natal-laranja-1.mp4",
@@ -2486,5 +2486,21 @@
   "nome": "Oferta maluca · Tipo 2",
   "segmento": "moda",
   "tipo": "palco"
+ },
+ "modelo-video-oferta-relampago": {
+  "video": "/studio/capas/modelo-video-oferta-relampago.mp4",
+  "poster": "/studio/capas/modelo-video-oferta-relampago.jpg",
+  "largura": 360,
+  "altura": 640,
+  "segundos": 31.1,
+  "kb": 597
+ },
+ "modelo-video-oferta-relampago-h": {
+  "video": "/studio/capas/modelo-video-oferta-relampago-h.mp4",
+  "poster": "/studio/capas/modelo-video-oferta-relampago-h.jpg",
+  "largura": 540,
+  "altura": 304,
+  "segundos": 31.1,
+  "kb": 446
  }
 }

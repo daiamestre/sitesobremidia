@@ -59,16 +59,15 @@ describe('F-350: blindagem — o fundo do vídeo nunca sai preto', () => {
     }
   });
 
-  it('o "Palco desenhado" (sem imagem de fundo): o degradê vermelho fica por baixo e nada opaco o cobre', () => {
+  it('F-485: sem fundo escolhido usa um fundo oficial de verdade (o palco desenhado foi excluído)', () => {
     for (const formato of FORMATOS) {
-      const o: OpcoesDoPalco = { fundo: null, titulo: 'SUPER OFERTAS', loja: 'Mercado Teste', movimento: {} };
-      const d = palcoDoProduto(produtos[0], formato, o);
-      conferirFundo(d, `desenhado ${formato} produto`);
-      const f = d.camadas.find((c) => c.nome === 'Fundo');
-      expect(f?.tipo).toBe('forma');
-      expect(d.camadas.some((c) => c.tipo === 'efeito' && FOGO_PROIBIDO.has(c.nome))).toBe(false); // F-353: sem brasas
-      const p = projetoDoCarrossel(produtos, formato, o);
-      for (const doc of p.clipes.map((c) => c.documento).filter(Boolean) as Documento[]) conferirFundo(doc, `desenhado ${formato} cena do vídeo`);
+      const o: OpcoesDoPalco = { fundo: null, loja: 'Mercado Teste', movimento: {} };
+      const cenas = [palcoDoProduto(produtos[0], formato, o), ...(projetoDoCarrossel(produtos, formato, o).clipes.map((c) => c.documento).filter(Boolean) as Documento[])];
+      for (const d of cenas) {
+        conferirFundo(d, `sem fundo escolhido ${formato}`);
+        expect(d.camadas.some((c) => c.nome === 'Fundo oficial' && c.tipo === 'imagem')).toBe(true);
+        expect(d.camadas.some((c) => c.tipo === 'efeito' && FOGO_PROIBIDO.has(c.nome))).toBe(false); // F-353: sem brasas
+      }
     }
   });
 

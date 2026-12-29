@@ -15,8 +15,6 @@ const LIMITE_DE_PRETO = { previa: 0.2, video: 0.3 };
 const CASOS = [
   { pasta: 'palco-de-ofertas', modelo: 'alerta-de-oferta', trocarPara: 3 },
   { pasta: 'palco-de-ofertas-farmacia', modelo: 'saude-em-oferta', trocarPara: 1 },
-  // o Palco desenhado: o fundo é um degradê vermelho (sem imagem) — no iPhone ele ficava preto (F-350)
-  { pasta: 'palco-de-ofertas', modelo: '', trocarPara: null },
 ];
 
 const sessao = spawn('node', ['scripts/ops/sessao-teste.mjs', 'e2e-owner@sobremidia.com.br', URL], { stdio: 'ignore' });

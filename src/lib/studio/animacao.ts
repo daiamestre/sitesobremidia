@@ -19,6 +19,13 @@ export type TipoDeAnimacao =
   /* F-308: movimentos do FUNDO da arte (sempre cobrindo a tela inteira, sem aparecer borda) */ | 'fundo-respirar' | 'fundo-deslizar' | 'fundo-subir' | 'fundo-luz';
 /** F-290: como o elemento SAI no fim do tempo dele (antes da troca de produto/cena) */
 export type TipoDeSaida = 'sumir' | 'subir' | 'descer' | 'esquerda' | 'direita' | 'diminuir' | 'aumentar' | 'girar';
+/** F-483: um ponto da trilha medida. dx/dy/bx/by/b em px do documento, r em graus; o que faltar vale o neutro. */
+export interface QuadroDeMovimento {
+  t: number; dx?: number; dy?: number; s?: number; r?: number; a?: number;
+  /** borrão de movimento na direção (bx, by) e borrão macio (b) */
+  bx?: number; by?: number; b?: number;
+}
+
 export interface Animacao {
   tipo: TipoDeAnimacao; /** segundos até começar */ atraso: number; /** segundos da entrada */ duracao: number;
   /** F-234: efeito contínuo DEPOIS da entrada (ex.: o selo entra com zoom e fica pulsando; o produto sobe e fica flutuando) */
@@ -29,6 +36,10 @@ export interface Animacao {
   saida?: { tipo: TipoDeSaida; duracao: number; /** F-445: começa a sair neste segundo (no meio do clipe) e fica escondida depois */ em?: number } | null;
   /** F-451 (concreto, v18): o 'martelo' nasce GIGANTE no centro da tela (cx, cy) e vai encolhendo até o lugar do elemento */
   origem?: { cx: number; cy: number; escala: number; /** F-460: rastro de movimento (0–1) enquanto se aproxima */ rastro?: number } | null;
+  /** F-483: trilha medida quadro a quadro na referência (soma com a entrada/saída) */
+  quadros?: QuadroDeMovimento[] | null;
+  /** F-483: o mesmo, contado do FIM do clipe (t negativo): serve para a saída */
+  quadrosDoFim?: QuadroDeMovimento[] | null;
 }
 
 export const ANIMACOES: { id: TipoDeAnimacao; nome: string; continua?: boolean; so?: Camada['tipo'][] }[] = [
@@ -102,14 +113,25 @@ export const MOVIMENTOS_DO_FUNDO: { id: TipoDeAnimacao | null; nome: string }[] 
 export const movimentoDoFundo = (id: TipoDeAnimacao | null): Animacao | null => (id ? { tipo: id, atraso: 0, duracao: 1, depois: null } : null);
 
 export const DURACAO_PADRAO = 8;
-export const duracaoDoVideo = (d: Documento) => Math.min(30, Math.max(3, d.video?.duracao ?? DURACAO_PADRAO));
+export const duracaoDoVideo = (d: Documento) => Math.min(30, Math.max(2, d.video?.duracao ?? DURACAO_PADRAO));
 export const temAnimacao = (d: Documento) => d.camadas.some((c) => c.visivel && c.animacao);
 
 /** `zoom`: aproximação DENTRO da moldura da foto (panorâmica), sem a foto crescer por cima do resto */
-export interface EstadoAnimado { alfa: number; dx: number; dy: number; escala: number; rot: number; letras: number | null; zoom: number; /** F-290: largura (virar) */ ex: number; /** F-460: rastro de movimento (0–1) na aproximação gigante */ rastro?: number }
+export interface EstadoAnimado { alfa: number; dx: number; dy: number; escala: number; rot: number; letras: number | null; zoom: number; /** F-290: largura (virar) */ ex: number; /** F-460: rastro de movimento (0–1) na aproximação gigante */ rastro?: number; /** F-483: borrão de movimento (px do documento) */ bx?: number; by?: number; borrao?: number }
 const PARADO: EstadoAnimado = { alfa: 1, dx: 0, dy: 0, escala: 1, rot: 0, letras: null, zoom: 1, ex: 1 };
 /** soma dois estados (os movimentos se somam sem salto) */
-const somar = (a: EstadoAnimado, b: EstadoAnimado): EstadoAnimado => ({ alfa: a.alfa * b.alfa, dx: a.dx + b.dx, dy: a.dy + b.dy, escala: a.escala * b.escala, rot: a.rot + b.rot, letras: a.letras ?? b.letras, zoom: a.zoom * b.zoom, ex: a.ex * b.ex, rastro: Math.max(a.rastro ?? 0, b.rastro ?? 0) || undefined });
+const somar = (a: EstadoAnimado, b: EstadoAnimado): EstadoAnimado => ({ alfa: a.alfa * b.alfa, dx: a.dx + b.dx, dy: a.dy + b.dy, escala: a.escala * b.escala, rot: a.rot + b.rot, letras: a.letras ?? b.letras, zoom: a.zoom * b.zoom, ex: a.ex * b.ex, rastro: Math.max(a.rastro ?? 0, b.rastro ?? 0) || undefined,
+  bx: (a.bx ?? 0) + (b.bx ?? 0) || undefined, by: (a.by ?? 0) + (b.by ?? 0) || undefined, borrao: Math.max(a.borrao ?? 0, b.borrao ?? 0) || undefined });
+
+/** F-483: a trilha no instante t (reta entre os pontos; antes do 1º e depois do último, o próprio ponto). */
+export function quadroNoTempo(q: QuadroDeMovimento[], t: number): EstadoAnimado {
+  let k = 0;
+  while (k < q.length - 1 && q[k + 1].t <= t) k++;
+  const A = q[k], B = q[Math.min(k + 1, q.length - 1)];
+  const u = B.t > A.t ? Math.min(1, Math.max(0, (t - A.t) / (B.t - A.t))) : 0;
+  const v = (c: Exclude<keyof QuadroDeMovimento, 't'>, neutro: number) => { const x = A[c] ?? neutro, y = B[c] ?? neutro; return x + (y - x) * u; };
+  return { ...PARADO, alfa: v('a', 1), dx: v('dx', 0), dy: v('dy', 0), escala: v('s', 1), rot: v('r', 0), bx: v('bx', 0), by: v('by', 0), borrao: v('b', 0) };
+}
 const suave = (p: number) => 1 - Math.pow(1 - p, 3);
 /** P-34: passa do ponto e volta (curva back) */
 const passaEVolta = (p: number) => 1 + 2.70158 * Math.pow(p - 1, 3) + 1.70158 * Math.pow(p - 1, 2);
@@ -135,6 +157,8 @@ export function estadoNoTempo(c: Camada, t: number, total = DURACAO_PADRAO): Est
     const ini = a.saida.em ?? total - a.saida.duracao;
     if (t > ini) e = somar(e, saidaDe(c, a.saida.tipo, Math.min(1, (t - ini) / Math.max(0.1, a.saida.duracao))));
   }
+  if (a.quadros?.length) e = somar(e, quadroNoTempo(a.quadros, t));
+  if (a.quadrosDoFim?.length) e = somar(e, quadroNoTempo(a.quadrosDoFim, t - total));
   return e;
 }
 

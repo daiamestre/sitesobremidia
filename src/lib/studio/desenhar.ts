@@ -102,6 +102,18 @@ export function carregarImagemDoProduto(src: string): Promise<HTMLImageElement |
   return p;
 }
 
+/** F-483: SVG de cenário (marcado `data-fixo`) vira foto pronta uma vez só: redesenhar o vetor a cada quadro derruba o navegador */
+async function fixarDesenho(i: HTMLImageElement | null): Promise<HTMLImageElement | null> {
+  if (!i) return null;
+  try {
+    const c = document.createElement('canvas'); c.width = i.naturalWidth; c.height = i.naturalHeight;
+    c.getContext('2d')!.drawImage(i, 0, 0, c.width, c.height);
+    const b = await new Promise<Blob | null>((ok) => c.toBlob(ok, 'image/png'));
+    c.width = c.height = 0;
+    if (!b) return i;
+    return await new Promise((ok) => { const f = new Image(); f.onload = () => ok(f); f.onerror = () => ok(i); f.src = URL.createObjectURL(b); });
+  } catch { return i; }
+}
 const cacheSimples = new Map<string, Promise<HTMLImageElement | null>>();
 function carregarImagemSimples(src: string): Promise<HTMLImageElement | null> {
   const cache = cacheSimples;
@@ -117,7 +129,7 @@ function carregarImagemSimples(src: string): Promise<HTMLImageElement | null> {
       const externa = /^https?:/.test(src) && !src.startsWith(location.origin);
       const i = new Image();
       if (externa) i.crossOrigin = 'anonymous';
-      i.onload = () => ok(i);
+      i.onload = () => (src.startsWith('data:image/svg') && src.slice(0, 200).includes('data-fixo') ? void fixarDesenho(i).then(ok) : ok(i));
       let tentou = false;
       i.onerror = () => {
         // F-243: se a foto já foi exibida como <img> comum, o navegador guarda a cópia sem a permissão (CORS) que a arte
@@ -430,7 +442,7 @@ function desenhar3D(ctx: CanvasRenderingContext2D, texto: string, x: number, y: 
   const borda = r.borda === null ? null : (r.borda ?? clarear(face, -0.8));
   const sS = ctx.shadowColor, sB = ctx.shadowBlur, sX = ctx.shadowOffsetX, sY = ctx.shadowOffsetY;
   // sombra no chão (uma vez, por baixo de tudo)
-  ctx.shadowColor = 'rgba(0,0,0,.45)'; ctx.shadowBlur = size * 0.12; ctx.shadowOffsetX = size * 0.02; ctx.shadowOffsetY = prof + size * 0.08;
+  ctx.shadowColor = `rgba(0,0,0,${r.sombra ?? 0.45})`; ctx.shadowBlur = size * 0.12; ctx.shadowOffsetX = size * 0.02; ctx.shadowOffsetY = prof + size * 0.08;
   ctx.fillStyle = borda ?? lado; ctx.fillText(texto, x, y);
   ctx.shadowColor = 'transparent'; ctx.shadowBlur = 0; ctx.shadowOffsetX = 0; ctx.shadowOffsetY = 0;
   // extrusão: do fundo para a frente, escurecendo a lateral no fundo (dá volume)
@@ -445,8 +457,12 @@ function desenhar3D(ctx: CanvasRenderingContext2D, texto: string, x: number, y: 
     const lw = size * (r.bordaLargura ?? 0.09);
     if (lw > 0) { ctx.lineJoin = 'round'; ctx.lineWidth = lw; ctx.strokeStyle = borda; ctx.strokeText(texto, x, y); }
   }
-  // face com brilho metálico
-  if (r.brilho) {
+  // face com degradê simples ou brilho metálico
+  if (r.faceDegrade) {
+    const g = ctx.createLinearGradient(0, y - size * 0.74, 0, y + size * 0.04);
+    g.addColorStop(0, r.faceDegrade.de); g.addColorStop(1, r.faceDegrade.para);
+    ctx.fillStyle = g;
+  } else if (r.brilho) {
     const g = ctx.createLinearGradient(0, y - size * 0.72, 0, y + size * 0.12);
     g.addColorStop(0, clarear(face, 0.62)); g.addColorStop(0.42, clarear(face, 0.1));
     g.addColorStop(0.5, face); g.addColorStop(0.62, clarear(face, -0.08)); g.addColorStop(1, clarear(face, -0.28));
@@ -814,6 +830,7 @@ export function desenharCamada(ctx: CanvasRenderingContext2D, c: Camada, imgs: I
   const giro = c.rot + (a?.rot ?? 0);
   if (giro) ctx.rotate((giro * Math.PI) / 180);
   if (a && (a.escala !== 1 || a.ex !== 1)) ctx.scale(a.escala * a.ex, a.escala);
+  if (c.esticaX && c.esticaX !== 1) ctx.scale(c.esticaX, 1);
   const vivo = c.tipo === 'efeito' || (c.tipo === 'texto' && (c.letreiro || a?.letras != null)) || (a != null && a.zoom !== 1);
   // F-375 (dono: prévia embaçada): camada AMPLIADA (logo martelo gigante, respirar, zoom) usa um sprite feito no tamanho
   // ampliado — antes o sprite do tamanho normal era esticado e borrava
@@ -827,6 +844,43 @@ export function desenharCamada(ctx: CanvasRenderingContext2D, c: Camada, imgs: I
   };
   // F-460 (dono, referência do concorrente): na APROXIMAÇÃO gigante o objeto deixa RASTRO de zoom — cópias maiores e
   // translúcidas atrás + um leve borrão de movimento; some antes de assentar, então o objeto para 100% nítido
+  // F-483: borrão de movimento na DIREÇÃO em que o objeto corre (cópias ao longo do caminho) e borrão macio
+  const bx = a?.bx ?? 0, by = a?.by ?? 0, bl = a?.borrao ?? 0, forca = Math.hypot(bx, by);
+  if (forca > 2 || bl > 0.4) {
+    const g = (-(giro) * Math.PI) / 180, ex = a!.escala * a!.ex || 1, ey = a!.escala || 1;
+    const lx = (bx * Math.cos(g) - by * Math.sin(g)) / ex, ly = (bx * Math.sin(g) + by * Math.cos(g)) / ey;
+    const n = forca > 2 ? Math.min(18, Math.max(5, Math.round(forca / 14))) : 1, alfa0 = ctx.globalAlpha;
+    // a camada é pintada UMA vez, borrada UMA vez e só depois repetida: borrar letra por letra levava 10 s por quadro
+    const s2 = sp ?? (vivo ? null : spriteDaCamada(c, imgs, escala));
+    if (s2) {
+      const raio = bl > 0.4 || n > 1 ? Math.max(0.6, (bl + (n > 1 ? forca / n / 2.4 : 0)) * escala) : 0, sobra = Math.ceil(raio * 3);
+      const t2 = document.createElement('canvas');
+      t2.width = s2.tela.width + 2 * sobra; t2.height = s2.tela.height + 2 * sobra;
+      const g2 = t2.getContext('2d');
+      if (g2) {
+        if (raio) g2.filter = `blur(${raio.toFixed(1)}px)`;
+        g2.drawImage(s2.tela, sobra, sobra);
+        const w0 = c.w + 2 * s2.m, h0 = c.h + 2 * s2.m, mx = (sobra * w0) / s2.tela.width, my = (sobra * h0) / s2.tela.height;
+        ctx.shadowColor = 'transparent';
+        for (let k = 0; k < n; k++) {
+          const f = n > 1 ? k / (n - 1) - 0.5 : 0;
+          ctx.globalAlpha = alfa0 / (k + 1);
+          ctx.drawImage(t2, -w0 / 2 - mx + lx * f, -h0 / 2 - my + ly * f, w0 + 2 * mx, h0 + 2 * my);
+        }
+        ctx.globalAlpha = alfa0;
+        ctx.restore();
+        return;
+      }
+    }
+    if (bl > 0.4 || n > 1) ctx.filter = `blur(${Math.max(0.6, (bl + (n > 1 ? forca / n / 2.4 : 0)) * escala).toFixed(1)}px)`;
+    for (let k = 0; k < n; k++) {
+      const f = n > 1 ? k / (n - 1) - 0.5 : 0;
+      ctx.save(); ctx.translate(lx * f, ly * f); ctx.globalAlpha = alfa0 / (k + 1); pinta(); ctx.restore();
+    }
+    ctx.filter = 'none'; ctx.globalAlpha = alfa0;
+    ctx.restore();
+    return;
+  }
   const r = a?.rastro ?? 0;
   if (r > 0.02) {
     const alfa0 = ctx.globalAlpha;

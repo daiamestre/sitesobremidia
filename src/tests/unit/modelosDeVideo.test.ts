@@ -66,6 +66,14 @@ describe('modelos de vídeo por segmento', () => {
           expect(produtos, `${s.id} ${m.id}`).toBeGreaterThan(0);
           expect(camadas(p).filter((c) => c.nome === 'Estrelas da troca (efeito)').length, `${s.id} ${m.id}`).toBe(produtos);
         }
+        // F-483: na Oferta Relâmpago a passada vertical borrada é desenhada dentro da cena; entre os clipes o corte é seco, para o fundo ficar parado
+        else if (e.id === 'video-oferta-relampago') {
+          const produtos = p.clipes.filter((c) => c.documento?.camadas.some((x) => x.nome === 'Produto'));
+          // segmento sem produto pronto (moda): abertura e fechamento; o usuário põe os produtos dele
+          expect(p.clipes.length, `${s.id} ${m.id}`).toBeGreaterThanOrEqual(2);
+          expect(produtos.length, `${s.id} ${m.id}`).toBeGreaterThanOrEqual(s.produtos.length ? 2 : 0);
+          expect(produtos.every((c) => c.transicao?.tipo === 'corte'), `${s.id} ${m.id}`).toBe(true);
+        }
         // F-464: no encarte a troca é a faixa diagonal que cruza a tela (referência r08), não a filmagem da explosão
         else if (e.troca === 'explosao') {
           const produtos = p.clipes.filter((c) => c.documento?.camadas.some((x) => x.nome === 'Produto')).length;
@@ -76,6 +84,7 @@ describe('modelos de vídeo por segmento', () => {
         for (const c of p.clipes) { const ids = (c.documento?.camadas ?? []).map((x) => x.id); expect(new Set(ids).size, `${m.id} ${c.nome}`).toBe(ids.length); }
         for (const t of trocas) expect(t).toMatchObject({ tipo: 'efeito', efeito: TROCAS_DE_IMPACTO[e.troca].efeito });
         expect(p.sons?.some((x) => x.som === 'impacto'), m.id).toBe(true);
+        if (e.id === 'video-oferta-relampago') continue; // F-483: a logo dela entra com a coreografia medida da referência
         const logo = p.clipes[0].documento!.camadas.find((c) => c.nome === 'Logo do início');
         expect(logo?.animacao?.tipo, m.id).toBe(e.entradaDaLogo);
       }
@@ -95,6 +104,8 @@ describe('modelos de vídeo por segmento', () => {
       if (e.troca === 'cacos') expect(['parede-explodindo', 'concreto-voando'].every((x) => efeitos.includes(x)), e.id).toBe(true);
       for (const nome of ['Brasas (efeito)', 'Fogo no chão (efeito)', 'Explosão do preço (efeito)']) expect(d.camadas.some((c) => c.nome === nome), e.id).toBe(false);
       assinaturas.add(`${efeitos.join(',')}|${TROCAS_DE_IMPACTO[e.troca].tipo}|${e.entradaDaLogo}`);
+      // F-483: a Oferta Relâmpago tem coreografia própria (medida da referência); os tempos dela estão no teste dela
+      if (e.id === 'video-oferta-relampago') { expect(p.sons?.some((x) => x.som === 'impacto')).toBe(true); continue; }
       const batida = d.camadas.find((c) => c.nome === 'Logo do início')!.animacao!;
       if (e.troca !== 'confete') expect(p.sons?.some((x) => (x.som === 'impacto' || (e.troca === 'cacos' && x.som === 'concreto')) && Math.abs(x.em - (batida.atraso + batida.duracao - 0.03)) < (e.troca === 'cacos' ? 0.05 : 0.01)), e.id).toBe(true);
     }
@@ -136,7 +147,7 @@ describe('modelos de vídeo por segmento', () => {
       const movimento: MovimentoDoPalco = { ...base, transicoes: { [chaveCanonica('Arroz')]: 'circulo' } };
       const p = projetoNoModelo(e.id, produtos, '9:16', { movimento, logoDoPalco: minhaLogo, titulo: 'SUPER TESTE', loja: 'Mercado Teste' }, 'mercado');
       const tudo = JSON.stringify(p);
-      expect((p.clipes[0].documento!.camadas.find((c) => c.nome === 'Logo do início') as { src?: string } | undefined)?.src, e.id).toBe('/minha-logo.png');
+      expect((p.clipes[0].documento!.camadas.find((c) => c.nome === (e.id === 'video-oferta-relampago' ? 'Logo da promoção' : 'Logo do início')) as { src?: string } | undefined)?.src, e.id).toBe('/minha-logo.png');
       expect(tudo.includes('/minha-logo.png'), e.id).toBe(true);
       expect(p.clipes.some((c) => c.transicao?.tipo === 'circulo'), e.id).toBe(false);
       expect(p.estiloTravado, e.id).toBe(e.nome);

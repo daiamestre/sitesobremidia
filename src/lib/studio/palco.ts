@@ -40,6 +40,14 @@ export interface OpcoesDoPalco {
   logoDaLoja?: { url: string; nome?: string } | null;
   /** P-34: a posição do produto no vídeo (o produto entra com mola, alternando os lados) */
   indice?: number;
+  /** F-483: as duas cores do fundo que a pessoa escolheu (modelo Oferta Relâmpago); sem isto valem as do segmento */
+  cores?: { cor1: string; cor2: string } | null;
+  /** F-483: o endereço ou bairro da plaquinha do modelo Oferta Relâmpago */
+  local?: string;
+  /** Frases que o usuário trocou, pela chave de cada lugar do modelo; vazio = a frase padrão. */
+  textos?: Record<string, string>;
+  /** Mostra só a logo do estabelecimento (maior), sem o nome. */
+  soLogo?: boolean;
 }
 
 /** F-300: uma fala gravada (mp3 no R2) e quanto ela dura */
@@ -106,7 +114,7 @@ export function seloDoPreco(p: Pick<ProdutoTabloide, 'preco' | 'precoDe' | 'unid
 export type ProdutoNoPalco = Pick<ProdutoTabloide, 'nome' | 'preco' | 'precoDe' | 'unidade' | 'imagem' | 'imagensExtras'>;
 
 /**
- * F-484 (regra do dono, vale para TODA criação, menos a Oferta Relâmpago): o produto aparece sempre em 3 unidades, compactas e
+ * F-484 (regra do dono, vale para TODA criação, menos a Oferta Relâmpago em pé): o produto aparece sempre em 3 unidades, compactas e
  * juntas — uma na frente e duas atrás, uma de cada lado —, na mesma proporção dos modelos de vídeo aprovados. Com fotos a mais
  * (verso ou variações), elas são as de trás; sem fotos a mais, a mesma foto se repete. As de trás vêm antes na lista.
  */
@@ -172,6 +180,16 @@ export type SegmentoDoStudio = 'mercado' | 'farmacia' | SegmentoNovo;
 export const AVISO_DE_REMEDIO = 'A PERSISTIREM OS SINTOMAS, O MÉDICO DEVERÁ SER CONSULTADO. Imagens ilustrativas · Ofertas válidas enquanto durarem os estoques.';
 export const srcDoFundo = (f: FundoDoPalco, formato: FormatoDoc) => f.arte ?? `/studio/palco/${f.id}-${formato === '9:16' ? 'v' : 'h'}.webp`;
 
+/**
+ * Arrumação das ofertas em 16:9 (pedido do dono, 29/12/2026), igual em todos os fundos: loja no canto superior esquerdo, logo da
+ * campanha no canto superior direito, produtos grandes no centro, nome à esquerda e balão de preço à direita.
+ */
+const DEITADO = {
+  titulo: { x: 0.715, y: 0.02, w: 0.27, h: 0.37 },
+  produto: { x: 0.32, y: 0.11, w: 0.36, h: 0.635 },
+  nome: { x: 0.03, y: 0.34, w: 0.27, h: 0.34, alinhamento: 'center' as const },
+  preco: { cx: 0.845, cy: 0.61, d: 0.4 },
+};
 /** O fundo sem a logo gravada: só entra quando o cliente troca ou mexe na logo (por padrão fica a arte original do dono). */
 export const srcSemLogo = (f: FundoDoPalco, formato: FormatoDoc) => f.arte ?? `/studio/palco/${f.id}-${formato === '9:16' ? 'v' : 'h'}-st.webp`;
 
@@ -179,13 +197,13 @@ export const srcSemLogo = (f: FundoDoPalco, formato: FormatoDoc) => f.arte ?? `/
 export const SOBRA_DA_FAIXA = 320;
 
 /** F-480: os 6 fundos com Tipo 1 e Tipo 2. `produto` por tipo quando a arte tem pódio (o pé do produto encosta no topo dele) */
-const FUNDOS_EM_DOIS_TIPOS: { id: string; nome: string; estilo: string; logo?: string; corBotao: string; corTema: string; botoes: string[]; produto?: ({ x: number; y: number; w: number; h: number } | undefined)[]; botaoY?: (number | undefined)[] }[] = [
+const FUNDOS_EM_DOIS_TIPOS: { id: string; nome: string; estilo: string; logo?: string; corBotao: string; corTema: string; botoes: string[]; produto?: ({ x: number; y: number; w: number; h: number } | undefined)[]; botaoY?: (number | undefined)[]; deitado?: ({ produto: { x: number; y: number; w: number; h: number }; botaoY: number } | undefined)[] }[] = [
   { id: 'natal-laranja', nome: 'Natal laranja', estilo: 'Natal', logo: 'promocao-natal-de-ofertas-guirlanda', corBotao: '#8b0010', corTema: '#e8590c', botoes: ['OFERTAS', 'NATAL', 'FELIZ NATAL'], produto: [{ x: 0.27, y: 0.47, w: 0.46, h: 0.295 }, { x: 0.29, y: 0.4, w: 0.42, h: 0.26 }], botaoY: [0.86, 0.8] },
   { id: 'natal-painel-vermelho', nome: 'Natal painel vermelho', estilo: 'Natal', logo: 'promocao-mega-natal-de-ofertas-vermelho', corBotao: '#8b0010', corTema: '#a30f18', botoes: ['OFERTAS', 'NATAL', 'FELIZ NATAL'], produto: [undefined, { x: 0.25, y: 0.49, w: 0.46, h: 0.31 }], botaoY: [0.84, 0.87] },
   { id: 'natal-verde', nome: 'Natal verde', estilo: 'Natal', logo: 'promocao-mega-natal-de-ofertas-verde', corBotao: '#0a7a33', corTema: '#0d5a2a', botoes: ['OFERTAS', 'NATAL', 'FELIZ NATAL'] },
   { id: 'amarelo-fitas', nome: 'Amarelo com fitas', estilo: 'Black Friday', logo: 'promocao-semana-black-friday-amarela', corBotao: '#111111', corTema: '#f5b400', botoes: ['OFERTAS', 'IMPERDÍVEL', 'BLACK FRIDAY'] },
   { id: 'preto-sirene', nome: 'Preto com sirene', estilo: 'Black Friday', logo: 'promocao-semana-black-friday-amarela', corBotao: '#b3000c', corTema: '#1a1a1a', botoes: ['OFERTAS', 'IMPERDÍVEL', 'BLACK FRIDAY'] },
-  { id: 'oferta-maluca', nome: 'Oferta maluca', estilo: 'Oferta Maluca', corBotao: '#b3000c', corTema: '#d8121c', botoes: ['OFERTAS', 'IMPERDÍVEL', 'SÓ HOJE'], produto: [undefined, { x: 0.22, y: 0.52, w: 0.56, h: 0.37 }], botaoY: [undefined, 0.905] },
+  { id: 'oferta-maluca', nome: 'Oferta maluca', estilo: 'Oferta Maluca', corBotao: '#b3000c', corTema: '#d8121c', botoes: ['OFERTAS', 'IMPERDÍVEL', 'SÓ HOJE'], produto: [undefined, { x: 0.22, y: 0.52, w: 0.56, h: 0.37 }], botaoY: [undefined, 0.905], deitado: [undefined, { produto: { x: 0.32, y: 0.2, w: 0.36, h: 0.685 }, botaoY: 0.9 }] },
 ];
 
 export const FUNDOS_DO_PALCO: FundoDoPalco[] = [
@@ -200,11 +218,11 @@ export const FUNDOS_DO_PALCO: FundoDoPalco[] = [
         '16:9': [{ de: [-60, 147.4], ate: [680, -33.1], esp: 94 }, { de: [-60, 883.2], ate: [520, 1136.9], esp: 97 }, { de: [1980, 878.6], ate: [1460, 1093.8], esp: 92 }],
       },
     },
-    titulo: { '9:16': { x: 0.05, y: 0.012, w: 0.9, h: 0.325 }, '16:9': { x: 0.235, y: 0.012, w: 0.53, h: 0.49 } }, logoPadrao: LOGO_ALERTA_DE_OFERTA,
-    produto: { '9:16': { x: 0.22, y: 0.445, w: 0.56, h: 0.3 }, '16:9': { x: 0.415, y: 0.475, w: 0.17, h: 0.27 } },
-    nome_: { '9:16': { x: 0.07, y: 0.345, w: 0.86, h: 0.09, alinhamento: 'center' }, '16:9': { x: 0.19, y: 0.5, w: 0.215, h: 0.2, alinhamento: 'right' } },
+    titulo: { '9:16': { x: 0.05, y: 0.012, w: 0.9, h: 0.325 }, '16:9': { ...DEITADO.titulo } }, logoPadrao: LOGO_ALERTA_DE_OFERTA,
+    produto: { '9:16': { x: 0.22, y: 0.445, w: 0.56, h: 0.3 }, '16:9': { ...DEITADO.produto } },
+    nome_: { '9:16': { x: 0.07, y: 0.345, w: 0.86, h: 0.09, alinhamento: 'center' }, '16:9': { ...DEITADO.nome } },
     // F-240: balão amarelo de tamanho normal, proporcional ao produto; deitado: nome colado à esquerda do produto e balão à direita
-    preco: { '9:16': { cx: 0.8, cy: 0.585, d: 0.24 }, '16:9': { cx: 0.66, cy: 0.6, d: 0.2 } },
+    preco: { '9:16': { cx: 0.8, cy: 0.585, d: 0.24 }, '16:9': { ...DEITADO.preco } },
     botao: { '9:16': { x: 0.272, y: 0.872, w: 0.468, h: 0.072 }, '16:9': { x: 0.366, y: 0.877, w: 0.266, h: 0.1 } },
     corBotao: '#d90f1f', bordaBotao: '#ffd21f', corTema: '#c40f24',
     botoes: ['OFERTAS', 'ALERTAS'],
@@ -212,10 +230,10 @@ export const FUNDOS_DO_PALCO: FundoDoPalco[] = [
   {
     // F-259: palco da FARMÁCIA — produto e balão nos mesmos lugares do Alerta de Oferta, pedestal branco e verde
     id: 'saude-em-oferta', nome: 'Ofertas de Farmácia (verde)', segmento: 'farmacia',
-    titulo: { '9:16': { x: 0.05, y: 0.012, w: 0.9, h: 0.325 }, '16:9': { x: 0.235, y: 0.012, w: 0.53, h: 0.49 } }, logoPadrao: LOGO_OFERTAS_DE_FARMACIA,
-    produto: { '9:16': { x: 0.22, y: 0.445, w: 0.56, h: 0.3 }, '16:9': { x: 0.415, y: 0.475, w: 0.17, h: 0.27 } },
-    nome_: { '9:16': { x: 0.07, y: 0.345, w: 0.86, h: 0.09, alinhamento: 'center' }, '16:9': { x: 0.19, y: 0.5, w: 0.215, h: 0.2, alinhamento: 'right' } },
-    preco: { '9:16': { cx: 0.8, cy: 0.585, d: 0.24 }, '16:9': { cx: 0.66, cy: 0.6, d: 0.2 } },
+    titulo: { '9:16': { x: 0.05, y: 0.012, w: 0.9, h: 0.325 }, '16:9': { ...DEITADO.titulo } }, logoPadrao: LOGO_OFERTAS_DE_FARMACIA,
+    produto: { '9:16': { x: 0.22, y: 0.445, w: 0.56, h: 0.3 }, '16:9': { ...DEITADO.produto } },
+    nome_: { '9:16': { x: 0.07, y: 0.345, w: 0.86, h: 0.09, alinhamento: 'center' }, '16:9': { ...DEITADO.nome } },
+    preco: { '9:16': { cx: 0.8, cy: 0.585, d: 0.24 }, '16:9': { ...DEITADO.preco } },
     botao: { '9:16': { x: 0.272, y: 0.862, w: 0.456, h: 0.068 }, '16:9': { x: 0.366, y: 0.84, w: 0.268, h: 0.09 } },
     corBotao: '#0a9a50', bordaBotao: '#ffd21f', corTema: '#0a9a50',
     botoes: ['FARMÁCIA', 'OFERTAS', 'SAÚDE'],
@@ -227,11 +245,11 @@ export const FUNDOS_DO_PALCO: FundoDoPalco[] = [
   // do mercado. Sem logo gravada (a logo é camada); caixas do Alerta de Oferta (produto, nome, balão e botão nos mesmos lugares).
   ...([['black-friday-fita', 'Black Friday (fita amarela)'], ['black-friday-fita-selos', 'Black Friday (fita e selos %)']] as const).map(([id, nome]): FundoDoPalco => ({
     id, nome, segmento: 'mercado', estilo: 'Black Friday', semLogoNaArte: true, // F-360: a arte do dono não tem logo pintada; a camada da logo fica visível
-    titulo: { '9:16': { x: 0.05, y: 0.04, w: 0.9, h: 0.3 }, '16:9': { x: 0.235, y: 0.012, w: 0.53, h: 0.49 } },
+    titulo: { '9:16': { x: 0.05, y: 0.04, w: 0.9, h: 0.3 }, '16:9': { ...DEITADO.titulo } },
     logoPadrao: LOGOS_DE_PROMOCAO.find((l) => l.id === 'promocao-semana-black-friday-amarela') ?? LOGO_ALERTA_DE_OFERTA,
-    produto: { '9:16': { x: 0.22, y: 0.445, w: 0.56, h: 0.3 }, '16:9': { x: 0.415, y: 0.475, w: 0.17, h: 0.27 } },
-    nome_: { '9:16': { x: 0.07, y: 0.345, w: 0.86, h: 0.09, alinhamento: 'center' }, '16:9': { x: 0.19, y: 0.5, w: 0.215, h: 0.2, alinhamento: 'right' } },
-    preco: { '9:16': { cx: 0.8, cy: 0.585, d: 0.24 }, '16:9': { cx: 0.66, cy: 0.6, d: 0.2 } },
+    produto: { '9:16': { x: 0.22, y: 0.445, w: 0.56, h: 0.3 }, '16:9': { ...DEITADO.produto } },
+    nome_: { '9:16': { x: 0.07, y: 0.345, w: 0.86, h: 0.09, alinhamento: 'center' }, '16:9': { ...DEITADO.nome } },
+    preco: { '9:16': { cx: 0.8, cy: 0.585, d: 0.24 }, '16:9': { ...DEITADO.preco } },
     botao: { '9:16': { x: 0.272, y: 0.792, w: 0.456, h: 0.068 }, '16:9': { x: 0.366, y: 0.8, w: 0.268, h: 0.09 } },
     corBotao: '#111111', bordaBotao: '#ffd21f', corTema: '#f5b400',
     botoes: ['OFERTAS', 'IMPERDÍVEL', 'BLACK FRIDAY'],
@@ -240,22 +258,22 @@ export const FUNDOS_DO_PALCO: FundoDoPalco[] = [
   // Arte inteira (scripts/studio/fundo-do-dono-palco.mjs), a logo é camada; caixas padrão do Alerta de Oferta.
   {
     id: 'natal-luzes-azul', nome: 'Natal (luzes e rena)', estilo: 'Natal', todosSegmentos: true, nitido: true, semLogoNaArte: true,
-    titulo: { '9:16': { x: 0.04, y: 0.025, w: 0.92, h: 0.37 }, '16:9': { x: 0.235, y: 0.012, w: 0.53, h: 0.49 } },
+    titulo: { '9:16': { x: 0.04, y: 0.025, w: 0.92, h: 0.37 }, '16:9': { ...DEITADO.titulo } },
     logoPadrao: LOGOS_DE_PROMOCAO.find((l) => l.id === 'promocao-ofertas-de-natal-azul') ?? LOGO_ALERTA_DE_OFERTA,
-    produto: { '9:16': { x: 0.26, y: 0.51, w: 0.48, h: 0.27 }, '16:9': { x: 0.415, y: 0.475, w: 0.17, h: 0.27 } },
-    nome_: { '9:16': { x: 0.06, y: 0.405, w: 0.88, h: 0.09, alinhamento: 'center' }, '16:9': { x: 0.19, y: 0.5, w: 0.215, h: 0.2, alinhamento: 'right' } },
-    preco: { '9:16': { cx: 0.8, cy: 0.585, d: 0.24 }, '16:9': { cx: 0.66, cy: 0.6, d: 0.2 } },
+    produto: { '9:16': { x: 0.26, y: 0.51, w: 0.48, h: 0.27 }, '16:9': { ...DEITADO.produto } },
+    nome_: { '9:16': { x: 0.06, y: 0.405, w: 0.88, h: 0.09, alinhamento: 'center' }, '16:9': { ...DEITADO.nome } },
+    preco: { '9:16': { cx: 0.8, cy: 0.585, d: 0.24 }, '16:9': { ...DEITADO.preco } },
     botao: { '9:16': { x: 0.272, y: 0.8, w: 0.456, h: 0.068 }, '16:9': { x: 0.366, y: 0.8, w: 0.268, h: 0.09 } },
     corBotao: '#c81d2e', bordaBotao: '#ffd21f', corTema: '#0e2a56',
     botoes: ['OFERTAS', 'NATAL', 'FELIZ NATAL'],
   },
   {
     id: 'ofertas-fogo-vermelho', nome: 'Ofertas (fogo vermelho)', estilo: 'Ofertas vermelho', todosSegmentos: true, nitido: true, semLogoNaArte: true,
-    titulo: { '9:16': { x: 0.04, y: 0.025, w: 0.92, h: 0.37 }, '16:9': { x: 0.235, y: 0.012, w: 0.53, h: 0.49 } },
+    titulo: { '9:16': { x: 0.04, y: 0.025, w: 0.92, h: 0.37 }, '16:9': { ...DEITADO.titulo } },
     logoPadrao: LOGOS_DE_PROMOCAO.find((l) => l.id === 'promocao-mega-oferta-vermelha') ?? LOGO_ALERTA_DE_OFERTA,
-    produto: { '9:16': { x: 0.26, y: 0.51, w: 0.48, h: 0.27 }, '16:9': { x: 0.415, y: 0.475, w: 0.17, h: 0.27 } },
-    nome_: { '9:16': { x: 0.06, y: 0.405, w: 0.88, h: 0.09, alinhamento: 'center' }, '16:9': { x: 0.19, y: 0.5, w: 0.215, h: 0.2, alinhamento: 'right' } },
-    preco: { '9:16': { cx: 0.8, cy: 0.585, d: 0.24 }, '16:9': { cx: 0.66, cy: 0.6, d: 0.2 } },
+    produto: { '9:16': { x: 0.26, y: 0.51, w: 0.48, h: 0.27 }, '16:9': { ...DEITADO.produto } },
+    nome_: { '9:16': { x: 0.06, y: 0.405, w: 0.88, h: 0.09, alinhamento: 'center' }, '16:9': { ...DEITADO.nome } },
+    preco: { '9:16': { cx: 0.8, cy: 0.585, d: 0.24 }, '16:9': { ...DEITADO.preco } },
     botao: { '9:16': { x: 0.272, y: 0.8, w: 0.456, h: 0.068 }, '16:9': { x: 0.366, y: 0.8, w: 0.268, h: 0.09 } },
     corBotao: '#111111', bordaBotao: '#ffd21f', corTema: '#c40f24',
     botoes: ['OFERTAS', 'IMPERDÍVEL', 'DESCONTO'],
@@ -263,22 +281,22 @@ export const FUNDOS_DO_PALCO: FundoDoPalco[] = [
   // F-360: fundos COM PEDESTAL (o produto senta no palco, a logo fica no topo aberto). Mesmo estilo agrupa (Natal, Ofertas vermelho).
   {
     id: 'palco-neon-vermelho', nome: 'Palco Neon (vermelho)', estilo: 'Ofertas vermelho', todosSegmentos: true, nitido: true, semLogoNaArte: true,
-    titulo: { '9:16': { x: 0.04, y: 0.02, w: 0.92, h: 0.37 }, '16:9': { x: 0.235, y: 0.012, w: 0.53, h: 0.49 } },
+    titulo: { '9:16': { x: 0.04, y: 0.02, w: 0.92, h: 0.37 }, '16:9': { ...DEITADO.titulo } },
     logoPadrao: LOGOS_DE_PROMOCAO.find((l) => l.id === 'promocao-mega-oferta-vermelha') ?? LOGO_ALERTA_DE_OFERTA,
-    produto: { '9:16': { x: 0.29, y: 0.505, w: 0.42, h: 0.275 }, '16:9': { x: 0.415, y: 0.475, w: 0.17, h: 0.27 } },
-    nome_: { '9:16': { x: 0.06, y: 0.405, w: 0.88, h: 0.09, alinhamento: 'center' }, '16:9': { x: 0.19, y: 0.5, w: 0.215, h: 0.2, alinhamento: 'right' } },
-    preco: { '9:16': { cx: 0.8, cy: 0.64, d: 0.22 }, '16:9': { cx: 0.66, cy: 0.6, d: 0.2 } },
+    produto: { '9:16': { x: 0.29, y: 0.505, w: 0.42, h: 0.275 }, '16:9': { ...DEITADO.produto } },
+    nome_: { '9:16': { x: 0.06, y: 0.405, w: 0.88, h: 0.09, alinhamento: 'center' }, '16:9': { ...DEITADO.nome } },
+    preco: { '9:16': { cx: 0.8, cy: 0.64, d: 0.22 }, '16:9': { ...DEITADO.preco } },
     botao: { '9:16': { x: 0.28, y: 0.91, w: 0.44, h: 0.06 }, '16:9': { x: 0.366, y: 0.8, w: 0.268, h: 0.09 } },
     corBotao: '#111111', bordaBotao: '#ff2a2a', corTema: '#c40f24',
     botoes: ['OFERTAS', 'IMPERDÍVEL', 'DESCONTO'],
   },
   {
     id: 'natal-verde-dourado', nome: 'Natal (verde e dourado)', estilo: 'Natal', todosSegmentos: true, nitido: true, semLogoNaArte: true,
-    titulo: { '9:16': { x: 0.04, y: 0.02, w: 0.92, h: 0.37 }, '16:9': { x: 0.235, y: 0.012, w: 0.53, h: 0.49 } },
+    titulo: { '9:16': { x: 0.04, y: 0.02, w: 0.92, h: 0.37 }, '16:9': { ...DEITADO.titulo } },
     logoPadrao: LOGOS_DE_PROMOCAO.find((l) => l.id === 'promocao-mega-natal-de-ofertas-verde') ?? LOGO_ALERTA_DE_OFERTA,
-    produto: { '9:16': { x: 0.29, y: 0.505, w: 0.42, h: 0.275 }, '16:9': { x: 0.415, y: 0.475, w: 0.17, h: 0.27 } },
-    nome_: { '9:16': { x: 0.06, y: 0.405, w: 0.88, h: 0.09, alinhamento: 'center' }, '16:9': { x: 0.19, y: 0.5, w: 0.215, h: 0.2, alinhamento: 'right' } },
-    preco: { '9:16': { cx: 0.8, cy: 0.64, d: 0.22 }, '16:9': { cx: 0.66, cy: 0.6, d: 0.2 } },
+    produto: { '9:16': { x: 0.29, y: 0.505, w: 0.42, h: 0.275 }, '16:9': { ...DEITADO.produto } },
+    nome_: { '9:16': { x: 0.06, y: 0.405, w: 0.88, h: 0.09, alinhamento: 'center' }, '16:9': { ...DEITADO.nome } },
+    preco: { '9:16': { cx: 0.8, cy: 0.64, d: 0.22 }, '16:9': { ...DEITADO.preco } },
     botao: { '9:16': { x: 0.28, y: 0.91, w: 0.44, h: 0.06 }, '16:9': { x: 0.366, y: 0.8, w: 0.268, h: 0.09 } },
     corBotao: '#0a7a33', bordaBotao: '#ffd21f', corTema: '#0d5a2a',
     botoes: ['OFERTAS', 'NATAL', 'FELIZ NATAL'],
@@ -286,26 +304,27 @@ export const FUNDOS_DO_PALCO: FundoDoPalco[] = [
   {
     // F-463 (referência r03): vermelho vivo, neve leve, estrelas douradas desfocadas e pinheiro, feito em 3D por nós
     id: 'natal-vermelho', nome: 'Natal (vermelho com estrelas douradas)', estilo: 'Natal', todosSegmentos: true, nitido: true, semLogoNaArte: true,
-    titulo: { '9:16': { x: 0.04, y: 0.02, w: 0.92, h: 0.37 }, '16:9': { x: 0.235, y: 0.012, w: 0.53, h: 0.49 } },
+    titulo: { '9:16': { x: 0.04, y: 0.02, w: 0.92, h: 0.37 }, '16:9': { ...DEITADO.titulo } },
     logoPadrao: LOGOS_DE_PROMOCAO.find((l) => l.id === 'promocao-natal-de-ofertas-guirlanda') ?? LOGO_ALERTA_DE_OFERTA,
-    produto: { '9:16': { x: 0.29, y: 0.505, w: 0.42, h: 0.275 }, '16:9': { x: 0.415, y: 0.475, w: 0.17, h: 0.27 } },
-    nome_: { '9:16': { x: 0.06, y: 0.405, w: 0.88, h: 0.09, alinhamento: 'center' }, '16:9': { x: 0.19, y: 0.5, w: 0.215, h: 0.2, alinhamento: 'right' } },
-    preco: { '9:16': { cx: 0.8, cy: 0.64, d: 0.22 }, '16:9': { cx: 0.66, cy: 0.6, d: 0.2 } },
+    produto: { '9:16': { x: 0.29, y: 0.505, w: 0.42, h: 0.275 }, '16:9': { ...DEITADO.produto } },
+    nome_: { '9:16': { x: 0.06, y: 0.405, w: 0.88, h: 0.09, alinhamento: 'center' }, '16:9': { ...DEITADO.nome } },
+    preco: { '9:16': { cx: 0.8, cy: 0.64, d: 0.22 }, '16:9': { ...DEITADO.preco } },
     botao: { '9:16': { x: 0.28, y: 0.91, w: 0.44, h: 0.06 }, '16:9': { x: 0.366, y: 0.8, w: 0.268, h: 0.09 } },
     corBotao: '#8b0010', bordaBotao: '#ffd21f', corTema: '#8b0010',
     botoes: ['OFERTAS', 'NATAL', 'FELIZ NATAL'],
   },
-  // F-480 (pedido do dono): 6 fundos ultra realistas, cada um com 2 tipos para a pessoa escolher, separados por tema na lista. Só em pé.
+  // F-480 (pedido do dono): 6 fundos ultra realistas, cada um com 2 tipos para a pessoa escolher, separados por tema na lista. Em pé e deitado (F-483).
   ...FUNDOS_EM_DOIS_TIPOS.flatMap((f) => ([1, 2] as const).map((tipo): FundoDoPalco => {
     const caixa = f.produto?.[tipo - 1] ?? { x: 0.24, y: 0.47, w: 0.52, h: 0.31 };
+    const tv = f.deitado?.[tipo - 1]; // F-483: pódio baixo na arte deitada → o produto encosta nele
     return {
       id: `${f.id}-${tipo}`, nome: `${f.nome} · Tipo ${tipo}`, estilo: f.estilo, todosSegmentos: true, nitido: true, semLogoNaArte: true,
-      titulo: { '9:16': { x: 0.06, y: 0.03, w: 0.88, h: 0.3 }, '16:9': { x: 0.235, y: 0.012, w: 0.53, h: 0.49 } },
+      titulo: { '9:16': { x: 0.06, y: 0.03, w: 0.88, h: 0.3 }, '16:9': { ...DEITADO.titulo } },
       logoPadrao: LOGOS_DE_PROMOCAO.find((l) => l.id === f.logo) ?? LOGO_ALERTA_DE_OFERTA,
-      produto: { '9:16': caixa, '16:9': { x: 0.415, y: 0.475, w: 0.17, h: 0.27 } },
-      nome_: { '9:16': { x: 0.07, y: caixa.y - 0.1, w: 0.86, h: 0.085, alinhamento: 'center' }, '16:9': { x: 0.19, y: 0.5, w: 0.215, h: 0.2, alinhamento: 'right' } },
-      preco: { '9:16': { cx: 0.8, cy: caixa.y + caixa.h * 0.5, d: 0.23 }, '16:9': { cx: 0.66, cy: 0.6, d: 0.2 } },
-      botao: { '9:16': { x: 0.27, y: f.botaoY?.[tipo - 1] ?? 0.82, w: 0.46, h: 0.062 }, '16:9': { x: 0.366, y: 0.8, w: 0.268, h: 0.09 } },
+      produto: { '9:16': caixa, '16:9': tv?.produto ?? { ...DEITADO.produto } },
+      nome_: { '9:16': { x: 0.07, y: caixa.y - 0.1, w: 0.86, h: 0.085, alinhamento: 'center' }, '16:9': { ...DEITADO.nome } },
+      preco: { '9:16': { cx: 0.8, cy: caixa.y + caixa.h * 0.5, d: 0.23 }, '16:9': { ...DEITADO.preco } },
+      botao: { '9:16': { x: 0.27, y: f.botaoY?.[tipo - 1] ?? 0.82, w: 0.46, h: 0.062 }, '16:9': { x: 0.366, y: tv?.botaoY ?? 0.8, w: 0.268, h: tv ? 0.08 : 0.09 } },
       corBotao: f.corBotao, bordaBotao: '#ffd21f', corTema: f.corTema, botoes: f.botoes,
     };
   })),
@@ -324,10 +343,9 @@ export function fundoNoSegmento(f: FundoDoPalco, s: SegmentoDoStudio): FundoDoPa
   const caixaDoAviso = (fo: FormatoDoc): Caixa => { const bt = f.botao[fo], y = Math.max(fo === '9:16' ? 0.95 : 0.945, bt.y + bt.h + 0.004); return { x: 0.04, y, w: 0.92, h: Math.max(0.02, Math.min(0.045, 0.996 - y)) }; };
   return { ...f, logoPadrao, botoes, ...(textoDoAviso ? { aviso: { texto: textoDoAviso, caixa: { '9:16': caixaDoAviso('9:16'), '16:9': caixaDoAviso('16:9') } } } : {}) };
 }
-/** F-468 (dono, 26/12/2026): a arte deitada destes ainda é a arte em pé com os lados escuros e borrados. Na TV eles não são oferecidos nem usados
- *  por conta própria até o dono mandar a arte 1920×1080 (trocar o `-h.webp` e tirar o id daqui). Arte já salva com eles não muda. */
-const SO_EM_PE = new Set(['black-friday-fita', 'black-friday-fita-selos', 'natal-luzes-azul', 'natal-verde-dourado', 'ofertas-fogo-vermelho', 'palco-neon-vermelho',
-  ...FUNDOS_EM_DOIS_TIPOS.flatMap((f) => [`${f.id}-1`, `${f.id}-2`])]);
+/** Fundos que ainda não têm arte deitada de verdade (1920×1080): na TV eles não são oferecidos. Desde a F-483 (29/12/2026) todos têm; um fundo
+ *  novo só com a arte em pé entra aqui até a deitada ficar pronta. */
+const SO_EM_PE = new Set<string>();
 export const fundoServeNoFormato = (id: string, formato: FormatoDoc) => formato !== '16:9' || !SO_EM_PE.has(id);
 export const fundosDoSegmento = (s: SegmentoDoStudio) => FUNDOS_DO_PALCO.filter((f) => f.todosSegmentos || (f.segmento ?? 'mercado') === s).map((f) => fundoNoSegmento(f, s));
 
@@ -361,10 +379,10 @@ export function fundoDaImagem(
     logoPadrao: LOGO_ALERTA_DE_OFERTA,
     corBotao: o.corBotao ?? '#d90f1f', bordaBotao: '#ffd21f', botoes: o.botoes ?? ['OFERTAS', 'ALERTAS'],
     // layout centralizado que funciona sobre qualquer arte (logo no alto, nome, produto no centro, preço na lateral, botão embaixo)
-    titulo: { '9:16': { x: 0.1, y: 0.02, w: 0.8, h: 0.2 }, '16:9': { x: 0.36, y: 0.02, w: 0.28, h: 0.28 } },
-    nome_: { '9:16': { x: 0.06, y: 0.26, w: 0.88, h: 0.09, alinhamento: 'center' }, '16:9': { x: 0.22, y: 0.32, w: 0.56, h: 0.13, alinhamento: 'center' } },
-    produto: { '9:16': { x: 0.2, y: 0.4, w: 0.6, h: 0.32 }, '16:9': { x: 0.4, y: 0.44, w: 0.2, h: 0.4 } },
-    preco: { '9:16': { cx: 0.8, cy: 0.62, d: 0.24 }, '16:9': { cx: 0.78, cy: 0.52, d: 0.26 } },
+    titulo: { '9:16': { x: 0.1, y: 0.02, w: 0.8, h: 0.2 }, '16:9': { ...DEITADO.titulo } },
+    nome_: { '9:16': { x: 0.06, y: 0.26, w: 0.88, h: 0.09, alinhamento: 'center' }, '16:9': { ...DEITADO.nome } },
+    produto: { '9:16': { x: 0.2, y: 0.4, w: 0.6, h: 0.32 }, '16:9': { x: 0.32, y: 0.12, w: 0.36, h: 0.72 } },
+    preco: { '9:16': { cx: 0.8, cy: 0.62, d: 0.24 }, '16:9': { ...DEITADO.preco } },
     botao: { '9:16': { x: 0.27, y: 0.87, w: 0.46, h: 0.066 }, '16:9': { x: 0.37, y: 0.87, w: 0.26, h: 0.09 } },
   };
 }
@@ -373,7 +391,7 @@ export function fundoDaImagem(
 export function nomeDoProduto(nome: string, b: Caixa & { alinhamento: 'left' | 'center' | 'right' }): Camada {
   let tam = Math.round(b.h * 0.5);
   let t = texto('Nome do produto', nome, b.x, b.y, b.w, { fonte: 'poppins', peso: 800, tamanho: tam, maiusculas: true, alinhamento: b.alinhamento, cor: '#ffffff', entrelinha: 1.05, sombra: { cor: 'rgba(60,0,8,.65)', desfoque: 14, dx: 0, dy: 5 } });
-  while ((t.h > b.h || Math.max(...nome.toUpperCase().split(/\s+/).map((p) => larguraDoTexto(p, 'poppins', tam, 800)), 0) > b.w) && tam > 18) {
+  while ((t.h > b.h || Math.max(...nome.toUpperCase().split(/ +/).map((p) => larguraDoTexto(p, 'poppins', tam, 800)), 0) > b.w) && tam > 18) {
     tam = Math.round(tam * 0.92);
     t = texto('Nome do produto', nome, b.x, b.y, b.w, { fonte: 'poppins', peso: 800, tamanho: tam, maiusculas: true, alinhamento: b.alinhamento, cor: '#ffffff', entrelinha: 1.05, sombra: { cor: 'rgba(60,0,8,.65)', desfoque: 14, dx: 0, dy: 5 } });
   }
@@ -446,7 +464,7 @@ function palcoOficial(p: ProdutoNoPalco, formato: FormatoDoc, f: FundoDoPalco, o
   // F-308: trocou o FUNDO (outra imagem ou só cor): a logo gravada no fundo antigo sai junto, então a logo vira camada visível
   const fundoTrocado = !!(o.ajustes?.[formato]?.['Fundo oficial'] as { src?: string; visivel?: boolean } | undefined)?.src || o.ajustes?.[formato]?.['Fundo oficial']?.visivel === false;
   // F-360 (dono, 25/11/2026): nos fundos do dono (sem logo pintada na arte) a camada da logo NÃO pode sumir
-  const logoDaArte = !logoEmCamadas && !o.logoDoPalco && !o.ajustes?.[formato]?.['Logo do palco'] && !fundoTrocado && f.semLogoNaArte !== true;
+  const logoDaArte = formato !== '16:9' && !logoEmCamadas && !o.logoDoPalco && !o.ajustes?.[formato]?.['Logo do palco'] && !fundoTrocado && f.semLogoNaArte !== true;
   c.push({ ...imagem('Fundo oficial', logoDaArte ? srcDoFundo(f, formato) : srcSemLogo(f, formato), 0, 0, W, H), bloqueada: true });
   (f.faixas?.linhas[formato] ?? []).forEach((l, i) => {
     // F-468 (dono, 26/12/2026): a fita passa da borda com folga nas DUAS pontas; curta, a ponta aparecia cortada dentro da tela
@@ -454,7 +472,7 @@ function palcoOficial(p: ProdutoNoPalco, formato: FormatoDoc, f: FundoDoPalco, o
     const cx = (l.de[0] + l.ate[0]) / 2, cy = (l.de[1] + l.ate[1]) / 2;
     const giro = (Math.atan2(l.ate[1] - l.de[1], l.ate[0] - l.de[0]) * 180) / Math.PI;
     const rot = giro > 90 ? giro - 180 : giro < -90 ? giro + 180 : giro; // o texto nunca fica de cabeça para baixo
-    c.push({ ...texto(`Faixa ${i + 1}`, f.faixas!.texto, cx - comp / 2, cy - l.esp / 2, comp, { fonte: 'poppins', peso: 800, tamanho: Math.round(l.esp * 0.56), cor: f.faixas!.corTexto, alinhamento: 'left' }), h: l.esp, rot, letreiro: { velocidade: 110, fundo: f.faixas!.cor, sentido: 'direita' } });
+    c.push({ ...texto(`Faixa ${i + 1}`, o.textos?.faixa?.trim().toUpperCase() || f.faixas!.texto, cx - comp / 2, cy - l.esp / 2, comp, { fonte: 'poppins', peso: 800, tamanho: Math.round(l.esp * 0.56), cor: f.faixas!.corTexto, alinhamento: 'left' }), h: l.esp, rot, letreiro: { velocidade: 110, fundo: f.faixas!.cor, sentido: 'direita' } });
   });
   const ti = px(f.titulo[formato]);
   // F-382 (pedido do dono): nas cenas dos produtos a logo de ofertas e a do estabelecimento FLUTUAM devagar, juntas com o vídeo
@@ -467,7 +485,7 @@ function palcoOficial(p: ProdutoNoPalco, formato: FormatoDoc, f: FundoDoPalco, o
   const pr = px(f.produto[formato]);
   const mov = o.movimento ?? {};
   c.push(...camadasDoProduto(p, pr, { ajuste: 'conter', focoX: 50, focoY: 100, sombra: null }, ani(mov.produto ?? 'subir', 0.25, 0.7, 'flutuar')));
-  c.push({ ...nomeDoProduto(p.nome, px(f.nome_[formato])), animacao: ani(mov.nome ?? (formato === '9:16' ? 'descer' : 'esquerda'), 0.55, 0.55) });
+  c.push({ ...nomeDoProduto(formato === '16:9' ? p.nome.replace(/(\d) (?=[a-zA-Z]{1,3}\b)/g, '$1\u00a0') : p.nome, px(f.nome_[formato])), animacao: ani(mov.nome ?? (formato === '9:16' ? 'descer' : 'esquerda'), 0.55, 0.55) });
   // F-239: balão AMARELO realista na lateral, pulsando — "POR"/"DE" em cima, R$ + valor + centavos no centro, unidade embaixo
   const s = f.preco[formato];
   const d = s.d * Math.min(W, H);
@@ -507,8 +525,10 @@ const ani = (tipo: Ani['tipo'], atraso: number, duracao = 0.6, depois: Ani['depo
  */
 function logoDoEstabelecimento(o: OpcoesDoPalco, W: number, H: number, atraso = 0.45, url: string | undefined = o.logoDaLoja?.url, depois: Ani['depois'] = 'flutuar-lento'): Camada | null {
   if (!url) return null;
-  const lw = W * 0.2, lh = H * 0.1;
-  const x = W * 0.975 - lw, y = H * 0.02;
+  // deitado (pedido do dono, 29/12/2026): a loja vai para o canto superior ESQUERDO; o direito é da logo da campanha
+  const tv = W > H * 1.2;
+  const lw = W * (tv ? 0.22 : 0.2), lh = H * (tv ? 0.2 : 0.1);
+  const x = tv ? W * 0.025 : W * 0.975 - lw, y = H * (tv ? 0.03 : 0.02);
   return { ...imagem('Logo do estabelecimento', url, x, y, lw, lh, { ajuste: 'conter' }), animacao: ani('zoom', atraso, 0.5, depois) };
 }
 
@@ -610,74 +630,12 @@ function comEfeitosReais(d: Documento, formato: FormatoDoc, o: OpcoesDoPalco): D
   return { ...d, camadas };
 }
 
-export function palcoDoProduto(p: ProdutoNoPalco, formato: FormatoDoc, o: OpcoesDoPalco = {}): Documento {
-  if (o.fundo) return comEfeitosReais(comAjustes(comImpacto(palcoOficial(p, formato, o.fundo, o), o), formato, o, p.nome), formato, o);
-  const { w: W, h: H } = TAMANHO_DOC[formato];
-  const em = formato === '9:16';
-  const titulo = (o.titulo ?? 'SUPER OFERTAS').toUpperCase();
-  const preco = p.preco != null ? formatarPreco(p.preco) : null;
-  const c: Camada[] = [];
+/** F-485 (dono, 29/12): o palco vermelho desenhado no código saiu do sistema. Arte ou vídeo salvo sem fundo usa um fundo real. */
+const comFundoReal = (o: OpcoesDoPalco): OpcoesDoPalco & { fundo: FundoDoPalco } => ({ ...o, logoDaLoja: o.logoDaLoja ?? (o.logoUrl ? { url: o.logoUrl } : null), logoDoPalco: o.logoDoPalco ?? (!o.fundo && o.logoTitulo ? { id: 'logo-3d', nome: 'Logo 3D', ...o.logoTitulo } : null), fundo: o.fundo ?? fundoDoPalcoPorId('ofertas-fogo-vermelho') ?? FUNDOS_DO_PALCO[0] });
 
-  // fundo vermelho de oferta com brilho no centro (parado) e halo de luz atrás do produto
-  c.push({ ...forma('Fundo', 0, 0, W, H, { degrade: { de: '#ef1f35', meio: '#a00c1f', para: '#3a0209', angulo: 180 }, cor: '#a00c1f' }), bloqueada: true });
-  const px = em ? W * 0.5 : W * 0.36; // meio do palco
-  const halo = em ? W * 0.95 : H * 0.95;
-  c.push({ ...forma('Brilho', px - halo / 2, (em ? H * 0.44 : H * 0.52) - halo / 2, halo, halo, { forma: 'elipse', cor: 'rgba(255,214,90,0.08)', degrade: { de: 'rgba(255,230,140,0.22)', para: 'rgba(255,214,90,0)', angulo: 90 } }), animacao: ani('surgir', 0, 0.8, 'pulsar') });
-
-  // título e logo
-  const tit = texto('Título', titulo, 0, 0, em ? W * 0.9 : W * 0.56, {
-    fonte: 'anton', tamanho: em ? 168 : 150, maiusculas: true, alinhamento: 'center', cor: '#FFD21F', entrelinha: 0.95,
-    contorno: { cor: '#6d0012', largura: 10 }, sombra: { cor: 'rgba(0,0,0,.45)', desfoque: 22, dx: 0, dy: 10 },
-  });
-  Object.assign(tit, em ? { x: (W - tit.w) / 2, y: 90 } : { x: W * 0.62 - tit.w * 0.08, y: 70 });
-  if (o.logoTitulo) {
-    // a logo 3D ocupa a caixa do título, inteira e na proporção dela
-    const caixaW = em ? W * 0.9 : W * 0.56, caixaH = em ? H * 0.2 : H * 0.34;
-    const r = Math.min(caixaW / o.logoTitulo.largura, caixaH / o.logoTitulo.altura);
-    const lw = o.logoTitulo.largura * r, lh = o.logoTitulo.altura * r;
-    const lx = em ? (W - lw) / 2 : W * 0.6 + (W * 0.38 - lw) / 2;
-    c.push({ ...imagem('Título', o.logoTitulo.url, lx, em ? 60 : 50, lw, lh, { ajuste: 'conter' }), animacao: ani('zoom', 0.15, 0.7, 'flutuar') });
-    tit.y = (em ? 60 : 50) + lh - tit.h; // a logo do mercado fica logo abaixo
-  } else c.push({ ...tit, animacao: ani('descer', 0.15, 0.7) });
-  const logoW = em ? W * 0.44 : W * 0.2, logoH = em ? 150 : 130;
-  const logoX = em ? (W - logoW) / 2 : W - W * 0.04 - logoW, logoY = em ? tit.y + tit.h + 30 : H * 0.05;
-  if (o.logoUrl) c.push({ ...imagem('Logo', o.logoUrl, logoX, logoY, logoW, logoH, { ajuste: 'conter' }), animacao: ani('zoom', 0.35, 0.5) });
-  else {
-    c.push({ ...forma('Logo', logoX, logoY, logoW, logoH, { cor: '#ffffff', raio: 26, borda: { cor: '#FFD21F', largura: 6 } }), animacao: ani('zoom', 0.35, 0.5) });
-    const sl = texto('Sua logo', 'SUA LOGO AQUI', logoX, logoY, logoW, { fonte: 'anton', tamanho: em ? 54 : 44, alinhamento: 'center', cor: '#7a0010' });
-    sl.y = logoY + (logoH - sl.h) / 2;
-    c.push({ ...sl, animacao: ani('zoom', 0.35, 0.5) });
-  }
-
-  // pedestal: corpo vermelho, tampo dourado e a borda clara (sobe do chão)
-  const pw = em ? W * 0.7 : W * 0.4, pAlt = em ? H * 0.11 : H * 0.17, py = em ? H * 0.69 : H * 0.72;
-  const tampo = em ? H * 0.06 : H * 0.1;
-  c.push({ ...forma('Palco — base', px - pw / 2, py + tampo / 2, pw, pAlt, { degrade: { de: '#d1142b', para: '#560513', angulo: 180 }, cor: '#a00c1f', raio: 18 }), animacao: ani('subir', 0.2, 0.6) });
-  c.push({ ...forma('Palco — tampo', px - pw / 2, py, pw, tampo, { forma: 'elipse', degrade: { de: '#fff1b0', meio: '#f5c53a', para: '#c48a00', angulo: 90 }, cor: '#f5c53a' }), animacao: ani('subir', 0.2, 0.6) });
-  c.push({ ...forma('Palco — centro', px - pw * 0.42, py + tampo * 0.15, pw * 0.84, tampo * 0.7, { forma: 'elipse', degrade: { de: '#ef1f35', para: '#8a0a1b', angulo: 90 }, cor: '#c40f24' }), animacao: ani('subir', 0.2, 0.6) });
-
-  // o produto (foto inteira, recortada) em cima do pedestal: entra com zoom e fica flutuando
-  const prodW = em ? W * 0.62 : W * 0.32, prodH = em ? H * 0.34 : H * 0.5;
-  c.push(...camadasDoProduto(p, { x: px - prodW / 2, y: py - prodH + tampo * 0.35, w: prodW, h: prodH }, { ajuste: 'conter', sombra: null }, ani('zoom', 0.45, 0.7, 'flutuar')));
-
-  // nome do produto e preço
-  const nome = texto('Nome do produto', p.nome, 0, 0, em ? W * 0.86 : W * 0.4, {
-    fonte: 'poppins', peso: 800, tamanho: em ? 64 : 62, maiusculas: true, alinhamento: 'center', cor: '#ffffff', entrelinha: 1.05,
-    fundo: { cor: 'rgba(60,0,10,.72)', raio: 22, margem: 18 },
-  });
-  Object.assign(nome, em ? { x: (W - nome.w) / 2, y: py + tampo + pAlt + 36 } : { x: W * 0.56, y: H * 0.42 });
-  c.push({ ...nome, animacao: ani(em ? 'subir' : 'direita', 0.85, 0.6) });
-  if (preco) {
-    const d = em ? 330 : 300;
-    const sx = em ? W - d - 40 : W * 0.56 + (W * 0.4 - d) / 2, sy = em ? py - d * 0.9 : nome.y + nome.h + 40;
-    const balao = o.movimento?.balao && ESTILOS_DE_BALAO[o.movimento.balao] ? balaoEscolhido(p, sx + d / 2, sy + d / 2, d, o.movimento.balao) : seloDoPreco(p, sx, sy, d);
-    if (balao) c.push({ ...balao, animacao: ani(o.movimento?.preco ?? 'zoom', 1.15, 0.55, 'pulsar') });
-  }
-  const aviso = texto('Aviso', 'Ofertas válidas enquanto durarem os estoques · Imagens ilustrativas', 0, 0, W * 0.9, { tamanho: em ? 26 : 22, alinhamento: 'center', cor: 'rgba(255,255,255,.75)' });
-  Object.assign(aviso, { x: (W - aviso.w) / 2, y: H - aviso.h - 26 });
-  c.push({ ...aviso, animacao: ani('surgir', 1.3, 0.5) });
-
-  return comEfeitosReais(comAjustes(comImpacto({ versao: 2, formato, fundo: '#3a0209', corTema: '#c40f24', camadas: c, video: { duracao: o.segundos ?? SEGUNDOS_POR_PRODUTO } }, o), formato, o), formato, o);
+export function palcoDoProduto(p: ProdutoNoPalco, formato: FormatoDoc, opcoes: OpcoesDoPalco = {}): Documento {
+  const o = comFundoReal(opcoes);
+  return comEfeitosReais(comAjustes(comImpacto(palcoOficial(p, formato, o.fundo, o), o), formato, o, p.nome), formato, o);
 }
 
 /** P-34: a chave do que o cliente editou num elemento DA ABERTURA ou DO FECHAMENTO (só naquela cena) */
@@ -744,16 +702,17 @@ export function fraseDeLetras(nome: string, frase: string, b: Caixa, tela: { w: 
  * P-34: ABERTURA e FECHAMENTO do vídeo (como no concorrente de vídeo com IA): o mesmo palco, sem produto, com a logo chegando
  * gigante e a frase estourando no meio ("{LOJA} OFERTAS IMPERDÍVEIS" / "APROVEITE!"). Tudo editável no painel de impacto.
  */
-export function vinhetaDoPalco(tipo: 'abertura' | 'fechamento', base: ProdutoNoPalco, formato: FormatoDoc, o: OpcoesDoPalco, segundos: number): Documento {
+export function vinhetaDoPalco(tipo: 'abertura' | 'fechamento', base: ProdutoNoPalco, formato: FormatoDoc, opcoes: OpcoesDoPalco, segundos: number): Documento {
+  const o = comFundoReal(opcoes);
   const i = impactoDoPalco(o);
   const d = palcoDoProduto(base, formato, { ...o, segundos });
   const { w: W, h: H } = TAMANHO_DOC[formato];
   const cor = d.corTema ?? '#c40f24';
   const f = o.fundo;
-  // a área do produto + nome (ou o meio da tela no palco desenhado)
-  const area: Caixa = f
-    ? (() => { const a = f.produto[formato], n = f.nome_[formato]; const x = Math.min(a.x, n.x), y = Math.min(a.y, n.y); return { x: x * W, y: y * H, w: (Math.max(a.x + a.w, n.x + n.w) - x) * W, h: (Math.max(a.y + a.h, n.y + n.h) - y) * H }; })()
-    : { x: W * 0.06, y: H * 0.3, w: W * 0.88, h: H * 0.42 };
+  // a área do produto + nome
+  // deitado: nome à esquerda e preço à direita — a logo grande e a frase ficam no meio da tela, não em cima do nome
+  const area: Caixa = formato === '16:9' ? { x: W * 0.2, y: H * 0.13, w: W * 0.6, h: H * 0.68 }
+    : (() => { const a = f.produto[formato], n = f.nome_[formato]; const x = Math.min(a.x, n.x), y = Math.min(a.y, n.y); return { x: x * W, y: y * H, w: (Math.max(a.x + a.w, n.x + n.w) - x) * W, h: (Math.max(a.y + a.h, n.y + n.h) - y) * H }; })();
   // F-317: com a logo de CAMPANHA, ela fica com a parte de cima da área (cai do céu e bate ali) e a frase vai para baixo
   // F-349/F-368 (pedido do dono): no FECHAMENTO o cliente escolhe qual logo termina GRANDE no centro — a de OFERTAS (padrão) ou a
   // da LOJA — e a OUTRA fica no canto superior direito, no mesmo lugar em que a logo do estabelecimento fica durante o vídeo.
@@ -833,7 +792,8 @@ export function vinhetaDoPalco(tipo: 'abertura' | 'fechamento', base: ProdutoNoP
   } else if (logoDoCanto) {
     // F-368: no fechamento, a OUTRA logo (a que não terminou grande) fica fixa no canto superior direito, no mesmo lugar
     const le = logoDoEstabelecimento(o, W, H, 0.3, logoDoCanto, null);
-    if (le) camadas.push({ ...le, id: le.nome });
+    // na TV o canto esquerdo é da loja e o direito é da campanha (dono, 29/12/2026)
+    if (le) camadas.push({ ...le, id: le.nome, ...(i.fim === 'loja' && W > H * 1.2 ? { x: Math.round(W * 0.975 - le.w) } : {}) });
   }
   // F-380 (pedido do dono): a frase só entra quando o cliente escolhe um MODELO DE TEXTO; sem modelo, o vídeo não tem frase
   if (i.modeloDeTexto) camadas.push({ ...frase, id: frase.nome, animacao: ani('estourar', tipo === 'abertura' ? (srcDaLogo ? BATIDA_DA_LOGO + ATRASO_DA_FRASE : 0.55) : (srcDaLogo || logoDaLoja ? 0.7 : 0.35), ENTRADA_DA_FRASE, 'pulsar') });
@@ -844,7 +804,8 @@ export function vinhetaDoPalco(tipo: 'abertura' | 'fechamento', base: ProdutoNoP
 }
 
 /** O CARROSSEL: um clipe por produto (nome e preço de cada vez), deslizando de um para o outro. */
-export function projetoDoCarrossel(produtos: Array<ProdutoNoPalco>, formato: FormatoDoc, o: OpcoesDoPalco = {}): ProjetoDeVideo {
+export function projetoDoCarrossel(produtos: Array<ProdutoNoPalco>, formato: FormatoDoc, opcoes: OpcoesDoPalco = {}): ProjetoDeVideo {
+  const o = comFundoReal(opcoes);
   const seg = o.segundos ?? SEGUNDOS_POR_PRODUTO;
   const montado = comLocucao(produtos, formato, o, seg);
   const i = impactoDoPalco(o);

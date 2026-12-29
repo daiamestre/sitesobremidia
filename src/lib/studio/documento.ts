@@ -47,6 +47,10 @@ export interface Relevo3D {
   bordaLargura?: number;
   /** degradê de brilho metálico na face (claro no topo → cor → escuro embaixo) */
   brilho?: boolean;
+  /** degradê simples da face, de cima para baixo (manda no `brilho`) */
+  faceDegrade?: { de: string; para: string };
+  /** força da sombra no chão (0 a 1; padrão 0.45) */
+  sombra?: number;
   /** direção da extrusão em graus (90 = reto pra baixo; padrão) */
   anguloLuz?: number;
 }
@@ -66,6 +70,8 @@ interface CamadaBase {
   rot: number; opacidade: number; visivel: boolean; bloqueada: boolean;
   sombra?: Sombra | null;
   /** F-225: movimento do elemento no vídeo (a arte parada não muda) */
+  /** F-483: aperta (<1) ou estica (>1) a camada só na largura, em volta do centro */
+  esticaX?: number;
   animacao?: Animacao | null;
 }
 export interface CamadaTexto extends CamadaBase {
