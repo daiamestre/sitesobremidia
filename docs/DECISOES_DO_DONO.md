@@ -262,3 +262,9 @@ O dono aprovou os 6 modelos de impacto. Em pé (9x16) e em TV deitada (16x9): On
 - **Cobrança:** PIX novo todo mês, com aviso. Confirmado o PIX, o acesso é liberado sozinho.
 - **Atraso:** com 2 dias, bloqueia e avisa por e-mail e WhatsApp. Nada é apagado; volta ao pagar.
 - **Upgrade:** cards animados dentro do Studio, tela exclusiva explicando as telas, mesmo login.
+
+## TROCA NA HORA E BOTÃO GERAR VÍDEO (29/12/2026, F-496)
+
+- **Troca imediata:** trocar fundo, logo, balão de preço ou modelo muda na hora, no modelo já selecionado. Nunca gerar o vídeo de novo por causa de uma troca.
+- **Sem tela preta:** a prévia mostra sempre todas as opções escolhidas.
+- **Gerar vídeo:** o vídeo só é criado quando a pessoa toca no botão.

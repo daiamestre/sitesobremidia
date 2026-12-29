@@ -726,7 +726,7 @@ export function PalcoDeOfertas({ segmento = 'mercado' }: { segmento?: SegmentoDo
     const etapas: EtapaDoAssistente[] = [
       {
         id: 'visual', titulo: 'Modelo e visual', pronta: true,
-        instrucao: 'Troque a logo da promoção, o fundo, o balão de preço e o modelo do vídeo. Depois ajuste os textos. A prévia mostra tudo no modelo escolhido.',
+        instrucao: 'Troque a logo da promoção, o fundo, o balão de preço e o modelo do vídeo. Cada troca aparece na hora, no mesmo vídeo. Quando gostar, toque em Gerar vídeo.',
         conteudo: (
           <div className={gradeDaPrevia} data-testid="assistente-visual">
             {caixaDaPrevia('visual')}

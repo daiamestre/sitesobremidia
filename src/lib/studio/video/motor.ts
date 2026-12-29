@@ -94,6 +94,12 @@ const INTERVALO_PREVIA = aparelhoFraco() ? 32 : 0;
 /** mesma mídia com outro endereço: escapa da cópia guardada sem permissão (CORS) quando a galeria mostrou antes */
 const semCache = (u: string) => (/^https?:/.test(u) ? `${u}${u.includes('?') ? '&' : '?'}sm=cors` : u); // a prévia desenha em meia resolução (leve no tablet); a exportação, em tamanho real
 
+/** F-496: devolve a vez à página sem usar o relógio do navegador, que fica 1 vez por segundo com a aba em segundo plano. */
+export function darAVez(): Promise<void> {
+  if (typeof MessageChannel === 'undefined') return new Promise((ok) => { setTimeout(ok, 0); });
+  return new Promise((ok) => { const c = new MessageChannel(); c.port1.onmessage = () => { c.port1.close(); ok(); }; c.port2.postMessage(0); });
+}
+
 export class MotorDeVideo {
   private ctx: CanvasRenderingContext2D;
   private p: ProjetoDeVideo | null = null;
@@ -143,6 +149,9 @@ export class MotorDeVideo {
     if (this.canvas.width !== cw) this.canvas.width = cw;
     if (this.canvas.height !== ch) this.canvas.height = ch;
   }
+
+  /** F-496: a prévia ao vivo desenha menor em aparelho que não acompanha. */
+  mudarEscala(k: number) { this.escala = k; this.ajustarTela(); }
 
   /** Recebe o projeto atualizado (depois de cada edição) e prepara as mídias novas. */
   async definir(p: ProjetoDeVideo) {
@@ -686,10 +695,10 @@ export class MotorDeVideo {
         enc.encode(quadro, { keyFrame: i % (fpsReal * 2) === 0 });
         quadro.close();
         if (capas.has(i)) { const b = await new Promise<Blob | null>((ok) => this.canvas.toBlob(ok, 'image/jpeg', 0.85)); if (b) quadros.push(b); }
-        while (enc.encodeQueueSize > 6) await new Promise((ok) => setTimeout(ok, 2));
+        while (enc.encodeQueueSize > 6) await darAVez();
         if (i % 5 === 0) aoProgredir?.(0.02 + 0.9 * (i / n));
         // em segundo plano (prévia) devolve a vez à tela a cada quadro pesado, para a página não travar
-        if (o.sinal ? performance.now() - respiro > 24 : i % 5 === 0) { await new Promise((ok) => setTimeout(ok, 0)); respiro = performance.now(); }
+        if (o.sinal ? performance.now() - respiro > 24 : i % 5 === 0) { await darAVez(); respiro = performance.now(); }
       }
       await enc.flush();
       if (falha) throw falha;
