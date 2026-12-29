@@ -56,6 +56,12 @@ Identificar: tamanho, fundo, cabeçalho, logo, títulos, placas/tags, grade de s
 - Mesma quantidade de slots e mesma grade da referência; rodapé sempre presente, com texto de exemplo editável quando o cliente ainda não preencheu (nunca inventar telefone/domínio real).
 - Regras do Studio continuam valendo: tudo editável ao toque, texto de balão centralizado, nada esticado.
 
+## Regra do dono: quadro a quadro, nunca no olho (28/12/2026, vale para TODOS os modelos)
+
+1. Todo vídeo de referência é separado quadro a quadro (30 por segundo) e medido: troca de cena, entrada e impacto do produto, impacto do preço, selo, moedas, tremor da tela e fundo. Anotar de cada um o instante, o deslocamento, o tamanho e o giro.
+2. É proibido concluir "não mexe", "parecido" ou "igual" só olhando. Sem número medido, não há conclusão.
+3. Antes de enviar, medir o NOSSO vídeo nos mesmos instantes, comparar as duas tabelas e montar os quadros lado a lado (concorrente | nosso). O que estiver diferente é corrigido antes de enviar.
+
 ## Protocolo de vídeo
 Spec de reprodução (não só um prompt): cenas (início/fim em s), transições, câmera, tempo de cada elemento, elementos permanentes × temporários, textos e posições. Motor: `scripts/studio/criar-video.mjs` (skill `criar-video`); estrutura medida com `recriar-referencia.mjs` quando houver vídeo.
 
