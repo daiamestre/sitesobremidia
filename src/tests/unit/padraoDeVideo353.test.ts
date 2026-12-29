@@ -92,23 +92,26 @@ describe('F-353: padrão de vídeo do dono', () => {
   });
 });
 
-describe('F-354: produto com verso ou variações (2 ou 3 fotos lado a lado)', () => {
+describe('F-484: todo produto sai com 3 unidades (1 na frente, 2 atrás)', () => {
   const img = (u: string) => ({ url: u, fonte: 'MARCA' as const });
-  it('uma foto: o produto sozinho, como sempre', () => {
-    const d = palcoDoProduto(produtos[1], '9:16', o);
-    expect(d.camadas.filter((c) => /^Produto( [23])?$/.test(c.nome))).toHaveLength(1);
+  type Foto = { nome: string; src: string; x: number; w: number };
+  const fotosDe = (d: { camadas: unknown[] }) => (d.camadas as Foto[]).filter((c) => /^Produto( [23])?$/.test(c.nome));
+  it('uma foto: a mesma foto três vezes, a da frente por cima', () => {
+    const fotos = fotosDe(palcoDoProduto({ ...produtos[1], imagem: img('/semi.png') }, '9:16', o));
+    expect(fotos.map((f) => f.nome)).toEqual(['Produto 2', 'Produto 3', 'Produto']);
+    expect(new Set(fotos.map((f) => f.src))).toEqual(new Set(['/semi.png']));
   });
-  it('três fotos: lado a lado, levemente sobrepostas, dentro do espaço do produto, cada uma editável', () => {
+  it('três fotos: a escolhida na frente e as outras atrás, juntas, dentro da tela, cada uma editável', () => {
     const p = { ...produtos[1], imagem: img('/semi.png'), imagensExtras: [img('/integral.png'), img('/desnatado.png')] };
     for (const fundo of [FUNDOS_DO_PALCO[0], null]) {
       const d = palcoDoProduto(p, '9:16', { ...o, fundo });
-      const fotos = d.camadas.filter((c) => /^Produto( [23])?$/.test(c.nome)) as Array<{ nome: string; src: string; x: number; w: number }>;
-      expect(fotos.map((f) => f.nome)).toEqual(['Produto', 'Produto 2', 'Produto 3']);
-      expect(fotos.map((f) => f.src)).toEqual(['/semi.png', '/integral.png', '/desnatado.png']);
-      // em ordem, da esquerda para a direita, encostando (sobreposição leve)
-      expect(fotos[1].x).toBeGreaterThan(fotos[0].x);
-      expect(fotos[1].x).toBeLessThan(fotos[0].x + fotos[0].w);
-      expect(fotos[2].x + fotos[2].w - fotos[0].x).toBeLessThanOrEqual(1080);
+      const [esq, dir, frente] = fotosDe(d);
+      expect([esq.src, dir.src, frente.src]).toEqual(['/integral.png', '/desnatado.png', '/semi.png']);
+      const meio = (f: Foto) => f.x + f.w / 2;
+      expect(Math.abs(meio(esq) + meio(dir) - 2 * meio(frente))).toBeLessThanOrEqual(3);
+      expect(meio(esq)).toBeLessThan(meio(frente));
+      expect(esq.x + esq.w).toBeGreaterThan(frente.x);
+      expect(dir.x + dir.w - esq.x).toBeLessThanOrEqual(1080);
     }
     // e entra no vídeo
     const v = projetoDoCarrossel([p], '9:16', o);

@@ -106,16 +106,22 @@ export function seloDoPreco(p: Pick<ProdutoTabloide, 'preco' | 'precoDe' | 'unid
 export type ProdutoNoPalco = Pick<ProdutoTabloide, 'nome' | 'preco' | 'precoDe' | 'unidade' | 'imagem' | 'imagensExtras'>;
 
 /**
- * F-354 (pedido do dono, como no vídeo de referência): o produto com 2 ou 3 fotos (o verso, ou as variações — Semi, Integral,
- * Desnatado) aparece com elas LADO A LADO, levemente sobrepostas, cada uma um elemento editável ('Produto', 'Produto 2',
- * 'Produto 3'); com uma foto só, o produto aparece sozinho como sempre.
+ * F-484 (regra do dono, vale para TODA criação, menos a Oferta Relâmpago): o produto aparece sempre em 3 unidades, compactas e
+ * juntas — uma na frente e duas atrás, uma de cada lado —, na mesma proporção dos modelos de vídeo aprovados. Com fotos a mais
+ * (verso ou variações), elas são as de trás; sem fotos a mais, a mesma foto se repete. As de trás vêm antes na lista.
  */
 export function camadasDoProduto(p: ProdutoNoPalco, b: Caixa, opcoes: Parameters<typeof imagem>[6], animacao: NonNullable<Camada['animacao']>): Camada[] {
-  const fotos = [p.imagem?.url ?? '', ...(p.imagensExtras ?? []).map((i) => i?.url).filter((u): u is string => !!u)].slice(0, 3);
-  if (fotos.length < 2) return [{ ...imagem('Produto', fotos[0] ?? '', b.x, b.y, b.w, b.h, opcoes), animacao }];
-  const n = fotos.length, sobrepoe = n === 2 ? 0.1 : 0.14;
-  const w = b.w / (n - (n - 1) * sobrepoe);
-  return fotos.map((src, k) => ({ ...imagem(k ? `Produto ${k + 1}` : 'Produto', src, b.x + k * w * (1 - sobrepoe), b.y, w, b.h, opcoes), animacao: { ...animacao, atraso: animacao.atraso + k * 0.08 } }));
+  const foto = p.imagem?.url ?? '';
+  const frente: Camada = { ...imagem('Produto', foto, b.x, b.y, b.w, b.h, opcoes), animacao };
+  if (!foto) return [frente];
+  const extras = (p.imagensExtras ?? []).map((i) => i?.url).filter((u): u is string => !!u);
+  // o passo dos modelos aprovados (14% da largura para a caixa deles) na proporção desta caixa
+  const passo = Math.sqrt(b.w * b.h) * 0.16, e = 0.95, pe = (opcoes?.focoY ?? 50) / 100;
+  const atras = (n: 2 | 3, lado: -1 | 1): Camada => ({
+    ...imagem(`Produto ${n}`, extras[n - 2] ?? foto, b.x + (b.w * (1 - e)) / 2 + lado * passo, b.y + b.h * (1 - e) * pe - b.h * 0.01, b.w * e, b.h * e, opcoes),
+    animacao: { ...animacao },
+  });
+  return [atras(2, -1), atras(3, 1), frente];
 }
 
 /** Caixa em frações da largura/altura da tela (0 a 1). */
@@ -517,8 +523,18 @@ function comAjustes(d: Documento, formato: FormatoDoc, o: OpcoesDoPalco, nomeDoP
   const nomes = new Set(d.camadas.map((c) => c.nome));
   // F-288: textos que o cliente criou (na logo ou soltos) ficam guardados inteiros nos ajustes e entram por cima da arte
   const novas = Object.entries(a).filter(([n, v]) => !nomes.has(n) && v && typeof (v as Partial<Camada>).tipo === 'string').map(([n, v]) => ({ ...v, nome: n, id: n }) as Camada);
+  // F-484: as duas unidades de trás acompanham a da frente (tamanho, posição e foto trocada), para o trio nunca se separar
+  const f0 = d.camadas.find((c) => c.nome === 'Produto');
+  const doTrio = { ...(a.Produto ?? {}), ...(doProduto ?? {}) } as Partial<Camada> & { src?: string };
+  const acompanha = (c: Camada): Partial<Camada> => {
+    if (!f0 || !/^Produto [23]$/.test(c.nome) || !Object.keys(doTrio).length) return {};
+    const { x = f0.x, y = f0.y, w = f0.w, h = f0.h, src, ...outros } = doTrio;
+    const ex = w / f0.w, ey = h / f0.h;
+    const repetida = c.tipo === 'imagem' && f0.tipo === 'imagem' && c.src === f0.src;
+    return { ...outros, ...(src && repetida ? { src } : {}), x: x + (c.x - f0.x) * ex, y: y + (c.y - f0.y) * ey, w: c.w * ex, h: c.h * ey } as Partial<Camada>;
+  };
   return { ...d, camadas: [...d.camadas.map((c) => {
-    const { topo, ...resto } = { ...(a[c.nome] ?? {}), ...(c.nome === 'Produto' && doProduto ? doProduto : {}) } as Partial<Camada> & { topo?: string };
+    const { topo, ...resto } = { ...acompanha(c), ...(a[c.nome] ?? {}), ...(c.nome === 'Produto' && doProduto ? doProduto : {}) } as Partial<Camada> & { topo?: string };
     const promo = c.tipo === 'selo' && c.topo.startsWith('DE ');
     // F-361: o nome segue o topo REAL do produto, a não ser que o cliente tenha posto o nome em outro lugar à mão
     const nomeSolto = c.nome === 'Nome do produto' && c.tipo === 'texto' && !('y' in resto) && !('x' in resto);
@@ -642,9 +658,7 @@ export function palcoDoProduto(p: ProdutoNoPalco, formato: FormatoDoc, o: Opcoes
 
   // o produto (foto inteira, recortada) em cima do pedestal: entra com zoom e fica flutuando
   const prodW = em ? W * 0.62 : W * 0.32, prodH = em ? H * 0.34 : H * 0.5;
-  // F-354: com verso/variações, as fotos lado a lado (a caixa alarga um pouco para caberem)
-  const largo = (p.imagensExtras?.length ?? 0) > 0 ? Math.min(W * 0.92, prodW * 1.45) : prodW;
-  c.push(...camadasDoProduto(p, { x: px - largo / 2, y: py - prodH + tampo * 0.35, w: largo, h: prodH }, { ajuste: 'conter', sombra: null }, ani('zoom', 0.45, 0.7, 'flutuar')));
+  c.push(...camadasDoProduto(p, { x: px - prodW / 2, y: py - prodH + tampo * 0.35, w: prodW, h: prodH }, { ajuste: 'conter', sombra: null }, ani('zoom', 0.45, 0.7, 'flutuar')));
 
   // nome do produto e preço
   const nome = texto('Nome do produto', p.nome, 0, 0, em ? W * 0.86 : W * 0.4, {
@@ -766,7 +780,7 @@ export function vinhetaDoPalco(tipo: 'abertura' | 'fechamento', base: ProdutoNoP
   const nomeDaFrase = tipo === 'abertura' ? 'Frase da abertura' : 'Frase do fechamento';
   const textoDaFrase = tipo === 'abertura' ? i.textoAbertura : i.textoFechamento;
   const frase = fraseDeLetras(nomeDaFrase, textoDaFrase, caixaFrase, { w: W, h: H }, cor, i, tipo === 'abertura' ? i.ajusteAbertura : i.ajusteFechamento, o.loja ?? '', f?.corBotao);
-  const fora = new Set<string>(['Produto', 'Nome do produto', 'Preço', EF.preco, 'Logo do estabelecimento', ...(logoDoInicio || fechar ? ['Logo do palco'] : [])]);
+  const fora = new Set<string>(['Produto', 'Produto 2', 'Produto 3', 'Nome do produto', 'Preço', EF.preco, 'Logo do estabelecimento', ...(logoDoInicio || fechar ? ['Logo do palco'] : [])]);
   const camadas: Camada[] = d.camadas.filter((c) => !fora.has(c.nome)).map((c) => {
     // a logo gravada no fundo vira camada (para chegar gigante): o fundo passa a ser o sem logo
     if (f && c.nome === 'Fundo oficial' && c.tipo === 'imagem' && c.src === srcDoFundo(f, formato)) return { ...c, src: srcSemLogo(f, formato) };

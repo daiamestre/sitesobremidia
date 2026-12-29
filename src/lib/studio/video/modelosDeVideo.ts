@@ -16,6 +16,10 @@ import type { EfeitoDeTela } from '../efeitosDeTela';
 import { duracaoDoClipe, inicios, transicaoEntre, type ProjetoDeVideo, type TipoDeTransicao } from './linha';
 import { fechamentoDoModelo, fitaDoModelo, fraseDoModelo, textoDoModelo } from './frasesDosModelos';
 
+/** F-484: o palco já entrega o produto em 3 unidades; aqui o modelo monta as dele e só aproveita a FOTO das de trás */
+const ehDeTras = (c: Camada) => /^Produto [23]$/.test(c.nome);
+const fotoDeTras = (camadas: Camada[], nome: string, foto: string) => { const c = camadas.find((x) => x.nome === nome); return c?.tipo === 'imagem' && c.src ? c.src : foto; };
+
 export interface ModeloDeVideo { id: string; nome: string; descricao: string; formato: '9:16'; tipo: 'palco' | 'encarte' | 'estilo'; capa: CapaEmVideo | null;
   /** F-442: quantos produtos o modelo usa (sem: todos) e se o meio é um encarte animado */
   produtos?: number; comEncarte?: boolean }
@@ -661,7 +665,7 @@ function comProdutosEmFogo(clipes: ProjetoDeVideo['clipes'], formato: FormatoDoc
   const { w: W, h: H } = TAMANHO_DOC[formato];
   return clipes.map((c, k) => {
     if (k === 0 || !c.documento || !c.documento.camadas.some((x) => x.nome === 'Produto')) return c;
-    const camadas = c.documento.camadas.map((x) => (x.nome === 'Produto' && x.animacao && /^mola-/.test(x.animacao.tipo) ? { ...x, animacao: { ...x.animacao, tipo: 'girar' as TipoDeAnimacao, atraso: Math.min(0.06, x.animacao.atraso), duracao: 0.42 } } : x));
+    const camadas = c.documento.camadas.map((x) => (/^Produto( [23])?$/.test(x.nome) && x.animacao && /^mola-/.test(x.animacao.tipo) ? { ...x, animacao: { ...x.animacao, tipo: 'girar' as TipoDeAnimacao, atraso: Math.min(0.06, x.animacao.atraso), duracao: 0.42 } } : x));
     // (v24: o produto já está inteiro dentro do fogo ~0,2 s depois do meio da troca — antes entrava pequeno e tarde)
     const iFundo = camadas.findIndex((x) => x.nome === 'Fundo oficial') + 1;
     // F-446 (referência v24): logo do palco menor no alto, nome em cima, 3 produtos GRANDES (um na frente e um de cada lado)
@@ -677,7 +681,7 @@ function comProdutosEmFogo(clipes: ProjetoDeVideo['clipes'], formato: FormatoDoc
       // (focoY 0): produto pequeno (leite) sobe e aparece inteiro; produto alto (óleo) tem altura máxima de 46% da tela, para o rótulo
       // e a marca ficarem ACIMA do balão. A área da caixa é a mesma de antes (pacote do tamanho medido no v24), só mais larga.
       const fh = Math.round(H * 0.46), fw = Math.round((W * 0.5 * 1.6 * H * 0.45 * 1.15) / fh), topo = Math.round(H * 0.335);
-      const lado = (nome: string, lado: -1 | 1, atraso: number): Camada => ({ ...prod, id: `${prod.id}-${nome.replace(' ', '')}`, nome, focoX: 50, focoY: 0, w: Math.round(fw * 0.95), h: Math.round(fh * 0.95), x: Math.round(W / 2 + lado * W * 0.14 - fw * 0.475), y: Math.round(topo + fh * 0.02), animacao: prod.animacao ? { ...prod.animacao, atraso: prod.animacao.atraso + atraso } : prod.animacao });
+      const lado = (nome: string, lado: -1 | 1, atraso: number): Camada => ({ ...prod, src: fotoDeTras(camadas, nome, prod.src), id: `${prod.id}-${nome.replace(' ', '')}`, nome, focoX: 50, focoY: 0, w: Math.round(fw * 0.95), h: Math.round(fh * 0.95), x: Math.round(W / 2 + lado * W * 0.14 - fw * 0.475), y: Math.round(topo + fh * 0.02), animacao: prod.animacao ? { ...prod.animacao, atraso: prod.animacao.atraso + atraso } : prod.animacao });
       const frente: Camada = { ...prod, focoX: 50, focoY: 0, w: fw, h: fh, x: Math.round(W / 2 - fw / 2), y: topo };
       const d = Math.round(Math.min(W * 0.41, H * 0.26));
       const nomeTxt = camadas.find((x) => x.nome === 'Nome do produto');
@@ -685,7 +689,8 @@ function comProdutosEmFogo(clipes: ProjetoDeVideo['clipes'], formato: FormatoDoc
       const lista: Camada[] = [];
       let nomeFinal: Camada | null = null;
       for (const x of camadas) {
-        if (x.nome === 'Produto') { lista.push(lado('Produto 2', -1, 0.08), lado('Produto 3', 1, 0.16), frente); continue; }
+        if (ehDeTras(x)) continue;
+        if (x.nome === 'Produto') { lista.push(lado('Produto 2', -1, 0), lado('Produto 3', 1, 0), frente); continue; }
         if (x.nome === 'Preço') continue;
         if (x.nome === 'Logo do palco') { const e = Math.min(1, (H * 0.2) / x.h); lista.push({ ...x, w: Math.round(x.w * e), h: Math.round(x.h * e), x: Math.round(W / 2 - (x.w * e) / 2), y: Math.round(H * 0.012) }); continue; }
         // (v24: o nome fica ACIMA dos produtos, em letra pequena numa linha, e por cima de tudo — antes ficava escondido atrás dos pacotes)
@@ -762,11 +767,12 @@ export function comProdutosNoConcreto(clipes: ProjetoDeVideo['clipes'], formato:
     };
     const lista: Camada[] = [];
     for (const x of camadas) {
+      if (ehDeTras(x)) continue;
       if (x.nome === 'Produto' && x.tipo === 'imagem') {
         // F-452 (dono): igual ao modelo aprovado do fogo — 3 unidades juntas (uma na frente, duas dos lados), entrando com impacto
         const fh = Math.round(H * 0.44), fw = Math.round((W * 0.5 * 1.6 * H * 0.45 * 1.15) / fh), topo = Math.round(H * 0.27);
         const ani0 = bate({ w: W * 0.8, h: fh }, base, 0.3, 'respirar');
-        const lado = (nome: string, l: -1 | 1): Camada => ({ ...x, id: `${x.id}-${nome.replace(' ', '')}`, nome, focoX: 50, focoY: 0, w: Math.round(fw * 0.95), h: Math.round(fh * 0.95), x: Math.round(W / 2 + l * W * 0.14 - fw * 0.475), y: Math.round(topo + fh * 0.02), animacao: { ...ani0, origem: { ...ani0.origem, cx: W / 2 + l * W * 0.14 } } });
+        const lado = (nome: string, l: -1 | 1): Camada => ({ ...x, src: fotoDeTras(camadas, nome, x.src), id: `${x.id}-${nome.replace(' ', '')}`, nome, focoX: 50, focoY: 0, w: Math.round(fw * 0.95), h: Math.round(fh * 0.95), x: Math.round(W / 2 + l * W * 0.14 - fw * 0.475), y: Math.round(topo + fh * 0.02), animacao: { ...ani0, origem: { ...ani0.origem, cx: W / 2 + l * W * 0.14 } } });
         lista.push(lado('Produto 2', -1), lado('Produto 3', 1), { ...x, focoX: 50, focoY: 0, w: fw, h: fh, x: Math.round(W / 2 - fw / 2), y: topo, animacao: ani0 });
         continue;
       }
@@ -840,6 +846,7 @@ export function comProdutosNoNatal(clipes: ProjetoDeVideo['clipes'], formato: Fo
     const vida = () => { temFundo = true; lista.push(
       { ...estouroDeEstrelas('Estrelas da troca (efeito)', 0.15, W, H, H * 0.5), id: `estrelas-natal-${k}` }); };
     for (const x of camadas) {
+      if (ehDeTras(x)) continue;
       if (x.nome === 'Fundo oficial') { lista.push(x); vida(); continue; }
       if (!temFundo && (x.nome === 'Produto' || x.nome === 'Logo do palco')) vida();
       if (x.nome === 'Logo do palco') {
@@ -848,8 +855,10 @@ export function comProdutosNoNatal(clipes: ProjetoDeVideo['clipes'], formato: Fo
       }
       if (x.nome === 'Produto' && x.tipo === 'imagem') {
         const fh = Math.round(H * (deitado ? 0.6 : 0.48)), fw = deitado ? Math.round(W * 0.42) : Math.round((W * 0.5 * 1.6 * H * 0.45 * 1.06) / fh), cx = W * (deitado ? 0.3 : 0.32), topo = Math.round(H * (deitado ? 0.36 : 0.41));
-        lista.push({ ...x, id: `${x.id}-Produto2`, nome: 'Produto 2', focoX: 50, focoY: 0, w: Math.round(fw * 0.94), h: Math.round(fh * 0.94), x: Math.round(cx - W * 0.055 - fw * 0.47), y: Math.round(topo + fh * 0.02), animacao: vivo },
-          { ...x, focoX: 50, focoY: 0, w: fw, h: fh, x: Math.round(cx + W * 0.03 - fw / 2), y: topo, animacao: vivo });
+        // F-484 (regra do dono): 3 unidades aqui também — uma na frente e duas atrás, juntas, sem encostar na placa do preço
+        const passo = W * (deitado ? 0.06 : 0.075), meio = cx - W * 0.005;
+        const lado = (nome: string, l: -1 | 1): Camada => ({ ...x, src: fotoDeTras(camadas, nome, x.src), id: `${x.id}-${nome.replace(' ', '')}`, nome, focoX: 50, focoY: 0, w: Math.round(fw * 0.94), h: Math.round(fh * 0.94), x: Math.round(meio + l * passo - fw * 0.47), y: Math.round(topo + fh * 0.02), animacao: vivo });
+        lista.push(lado('Produto 2', -1), lado('Produto 3', 1), { ...x, focoX: 50, focoY: 0, w: fw, h: fh, x: Math.round(meio - fw / 2), y: topo, animacao: vivo });
         continue;
       }
       if (x.nome === 'Nome do produto' && x.tipo === 'texto') { const h = Math.round(H * 0.1), w = Math.round(W * (deitado ? 0.34 : 0.4)); lista.push({ ...x, fonte: 'anton', texto: quantidadeJunta(x.texto), acimaDoProduto: false, tamanho: Math.round(H * (deitado ? 0.05 : 0.031)), w, h, x: Math.round(deitado ? px + pw / 2 - w / 2 : W * 0.975 - w), y: Math.round(py + ph * 0.01 - h), animacao: vivo }); continue; }

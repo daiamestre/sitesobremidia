@@ -447,7 +447,7 @@ export function PalcoDeOfertas({ segmento = 'mercado' }: { segmento?: SegmentoDo
       s.mudar(alvo.id, { preco: lerValor(`${inteiro},${cent || '00'}`) });
       delete resto.valor; delete resto.sufixo;
     }
-    if (nome === 'Produto') delete resto.src;
+    if (/^Produto( [23])?$/.test(nome)) delete resto.src;
     // F-290 (pedido do dono): aumentar/diminuir/mover/girar o PRODUTO vale só para ESTE produto (cada um no seu tamanho)
     if (nome === 'Produto') {
       const geo = Object.fromEntries(Object.entries(resto).filter(([k]) => ['x', 'y', 'w', 'h', 'rot'].includes(k)));
