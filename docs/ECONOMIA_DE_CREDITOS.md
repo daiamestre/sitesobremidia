@@ -7,7 +7,7 @@
 - A memória inicial era ≈1% (5 mil tokens). Encurtar só o "onde paramos" não resolvia.
 
 ## Trava (em `.claude/settings.json`)
-- `autoCompactWindow: 400000`: a conversa é resumida em ≈400 mil tokens, não em 970 mil. Era 150 mil até 29/12/2026; sobrava pouco espaço após cada resumo e as sessões paravam com "Autocompact is thrashing". Não baixar de novo.
+- `autoCompactWindow: 300000`: a conversa é resumida em ≈300 mil tokens, não em 970 mil. Era 150 mil até 29/12/2026; sobrava pouco espaço após cada resumo e as sessões paravam com "Autocompact is thrashing". Não voltar para 150 mil.
 - `autoMemoryEnabled: false` e sem gancho no início: memória só quando o dono pedir.
 
 ## Regras para a IA
