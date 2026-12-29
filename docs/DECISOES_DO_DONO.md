@@ -253,3 +253,12 @@ O dono aprovou os 6 modelos de impacto. Em pé (9x16) e em TV deitada (16x9): On
 - **Fidelidade:** o fundo tem de trazer os mesmos objetos, composição e detalhes da referência. Conferir objeto por objeto antes de mandar.
 - **Sem arcos:** nunca arcos nem arcos de neon no fundo.
 - **Aprovação:** o dono aprova cada fundo antes de entrar no sistema.
+
+## DOIS PRODUTOS QUE SE CONECTAM (29/12/2026, F-490 a F-495)
+
+- **Studio:** R$ 49,99 por mês. Só criação de mídias, salva no aparelho, não publica em telas. Cadastro e login próprios; a primeira tela é o Studio.
+- **Telas:** R$ 19,99 por mês por tela criada, somado aos R$ 49,99, numa cobrança só (2 telas = R$ 89,97).
+- **Telas parceiras:** paga o valor definido em cada tela.
+- **Cobrança:** PIX novo todo mês, com aviso. Confirmado o PIX, o acesso é liberado sozinho.
+- **Atraso:** com 2 dias, bloqueia e avisa por e-mail e WhatsApp. Nada é apagado; volta ao pagar.
+- **Upgrade:** cards animados dentro do Studio, tela exclusiva explicando as telas, mesmo login.
