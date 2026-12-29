@@ -86,7 +86,7 @@ export default function CriarContaStudio() {
               <label className="block text-sm font-semibold">WhatsApp com DDD<input required type="tel" inputMode="tel" autoComplete="tel" value={f.whatsapp} onChange={(e) => mudar('whatsapp')(e.target.value)} className={`${campo} mt-1`} /></label>
               <label className="block text-sm font-semibold">E-mail<input required type="email" autoComplete="email" value={f.email} onChange={(e) => mudar('email')(e.target.value)} className={`${campo} mt-1`} /></label>
               <div><label htmlFor="senha-studio" className="mb-1 block text-sm font-semibold">Crie uma senha</label>
-                <CampoDeSenha id="senha-studio" value={f.senha} onChange={mudar('senha')} autoComplete="new-password" required minLength={8} className={campo} /></div>
+                <CampoDeSenha id="senha-studio" value={f.senha} onChange={mudar('senha')} autoComplete="new-password" required minLength={8} className={`${campo} pl-10 pr-11`} /></div>
               <TurnstileWidget ref={captcha} acao="cadastro" onToken={setToken} />
               {erro && <p role="alert" className="rounded-lg bg-rose-500/20 p-3 text-sm text-rose-100">{erro}</p>}
               <button type="submit" disabled={enviando || precos.data?.aberto === false} className="flex h-13 w-full items-center justify-center gap-2 rounded-xl bg-[#FFD400] py-3.5 text-lg font-extrabold text-[#22004A] transition hover:brightness-105 disabled:opacity-60">
