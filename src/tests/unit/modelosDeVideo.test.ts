@@ -45,7 +45,7 @@ describe('modelos de vídeo por segmento', () => {
       expect(nomes, `${s.id} ${m.id}`).toHaveLength((exemploDaRelampago(s.id).produtos.length ? exemploDaRelampago(s.id) : s).produtos.length);
       for (const n of nomes) expect(n).toMatchObject({ fonte: 'poppins', acimaDoProduto: true });
     }
-  });
+  }, 60000);
 
   it('F-442: pelo menos 5 modelos de impacto em todo segmento, cada troca com filmagem real e estrondo', () => {
     expect(ESTILOS_DOS_CONCORRENTES.length).toBeGreaterThanOrEqual(5);

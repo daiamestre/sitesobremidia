@@ -26,6 +26,8 @@ import { VideoDaCapa } from '@/components/studio/VideoDaCapa';
 import { capasDosModelos } from '@/lib/studio/capasEmVideo';
 import { infoDaPasta } from '@/lib/studio/pastasDoSegmento';
 import { cn } from '@/lib/utils';
+import { useAcessoStudio } from '@/hooks/useAcessoStudio';
+import { CardsUpgrade } from '@/components/studioai/CardsUpgrade';
 
 const ICONE: Record<SegmentoId | 'todos', typeof LayoutGrid> = {
   todos: LayoutGrid, supermercados: ShoppingCart, alimentacao: Utensils, saude: BriefcaseMedical, beleza: Flower2, servicos: Settings2,
@@ -57,6 +59,7 @@ function Selecao({ rotulo, valor, opcoes, onChange }: { rotulo: string; valor: s
 }
 
 export default function CatalogoPage() {
+  const { data: acesso } = useAcessoStudio();
   const [params, setParams] = useSearchParams();
   const [filtro, setFiltro] = useState<FiltroDoCatalogo>({ ...FILTRO_INICIAL, busca: params.get('busca') ?? '' });
   const [favoritos, setFavoritos] = useState<Set<string>>(lerFavoritos);
@@ -160,6 +163,8 @@ export default function CatalogoPage() {
           </div>
         </div>
       </section>
+
+      {acesso?.assinante && <CardsUpgrade />}
 
       {/* ── todos os modelos girando: 16:9 para a esquerda, 9:16 para a direita (o dedo acelera ou inverte) */}
       {vitrineH.length > 0 && (

@@ -6,6 +6,7 @@ import { supabase } from '@/integrations/supabase/client';
 import { lerErroDaFuncao } from '@/lib/erroDaFuncao';
 import { uploadToR2 } from '@/lib/r2Upload';
 import { playlistClienteService } from '@/modules/crm/services/playlistCliente.service';
+import { studioPlano } from '@/services/studioPlano.service';
 import type { ModeloDeArte } from '@/lib/studio/modelos';
 import type { VideoGravado } from '@/lib/studio/video';
 import { guardarNaPasta, type PastaDaGaleria } from '@/lib/galeria';
@@ -216,7 +217,7 @@ export async function salvarNasMidias(o: { userId: string; clienteId: string | n
   return salvo;
 }
 
-export interface Destino { id: string; nome: string; detalhe?: string; /** telas: em pé (portrait) ou deitada */ orientacao?: 'portrait' | 'landscape'; online?: boolean; playlist?: string | null; playlistId?: string | null }
+export interface Destino { id: string; nome: string; detalhe?: string; /** telas: em pé (portrait) ou deitada */ orientacao?: 'portrait' | 'landscape'; online?: boolean; playlist?: string | null; playlistId?: string | null; /** tela do próprio assinante do Studio (F-492) */ propria?: boolean }
 
 /** Formato da arte que a tela mostra inteira: tela em pé → 9:16; deitada → 16:9. */
 export const formatoDaTela = (orientacao?: string | null) => (orientacao === 'portrait' ? '9:16' : '16:9');
@@ -225,10 +226,15 @@ const ONLINE_MS = 5 * 60_000;
 /** Playlists e telas em que o usuário pode publicar (equipe: TODAS as telas, inclusive as que ainda não têm playlist). */
 export async function destinos(clienteId: string | null): Promise<{ playlists: Destino[]; telas: Destino[] }> {
   if (clienteId) {
-    const [pls, pontos] = await Promise.all([playlistClienteService.listarPlaylists(), playlistClienteService.listarPontosContratados()]);
+    const [pls, pontos, proprias] = await Promise.all([
+      playlistClienteService.listarPlaylists(), playlistClienteService.listarPontosContratados(), studioPlano.minhasTelas().catch(() => []),
+    ]);
     return {
       playlists: pls.map((p) => ({ id: p.id, nome: p.nome, detalhe: `${p.itens?.length ?? 0} mídia(s)` })),
-      telas: pontos.map((t) => ({ id: t.ponto_id, nome: t.nome, detalhe: [t.cidade, t.estado].filter(Boolean).join(' / ') || `${t.quantidade_telas} tela(s)` })),
+      telas: [
+        ...proprias.map((t): Destino => ({ id: t.id, nome: t.nome, detalhe: t.local || 'Sua tela', orientacao: t.em_pe ? 'portrait' : 'landscape', online: t.ligada, propria: true })),
+        ...pontos.map((t): Destino => ({ id: t.ponto_id, nome: t.nome, detalhe: [t.cidade, t.estado].filter(Boolean).join(' / ') || `${t.quantidade_telas} tela(s)` })),
+      ],
     };
   }
   const [{ data: pls }, { data: telas }] = await Promise.all([
@@ -249,15 +255,21 @@ export async function destinos(clienteId: string | null): Promise<{ playlists: D
   };
 }
 
-export interface ResultadoPublicacao { ok: boolean; mensagem: string; cobrancaId?: string; valor?: number; playlistId?: string; telaId?: string }
+export interface ResultadoPublicacao { ok: boolean; mensagem: string; cobrancaId?: string; valor?: number; playlistId?: string; telaId?: string; /** mídia que a tela vai registrar na exibição */ midiaId?: string }
 
 /**
  * Anunciante: regra oficial de mídias da playlist (grátis/cortesia/paga por PIX). Equipe: item no fim da playlist da tela
  * (F-229: tela sem playlist ganha uma, na orientação dela; a mesma mídia não entra duas vezes) e o aviso ao Player é o
  * mesmo do "Salvar" das Playlists (playlists.updated_at); o Player também lê playlist_items em tempo real e a cada 60 s.
  */
-export async function publicar(salvo: Salvo, destino: { tipo: 'playlist' | 'tela'; id: string; nome: string }): Promise<ResultadoPublicacao> {
+export async function publicar(salvo: Salvo, destino: { tipo: 'playlist' | 'tela'; id: string; nome: string; propria?: boolean }): Promise<ResultadoPublicacao> {
   if (salvo.tipo === 'cliente_assets') {
+    if (destino.propria) {
+      const { data, error } = await (supabase as unknown as { rpc(f: string, a: unknown): Resposta<{ ja_estava: boolean; media_id: string }> })
+        .rpc('studio_publicar_na_minha_tela', { p_asset_id: salvo.id, p_screen_id: destino.id });
+      if (error || !data) throw new Error(error?.message || 'Não foi possível enviar para a sua tela.');
+      return { ok: true, mensagem: data.ja_estava ? 'Esta mídia já estava na sua tela.' : 'Mídia enviada para a sua tela.', telaId: destino.id, midiaId: data.media_id };
+    }
     let playlistId = destino.id;
     if (destino.tipo === 'tela') {
       const pls = await playlistClienteService.listarPlaylists();

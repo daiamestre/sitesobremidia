@@ -1,12 +1,14 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { AlertTriangle, CheckCircle2, Circle, FolderOpen, ListVideo, Loader2, MonitorPlay, RefreshCw, Send, Smartphone } from 'lucide-react';
+import { AlertTriangle, CheckCircle2, Circle, Download, FolderOpen, ListVideo, Loader2, MonitorPlay, RefreshCw, Send, Share2, Smartphone } from 'lucide-react';
 import { toast } from 'sonner';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
 import { PixDaCobranca } from '@/components/pagamento/PixDaCobranca';
 import { useAuth } from '@/contexts/AuthContext';
 import { cn } from '@/lib/utils';
+import { useAcessoStudio } from '@/hooks/useAcessoStudio';
+import { baixarNoAparelho, compartilharDoAparelho } from '@/lib/studioai/salvarNoAparelho';
 import { destinos, exibidaNaTela, formatoDaTela, publicar, salvarNasMidias, type Destino, type Salvo } from '@/lib/studioai/api';
 import type { PastaDaGaleria } from '@/lib/galeria';
 import type { VideoGravado } from '@/lib/studio/video';
@@ -44,6 +46,10 @@ export function PublicarDialog({ aberto, onFechar, gerarPng, nome, formato, clie
   const salvando = useRef<Record<string, Promise<Salvo>>>({});
   const principal = salvos[formato];
   const anunciante = !!clienteId;
+  // F-490: assinante só do Studio cria e salva no aparelho; as telas entram com o upgrade
+  const acesso = useAcessoStudio();
+  const soAparelho = !!acesso.data?.assinante && !acesso.data.painel_telas;
+  const [baixando, setBaixando] = useState(false);
   const galeria = anunciante ? '/portal/assets' : '/dashboard/medias';
 
   useEffect(() => {
@@ -67,7 +73,7 @@ export function PublicarDialog({ aberto, onFechar, gerarPng, nome, formato, clie
   useEffect(() => {
     if (!aberto || !user) return;
     versao(formato).catch((e) => setErroSalvar((e as Error).message || 'Não foi possível salvar.'));
-    destinos(clienteId).then(setLista).catch(() => setLista({ playlists: [], telas: [] }));
+    if (!soAparelho) destinos(clienteId).then(setLista).catch(() => setLista({ playlists: [], telas: [] }));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [aberto, user?.id]);
 
@@ -89,7 +95,13 @@ export function PublicarDialog({ aberto, onFechar, gerarPng, nome, formato, clie
   }, [envios]);
 
   const opcoes = aba === 'playlist' ? lista?.playlists : lista?.telas;
-  const alternar = (id: string) => setMarcados((m) => (anunciante ? (m[0] === id ? [] : [id]) : m.includes(id) ? m.filter((x) => x !== id) : [...m, id]));
+  const alternar = (id: string) => setMarcados((m) => {
+    if (m.includes(id)) return m.filter((x) => x !== id);
+    if (!anunciante) return [...m, id];
+    // anunciante: um ponto parceiro por vez (cada um tem a sua cobrança); telas próprias podem ser várias
+    const propria = (x: string) => !!lista?.telas.find((t) => t.id === x)?.propria;
+    return aba === 'tela' && propria(id) ? [...m.filter(propria), id] : [id];
+  });
   const formatoPara = (d: Destino) => {
     if (aba !== 'tela' || !d.orientacao) return formato;
     const quer = formatoDaTela(d.orientacao);
@@ -111,12 +123,12 @@ export function PublicarDialog({ aberto, onFechar, gerarPng, nome, formato, clie
     for (const [i, d] of escolhidos.entries()) {
       try {
         const s = await versao(formatoNoEnvio(d));
-        const r = await publicar(s, { tipo, id: d.id, nome: d.nome });
+        const r = await publicar(s, { tipo, id: d.id, nome: d.nome, propria: d.propria });
         if (r.cobrancaId && r.playlistId) {
           setCobranca({ id: r.cobrancaId, valor: r.valor ?? 0, playlistId: r.playlistId, midiaId: s.id });
           resultado[i] = { ...resultado[i], estado: 'erro', mensagem: r.mensagem };
         } else {
-          resultado[i] = { ...resultado[i], midiaId: s.id, estado: anunciante ? 'analise' : 'na-playlist', mensagem: r.mensagem };
+          resultado[i] = { ...resultado[i], midiaId: r.midiaId ?? s.id, estado: anunciante && !d.propria ? 'analise' : 'na-playlist', mensagem: r.mensagem };
         }
       } catch (e) {
         resultado[i] = { ...resultado[i], estado: 'erro', mensagem: (e as Error).message || 'Não foi possível enviar.' };
@@ -142,12 +154,20 @@ export function PublicarDialog({ aberto, onFechar, gerarPng, nome, formato, clie
   };
 
   const oQue = video ? 'vídeo' : 'arte';
+  const noAparelho = async (comoSair: 'baixar' | 'compartilhar') => {
+    if (!principal) return;
+    setBaixando(true);
+    try {
+      if (comoSair === 'baixar') { await baixarNoAparelho(principal.url, nome, principal.video); toast.success('Salvo no seu aparelho.'); }
+      else await compartilharDoAparelho(principal.url, nome, principal.video);
+    } catch (e) { toast.error((e as Error).message || 'Não foi possível salvar. Tente de novo.'); } finally { setBaixando(false); }
+  };
   return (
     <Dialog open={aberto} onOpenChange={(v) => { if (!v) onFechar(); }}>
       <DialogContent className="max-h-[92dvh] max-w-xl overflow-y-auto border-[#8A2EFF]/40 bg-[#14062f] text-slate-100">
         <DialogHeader>
-          <DialogTitle>{video ? 'Salvar e enviar o vídeo às telas' : 'Salvar e enviar às telas'}</DialogTitle>
-          <DialogDescription className="text-slate-400">A {oQue} fica na sua galeria e você escolhe em quais telas ela vai passar.</DialogDescription>
+          <DialogTitle>{soAparelho ? (video ? 'Seu vídeo está pronto' : 'Sua arte está pronta') : video ? 'Salvar e enviar o vídeo às telas' : 'Salvar e enviar às telas'}</DialogTitle>
+          <DialogDescription className="text-slate-400">{soAparelho ? 'Salve no aparelho e poste no Instagram, no Facebook e no WhatsApp.' : `${video ? 'O vídeo' : 'A arte'} fica na sua galeria e você escolhe em quais telas vai passar.`}</DialogDescription>
         </DialogHeader>
 
         {/* CARTÃO 1 — galeria */}
@@ -158,8 +178,8 @@ export function PublicarDialog({ aberto, onFechar, gerarPng, nome, formato, clie
           </div>
           <div className="min-w-0 flex-1 text-sm">
             <p className="font-semibold text-white">{principal ? (principal.repetido ? `Esta ${oQue} já está na sua galeria` : `${video ? 'Vídeo salvo' : 'Arte salva'} na sua galeria`) : erroSalvar ? 'Não foi possível salvar' : `Salvando a ${oQue} na galeria…`}</p>
-            <p className="truncate text-xs text-slate-300">{erroSalvar ?? (<>{nome}{pasta ? <> · pasta <b>{pasta.nome}</b></> : null}{anunciante ? ' · passa pela análise de conteúdo antes de ir às telas' : ''}</>)}</p>
-            {principal && <Link to={galeria} className="mt-1 inline-flex items-center gap-1 text-xs font-semibold text-[#FFD400] hover:underline"><FolderOpen className="h-3.5 w-3.5" />Abrir a galeria</Link>}
+            <p className="truncate text-xs text-slate-300">{erroSalvar ?? (<>{nome}{pasta ? <> · pasta <b>{pasta.nome}</b></> : null}{anunciante && !soAparelho && !lista?.telas.some((t) => t.propria) ? ' · passa pela análise de conteúdo antes de ir às telas' : ''}</>)}</p>
+            {principal && !soAparelho && <Link to={galeria} className="mt-1 inline-flex items-center gap-1 text-xs font-semibold text-[#FFD400] hover:underline"><FolderOpen className="h-3.5 w-3.5" />Abrir a galeria</Link>}
           </div>
           {erroSalvar && <Button size="sm" variant="outline" onClick={() => { setErroSalvar(null); versao(formato).catch((e) => setErroSalvar((e as Error).message)); }}><RefreshCw className="mr-1 h-3.5 w-3.5" />Tentar de novo</Button>}
         </section>
@@ -197,8 +217,26 @@ export function PublicarDialog({ aberto, onFechar, gerarPng, nome, formato, clie
           </section>
         )}
 
+        {/* F-490 — assinante só do Studio: salvar no aparelho */}
+        {soAparelho && (
+          <section className="space-y-3" data-testid="studio-no-aparelho">
+            <Button className="h-12 w-full bg-[#25D366] text-base font-bold text-[#0b2a17] hover:brightness-105" disabled={!principal || baixando} onClick={() => void noAparelho('baixar')}>
+              {baixando ? <Loader2 className="mr-2 h-5 w-5 animate-spin" /> : <Download className="mr-2 h-5 w-5" />}Salvar no aparelho
+            </Button>
+            {typeof navigator !== 'undefined' && 'share' in navigator && (
+              <Button variant="outline" className="h-11 w-full border-[#8A2EFF]/60 bg-transparent text-white hover:bg-[#8A2EFF]/20" disabled={!principal || baixando} onClick={() => void noAparelho('compartilhar')}>
+                <Share2 className="mr-2 h-4 w-4" />Compartilhar no Instagram, Facebook ou WhatsApp
+              </Button>
+            )}
+            <Link to="/studio/telas" onClick={onFechar} className="flex items-center gap-3 rounded-xl border border-[#FFD400]/40 bg-[#FFD400]/10 p-3 text-sm hover:bg-[#FFD400]/15">
+              <MonitorPlay className="h-6 w-6 shrink-0 text-[#FFD400]" />
+              <span><b className="block text-white">Quer ver {video ? 'este vídeo' : 'esta arte'} numa TV?</b><span className="text-xs text-slate-300">Crie a sua tela ou anuncie nas telas da Sobre Mídia na sua região.</span></span>
+            </Link>
+          </section>
+        )}
+
         {/* CARTÃO 2 — escolher as telas */}
-        {!envios && (
+        {!soAparelho && !envios && (
           <section className="space-y-3">
             <div className="grid grid-cols-2 gap-2">
               {(['tela', 'playlist'] as const).map((a) => (

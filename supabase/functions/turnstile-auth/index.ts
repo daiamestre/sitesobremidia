@@ -86,6 +86,13 @@ const handler = async (req: Request): Promise<Response> => {
       return json({ ok: false, error: "E-mail ou senha inválidos." }, 400);
     }
 
+    // F-491: conta do plano Studio (assinatura mensal). Os dados são conferidos ANTES de criar o login.
+    const doStudio = body.produto === "STUDIO";
+    const telefone = String(body.telefone ?? "").replace(/[^0-9]/g, "");
+    if (doStudio && (String(fullName ?? "").trim().length < 3 || telefone.length < 10 || telefone.length > 13)) {
+      return json({ ok: false, error: "Informe o seu nome e um WhatsApp com DDD." }, 400);
+    }
+
     const supabaseUrl = Deno.env.get("SUPABASE_URL")!;
     const anon = Deno.env.get("SUPABASE_ANON_KEY")!;
     const redirect = redirectSeguro(body.redirectTo);
@@ -107,6 +114,30 @@ const handler = async (req: Request): Promise<Response> => {
     }
     // /signup devolve o usuário direto (confirmação por e-mail ligada) ou dentro de { user }
     const user = res?.user ?? (res?.id ? res : null);
+
+    if (doStudio) {
+      // e-mail que já tem conta: o Supabase devolve um usuário de fachada, sem identidades
+      if (!user?.id || (Array.isArray(user.identities) && user.identities.length === 0)) {
+        return json({ ok: false, error: "Este e-mail já tem conta. Entre com a sua senha." }, 409);
+      }
+      const servico = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
+      const p = await fetch(`${supabaseUrl}/rest/v1/rpc/studio_provisionar_cliente`, {
+        method: "POST",
+        headers: { apikey: servico, Authorization: `Bearer ${servico}`, "Content-Type": "application/json" },
+        body: JSON.stringify({
+          p_auth_user: user.id,
+          p_nome: String(fullName).trim(),
+          p_email: email.trim().toLowerCase(),
+          p_telefone: telefone,
+          p_empresa: String(companyName ?? "").trim(),
+        }),
+      });
+      const pr = await p.json().catch(() => null);
+      if (!p.ok || !pr?.ok) {
+        console.error("studio_provisionar_cliente", p.status, pr?.erro ?? pr?.message);
+        return json({ ok: false, error: pr?.erro ?? "Não foi possível abrir a assinatura agora. Tente de novo." }, 400);
+      }
+    }
     return json({ ok: true, user: user ? { id: user.id, email: user.email } : null });
   }
 

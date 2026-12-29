@@ -1,11 +1,14 @@
 import { ImagemPrivada } from '@/components/ui/ImagemPrivada';
-import { useState, type FormEvent } from 'react';
+import { useEffect, useState, type FormEvent } from 'react';
 import { Link, NavLink, Outlet, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
-import { Archive, AudioWaveform, Bell, ChevronDown, Clapperboard, Coins, FolderKanban, Home, ImagePlay, LogOut, Menu, Play, Repeat, Search, Settings, Sparkles, X } from 'lucide-react';
+import { Archive, AudioWaveform, Bell, ChevronDown, Clapperboard, Coins, CreditCard, FolderKanban, Home, ImagePlay, LogOut, Menu, MonitorPlay, Play, Repeat, Search, Settings, Sparkles, X } from 'lucide-react';
 import { useAuth } from '@/contexts/AuthContext';
 import { cn } from '@/lib/utils';
 import { meuSaldo } from '@/lib/studioai/api';
+import { useAcessoStudio } from '@/hooks/useAcessoStudio';
+import { CardsUpgrade } from './CardsUpgrade';
+import { PagueParaCriar, marcarStudioAberto } from './GuardaDaMensalidade';
 import { gruposDoPortal, gruposPermitidos, useMenuDoGestor, type ItemDoMenu } from '@/lib/menuDoPainel';
 import { useCentralUnread } from '@/hooks/useCentral';
 import { useClienteModalidade } from '@/modules/crm/hooks/useClienteModalidade';
@@ -71,7 +74,7 @@ function PainelDoPortal({ onNavegar }: { onNavegar?: () => void }) {
 }
 
 /** Menu lateral do Studio: entradas do Studio, o cartão "Sua marca em todos os lugares" e o menu completo do painel. */
-function MenuLateral({ anunciante, carregado, interno = false, onNavegar }: { anunciante: boolean; carregado: boolean; /** owner/ADM (uso interno) */ interno?: boolean; onNavegar?: () => void }) {
+function MenuLateral({ anunciante, carregado, interno = false, assinante = false, comTelas = true, onNavegar }: { anunciante: boolean; carregado: boolean; /** F-490: cliente da mensalidade */ assinante?: boolean; comTelas?: boolean; /** owner/ADM (uso interno) */ interno?: boolean; onNavegar?: () => void }) {
   const { signOut } = useAuth();
   const itens = [
     { nome: 'Início', to: '/studio', icone: Home, fim: true },
@@ -87,6 +90,7 @@ function MenuLateral({ anunciante, carregado, interno = false, onNavegar }: { an
     // pedido do dono (18/11/2026): editor de áudio completo — SÓ owner/ADM
     ...(interno ? [{ nome: 'Editor de áudio', to: '/studio/editor-de-audio', icone: AudioWaveform }] : []),
     { nome: 'Configurações do Studio', to: '/studio/configuracoes', icone: Settings },
+    ...(assinante ? [{ nome: 'Minhas telas', to: '/studio/telas', icone: MonitorPlay }, { nome: 'Minha assinatura', to: '/studio/assinatura', icone: CreditCard }] : []),
   ];
   return (
     <nav className="flex flex-col gap-1 p-4" aria-label="Menu do Studio">
@@ -105,7 +109,8 @@ function MenuLateral({ anunciante, carregado, interno = false, onNavegar }: { an
           <Play className="h-3.5 w-3.5" /> Ver tutorial
         </Link>
       </div>
-      {carregado && (anunciante ? <PainelDoPortal onNavegar={onNavegar} /> : <PainelDoGestor onNavegar={onNavegar} />)}
+      {assinante && <div className="mt-4"><CardsUpgrade compacto onAbrir={onNavegar} /></div>}
+      {carregado && comTelas && (anunciante ? <PainelDoPortal onNavegar={onNavegar} /> : <PainelDoGestor onNavegar={onNavegar} />)}
       <button type="button" onClick={() => void signOut()} className="mt-2 flex items-center gap-3 rounded-xl px-4 py-2.5 text-left text-sm font-medium text-rose-300 hover:bg-rose-500/10" data-testid="studio-sair">
         <LogOut className="h-5 w-5" />Sair
       </button>
@@ -122,7 +127,12 @@ export function StudioAILayout() {
   const [menuAberto, setMenuAberto] = useState(false);
   const [contaAberta, setContaAberta] = useState(false);
   const saldo = useQuery({ queryKey: ['studio-ai-saldo'], queryFn: meuSaldo, staleTime: 30_000 });
-  const anunciante = !!saldo.data?.cliente;
+  const acesso = useAcessoStudio();
+  const assinante = !!acesso.data?.assinante;
+  const comTelas = !assinante || !!acesso.data?.painel_telas;
+  const travado = assinante && !acesso.data?.pode_criar;
+  const anunciante = !!saldo.data?.cliente || assinante;
+  useEffect(() => { marcarStudioAberto(); }, []);
   const primeiroNome = (usuario?.nome ?? 'Cliente').split(' ')[0];
 
   const buscar = (e: FormEvent) => {
@@ -145,7 +155,7 @@ export function StudioAILayout() {
         <div className="ml-auto flex shrink-0 items-center gap-2 md:ml-0">
           <Link to="/studio/configuracoes" title="Créditos de criação com IA"
             className="hidden shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border border-[#FFD400]/40 bg-[#FFD400]/10 px-3 py-1.5 text-xs font-bold text-[#FFD400] sm:flex">
-            <Coins className="h-3.5 w-3.5" />{saldo.data ? (saldo.data.paga ? `${saldo.data.saldo} crédito${saldo.data.saldo === 1 ? '' : 's'}` : 'Uso interno') : '—'}
+            <Coins className="h-3.5 w-3.5" />{saldo.data ? (saldo.data.paga ? `${saldo.data.saldo} crédito${saldo.data.saldo === 1 ? '' : 's'}` : assinante ? 'Créditos de IA' : 'Uso interno') : '—'}
           </Link>
           <button type="button" className="rounded-full p-2 text-slate-300 hover:bg-white/5" aria-label="Notificações"><Bell className="h-5 w-5" /></button>
           <div className="relative">
@@ -158,7 +168,8 @@ export function StudioAILayout() {
             </button>
             {contaAberta && (
               <div className="absolute right-0 mt-2 w-56 overflow-hidden rounded-xl border border-white/10 bg-[#1a0b3d] py-1 text-sm shadow-xl" onMouseLeave={() => setContaAberta(false)}>
-                <Link to={anunciante ? '/portal' : '/dashboard'} className="block px-4 py-2 text-slate-200 hover:bg-white/5">Voltar ao painel</Link>
+                {comTelas && <Link to={anunciante ? '/portal' : '/dashboard'} className="block px-4 py-2 text-slate-200 hover:bg-white/5">Voltar ao painel</Link>}
+                {assinante && <Link to="/studio/assinatura" className="block px-4 py-2 text-slate-200 hover:bg-white/5">Minha assinatura</Link>}
                 <Link to="/studio/configuracoes" className="block px-4 py-2 text-slate-200 hover:bg-white/5">Créditos e configurações</Link>
                 <button type="button" onClick={() => void signOut()} className="flex w-full items-center gap-2 px-4 py-2 text-left text-rose-300 hover:bg-white/5"><LogOut className="h-4 w-4" />Sair</button>
               </div>
@@ -169,7 +180,7 @@ export function StudioAILayout() {
 
       <div className="flex">
         <aside className="sticky top-[72px] hidden h-[calc(100vh-72px)] w-[230px] shrink-0 overflow-y-auto border-r border-white/5 lg:block">
-          <MenuLateral anunciante={anunciante} carregado={!!saldo.data} interno={saldo.data?.paga === false} />
+          <MenuLateral anunciante={anunciante} carregado={!!saldo.data} interno={saldo.data?.paga === false} assinante={assinante} comTelas={comTelas} />
         </aside>
         {menuAberto && (
           <div className="fixed inset-0 z-40 lg:hidden" role="dialog" aria-modal="true" aria-label="Menu">
@@ -179,12 +190,12 @@ export function StudioAILayout() {
               <form onSubmit={(e) => { buscar(e); setMenuAberto(false); }} className="p-4 pb-0" role="search">
                 <input value={busca} onChange={(e) => setBusca(e.target.value)} placeholder="Buscar modelos..." aria-label="Buscar modelos" className="w-full rounded-full border border-[#8A2EFF]/50 bg-[#22004A]/60 px-4 py-2 text-sm text-white placeholder:text-slate-400" />
               </form>
-              <MenuLateral anunciante={anunciante} carregado={!!saldo.data} interno={saldo.data?.paga === false} onNavegar={() => setMenuAberto(false)} />
+              <MenuLateral anunciante={anunciante} carregado={!!saldo.data} interno={saldo.data?.paga === false} assinante={assinante} comTelas={comTelas} onNavegar={() => setMenuAberto(false)} />
             </div>
           </div>
         )}
         <main className="min-w-0 flex-1 p-4 md:p-5" key={local.pathname.split('/')[2] ?? 'inicio'}>
-          <Outlet />
+          {travado && acesso.data && !local.pathname.startsWith('/studio/assinatura') ? <PagueParaCriar acesso={acesso.data} /> : <Outlet />}
         </main>
       </div>
     </div>

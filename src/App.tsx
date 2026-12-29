@@ -1,3 +1,4 @@
+import { PortalDoAssinante } from '@/components/studioai/GuardaDaMensalidade';
 import { useState, lazy, Suspense, useEffect } from "react";
 import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
@@ -180,6 +181,9 @@ const StudioBibliotecaDeLoop = lazyWithRetry(() => import("./pages/studioai/Bibl
 const StudioAcervo = lazyWithRetry(() => import("./pages/studioai/AcervoPage"));
 const StudioEditorDeAudio = lazyWithRetry(() => import("./pages/studioai/EditorDeAudioPage"));
 const StudioConfiguracoes = lazyWithRetry(() => import("./pages/studioai/ConfiguracoesPage"));
+const StudioAssinatura = lazyWithRetry(() => import("./pages/studioai/AssinaturaPage"));
+const StudioTelas = lazyWithRetry(() => import("./pages/studioai/TelasPage"));
+const CriarContaStudio = lazyWithRetry(() => import("./pages/CriarContaStudio"));
 const ExpansaoPage = lazyWithRetry(() => import("./modules/crm/pages/portal/ExpansaoPage"));
 const BrandKitPage = lazyWithRetry(() => import("./modules/crm/pages/portal/BrandKitPage"));
 const AssetLibraryPage = lazyWithRetry(() => import("./modules/crm/pages/portal/AssetLibraryPage"));
@@ -213,6 +217,7 @@ const NotFound = lazyWithRetry(() => import("./pages/NotFound"));
 const Settings = lazyWithRetry(() => import("./pages/dashboard/Settings"));
 const AdminUsers = lazyWithRetry(() => import("./pages/dashboard/AdminUsers"));
 const MeuPerfilOwnerPage = lazyWithRetry(() => import("./pages/perfil/MeuPerfilOwnerPage"));
+const AssinantesStudioPage = lazyWithRetry(() => import("./pages/workspace/AssinantesStudioPage"));
 const MapaSobreMidiaPage = lazyWithRetry(() => import("./pages/workspace/MapaSobreMidiaPage"));
 const AtendimentoWhatsAppPage = lazyWithRetry(() => import("./pages/workspace/AtendimentoWhatsAppPage"));
 const AtendimentoCentralPage = lazyWithRetry(() => import("./pages/AtendimentoCentralPage"));
@@ -273,6 +278,8 @@ const App = () => {
                   {/* Cartaz Digital: página pública de ofertas da loja (F-179) */}
                   <Route path="/ofertas/:slug" element={<PortalOfertas />} />
                   <Route path="/conheca" element={<PaginaVendas />} />
+                  {/* F-491: produto Studio (mensalidade), página de venda com cadastro próprio */}
+                  <Route path="/criar-conta-studio" element={<CriarContaStudio />} />
                   <Route path="/auth" element={<Auth />} />
                   <Route path="/auth/corporate" element={<Auth />} />
                   <Route path="/auth/forgot-password" element={<ForgotPassword />} />
@@ -350,7 +357,7 @@ const App = () => {
 
 
                   {/* CUSTOMER PORTAL DEDICATED LAYER */}
-                  <Route path="/portal" element={<RequireApproval><CustomerPortalLayout /></RequireApproval>}>
+                  <Route path="/portal" element={<RequireApproval><PortalDoAssinante><CustomerPortalLayout /></PortalDoAssinante></RequireApproval>}>
                     <Route index element={<CustomerPortalDashboard />} />
                     <Route path="contrato" element={<ContratoVigentePage />} />
                     <Route path="pontos" element={<MeusPontosPage />} />
@@ -403,6 +410,8 @@ const App = () => {
                     <Route path="acervo" element={<StudioAcervo />} />
                     <Route path="editor-de-audio" element={<StudioEditorDeAudio />} />
                     <Route path="configuracoes" element={<StudioConfiguracoes />} />
+                    <Route path="assinatura" element={<StudioAssinatura />} />
+                    <Route path="telas" element={<StudioTelas />} />
                   </Route>
 
                   <Route path="/device-pairing" element={<DevicePairingScreen />} />
@@ -509,6 +518,7 @@ const App = () => {
                     <Route path="pontos-parceiros" element={<PontosParceirosPage />} />
                     <Route path="pontos-parceiros/:id" element={<PontoParceiroEdicaoPage />} />
                     <Route path="configuracoes" element={<Settings />} />
+                    <Route path="assinantes" element={<AssinantesStudioPage />} />
                     <Route path="mapa" element={<MapaSobreMidiaPage />} />
                     <Route path="atendimento" element={<AtendimentoWhatsAppPage />} />
                     <Route path="central-atendimento" element={<RequireApproval><AtendimentoCentralPage /></RequireApproval>} />

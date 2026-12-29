@@ -110,6 +110,11 @@ async function resolverDestinatarios(clienteId: string | null, tenantId: string)
       for (const c of principal || []) if (c.email && !destinos.includes(c.email)) destinos.push(c.email);
     }
   }
+  // F-493: assinante do Studio não tem ficha de contato: vale o e-mail do login dele.
+  if (destinos.length === 0 && clienteId) {
+    const { data: us } = await admin.from("usuarios").select("email").eq("cliente_id", clienteId).eq("ativo", true).is("deleted_at", null).limit(3);
+    for (const u of us || []) if (u.email && !destinos.includes(u.email)) destinos.push(u.email);
+  }
   if (destinos.length === 0 && tenantId) {
     const { data: tenantRow } = await admin
       .from("empresa_operadora")
@@ -119,6 +124,34 @@ async function resolverDestinatarios(clienteId: string | null, tenantId: string)
     if (tenantRow?.email) destinos.push(tenantRow.email);
   }
   return destinos.slice(0, 5);
+}
+
+// F-493: mensalidade do Studio/telas leva o botão de pagar e sai também no WhatsApp.
+// WhatsApp iniciado pela empresa exige modelo aprovado na Meta: nome no segredo WHATSAPP_TEMPLATE_COBRANCA.
+const MODELO_WA_COBRANCA = Deno.env.get("WHATSAPP_TEMPLATE_COBRANCA");
+const LINK_MENSALIDADE = "https://sobremidias.com.br/studio/assinatura";
+const BOTAO_MENSALIDADE = `<p style="margin:22px 0"><a href="${LINK_MENSALIDADE}" style="background:#4A3FE4;color:#fff;padding:12px 18px;border-radius:8px;text-decoration:none;font-weight:bold">Pagar agora com PIX</a></p>`;
+
+async function ehMensalidade(contaReceberId?: string): Promise<boolean> {
+  if (!contaReceberId) return false;
+  const { data } = await admin.from("studio_faturas").select("id").eq("conta_receber_id", contaReceberId).limit(1).maybeSingle();
+  return !!data;
+}
+
+async function avisarCobrancaNoWhatsApp(clienteId: string | null, vars: Record<string, string>): Promise<string> {
+  if (!clienteId || !whatsappLigado(MODELO_WA_COBRANCA)) return "desligado";
+  const { data: us } = await admin.from("usuarios").select("id, telefone").eq("cliente_id", clienteId).eq("ativo", true).is("deleted_at", null).limit(3);
+  const ids = (us || []).map((u: any) => u.id);
+  const { data: ps } = ids.length ? await admin.from("profiles").select("user_id, alerta_whatsapp").in("user_id", ids) : { data: [] as any[] };
+  const zap = new Map((ps || []).map((p: any) => [p.user_id, p.alerta_whatsapp]));
+  const fones = [...new Set((us || []).map((u: any) => zap.get(u.id) || u.telefone).filter(Boolean))] as string[];
+  if (!fones.length) return "sem telefone";
+  const saidas: string[] = [];
+  for (const f of fones) {
+    const w = await enviarWhatsAppModelo(f, MODELO_WA_COBRANCA, [vars.cliente_nome, vars.valor, vars.vencimento, LINK_MENSALIDADE]);
+    saidas.push(w.ok ? "ok" : `falhou: ${w.motivo}`);
+  }
+  return saidas.join(" | ");
 }
 
 function escapar(s: string): string {
@@ -247,15 +280,19 @@ async function processarJob(jobId: string): Promise<object> {
       return { ok: false, erro: "sem destinatario" };
     }
 
-    const html = renderizar(tpl?.corpo || "<p>{{cliente_nome}}, fatura {{numero_documento}} de {{valor}}.</p>", vars);
+    const mensalidade = await ehMensalidade(contaReceberId);
+    if (mensalidade && !vars.numero_documento) vars.numero_documento = "Mensalidade";
+    const html = renderizar(tpl?.corpo || "<p>{{cliente_nome}}, fatura {{numero_documento}} de {{valor}}.</p>", vars) + (mensalidade ? BOTAO_MENSALIDADE : "");
     const subject = renderizar(tpl?.assunto || "Fatura {{numero_documento}}", vars);
 
     const resultado = await enviarEmail(destinos, subject, html);
+    // Uma vez por aviso: nas novas tentativas do e-mail o WhatsApp não repete.
+    const whatsapp = mensalidade && (resultado.ok || !Number(j.tentativas)) ? await avisarCobrancaNoWhatsApp(payload.cliente_id ?? null, vars) : undefined;
 
     if (resultado.ok) {
       await admin.rpc("registrar_tentativa_job" as any, { p_job_id: j.id, p_ok: true, p_erro: null });
       await avancarSituacao(contaReceberId || "", tenantId, payload.evento_situacao, j.tipo_job);
-      return { ok: true, enviado_para: destinos };
+      return { ok: true, enviado_para: destinos, whatsapp };
     }
 
     await admin.rpc("registrar_tentativa_job" as any, { p_job_id: j.id, p_ok: false, p_erro: resultado.erro });

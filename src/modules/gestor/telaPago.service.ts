@@ -1,4 +1,5 @@
 import { supabase } from '@/integrations/supabase/client';
+import { mensagemDoErroDaFuncao } from '@/lib/erroDaFuncao';
 
 export interface CobrancaTela {
   cobranca_id: string;
@@ -45,7 +46,7 @@ export async function emitirPixDaCobranca(cobrancaId: string): Promise<string> {
   const { data, error } = await supabase.functions.invoke('inter-pix-engine', { body: { action: 'issue', cobranca_id: cobrancaId } });
   const r = (data ?? {}) as { success?: boolean; pixCopiaECola?: string; error?: string; details?: string };
   if (r.success && r.pixCopiaECola) return r.pixCopiaECola;
-  throw new Error(r.error || r.details || error?.message || 'O Banco Inter não devolveu o Pix agora. Tente de novo.');
+  throw new Error(await mensagemDoErroDaFuncao(error, data, 'O Banco Inter não devolveu o Pix agora. Tente de novo.'));
 }
 
 /** Pergunta ao Banco Inter se o Pix foi pago (e registra o pagamento quando foi). Falha aqui não é erro para o usuário. */

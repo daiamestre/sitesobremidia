@@ -31,6 +31,9 @@ export async function cadastrarComCaptcha(params: {
   fullName: string;
   companyName: string;
   redirectTo: string;
+  /** F-491: 'STUDIO' abre a assinatura mensal do Studio junto com o login */
+  produto?: 'STUDIO';
+  telefone?: string;
 }): Promise<{ error: Error | null; data: { user: User | null } | null }> {
   if (!params.token) return { error: new Error(AVISO_SEM_TOKEN), data: null };
   const r = await chamar({ acao: 'cadastrar', ...params });
