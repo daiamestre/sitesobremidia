@@ -86,7 +86,7 @@ describe('P-34: vídeo com impacto', () => {
     const painel = fs.readFileSync('src/components/studio/PainelDeImpacto.tsx', 'utf8');
     expect(painel).toContain('data-testid="modelos-de-texto"');
     expect(painel).not.toContain('assistente-frases-3d');
-    expect(fs.readFileSync('src/components/studio/PalcoDeOfertas.tsx', 'utf8')).toContain('data-testid="listra-da-troca"');
+    expect(fs.readFileSync('src/components/studio/PalcoDeOfertas.tsx', 'utf8')).toContain('<PreviaDoMotor') /* F-487: a prévia é o vídeo de verdade, já com a troca do modelo */;
   });
 
   it('o vídeo: abertura → produtos → fechamento, faixa diagonal, a trilha e os efeitos sonoros no tempo certo', () => {

@@ -82,13 +82,14 @@ describe('F-353: padrão de vídeo do dono', () => {
     const d = palcoDoProduto(produtos[0], '9:16', { ...o, movimento: { balao: 'estrela-oferta' } });
     const preco = d.camadas.find((c) => c.nome === 'Preço');
     expect(preco).toMatchObject({ tipo: 'selo', formato: 'estrela', topo: 'OFERTA!!!', valor: '23', sufixo: ',99' });
-    expect(palco).toContain('<EscolhaDoBalao atual={movimento.balao ?? null}');
-    expect(palco).toContain('data-testid="palco-secao-balao"');
+    // F-487: a troca abre outra tela, por segmento
+    expect(fs.readFileSync('src/components/studio/EscolherPorSegmento.tsx', 'utf8')).toContain('<EscolhaDoBalao atual={atual}');
+    expect(palco).toContain("cartaoDoBalao('palco-secao-balao')");
   });
 
   it('o passo a passo: logo e fundo → loja → produtos → locutor e música (sem etapa de edição)', () => {
     const ids = [...palco.matchAll(/^ {8}id: '([a-z]+)', titulo: '([^']+)'/gm)].map((m) => [m[1], m[2]]);
-    expect(ids).toEqual([['visual', 'Logo e fundo'], ['loja', 'Sua empresa'], ['produtos', 'Produtos'], ['locucao', 'Locutor e música']]);
+    expect(ids).toEqual([['visual', 'Modelo e visual'], ['loja', 'Sua empresa'], ['produtos', 'Produtos'], ['locucao', 'Locutor e música']]);
   });
 });
 

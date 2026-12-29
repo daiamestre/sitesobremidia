@@ -1,6 +1,6 @@
 /**
  * F-308 (pedido do dono, 12/11/2026): o modelo é só o ponto de partida — a pessoa troca TUDO, inclusive o FUNDO da arte
- * (background): outro fundo da galeria, uma imagem dela (enviada do aparelho), só cor, e o MOVIMENTO do fundo. O mesmo
+ * (background): outro fundo da galeria, uma imagem dela (enviada do aparelho), só cor. F-487 (dono, 29/12/2026): o "Movimento do fundo" saiu. O mesmo
  * painel no editor de encartes e no palco de ofertas. Tocar no fundo da arte (fora dos elementos) abre este painel.
  */
 import { useRef, useState } from 'react';
@@ -9,13 +9,12 @@ import { toast } from 'sonner';
 import { useAuth } from '@/contexts/AuthContext';
 import { uploadToR2 } from '@/lib/r2Upload';
 import { guardarNoAcervo } from '@/lib/studio/acervo';
-import { MOVIMENTOS_DO_FUNDO, type Animacao, type TipoDeAnimacao } from '@/lib/studio/animacao';
 import { cn } from '@/lib/utils';
 
 export interface OpcaoDeFundo { id: string; nome: string; /** a imagem certa para cada formato (em pé ou deitado) */ src: string; grupo?: string }
 
 /** Reduz a foto enviada (lado maior 1920 px, WebP) para o fundo ficar leve e nítido na TV. */
-async function fotoLeve(arquivo: File): Promise<Blob> {
+export async function fotoLeve(arquivo: File): Promise<Blob> {
   const bmp = await createImageBitmap(arquivo);
   const k = Math.min(1, 1920 / Math.max(bmp.width, bmp.height));
   const tela = document.createElement('canvas');
@@ -29,13 +28,13 @@ async function fotoLeve(arquivo: File): Promise<Blob> {
 /** F-378 (dono): o grupo com os fundos dos OUTROS segmentos fica fechado num botão com este nome, abaixo dos fundos do segmento */
 export const GALERIA_DE_FUNDOS = 'Galeria de Fundos';
 
-export function PainelDoFundo({ segmento, atual, semImagem, animacao, opcoes, deitado, aoTrocar, aoSoCor, aoMover, aoRestaurar, cor }: {
+export function PainelDoFundo({ segmento, atual, semImagem, opcoes, deitado, aoTrocar, aoSoCor, aoRestaurar, cor }: {
   /** F-310: o segmento da arte (o fundo enviado vai para o acervo dele) */ segmento?: string | null;
   /** a imagem de fundo de agora (neste formato) */ atual: string | null; semImagem?: boolean;
-  animacao?: Animacao | null; opcoes: OpcaoDeFundo[]; deitado: boolean;
+  opcoes: OpcaoDeFundo[]; deitado: boolean;
   /** trocou de fundo: `id` do fundo da galeria (ou null = imagem enviada) e a imagem deste formato */
   aoTrocar: (o: { id: string | null; src: string }) => void;
-  aoSoCor: () => void; aoMover: (a: TipoDeAnimacao | null) => void; aoRestaurar?: () => void;
+  aoSoCor: () => void; aoRestaurar?: () => void;
   /** cor por baixo do fundo (aparece quando é "só cor") */ cor?: { valor: string; mudar: (v: string) => void };
 }) {
   const { user } = useAuth();
@@ -56,7 +55,6 @@ export function PainelDoFundo({ segmento, atual, semImagem, animacao, opcoes, de
     } catch { toast.error('Não foi possível enviar a imagem. Tente de novo.'); }
     finally { setEnviando(false); }
   };
-  const mov = (animacao?.tipo ?? null) as TipoDeAnimacao | null;
   const grupos = [...new Set(opcoes.map((o) => o.grupo ?? ''))].sort((a, b) => Number(a === GALERIA_DE_FUNDOS) - Number(b === GALERIA_DE_FUNDOS));
   const [galeriaAberta, setGaleriaAberta] = useState(false);
   return (
@@ -75,16 +73,6 @@ export function PainelDoFundo({ segmento, atual, semImagem, animacao, opcoes, de
           <input type="color" value={cor.valor.startsWith('#') ? cor.valor.slice(0, 7) : '#000000'} onChange={(e) => cor.mudar(e.target.value)} className="h-9 w-16 cursor-pointer rounded-lg border border-white/15 bg-transparent" data-testid="fundo-cor" />
         </label>
       )}
-
-      <div className="space-y-1.5">
-        <p className="text-xs font-semibold text-slate-200">Movimento do fundo</p>
-        <div className="flex flex-wrap gap-1.5" role="radiogroup" aria-label="Movimento do fundo">
-          {MOVIMENTOS_DO_FUNDO.map((m) => (
-            <button key={m.id ?? 'parado'} type="button" role="radio" aria-checked={mov === m.id} onClick={() => aoMover(m.id)} data-testid={`fundo-mov-${m.id ?? 'parado'}`}
-              className={cn('h-9 rounded-full border px-3 text-xs font-semibold', mov === m.id ? 'border-[#FFD400] bg-[#FFD400]/15 text-[#FFD400]' : 'border-white/15 text-slate-200 hover:bg-white/5')}>{m.nome}</button>
-          ))}
-        </div>
-      </div>
 
       {grupos.map((g) => g === GALERIA_DE_FUNDOS && !galeriaAberta ? (
         <button key={g} type="button" onClick={() => setGaleriaAberta(true)} data-testid="galeria-de-fundos" className="flex h-10 w-full items-center justify-center gap-1.5 rounded-xl border border-[#8A2EFF]/60 text-xs font-bold text-white hover:bg-[#8A2EFF]/15">

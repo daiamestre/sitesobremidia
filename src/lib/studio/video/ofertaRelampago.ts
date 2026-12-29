@@ -1,6 +1,7 @@
 import { quadroNoTempo, type QuadroDeMovimento } from '../animacao';
-import { efeitoReal, forma, imagem, TAMANHO_DOC, texto, type Camada, type FormatoDoc } from '../documento';
+import { efeitoReal, forma, imagem, selo as seloDoPreco, TAMANHO_DOC, texto, type Camada, type FormatoDoc } from '../documento';
 import { camadasDoProduto, projetoDoCarrossel, type OpcoesDoPalco, type ProdutoNoPalco } from '../palco';
+import { balaoEscolhido, lugarDoBalao, roupaDoBalao } from './balaoDaPessoa';
 import { inicios, type ProjetoDeVideo } from './linha';
 import { brilho, estrelinha, fita, fundoOficial, onda, rodape, seloEstrela, SOBRA_DA_ONDA, tom } from './relampagoCenario';
 
@@ -197,7 +198,7 @@ export function projetoOfertaRelampago(
   const X = (x: number) => (deitado ? W * 0.545 - 0.055 * larg : (W - larg) / 2) + x * larg;
   const Y = (y: number) => (deitado ? 0.3 : 0.505) * H + (y - 0.505) * 1920 * k;
   const L = (v: number) => v * larg;
-  const P1: Caixa = deitado ? { x: 0.212 * W, y: 0.23 * H, w: 0.376 * W, h: 0.55 * H } : { x: 0.07 * W, y: 0.17 * H, w: 0.8 * W, h: 0.32 * H };
+  const P1: Caixa = deitado ? { x: 0.188 * W, y: 0.23 * H, w: 0.376 * W, h: 0.53 * H } : { x: 0.07 * W, y: 0.17 * H, w: 0.8 * W, h: 0.32 * H };
   const PX = (x: number) => P1.x + ((x - 0.07) / 0.8) * P1.w;
   const PY = (y: number) => P1.y + ((y - 0.17) / 0.32) * P1.h;
   const D = (d: number) => d * 1080 * (deitado ? 0.8 : k);
@@ -287,6 +288,10 @@ export function projetoOfertaRelampago(
   // ---------- cenário (o mesmo em todas as cenas) ----------
   const fundo = fundoOficial(W, H, cor1);
   const pe = rodape(W, H, cor1, deitado);
+  // F-487 (pedido do dono): o fundo que a pessoa escolheu entra no lugar do fundo de duas cores (a textura e as ondas são dele e saem junto)
+  const daPessoa = opcoes.ajustes?.[formato]?.['Fundo oficial'] as { src?: string; visivel?: boolean } | undefined;
+  const soCor = daPessoa?.visivel === false;
+  const fundoTrocado = !!daPessoa?.src || soCor;
   const cxOnda: Caixa = { x: 0, y: 0, w: W, h: deitado ? H : Math.round(H * SOBRA_DA_ONDA) };
   const ondaDe = new Map<string, string>();
   const camadaDaOnda = (de: 'repouso' | 'morro' | 'abre', q: number, quadros: Q[] = []) => {
@@ -294,7 +299,7 @@ export function projetoOfertaRelampago(
     if (!ondaDe.has(chave)) ondaDe.set(chave, onda(W, H, cor2, deitado, de, q));
     return anima(img('Onda do fundo', ondaDe.get(chave)!, cxOnda), quadros);
   };
-  const cenario = () => [
+  const cenario = () => soCor ? [] : daPessoa?.src ? [img('Fundo oficial', daPessoa.src, { x: 0, y: 0, w: W, h: H }, { ajuste: 'cobrir' })] : [
     img('Fundo oficial', fundo, { x: 0, y: 0, w: W, h: H }),
     img('Textura do fundo', o(deitado ? 'fundo-letras-h' : 'fundo-letras'), { x: 0, y: 0, w: W, h: H }, { opacidade: 1 }),
   ];
@@ -370,8 +375,8 @@ export function projetoOfertaRelampago(
   const produto = (p: ProdutoNoPalco, rot: number, d = { dx: 0, dy: 0 }): Camada[] =>
     !p.imagem?.url ? []
       // TV: a regra dos 3 produtos (1 na frente e 2 atrás, juntos); em pé fica 1, como na referência
-      : (deitado ? camadasDoProduto(p, { ...P1, x: P1.x + d.dx, y: P1.y + d.dy }, { ajuste: 'conter', focoY: 100, sombra: sombra(1.3) }, { tipo: 'surgir', atraso: 0, duracao: 0 }).map((c) => ({ ...c, animacao: undefined }))
-        : [img('Produto', p.imagem.url, { ...P1, x: P1.x + d.dx, y: P1.y + d.dy }, { focoY: 100, sombra: sombra(1.3) })]).map((c) => ({ ...c, rot }) as Camada);
+      : (deitado ? camadasDoProduto(p, { ...P1, x: P1.x + d.dx, y: P1.y + d.dy }, { ajuste: 'conter', focoY: 100, larguraVisivelMax: Math.round(P1.w * 0.67), sombra: sombra(1.3) }, { tipo: 'surgir', atraso: 0, duracao: 0 }).map((c) => ({ ...c, animacao: undefined }))
+        : [img('Produto', p.imagem.url, { ...P1, x: P1.x + d.dx, y: P1.y + d.dy }, { focoY: 100, larguraVisivelMax: Math.round(P1.w * 0.92), sombra: sombra(1.3) })]).map((c) => ({ ...c, rot }) as Camada);
 
   const seloDeOfertas = (cx: number, cy: number, d: number, quadros: Q[], fim: Q[] = []): Camada[] =>
     [
@@ -461,7 +466,8 @@ export function projetoOfertaRelampago(
     camadas.push(anima(img('Brilho do preço', brilho(), quad(X(0.5), Y(0.68 + desce), L(0.86), L(0.645))), primeiro ? serie(1.6, [{ a: 0 }, { a: 1 }], 0.3) : junta(chega, []), sai));
 
     // objetos atrás do produto
-    const dir = i % 2 === 1;
+    // F-489: na TV o preço fica à direita do produto, então a estrela é sempre à esquerda, longe do "R$"
+    const dir = !deitado && i % 2 === 1;
     const soltos: Solto[] = [
       { nome: 'Moeda', src: o('moeda-3'), x: PX(0.35), y: PY(0.18), d: D(0.08), b: 5, fase: 2.1 + i },
       { nome: 'Moeda', src: o('moeda-1'), x: PX(0.1), y: PY(0.29), d: D(0.14), r: -10, fase: 0.3 + i },
@@ -497,12 +503,13 @@ export function projetoOfertaRelampago(
     const revela = [{ t: tn - 0.001, a: 0, dx: -0.03 * larg, b: 18 * k }, ...serie(tn, [{ a: 0.3, dx: -0.03 * larg, b: 18 * k }, { a: 0.6, dx: -0.018 * larg, b: 11 * k }, { a: 0.85, dx: -0.008 * larg, b: 6 * k }, { a: 1, dx: -0.002 * larg, b: 2 * k }, { a: 1 }])];
     const maior = Math.max(...nl.map((l) => l.length));
     const tamNome = Math.min(duas ? (temDe ? 74 : 88) : 96, (0.86 * 1080) / (maior * 0.72 * 0.87)) * k;
+    // F-487: sobre o fundo da pessoa o nome fica branco com contorno, para ler em qualquer cor
     // na TV o nome fica embaixo do produto, no mesmo eixo dele: numa linha só quando cabe grande, senão em duas
     const cabe = (l: string[], alto: number) => Math.min(alto * H, (0.33 * W) / (Math.max(...l.map((x) => x.length)) * 0.72 * 0.87));
     const umaLinha = [nl.join(' ')];
     const nomeTv = cabe(umaLinha, 0.1) >= cabe(nl, 0.068) ? umaLinha : nl;
     const tamTv = cabe(nomeTv, nomeTv.length > 1 ? 0.068 : 0.1);
-    camadas.push(anima(deitado ? rotulo('Nome do produto', nomeTv.join('\n'), P1.x + P1.w / 2, 0.85 * H, tamTv, '#ffffff', { contorno: { cor: tom(cor1, -0.45), largura: 0.2 * tamTv }, ...relevo({ de: '#ffffff', para: '#dfe6f2' }, ladoEscuro, 6 * k), entrelinha: 1.06 }, 0.87) : rotulo('Nome do produto', nl.join('\n'), X(0.47), Y(duas ? (temDe ? 0.5455 : 0.5525) : 0.53), tamNome, tom(cor1, 0.02), { ...relevo({ de: tom(cor1, 0.02), para: tom(cor1, -0.55) }, ladoEscuro, 6 * k), entrelinha: 1.06 }, 0.87), revela, sai));
+    camadas.push(anima(deitado ? rotulo('Nome do produto', nomeTv.join('\n'), P1.x + P1.w / 2, 0.85 * H, tamTv, '#ffffff', { contorno: { cor: tom(cor1, -0.45), largura: 0.2 * tamTv }, ...relevo({ de: '#ffffff', para: '#dfe6f2' }, ladoEscuro, 6 * k), entrelinha: 1.06 }, 0.87) : rotulo('Nome do produto', nl.join('\n'), X(0.47), Y(duas ? (temDe ? 0.5455 : 0.5525) : 0.53), tamNome, fundoTrocado ? '#ffffff' : tom(cor1, 0.02), { ...(fundoTrocado ? { contorno: { cor: tom(cor1, -0.45), largura: 0.2 * tamNome }, ...relevo({ de: '#ffffff', para: '#dfe6f2' }, ladoEscuro, 6 * k) } : relevo({ de: tom(cor1, 0.02), para: tom(cor1, -0.55) }, ladoEscuro, 6 * k)), entrelinha: 1.06 }, 0.87), revela, sai));
 
     // moedas paradas no ar enquanto o preço não chega (medido no modelo: não giram, só flutuam)
     const tm = primeiro ? 1.7 : 0;
@@ -580,6 +587,18 @@ export function projetoOfertaRelampago(
       );
       numero(preco, ['Preço', 'Centavos'], t2, vermelho, '#8d0d17', sai, () => []);
       pilula(pula(3.42 + off));
+    }
+
+    // F-487: o balão que a pessoa escolheu entra no lugar do preço solto, com a mesma batida e a mesma saída
+    const balao = balaoEscolhido(opcoes.movimento?.balao, 'placa-vermelha');
+    const valor = camadas.find((c) => c.nome === 'Preço');
+    if (balao && valor) {
+      const doPreco = new Set(['Cifrão', 'Preço', 'Centavos', 'Base da unidade', 'Placa da unidade', 'Unidade', 'Por']);
+      const { i: inteiro, c: centavos } = reais(preco);
+      const onde = lugarDoBalao({ x: X(0.06), y: yb(0.6), w: L(0.8), h: L(0.4) }, balao.formato);
+      const troca = { ...seloDoPreco(onde.x, onde.y, onde.h, { topo: temDe ? tx('por', 'POR') : balao.chamada ?? '', moeda: 'R$', valor: inteiro, sufixo: `,${centavos}`, base: unidade(p.unidade) }), ...roupaDoBalao(balao), ...onde, id: valor.id, nome: 'Preço', animacao: valor.animacao } as Camada;
+      const ficam = camadas.filter((c) => !doPreco.has(c.nome));
+      camadas.splice(0, camadas.length, ...ficam, troca);
     }
 
     // selo: nasce pequeno, girado e borrado, no lado oposto ao objeto do segmento
@@ -697,7 +716,7 @@ export function projetoOfertaRelampago(
         ...c.documento,
         video: { ...c.documento.video, duracao },
         efeitos: cena.tela.length ? { tela: cena.tela.map((x) => ({ efeito: 'batida-de-preco' as const, ...x })) } : undefined,
-        camadas: cena.camadas.map((x) => ({ ...x, id: `relampago-${j}-${n++}` })),
+        camadas: cena.camadas.filter((x) => !fundoTrocado || x.nome !== 'Onda do fundo').map((x) => ({ ...x, id: `relampago-${j}-${n++}` })),
       },
     };
   });

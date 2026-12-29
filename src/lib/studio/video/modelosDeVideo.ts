@@ -6,14 +6,16 @@
 import { comEfeitosDoFundo } from '@/lib/studio/video/efeitosDosFundos';
 import { efeitoReal, forma as camadaDeForma, imagem, TAMANHO_DOC, texto as camadaDeTexto, type Camada, type Documento, type FormatoDoc } from '../documento';
 import { coreografia, duracaoDoVideo, temAnimacao, type TipoDeAnimacao } from '../animacao';
-import { capaDoEncarte, capaDoPalco, type CapaEmVideo } from '../capasEmVideo';
+import { capaDoEncarte, capaDoPalco, capaEmVideo, chaveDaCapaDoModelo, type CapaEmVideo } from '../capasEmVideo';
 import { documentoDoEncarteOficial, encartesDoSegmento, formatosDoEncarte } from '../encartesOficiais';
 import type { LogoDaPasta } from '../logos';
 import { LOGOS_DE_PROMOCAO } from '../logosDePromocao';
 import { DURACAO_DA_SUBIDA, SONS, type ImpactoDoPalco, type SomNoVideo } from '../impacto';
-import { EFEITOS_DO_PALCO, fundoServeNoFormato, fundosDoSegmento, projetoDoCarrossel, type EstiloDeBalao, type MovimentoDoPalco, type OpcoesDoPalco, type ProdutoNoPalco, type SegmentoDoStudio } from '../palco';
+import { avisoLegal, EFEITOS_DO_PALCO, fundoServeNoFormato, fundosDoSegmento, projetoDoCarrossel, type EstiloDeBalao, type MovimentoDoPalco, type OpcoesDoPalco, type ProdutoNoPalco, type SegmentoDoStudio } from '../palco';
 import type { EfeitoDeTela } from '../efeitosDeTela';
 import { duracaoDoClipe, inicios, transicaoEntre, type ProjetoDeVideo, type TipoDeTransicao } from './linha';
+import { comMedidasDaPessoa } from './ajustesNoModelo';
+import { comBalaoDaPessoa } from './balaoDaPessoa';
 import { exemploDaRelampago, ID_OFERTA_RELAMPAGO, projetoOfertaRelampago } from './ofertaRelampago';
 import { camposDeTexto, comTextosDaPessoa, TEXTOS_DA_RELAMPAGO, type CampoDeTexto } from './textosDoVideo';
 import { fechamentoDoModelo, fitaDoModelo, fraseDoModelo, textoDoModelo } from './frasesDosModelos';
@@ -226,54 +228,57 @@ export interface EstiloDoConcorrente {
 }
 const ACOUGUE = ['promocao-sexta-da-carne-brasa', 'promocao-ofertao-da-carne', 'promocao-semana-do-acougue', 'promocao-festival-acougue'];
 const HORTI = ['promocao-feirinha-do-hortifruti-verde-amarelo'];
+/** F-487 (pedido do dono): o produto fica na tela tempo de ver a animação, reconhecer o produto e ler o preço. O preço só assenta até 1,6 s
+ * depois do corte e o efeito de saída come o último meio segundo: com 6 s sobram mais de 3,5 s com tudo parado e legível. */
+export const SEGUNDOS_PARA_LER = 6;
 export const ESTILOS_DOS_CONCORRENTES: EstiloDoConcorrente[] = [
   {
     id: 'video-explosao-de-fogo', nome: 'Queima de Estoque', descricao: 'A logo chega com explosão curta que vira fumaça e pisca; a sua logo cai e chacoalha a tela com faíscas; a frase prata bate e o fogo sobe trazendo cada produto girando',
     logos: ['promocao-operacao-detona-preco', 'promocao-saldao-de-ofertas', 'promocao-show-de-ofertas'],
     logosDoSegmento: { acougue: ACOUGUE, hortifruti: HORTI }, entradaDaLogo: 'martelo',
-    fundo: /fogo|black|preto|escuro|noite/i, segundos: 3.5, balao: 'placa-dourada', troca: 'fogo', produtos: 5,
+    fundo: /fogo|black|preto|escuro|noite/i, segundos: SEGUNDOS_PARA_LER, balao: 'placa-dourada', troca: 'fogo', produtos: 5,
     impacto: { modeloDeTexto: 'super-ouro', queda: true, reais: true, camera: true, fim: 'loja' },
   },
   {
     id: 'video-vidro-quebrando', nome: 'Concreto quebrando', descricao: 'A logo chega gigante, diminui e bate quebrando a parede de concreto; a bola de fogo vira um anel de fumaça; a cada produto a logo passa gigante na frente da tela e o produto entra com impacto e etiqueta de preço',
     logos: ['promocao-esquenta-black-friday-preta', 'promocao-preco-baixo-e-aqui', 'promocao-super-ofertas'],
     logosDoSegmento: { acougue: ['promocao-quarta-das-carnes', ...ACOUGUE], hortifruti: HORTI }, entradaDaLogo: 'martelo',
-    fundo: /black|preto|escuro|noite|fogo|vermelho/i, segundos: 3.5, balao: 'placa-vermelha', troca: 'cacos', produtos: 5,
+    fundo: /black|preto|escuro|noite|fogo|vermelho/i, segundos: SEGUNDOS_PARA_LER, balao: 'placa-vermelha', troca: 'cacos', produtos: 5,
     impacto: { modeloDeTexto: 'aco-polido', queda: true, reais: true, camera: true },
   },
   {
     id: 'video-onda-de-choque', nome: 'Onda de choque', descricao: 'A frase vem de longe com raio e sirene, depois a logo cai balançando com onda de energia; cada produto sobe na onda',
     logos: ['promocao-fim-de-semana-de-ofertas', 'promocao-fecha-mes', 'promocao-mega-oferta-azul'],
     logosDoSegmento: { acougue: ['promocao-sabado-da-carne', ...ACOUGUE], hortifruti: HORTI }, entradaDaLogo: 'cair-do-ceu',
-    fundo: /alerta|sirene|azul/i, segundos: 2.5, balao: 'placa-amarela', troca: 'energia', produtos: 6,
+    fundo: /alerta|sirene|azul/i, segundos: SEGUNDOS_PARA_LER, balao: 'placa-amarela', troca: 'energia', produtos: 6,
     impacto: { modeloDeTexto: 'luz-3d', queda: true, sirene: true, reais: true, camera: true },
   },
   {
     id: 'video-explosao-de-cinema', nome: 'Explosão de cinema', descricao: 'A frase chega gigante com explosão de cinema e fumaça, depois a logo bate com bola de fogo; a explosão abre cada oferta',
     logos: ['promocao-melhor-preco-da-cidade', 'promocao-sempre-o-menor-preco', 'promocao-oferta-do-dia'],
     logosDoSegmento: { acougue: ['promocao-sexta-da-carne-touro', ...ACOUGUE], hortifruti: HORTI }, entradaDaLogo: 'martelo',
-    fundo: /fogo|escuro|preto/i, segundos: 3.5, balao: 'oval-vermelho', troca: 'cinema', produtos: 4,
+    fundo: /fogo|escuro|preto/i, segundos: SEGUNDOS_PARA_LER, balao: 'oval-vermelho', troca: 'cinema', produtos: 4,
     impacto: { modeloDeTexto: 'cinema-3d', queda: true, reais: true, camera: true, explosao: true },
   },
   {
     id: 'video-encarte-explosivo', nome: 'Encarte explosivo', descricao: 'A logo encolhe na tela e a frase sobe; o encarte do segmento com todos os preços entra e sai por explosão de fogo',
     logos: ['promocao-ofertas-da-semana-verde', 'promocao-oferta-do-dia'],
     logosDoSegmento: { acougue: ['promocao-ofertas-do-acougue', ...ACOUGUE], hortifruti: HORTI }, entradaDaLogo: 'chegar-gigante',
-    segundos: 2, balao: 'placa-vermelha', troca: 'explosao', produtos: 8, comEncarte: true,
+    segundos: SEGUNDOS_PARA_LER, balao: 'placa-vermelha', troca: 'explosao', produtos: 8, comEncarte: true,
     impacto: { modeloDeTexto: 'bold-3d', queda: true, reais: true, camera: true },
   },
   {
     id: 'video-festa-de-ofertas', nome: 'Festa de ofertas', descricao: 'A logo sobe flutuando, a frase quica e cai confete; cada produto entra num giro desfocado com confete, sem fogo (ótimo para hortifrúti)',
     logos: ['promocao-dia-de-economizar-muito', 'promocao-ofertas-do-dia-verde', 'promocao-show-de-ofertas-luzes'],
     logosDoSegmento: { acougue: ['promocao-domingo-da-carne', ...ACOUGUE], hortifruti: HORTI }, entradaDaLogo: 'subir',
-    fundo: /neon|alerta/i, segundos: 2.5, balao: 'placa-verde', troca: 'confete', produtos: 5,
+    fundo: /neon|alerta/i, segundos: SEGUNDOS_PARA_LER, balao: 'placa-verde', troca: 'confete', produtos: 5,
     impacto: { modeloDeTexto: 'pipoca', queda: true, reais: true },
   },
   {
     // F-463 (referência r03, vídeo vermelho de Natal)
     id: 'video-natal-vermelho', nome: 'Natal vermelho', descricao: 'A logo de Natal vem gigante e estoura em estrelas douradas; a tela gira e cada produto chega grande ao lado da placa com guirlanda',
     logos: ['promocao-natal-de-ofertas-guirlanda', 'promocao-natal-de-ofertas-coroa', 'promocao-natal-de-ofertas-verde'], entradaDaLogo: 'martelo',
-    fundo: /natal-vermelho/i, segundos: 3.5, balao: 'placa-vermelha', troca: 'natal', produtos: 4,
+    fundo: /natal-vermelho/i, segundos: SEGUNDOS_PARA_LER, balao: 'placa-vermelha', troca: 'natal', produtos: 4,
     impacto: { modeloDeTexto: 'ouro-real', queda: true, reais: true },
   },
   {
@@ -281,7 +286,7 @@ export const ESTILOS_DOS_CONCORRENTES: EstiloDoConcorrente[] = [
     id: ID_OFERTA_RELAMPAGO, nome: 'Oferta Relâmpago', descricao: 'Fundo em duas cores que você escolhe, alimentos reais do seu segmento com moedas de ouro voando, selo dourado e o preço 3D que estoura das moedas',
     logos: ['promocao-operacao-detona-preco', 'promocao-super-ofertas'],
     logosDoSegmento: { acougue: ['promocao-ofertas-do-acougue', ...ACOUGUE], hortifruti: HORTI }, entradaDaLogo: 'martelo',
-    segundos: 5, balao: 'placa-vermelha', troca: 'energia', produtos: 4,
+    segundos: SEGUNDOS_PARA_LER, balao: 'placa-vermelha', troca: 'energia', produtos: 4,
     impacto: { modeloDeTexto: 'bold-3d', queda: true, reais: true },
   },
 ];
@@ -691,8 +696,8 @@ function comProdutosEmFogo(clipes: ProjetoDeVideo['clipes'], formato: FormatoDoc
       // (focoY 0): produto pequeno (leite) sobe e aparece inteiro; produto alto (óleo) tem altura máxima de 46% da tela, para o rótulo
       // e a marca ficarem ACIMA do balão. A área da caixa é a mesma de antes (pacote do tamanho medido no v24), só mais larga.
       const fh = Math.round(H * 0.46), fw = Math.round((W * 0.5 * 1.6 * H * 0.45 * 1.15) / fh), topo = Math.round(H * 0.335);
-      const lado = (nome: string, lado: -1 | 1, atraso: number): Camada => ({ ...prod, src: fotoDeTras(camadas, nome, prod.src), id: `${prod.id}-${nome.replace(' ', '')}`, nome, focoX: 50, focoY: 0, w: Math.round(fw * 0.95), h: Math.round(fh * 0.95), x: Math.round(W / 2 + lado * W * 0.14 - fw * 0.475), y: Math.round(topo + fh * 0.02), animacao: prod.animacao ? { ...prod.animacao, atraso: prod.animacao.atraso + atraso } : prod.animacao });
-      const frente: Camada = { ...prod, focoX: 50, focoY: 0, w: fw, h: fh, x: Math.round(W / 2 - fw / 2), y: topo };
+      const lado = (nome: string, lado: -1 | 1, atraso: number): Camada => ({ ...prod, src: fotoDeTras(camadas, nome, prod.src), id: `${prod.id}-${nome.replace(' ', '')}`, nome, focoX: 50, focoY: 0, larguraVisivelMax: Math.round(W * 0.62), w: Math.round(fw * 0.95), h: Math.round(fh * 0.95), x: Math.round(W / 2 + lado * W * 0.14 - fw * 0.475), y: Math.round(topo + fh * 0.02), animacao: prod.animacao ? { ...prod.animacao, atraso: prod.animacao.atraso + atraso } : prod.animacao });
+      const frente: Camada = { ...prod, focoX: 50, focoY: 0, larguraVisivelMax: Math.round(W * 0.66), w: fw, h: fh, x: Math.round(W / 2 - fw / 2), y: topo };
       const d = Math.round(Math.min(W * 0.41, H * 0.26));
       const nomeTxt = camadas.find((x) => x.nome === 'Nome do produto');
       const unidade = unidadeDoNome(nomeTxt && nomeTxt.tipo === 'texto' ? nomeTxt.texto : '');
@@ -704,7 +709,7 @@ function comProdutosEmFogo(clipes: ProjetoDeVideo['clipes'], formato: FormatoDoc
         if (x.nome === 'Preço') continue;
         if (x.nome === 'Logo do palco') { const e = Math.min(1, (H * 0.2) / x.h); lista.push({ ...x, w: Math.round(x.w * e), h: Math.round(x.h * e), x: Math.round(W / 2 - (x.w * e) / 2), y: Math.round(H * 0.012) }); continue; }
         // (v24: o nome fica ACIMA dos produtos, em letra pequena numa linha, e por cima de tudo — antes ficava escondido atrás dos pacotes)
-        if (x.nome === 'Nome do produto' && x.tipo === 'texto') { nomeFinal = { ...x, acimaDoProduto: false, tamanho: Math.round(H * 0.028), h: Math.round(H * 0.05), w: Math.round(W * 0.9), x: Math.round(W * 0.05), y: Math.round(H * 0.3 - H * 0.025) }; continue; }
+        if (x.nome === 'Nome do produto' && x.tipo === 'texto') { nomeFinal = { ...x, acimaDoProduto: false, caber: true, tamanho: Math.round(H * 0.028), h: Math.round(H * 0.05), w: Math.round(W * 0.9), x: Math.round(W * 0.05), y: Math.round(H * 0.3 - H * 0.025) }; continue; }
         if (x.nome === 'Botão') { lista.push({ ...x, y: Math.round(H * 0.875) }); continue; }
         lista.push(x);
       }
@@ -726,7 +731,8 @@ function comProdutosEmFogo(clipes: ProjetoDeVideo['clipes'], formato: FormatoDoc
     }
     const vivo: Camada[] = [
       { ...efeitoReal('Faíscas no ar (efeito)', 'brasas', 0, 0, W, H, { inicio: 0, velocidade: 1.3, repetir: true, mistura: 'lighter', opacidade: 0.8 }), id: `faiscas-${k}` },
-      { ...efeitoReal('Fogo baixo no pé (efeito)', 'fogo-subindo', 0, Math.round(H * 0.72), W, Math.round(H * 0.28), { inicio: 0, velocidade: 1, repetir: true, mistura: 'lighter', ancora: 'baixo', opacidade: 0.75 }), id: `fogo-baixo-${k}` },
+      // na TV a parede de fogo ocupa a largura toda; a filmagem de pé cortada virava um retângulo de fogo num lado só
+      { ...efeitoReal('Fogo baixo no pé (efeito)', W > H ? 'parede-de-fogo' : 'fogo-subindo', 0, Math.round(H * (W > H ? 0.14 : 0.72)), W, W > H ? H : Math.round(H * 0.28), { inicio: 0, velocidade: 1, repetir: true, mistura: 'lighter', ancora: 'baixo', opacidade: 0.75 }), id: `fogo-baixo-${k}` },
     ];
     return { ...c, documento: { ...c.documento, camadas: [...arrumadas.slice(0, iFundo), ...vivo, ...arrumadas.slice(iFundo)] } };
   });
@@ -769,6 +775,9 @@ export function comProdutosNoConcreto(clipes: ProjetoDeVideo['clipes'], formato:
     // a cena começa depois que a logo da troca vai embora (ou logo no início, na 1ª cena)
     const troca = camadas.find((x) => x.id?.startsWith('logo-na-troca-entra'))?.animacao?.saida;
     const base = troca?.em != null ? +(troca.em + troca.duracao - 0.05).toFixed(3) : clipes[k - 1]?.transicao?.tipo === 'chacoalha-longa' ? CORTE_DA_CHACOALHA : 0.15;
+    // na TV as logos e o botão ficam na altura da logo gigante: só aparecem depois que ela passa
+    const naTv = W > H && troca?.em != null;
+    const daLogo = naTv ? { tipo: 'surgir' as const, atraso: base, duracao: 0.2, depois: null } : { tipo: 'respirar' as const, atraso: 0, duracao: 0.4, depois: null };
     const tempos: number[] = [];
     const bate = (x: { w: number; h: number }, atraso: number, dur: number, depois: TipoDeAnimacao | null) => {
       const e = Math.min(7, Math.max(2.4, 1.35 * Math.min(W / x.w, H / x.h)));
@@ -782,12 +791,12 @@ export function comProdutosNoConcreto(clipes: ProjetoDeVideo['clipes'], formato:
         // F-452 (dono): igual ao modelo aprovado do fogo — 3 unidades juntas (uma na frente, duas dos lados), entrando com impacto
         const fh = Math.round(H * 0.44), fw = Math.round((W * 0.5 * 1.6 * H * 0.45 * 1.15) / fh), topo = Math.round(H * 0.27);
         const ani0 = bate({ w: W * 0.8, h: fh }, base, 0.3, 'respirar');
-        const lado = (nome: string, l: -1 | 1): Camada => ({ ...x, src: fotoDeTras(camadas, nome, x.src), id: `${x.id}-${nome.replace(' ', '')}`, nome, focoX: 50, focoY: 0, w: Math.round(fw * 0.95), h: Math.round(fh * 0.95), x: Math.round(W / 2 + l * W * 0.14 - fw * 0.475), y: Math.round(topo + fh * 0.02), animacao: { ...ani0, origem: { ...ani0.origem, cx: W / 2 + l * W * 0.14 } } });
-        lista.push(lado('Produto 2', -1), lado('Produto 3', 1), { ...x, focoX: 50, focoY: 0, w: fw, h: fh, x: Math.round(W / 2 - fw / 2), y: topo, animacao: ani0 });
+        const lado = (nome: string, l: -1 | 1): Camada => ({ ...x, src: fotoDeTras(camadas, nome, x.src), id: `${x.id}-${nome.replace(' ', '')}`, nome, focoX: 50, focoY: 0, larguraVisivelMax: Math.round(W * 0.62), w: Math.round(fw * 0.95), h: Math.round(fh * 0.95), x: Math.round(W / 2 + l * W * 0.14 - fw * 0.475), y: Math.round(topo + fh * 0.02), animacao: { ...ani0, origem: { ...ani0.origem, cx: W / 2 + l * W * 0.14 } } });
+        lista.push(lado('Produto 2', -1), lado('Produto 3', 1), { ...x, focoX: 50, focoY: 0, larguraVisivelMax: Math.round(W * 0.66), w: fw, h: fh, x: Math.round(W / 2 - fw / 2), y: topo, animacao: ani0 });
         continue;
       }
-      if (x.nome === 'Logo do palco') { const e = Math.min(1, (H * 0.13) / x.h), w = Math.round(x.w * e), h = Math.round(x.h * e); lista.push({ ...x, w, h, x: Math.round(W * 0.03), y: Math.round(H * 0.02), animacao: { tipo: 'respirar' as const, atraso: 0, duracao: 0.4, depois: null } }); continue; }
-      if (x.nome === 'Nome do produto' && x.tipo === 'texto') { const w = Math.round(W * 0.9), h = Math.round(H * 0.055); lista.push({ ...x, acimaDoProduto: false, tamanho: Math.round(H * 0.03), h, w, x: Math.round(W * 0.05), y: Math.round(H * 0.2), animacao: { tipo: 'surgir' as const, atraso: +(base + 0.2).toFixed(3), duracao: 0.2, depois: null } }); continue; }
+      if (x.nome === 'Logo do palco') { const e = Math.min(1, (H * 0.13) / x.h), w = Math.round(x.w * e), h = Math.round(x.h * e); lista.push({ ...x, w, h, x: Math.round(W * 0.03), y: Math.round(H * 0.02), animacao: daLogo }); continue; }
+      if (x.nome === 'Nome do produto' && x.tipo === 'texto') { const w = Math.round(W * 0.9), h = Math.round(H * 0.055); lista.push({ ...x, acimaDoProduto: false, caber: true, tamanho: Math.round(H * 0.03), h, w, x: Math.round(W * 0.05), y: Math.round(H * 0.2), animacao: { tipo: 'surgir' as const, atraso: +(base + 0.2).toFixed(3), duracao: 0.2, depois: null } }); continue; }
       if (x.nome === 'Preço' && x.tipo === 'selo') {
         // deitado e quadrado: o preço cabe acima do botão (em pé continua igual ao aprovado)
         const h = Math.round(Math.min(W * 0.3, H * 0.22)), w = Math.round(h * 2.2);
@@ -796,12 +805,12 @@ export function comProdutosNoConcreto(clipes: ProjetoDeVideo['clipes'], formato:
           animacao: bate({ w, h }, base + 0.22, 0.24, 'pulsar'), sombra: { cor: 'rgba(0,0,0,.55)', desfoque: 26, dx: 0, dy: 12 } });
         continue;
       }
-      if (x.nome === 'Botão') { lista.push({ ...x, y: Math.round(H * 0.9) }); continue; }
+      if (x.nome === 'Botão') { lista.push({ ...x, y: Math.round(H * 0.9), ...(naTv ? { animacao: { tipo: 'surgir' as const, atraso: +(base + 0.46).toFixed(3), duracao: 0.2, depois: 'pulsar' as const } } : {}) } as Camada); continue; }
       lista.push(x);
     }
     if (logoDoCliente && !lista.some((x) => x.nome === 'Logo do estabelecimento')) {
       const lw = Math.round(W * 0.24), lh = Math.round(H * 0.12);
-      lista.push({ ...imagem('Logo do estabelecimento', logoDoCliente, Math.round(W * 0.97 - lw), Math.round(H * 0.02), lw, lh, { ajuste: 'conter' }), id: `logo-loja-${k}`, animacao: { tipo: 'respirar' as const, atraso: 0, duracao: 0.4, depois: null } });
+      lista.push({ ...imagem('Logo do estabelecimento', logoDoCliente, Math.round(W * 0.97 - lw), Math.round(H * 0.02), lw, lh, { ajuste: 'conter' }), id: `logo-loja-${k}`, animacao: daLogo });
     }
     // cada objeto que bate dá um soco curto na tela (sem chacoalhar)
     const tela = [...(c.documento.efeitos?.tela ?? []), ...[...new Set(tempos)].map((t, i) => ({ efeito: 'soco-de-zoom' as const, em: t, dur: 0.16, forca: i === 0 ? 0.3 : 0.18 }))];
@@ -829,25 +838,30 @@ export function comTrocasDeGiro(clipes: ProjetoDeVideo['clipes'], forca = 1): Pr
 /** F-463: o encerramento é do usuário: a campanha grande, a frase dele e a logo da loja, sem encostar nas bordas */
 function fechamentoDoNatal(camadas: Camada[], W: number, H: number, logoDoCliente: string | null): Camada[] {
   const deitado = W > H, com = !!logoDoCliente, caixa = (w: number, h: number, y: number, cx = 0.5) => ({ x: Math.round(W * cx - (W * w) / 2), y: Math.round(H * y), w: Math.round(W * w), h: Math.round(H * h) });
-  const lista = camadas.map((x): Camada => {
-    if (x.nome === 'Logo do início') return { ...x, ...(deitado ? caixa(0.42, 0.56, 0.05, com ? 0.72 : 0.5) : caixa(0.92, com ? 0.42 : 0.5, com ? 0.05 : 0.1)) } as Camada;
+  /* uma só logo da loja no fechamento */ const lista = camadas.filter((x) => !(com && x.nome === 'Logo do estabelecimento')).map((x): Camada => {
+    if (x.nome === 'Logo do início') return { ...x, ...(deitado ? caixa(0.46, 0.57, 0.05) : caixa(0.92, com ? 0.42 : 0.5, com ? 0.05 : 0.1)) } as Camada;
     if (x.nome === 'Frase do fechamento') return { ...x, ...(x.tipo === 'texto' && x.opcoesLetras && !x.opcoesLetras.cor ? { opcoesLetras: { ...x.opcoesLetras, cor: '#ffd21f', contorno: x.opcoesLetras.contorno ?? '#7a0a0a', cor2: x.opcoesLetras.cor2 ?? '#ffffff', contorno2: x.opcoesLetras.contorno2 ?? '#7a0a0a' } } : {}), ...(deitado ? caixa(0.6, 0.18, 0.64) : caixa(0.84, 0.11, com ? 0.49 : 0.63)) } as Camada;
     if (x.nome === 'Botão') return { ...x, y: Math.round(H * (deitado ? 0.86 : 0.88)) };
     return x;
   });
-  if (com) lista.push({ ...imagem('Logo do estabelecimento', logoDoCliente!, 0, 0, 10, 10, { ajuste: 'conter' }), ...(deitado ? caixa(0.36, 0.42, 0.12, 0.26) : caixa(0.72, 0.21, 0.635)), id: 'logo-loja-fim', animacao: { tipo: 'zoom', atraso: 0.45, duracao: 0.4, depois: 'respirar' } } as Camada);
+  if (com) lista.push({ ...imagem('Logo do estabelecimento', logoDoCliente!, 0, 0, 10, 10, { ajuste: 'conter' }), ...(deitado ? caixa(0.22, 0.2, 0.03, 0.135) : caixa(0.72, 0.21, 0.635)), id: 'logo-loja-fim', animacao: { tipo: 'zoom', atraso: 0.45, duracao: 0.4, depois: 'respirar' } } as Camada);
   return lista;
 }
 /** "Óleo de soja 900 ml": o número e a unidade nunca se separam na quebra de linha */
 const quantidadeJunta = (s: string) => s.replace(/(\d) (?=[a-zA-Z]{1,3}\b)/g, '$1\u00a0');
 /** Pedido do dono (29/12/2026), só na TV: loja no canto esquerdo, campanha no direito, produto grande no centro,
  *  preço à direita e o nome à esquerda, em quantas linhas derem a letra maior, sempre centralizado. */
-export function nomeNaEsquerda(nome: string, W: number, H: number, porLetra = 0.6) {
-  const w = W * 0.28, p = nome.replace(/\n/g, ' ').trim().split(/ +/); let melhor = { t: 0, l: [nome] };
+// largura de verdade de cada letra da fonte larga (medida na folha da farmácia): com a média de 0,6 "SHAMPOO" e "HIDRATANTE" passavam da borda
+const larguraDaLinha = (l: string) => [...l].reduce((t, c) => t + (/[MW]/i.test(c) ? 0.96 : /[I1.,'!]/i.test(c) ? 0.4 : /\s/.test(c) ? 0.28 : 0.76), 0);
+/** F-488: na TV o nome termina em 30% da tela e o balão começa perto de 70%. Os 3 produtos juntos (um na frente, dois atrás) cabem nesse
+ *  meio mesmo quando a embalagem é larga (hambúrguer, pizza, ração): antes a caixa cobria o nome. */
+const LARGURA_DO_PRODUTO_NA_TV = 0.275;
+export function nomeNaEsquerda(nome: string, W: number, H: number, escala = 1, caixa = { w: W * 0.28, maior: H * 0.115, alto: H * 0.4 }) {
+  const w = caixa.w, p = nome.replace(/\n/g, ' ').trim().split(/ +/); let melhor = { t: 0, l: [nome] };
   for (let mascara = 0; mascara < 1 << Math.min(p.length - 1, 8); mascara++) {
     const l = [p[0]];
     for (let j = 1; j < p.length; j++) if (mascara & (1 << (j - 1))) l.push(p[j]); else l[l.length - 1] += ` ${p[j]}`;
-    const t = Math.min(H * 0.115, w / (Math.max(...l.map((q) => q.length)) * porLetra), (H * 0.4) / (l.length * 1.1));
+    const t = Math.min(caixa.maior, w / (Math.max(...l.map(larguraDaLinha)) * escala), caixa.alto / (l.length * 1.1));
     if (t > melhor.t * 1.02) melhor = { t, l };
   }
   const h = melhor.t * 1.1 * melhor.l.length;
@@ -877,14 +891,16 @@ export function comProdutosNoNatal(clipes: ProjetoDeVideo['clipes'], formato: Fo
         lista.push({ ...x, w, h, x: Math.round(deitado ? W * 0.985 - w : (W - w) / 2), y: Math.round(H * (deitado ? 0.02 : 0.065)), animacao: vivo }); continue;
       }
       if (x.nome === 'Produto' && x.tipo === 'imagem') {
-        const fh = Math.round(H * (deitado ? 0.74 : 0.48)), fw = deitado ? Math.round(W * 0.32) : Math.round((W * 0.5 * 1.6 * H * 0.45 * 1.06) / fh), cx = W * (deitado ? 0.5 : 0.32), topo = Math.round(H * (deitado ? 0.16 : 0.41));
+        const fh = Math.round(H * (deitado ? 0.74 : 0.48)), fw = deitado ? Math.round(W * LARGURA_DO_PRODUTO_NA_TV) : Math.round((W * 0.5 * 1.6 * H * 0.45 * 1.06) / fh), cx = W * (deitado ? 0.5 : 0.32), topo = Math.round(H * (deitado ? 0.16 : 0.41));
         // F-484 (regra do dono): 3 unidades aqui também — uma na frente e duas atrás, juntas, sem encostar na placa do preço
         const passo = W * (deitado ? 0.06 : 0.075), meio = cx - W * 0.005;
-        const lado = (nome: string, l: -1 | 1): Camada => ({ ...x, src: fotoDeTras(camadas, nome, x.src), id: `${x.id}-${nome.replace(' ', '')}`, nome, focoX: 50, focoY: 0, w: Math.round(fw * 0.94), h: Math.round(fh * 0.94), x: Math.round(meio + l * passo - fw * 0.47), y: Math.round(topo + fh * 0.02), animacao: vivo });
-        lista.push(lado('Produto 2', -1), lado('Produto 3', 1), { ...x, focoX: 50, focoY: 0, w: fw, h: fh, x: Math.round(meio - fw / 2), y: topo, animacao: vivo });
+        // F-489: produto largo (caixa, sorvete, banana) para antes do nome, que fica à direita
+        const larguraVisivelMax = deitado ? undefined : Math.round(W * 0.46);
+        const lado = (nome: string, l: -1 | 1): Camada => ({ ...x, larguraVisivelMax: larguraVisivelMax && larguraVisivelMax * 0.94, src: fotoDeTras(camadas, nome, x.src), id: `${x.id}-${nome.replace(' ', '')}`, nome, focoX: 50, focoY: deitado ? 50 : 0, w: Math.round(fw * 0.94), h: Math.round(fh * 0.94), x: Math.round(meio + l * passo - fw * 0.47), y: Math.round(topo + fh * 0.02), animacao: vivo });
+        lista.push(lado('Produto 2', -1), lado('Produto 3', 1), { ...x, larguraVisivelMax, focoX: 50, focoY: deitado ? 50 : 0, w: fw, h: fh, x: Math.round(meio - fw / 2), y: topo, animacao: vivo });
         continue;
       }
-      if (x.nome === 'Nome do produto' && x.tipo === 'texto') { if (deitado) { lista.push({ ...x, fonte: 'anton', acimaDoProduto: false, ...nomeNaEsquerda(quantidadeJunta(x.texto), W, H, 0.5), animacao: vivo }); continue; } const h = Math.round(H * 0.1), w = Math.round(W * 0.4); lista.push({ ...x, fonte: 'anton', texto: quantidadeJunta(x.texto), acimaDoProduto: false, tamanho: Math.round(H * 0.031), w, h, x: Math.round(W * 0.975 - w), y: Math.round(py + ph * 0.01 - h), animacao: vivo }); continue; }
+      if (x.nome === 'Nome do produto' && x.tipo === 'texto') { if (deitado) { lista.push({ ...x, fonte: 'anton', acimaDoProduto: false, ...nomeNaEsquerda(quantidadeJunta(x.texto), W, H, 0.72), animacao: vivo }); continue; } const nome = nomeNaEsquerda(quantidadeJunta(x.texto), W, H, 0.72, { w: W * 0.35, maior: H * 0.036, alto: H * 0.13 }), { w, h } = nome; lista.push({ ...x, fonte: 'anton', acimaDoProduto: false, ...nome, caber: true, x: Math.round(W * 0.975 - w), y: Math.round(py + ph * 0.01 - h), animacao: vivo }); continue; }
       if (x.nome === 'Preço' && x.tipo === 'selo') {
         lista.push({ ...imagem('Placa de Natal', '/studio/palco/placa-natal-guirlanda.webp', px, py, pw, ph, { ajuste: 'conter' }), id: `placa-natal-${k}`, animacao: vivo });
         const w = Math.round(pw * 0.75), h = Math.round(ph * 0.35);
@@ -936,6 +952,8 @@ export function modelosDoSegmento(seg: string): ModeloDeVideo[] {
 const doExemplo = (p: ProdutoDeExemplo): ProdutoNoPalco => ({ nome: p.nome, preco: p.preco, precoDe: null, unidade: p.unidade, imagem: { url: p.src, fonte: 'MARCA', recortada: true } });
 
 /** segmento sem exemplo e catálogo fora do ar: um produto em branco para o usuário trocar (nunca foto de fora) */
+/** F-488: estes segmentos usam os fundos de outra pasta; a cápsula diz o nome do segmento da pessoa, não o da pasta emprestada */
+const ROTULO_DO_SEGMENTO: Record<string, string> = { lanches: 'LANCHES', construcao: 'CONSTRUÇÃO', moveis: 'MÓVEIS', servicos: 'OFERTAS', 'sobre-midia': 'SOBRE MÍDIA' };
 const SEM_EXEMPLO: ProdutoNoPalco = { nome: 'Seu produto', preco: 9.99, precoDe: null, unidade: null, imagem: null };
 
 const logoDoSegmento = (s: SegmentoDeVideo): LogoDaPasta => {
@@ -944,7 +962,7 @@ const logoDoSegmento = (s: SegmentoDeVideo): LogoDaPasta => {
 };
 type EncarteDoStudio = ReturnType<typeof encartesDoSegmento>[number];
 const documentoAnimado = (encarte: EncarteDoStudio, lista: ProdutoNoPalco[], logo: LogoDaPasta, formato: FormatoDoc) => {
-  const base = documentoDoEncarteOficial(encarte, lista.map((p, i) => ({ id: `exemplo-${i}`, obs: null, ...p })), { logoDoEncarte: logo }, formato);
+  const base = documentoDoEncarteOficial(encarte, lista.map((p, i) => ({ id: `exemplo-${i}`, obs: null, ...p })), { logoDoEncarte: logo, todos: true }, formato);
   return temAnimacao(base) ? base : coreografia(base);
 };
 
@@ -961,11 +979,14 @@ export const tamanhosDoEncarte = (id: string, seg: string): FormatoDoc[] => {
   return e ? [...formatosDoEncarte(e)] as FormatoDoc[] : [];
 };
 
+/** a amostra mostra 3 produtos, cada um com o tempo inteiro de leitura */
+const PRODUTOS_DA_AMOSTRA = 3;
 /** Monta o vídeo pronto para editar. `produtos`: os do catálogo do sistema, quando o segmento não tem exemplo fixo. */
 export function projetoDoModeloDeVideo(id: string, seg: string, produtos?: ProdutoNoPalco[], formato: FormatoDoc = FORMATO): ProjetoDeVideo {
   const s = acharSegmento(seg) ?? SEGMENTOS_DE_VIDEO[0]; const pasta = daPasta(s);
-  const daRelampago = id === ID_OFERTA_RELAMPAGO ? exemploDaRelampago(s.id) : null;
-  const base = produtos?.length ? produtos : daRelampago?.produtos.length ? daRelampago.produtos : s.produtos.length ? s.produtos.map(doExemplo) : [SEM_EXEMPLO];
+  // F-488: a amostra sai sempre com os produtos do próprio segmento; o hortifrúti mostra as frutas em todos os modelos
+  const daRelampago = id === ID_OFERTA_RELAMPAGO, frutas = exemploDaRelampago(s.id).produtos;
+  const base = produtos?.length ? produtos : frutas.length ? frutas : s.produtos.length ? s.produtos.map(doExemplo) : [SEM_EXEMPLO];
   // F-483: a amostra da Oferta Relâmpago mostra o preço antigo sendo riscado já no primeiro produto
   const lista = daRelampago && !produtos?.length ? base.map((p, i) => (i || p.precoDe || !p.preco ? p : { ...p, precoDe: Math.round(p.preco / 0.86) - 0.01 })) : base;
   const estilo = estiloDoModelo(id) ?? undefined;
@@ -973,14 +994,14 @@ export function projetoDoModeloDeVideo(id: string, seg: string, produtos?: Produ
   const fundos = fundosDoSegmento(pasta);
   const fundo = estilo ? fundoDoEstilo(estilo, pasta, formato) : fundos.find((f) => `palco-${f.id}` === id) ?? fundos[0];
   const opcoes: OpcoesDoPalco = estilo ? {
-    fundo, textoBotao: fundo.botoes[0], logoDoPalco: logo, segundos: estilo.segundos,
+    fundo, textoBotao: ROTULO_DO_SEGMENTO[s.id] ?? fundo.botoes[0], logoDoPalco: logo, segundos: estilo.segundos,
     movimento: { transicao: TROCAS_DE_IMPACTO[estilo.troca].tipo, balao: estilo.balao, impacto: { ...estilo.impacto, ...(estilo.receita ? {} : { modeloDeTexto: textoDoModelo(estilo.troca, s.id) }), textoAbertura: estilo.frase ?? fraseDoModelo(estilo.troca, s.id), textoFechamento: fechamentoDoModelo(estilo.troca, s.chamada) } },
   } : {
-    fundo, textoBotao: fundo.botoes[0], logoDoPalco: logo, segundos: 3,
+    fundo, textoBotao: ROTULO_DO_SEGMENTO[s.id] ?? fundo.botoes[0], logoDoPalco: logo, segundos: SEGUNDOS_PARA_LER,
     movimento: { impacto: { modeloDeTexto: 'oferta-amarela', textoAbertura: s.frase, textoFechamento: s.chamada } },
   };
   const encarte = estilo ? (estilo.comEncarte ? encarteDoEstilo(pasta, formato) : undefined) : encartesDoSegmento(pasta).find((e) => `encarte-${e.id}` === id);
-  const p = montarNoEstilo(estilo ?? null, encarte, estilo && !encarte ? lista.slice(0, estilo.produtos) : lista, formato, opcoes, logo, false, s.id);
+  const p = pecasNoLugar(montarNoEstilo(estilo ?? null, encarte, estilo && !encarte ? lista.slice(0, produtos?.length ? estilo.produtos : PRODUTOS_DA_AMOSTRA) : lista, formato, opcoes, logo, false, s.id));
   // F-449: o vídeo sai igual ao modelo escolhido: o usuário troca fundo, logos, produtos e balões, mas não o estilo nem as transições
   return { ...(estilo || encarte ? p : comEfeitosDoFundo(p, fundo.id, undefined, formato)), estiloTravado: estilo?.nome ?? encarte?.nome ?? fundo.nome };
 }
@@ -997,6 +1018,49 @@ const MARCA_DO_ESTILO: Partial<Record<TrocaDeImpacto, { fundo: string; cor: stri
  * Põe a marca do estilo numa cena já arrumada: letreiro embaixo (o botão sobe para não encostar), fumaça CINZA quando a logo bate e a
  * passagem própria — luz azul e vermelha (cinema), faixa diagonal (explosão) ou a logo gigante atravessando (confete).
  */
+/** onde a explosão acontece DENTRO de cada filmagem (medido quadro a quadro; 0,5 = meio do quadro) */
+const MIOLO_DA_FILMAGEM: Record<string, [number, number]> = {
+  'explosao-cogumelo': [0.36, 0.38], 'bola-de-fogo': [0.42, 0.5], 'explosao-fumaca': [0.43, 0.58], 'onda-de-energia': [0.485, 0.49], 'explosao-pequena': [0.485, 0.5],
+};
+/**
+ * F-486 (dono: "a explosão não está no produto, está na lateral"): na TV a caixa larga mostra a filmagem inteira, e em várias delas o
+ * estouro não fica no meio do quadro. Aqui cada efeito é recolocado pelo MIOLO da filmagem, em cima do produto, da logo ou da frase,
+ * e as logos pequenas saem de cena enquanto a logo gigante passa.
+ */
+function comEfeitosNaTv(camadas: Camada[], W: number, H: number, dur: number): Camada[] {
+  const acha = (re: RegExp) => camadas.find((x) => re.test(x.nome));
+  const centroDe = (x: Camada | undefined, y = 0.5): [number, number] => x ? [x.x + x.w / 2, x.y + x.h * y] : [W / 2, H / 2];
+  const produto = centroDe(acha(/^Produto$/)), logo = centroDe(acha(/^Logo do início$/)), frase = centroDe(acha(/^Frase da abertura$/));
+  const por = (x: Camada, [ax, ay]: [number, number], w: number): Camada => {
+    const [mx, my] = MIOLO_DA_FILMAGEM[(x as { efeito?: string }).efeito ?? ''] ?? [0.5, 0.5], h = (w * 9) / 16;
+    return { ...x, x: Math.round(ax - w * mx), y: Math.round(ay - h * my), w: Math.round(w), h: Math.round(h) } as Camada;
+  };
+  const gigante = camadas.filter((x) => /^Logo (atravessando|passando na troca)$/.test(x.nome));
+  const chega = Math.min(...gigante.filter((x) => /-sai-/.test(x.id)).map((x) => x.animacao?.atraso ?? dur));
+  const vai = Math.max(0, ...gigante.filter((x) => /-entra-/.test(x.id)).map((x) => (x.animacao?.saida?.em ?? 0) + 0.12));
+  return camadas.map((x): Camada => {
+    if (x.tipo === 'efeito') {
+      if (/^troca-cinema-/.test(x.id)) return por(x, produto, W * 2.1);
+      if (/^troca-energia-/.test(x.id)) return por(x, produto, W * 3.3);
+      if (x.nome === 'Explosão da frase (efeito)') return por(x, frase, W * 1.3);
+      if (x.nome === 'Bola de fogo da logo (efeito)') return por(x, logo, W * 0.75);
+      if (x.nome === 'Clarão da batida (efeito)') return por(x, logo, x.w);
+      if (x.nome === 'Onda de energia da logo (efeito)') return { ...por(x, logo, x.w * 0.75), opacidade: 0.42 } as Camada;
+      if (x.nome === 'Fumaça cinza (efeito)') return por(x, [x.x + x.w / 2, x.y + x.h / 2], x.h * 1.15);
+      return x;
+    }
+    if (gigante.length && x.tipo === 'imagem' && /^Logo do (palco|estabelecimento|encarte)$/.test(x.nome) && x.animacao) {
+      const a = { ...x.animacao };
+      if (vai) a.atraso = Math.max(a.atraso ?? 0, vai);
+      if (Number.isFinite(chega) && !a.saida) a.saida = { tipo: 'sumir', duracao: 0.14, em: Math.max(0, chega) };
+      return { ...x, animacao: a } as Camada;
+    }
+    // a abertura também sai de cena quando a logo gigante chega (não fica a logo pequena por baixo dela)
+    if (Number.isFinite(chega) && /^(Logo do início|Frase da abertura)$/.test(x.nome) && x.animacao && !x.animacao.saida)
+      return { ...x, animacao: { ...x.animacao, saida: { tipo: 'sumir', duracao: 0.14, em: Math.max(0, chega) } } } as Camada;
+    return x;
+  });
+}
 function comMarcaDoEstilo(camadas: Camada[], troca: TrocaDeImpacto | undefined, W: number, H: number, o: { k: number; fim: number; dur: number; antes: number; depois: number; logo: string | null; frase?: string | null }): { camadas: Camada[]; tela: EfeitoDeTela[] } {
   const marca = troca ? MARCA_DO_ESTILO[troca] : undefined;
   if (!marca || camadas.some((x) => /^marca-/.test(x.id))) return { camadas, tela: [] };
@@ -1036,9 +1100,11 @@ function comMarcaDoEstilo(camadas: Camada[], troca: TrocaDeImpacto | undefined, 
   };
   if (troca === 'explosao') {
     const faixa = (cor: string, sobra: number) => (id: string): Camada => ({ ...camadaDeForma('Faixa da passagem', Math.round(-W * (0.6 + sobra)), Math.round(-H * 0.4), Math.round(W * (2.2 + sobra * 2)), Math.round(H * 1.8), { forma: 'retangulo', cor }), id, rot: -14 }) as Camada;
+    const estouro = deitado ? out.filter((x) => /^troca-explosao-/.test(x.id)) : [];
     out = out.filter((x) => !/^troca-explosao-/.test(x.id));
     passar(faixa('#ffcf1a', 0.07)); passar(faixa('#c4121a', 0), 0.03);
     // na TV a tela é larga: sem a logo por cima, a faixa vira um quadro vermelho vazio
+    out.push(...estouro);
     if (deitado && o.logo) {
       const src = o.logo, lw = Math.round(W * 0.7), lh = Math.round(H * 0.8);
       passar((id) => ({ ...imagem('Logo atravessando', src, Math.round((W - lw) / 2), Math.round((H - lh) / 2), lw, lh, { ajuste: 'conter' }), id }), 0.05);
@@ -1062,28 +1128,32 @@ export function comPadraoDoMotor(p: ProjetoDeVideo, troca: TrocaDeImpacto, forma
   // esses já têm o arranjo grande deles; deitados (TV), o fogo e o concreto usam o arranjo lado a lado (F-468)
   const proprio = troca === 'natal' || (!deitado && (troca === 'fogo' || troca === 'cacos')), aberturaPropria = troca === 'fogo' || troca === 'cacos' || troca === 'natal';
   const centro = (cx: number, y: number, w: number, h: number) => ({ x: Math.round(cx - w / 2), y: Math.round(y), w: Math.round(w), h: Math.round(h) });
-  const meio = W / 2, coluna = deitado ? W * 0.845 : W / 2;
+  const meio = W / 2, coluna = deitado ? W * 0.832 : W / 2;
   // Queima de Estoque e o da etiqueta (Concreto) na TV: o preço fica no meio, na frente do produto (pedido do dono)
   const precoNaFrente = deitado && (troca === 'fogo' || troca === 'cacos');
   const loja = (id: string, c: { x: number; y: number; w: number; h: number }): Camada => ({ ...imagem('Logo do estabelecimento', logoDoCliente!, c.x, c.y, c.w, c.h, { ajuste: 'conter' }), id, animacao: { tipo: 'zoom', atraso: 0.3, duracao: 0.45, depois: null } });
   const deProduto = (camadas: Camada[], k: number): Camada[] => {
-    const fh = H * (deitado ? 0.76 : 0.46), topo = H * (deitado ? 0.14 : 0.335), fw = deitado ? W * (precoNaFrente ? 0.38 : 0.32) : (W * 0.5 * 1.6 * H * 0.45 * 1.15) / fh, passo = W * (deitado ? (precoNaFrente ? 0.07 : 0.06) : 0.14);
+    const fh = H * (deitado ? 0.76 : 0.46), topo = H * (deitado ? 0.14 : 0.335), fw = deitado ? W * LARGURA_DO_PRODUTO_NA_TV : (W * 0.5 * 1.6 * H * 0.45 * 1.15) / fh, passo = W * (deitado ? 0.06 : 0.14);
+    // na TV a embalagem larga (creme dental) fica no meio da altura; em pé continua como foi aprovado
+    const focoY = deitado ? 50 : 0;
+    // F-489: em pé, a embalagem larga (creme dental) cabe inteira na tela; as outras ficam como foram aprovadas
+    const cabe = (frente: boolean) => (deitado ? {} : { larguraVisivelMax: Math.round(W * (frente ? 0.66 : 0.62)) });
     const jaTemTrio = camadas.some((x) => x.nome === 'Produto 2');
     const lista = camadas.flatMap((x): Camada[] => {
       if (jaTemTrio && /^Produto( [23])?$/.test(x.nome) && x.tipo === 'imagem') {
         const s = x.nome === 'Produto 2' ? -1 : x.nome === 'Produto 3' ? 1 : 0, e = s ? 0.95 : 1;
-        return [{ ...x, focoX: 50, focoY: 0, ...centro(meio + s * passo, topo + (s ? fh * 0.02 : 0), fw * e, fh * e) }];
+        return [{ ...x, focoX: 50, focoY, ...cabe(!s), ...centro(meio + s * passo, topo + (s ? fh * 0.02 : 0), fw * e, fh * e) }];
       }
       if (x.nome === 'Produto' && x.tipo === 'imagem') {
-        const lado = (n: number, s: number): Camada => ({ ...x, id: `${x.id}-Produto${n}`, nome: `Produto ${n}`, focoX: 50, focoY: 0, ...centro(meio + s * passo, topo + fh * 0.02, fw * 0.95, fh * 0.95), animacao: x.animacao ? { ...x.animacao, atraso: x.animacao.atraso + (n - 1) * 0.08 } : x.animacao });
-        return [lado(2, -1), lado(3, 1), { ...x, focoX: 50, focoY: 0, ...centro(meio, topo, fw, fh) }];
+        const lado = (n: number, s: number): Camada => ({ ...x, id: `${x.id}-Produto${n}`, nome: `Produto ${n}`, focoX: 50, focoY, ...cabe(false), ...centro(meio + s * passo, topo + fh * 0.02, fw * 0.95, fh * 0.95), animacao: x.animacao ? { ...x.animacao, atraso: x.animacao.atraso + (n - 1) * 0.08 } : x.animacao });
+        return [lado(2, -1), lado(3, 1), { ...x, focoX: 50, focoY, ...cabe(true), ...centro(meio, topo, fw, fh) }];
       }
       if (x.nome === 'Preço' && precoNaFrente) { const e = Math.min((W * (troca === 'cacos' ? 0.34 : 0.3)) / x.w, (H * 0.33) / x.h); return [{ ...x, ...centro(meio, H * 0.69 - (x.h * e) / 2, x.w * e, x.h * e) }]; }
-      if (x.nome === 'Preço') { const e = Math.min((W * (deitado ? 0.29 : 0.62)) / x.w, (H * (deitado ? 0.4 : 0.19)) / x.h); return [{ ...x, ...centro(coluna, H * (deitado ? 0.58 : 0.735) - (x.h * e) / 2, x.w * e, x.h * e) }]; }
+      if (x.nome === 'Preço') { const e = Math.min((W * (deitado ? 0.265 : 0.62)) / x.w, (H * (deitado ? 0.4 : 0.19)) / x.h); return [{ ...x, ...centro(coluna, H * (deitado ? 0.58 : 0.735) - (x.h * e) / 2, x.w * e, x.h * e) }]; }
       if (x.nome === 'Nome do produto' && x.tipo === 'texto') {
         const texto = quantidadeJunta(x.texto), w = W * 0.92;
         if (deitado) return [{ ...x, acimaDoProduto: false, ...nomeNaEsquerda(texto, W, H) }];
-        return [{ ...x, texto, acimaDoProduto: false, tamanho: Math.round(Math.min(H * 0.034, w / (Math.max(1, texto.length) * 0.58))), ...centro(meio, H * 0.272, w, H * 0.05) }];
+        return [{ ...x, texto, acimaDoProduto: false, caber: true, tamanho: Math.round(Math.min(H * 0.034, w / (Math.max(1, texto.length) * 0.58))), ...centro(meio, H * 0.272, w, H * 0.05) }];
       }
       if (x.nome === 'Logo do palco') { const e = Math.min((W * (deitado ? 0.27 : 0.92)) / x.w, (H * (deitado ? (precoNaFrente && troca === 'fogo' ? 0.42 : 0.32) : 0.24)) / x.h); return [{ ...x, ...centro(coluna, H * 0.018, x.w * e, x.h * e) }]; }
       if (x.nome === 'Botão') return [{ ...x, x: Math.round((precoNaFrente ? meio : coluna) - x.w / 2), y: Math.round(H * (deitado && !precoNaFrente ? 0.83 : 0.875)) }];
@@ -1096,12 +1166,12 @@ export function comPadraoDoMotor(p: ProjetoDeVideo, troca: TrocaDeImpacto, forma
   const deFechamento = (camadas: Camada[]): Camada[] => {
     const com = !!logoDoCliente && !camadas.some((x) => x.nome === 'Logo do estabelecimento'), botao = H * (deitado ? 0.86 : 0.885);
     const lista = camadas.map((x): Camada => {
-      if (x.nome === 'Logo do início') return { ...x, ...(deitado ? centro(com ? W * 0.72 : W / 2, H * 0.04, W * 0.46, H * 0.49) : centro(W / 2, H * (com ? 0.04 : 0.12), W * 0.94, H * (com ? 0.38 : 0.44))) } as Camada;
-      if (x.nome === 'Frase do fechamento') return { ...x, ...(deitado ? centro(W / 2, H * 0.68, W * 0.84, H * 0.28) : centro(W / 2, H * (com ? 0.44 : 0.62), W * 0.84, H * 0.13)) } as Camada;
+      if (x.nome === 'Logo do início') return { ...x, ...(deitado ? centro(W / 2, H * 0.025, W * 0.5, H * 0.52) : centro(W / 2, H * (com ? 0.04 : 0.12), W * 0.94, H * (com ? 0.38 : 0.44))) } as Camada;
+      if (x.nome === 'Frase do fechamento') return { ...x, ...(deitado ? centro(W / 2, H * 0.68, W * 0.84, H * 0.23) : centro(W / 2, H * (com ? 0.44 : 0.62), W * 0.84, H * 0.13)) } as Camada;
       if (x.nome === 'Botão') return { ...x, y: Math.round(botao) };
       return x;
     });
-    if (com) lista.push(loja('logo-loja-fim', deitado ? centro(W * 0.24, H * 0.12, W * 0.34, H * 0.4) : centro(W / 2, H * 0.61, W * 0.74, H * 0.22)));
+    if (com) lista.push(loja('logo-loja-fim', deitado ? centro(W * 0.135, H * 0.03, W * 0.22, H * 0.2) : centro(W / 2, H * 0.61, W * 0.74, H * 0.22)));
     return lista;
   };
   // abertura: a logo da loja no alto e a logo da promoção grande logo abaixo; a luz da batida acompanha a logo
@@ -1109,12 +1179,12 @@ export function comPadraoDoMotor(p: ProjetoDeVideo, troca: TrocaDeImpacto, forma
     const logo = camadas.find((x) => x.nome === 'Logo do início');
     if (!logo) return camadas;
     const com = !!logoDoCliente && !camadas.some((x) => x.nome === 'Logo do estabelecimento');
-    const nova = deitado ? centro(com ? W * 0.72 : W / 2, H * 0.03, W * 0.46, H * 0.45) : centro(W / 2, H * (com ? 0.2 : 0.14), W * 0.97, H * (com ? 0.42 : 0.46));
+    const nova = deitado ? centro(W / 2, H * 0.025, W * 0.5, H * 0.52) : centro(W / 2, H * (com ? 0.2 : 0.14), W * 0.97, H * (com ? 0.42 : 0.46));
     const antes = logo.y + logo.h / 2, anda = Math.round(nova.y + nova.h / 2 - antes), aoLado = Math.round(nova.x + nova.w / 2 - logo.x - logo.w / 2);
     const lista = camadas.map((x): Camada => x === logo ? ({ ...x, ...nova } as Camada)
       : / \(efeito\)$/.test(x.nome) && Math.abs(x.y + x.h / 2 - antes) < H * 0.012 ? { ...x, x: x.x + aoLado, y: x.y + anda }
-      : deitado && x.nome === 'Frase da abertura' ? ({ ...x, ...centro(W / 2, H * 0.68, W * 0.84, H * 0.28) } as Camada) : x);
-    if (com) lista.push(loja('logo-loja-inicio', deitado ? centro(W * 0.24, H * 0.12, W * 0.34, H * 0.4) : centro(W / 2, H * 0.045, W * 0.6, H * 0.14)));
+      : deitado && x.nome === 'Frase da abertura' ? ({ ...x, ...centro(W / 2, H * 0.68, W * 0.84, H * 0.23) } as Camada) : x);
+    if (com) lista.push(loja('logo-loja-inicio', deitado ? centro(W * 0.135, H * 0.03, W * 0.22, H * 0.2) : centro(W / 2, H * 0.045, W * 0.6, H * 0.14)));
     return lista;
   };
   const logoDaPromocao = p.clipes[0]?.documento?.camadas.find((x) => x.nome === 'Logo do início');
@@ -1156,7 +1226,8 @@ export function comPadraoDoMotor(p: ProjetoDeVideo, troca: TrocaDeImpacto, forma
     // a frase do fechamento nunca encosta no botão, qualquer que seja o estilo
     const botaoFinal = marca.camadas.find((x) => x.nome === 'Botão');
     const prontas = !botaoFinal ? marca.camadas : marca.camadas.map((x): Camada => x.nome === 'Frase do fechamento' && x.y + x.h > botaoFinal.y - H * 0.008 ? { ...x, y: Math.round(botaoFinal.y - H * 0.008 - x.h) } : x);
-    return { ...c, documento: { ...c.documento, camadas: prontas, ...(marca.tela.length ? { efeitos: { ...(c.documento.efeitos ?? {}), tela: [...(c.documento.efeitos?.tela ?? []), ...marca.tela] } } : {}) } };
+    const naTela = deitado ? comEfeitosNaTv(prontas, W, H, duracaoDoClipe(c)) : prontas;
+    return { ...c, documento: { ...c.documento, camadas: naTela, ...(marca.tela.length ? { efeitos: { ...(c.documento.efeitos ?? {}), tela: [...(c.documento.efeitos?.tela ?? []), ...marca.tela] } } : {}) } };
   });
   return { ...p, clipes };
 }
@@ -1172,8 +1243,11 @@ function montarNoEstilo(estilo: EstiloDoConcorrente | null, encarte: EncarteDoSt
   if (!encarte || !logo || !lista.length) return doEstilo(projetoDoCarrossel(lista, formato, opcoes));
 
   // encarte: a abertura, o fim, a música e os tempos são os do palco; no meio entra o encarte inteiro
-  const doc = documentoAnimado(encarte, lista, logo, formato);
-  const projeto = projetoDoCarrossel([lista[0]], formato, { ...opcoes, segundos: Math.min(5, duracaoDoVideo(doc)) + 1 });
+  const doOficial = documentoAnimado(encarte, lista, logo, formato);
+  // F-487 (pedido do dono): o fundo que a pessoa escolheu vale também na página do encarte
+  const fundoDela = respeitar ? opcoes.ajustes?.[formato]?.['Fundo oficial'] as { src?: string } | undefined : undefined;
+  const doc = fundoDela?.src ? { ...doOficial, camadas: doOficial.camadas.map((c) => (c.nome === 'Fundo oficial' ? { ...c, src: fundoDela.src } as Camada : c)) } : doOficial;
+  const projeto = projetoDoCarrossel([lista[0]], formato, { ...opcoes, segundos: Math.max(Math.min(5, duracaoDoVideo(doc)) + 1, Math.min(14, 3 + 1.6 * lista.length)) });
   const meio = projeto.clipes.findIndex((c, i) => i > 0 && i < projeto.clipes.length - 1 && !!c.documento);
   const onde = meio < 0 ? projeto.clipes.findIndex((c) => !!c.documento) : meio;
   const t0 = inicios(projeto.clipes)[onde]; const t1 = inicios(projeto.clipes)[onde + 1] ?? Infinity;
@@ -1194,7 +1268,11 @@ function montarNoEstilo(estilo: EstiloDoConcorrente | null, encarte: EncarteDoSt
 const CRIADOS = new Map<string, EstiloDoConcorrente>();
 export const registrarEstilo = (e: EstiloDoConcorrente) => { CRIADOS.set(e.id, e); return e.id; };
 export const estiloDoModelo = (id?: string | null) => ESTILOS_DOS_CONCORRENTES.find((e) => e.id === id) ?? CRIADOS.get(id ?? '') ?? null;
-export const amostraDoModelo = (id: string, formato: FormatoDoc = '9:16') => { const h = formato === '16:9' ? '-h' : ''; return { video: `/studio/amostras/${id}${h}.mp4`, poster: `/studio/amostras/${id}${h}.jpg` }; };
+/** F-488 (pedido do dono): farmácia mostra produtos de farmácia, mercado mostra os de mercado. Segmento ainda sem amostra
+ *  gravada devolve vazio: nunca aparece produto de outro segmento. */
+export const amostraDoModelo = (id: string, formato: FormatoDoc = '9:16', segmento = 'mercado'): { video: string; poster: string } | undefined => {
+  if (segmento !== 'mercado') return capaEmVideo(chaveDaCapaDoModelo(id, formato, segmento)) ?? undefined;
+  const h = formato === '16:9' ? '-h' : ''; return { video: `/studio/amostras/${id}${h}.mp4`, poster: `/studio/amostras/${id}${h}.jpg` }; };
 /** os efeitos que cada modelo decide (o resto do impacto — trilha, sons, frases, ajustes — continua o da pessoa) */
 const CHAVES_DO_MODELO = [...new Set(ESTILOS_DOS_CONCORRENTES.flatMap((e) => Object.keys(e.impacto)))] as (keyof ImpactoDoPalco)[];
 /** o movimento no jeito do modelo; `antes` = como estava no Impacto Animado (para voltar a ele) */
@@ -1220,6 +1298,30 @@ function aplicarModelo(id: string | null, atual: MovimentoDoPalco, antes: Movime
   return { ...atual, transicao: TROCAS_DE_IMPACTO[e.troca].tipo, transicoes: undefined, balao: e.balao, impacto: { ...impacto, ...e.impacto } };
 }
 /** o vídeo do palco no modelo escolhido (sem modelo: o Impacto Animado de sempre) */
+/** F-489: o aviso obrigatório (remédio, bebida) nunca fica atrás da faixa correndo nem encostado no botão: ele ocupa a linha logo
+ *  acima da faixa (ou o pé da tela) e o botão sobe o que for preciso. Sem aviso (mercado) nada muda. */
+function comAvisoLivre(p: ProjetoDeVideo): ProjetoDeVideo {
+  return { ...p, clipes: p.clipes.map((c) => {
+    const { camadas } = c.documento, { w: W, h: H } = TAMANHO_DOC[c.documento.formato], aviso = camadas.find((x) => x.nome === 'Aviso de remédio');
+    if (!aviso || aviso.tipo !== 'texto') return c;
+    const pe = Math.min(H * 0.996, ...camadas.filter((x) => x.nome === 'Letreiro' && x.y > H * 0.7).map((x) => x.y - H * 0.004));
+    const alto = H * (H > W ? 0.03 : 0.028), y = Math.round(pe - alto);
+    const novo = avisoLegal(aviso.texto, { x: Math.round(W * 0.03), y, w: Math.round(W * 0.94), h: alto });
+    if (novo.tipo !== 'texto') return c;
+    return { ...c, documento: { ...c.documento, camadas: camadas.map((x): Camada => x === aviso ? { ...aviso, x: novo.x, y: Math.round(novo.y), w: novo.w, h: novo.h, tamanho: novo.tamanho }
+      : x.nome === 'Botão' && x.y + x.h > y - H * 0.006 ? { ...x, y: Math.round(y - H * 0.006 - x.h) } : x) } };
+  }) };
+}
+/** F-489: em pé, o nome (e a estrela da Oferta Relâmpago) acompanha o produto baixo e largo; o desenho faz a conta com a foto real */
+function pecasNoLugar(p: ProjetoDeVideo): ProjetoDeVideo {
+  const q = comAvisoLivre(p);
+  return { ...q, clipes: q.clipes.map((c) => {
+    const { camadas } = c.documento;
+    if (!camadas.some((x) => x.nome === 'Produto' && x.tipo === 'imagem' && x.larguraVisivelMax)) return c;
+    const daEstrela = camadas.some((x) => x.nome === 'Selo' && x.tipo === 'imagem') ? ['Selo', 'Texto do desconto', 'Desconto'] : ['Nome do produto'];
+    return { ...c, documento: { ...c.documento, camadas: camadas.map((x): Camada => daEstrela.includes(x.nome) ? { ...x, acompanhaProdutoLargo: true } : x) } };
+  }) };
+}
 export function projetoNoModelo(id: string | null, produtos: ProdutoNoPalco[], formato: FormatoDoc, opcoes: OpcoesDoPalco, pasta: SegmentoDoStudio): ProjetoDeVideo {
   const e = estiloDoModelo(id);
   if (!e) return comEfeitosDoFundo(projetoDoCarrossel(produtos, formato, opcoes), opcoes.fundo?.id, opcoes.movimento, formato);
@@ -1236,8 +1338,10 @@ export function projetoNoModelo(id: string | null, produtos: ProdutoNoPalco[], f
     textoFechamento: i.textoFechamento?.trim() ? i.textoFechamento : fechamentoDoModelo(e.troca, acharSegmento(pasta).chamada),
   } : i;
   const movimento = { ...opcoes.movimento, ...(impacto ? { impacto } : {}), transicao: TROCAS_DE_IMPACTO[e.troca].tipo, transicoes: undefined };
-  const p = montarNoEstilo(e, encarte, produtos, formato, { ...opcoes, movimento, segundos: opcoes.segundos ?? e.segundos }, opcoes.logoDoPalco ?? null, true, pasta);
-  return { ...comTextosDaPessoa(p, opcoes.textos), estiloTravado: e.nome, ...(e.receita ? { receita: e.receita } : {}) };
+  // F-489: a posição e o tamanho que a pessoa deu a cada elemento valem em cima do arranjo do modelo
+  const p = comMedidasDaPessoa({ ...opcoes, movimento, segundos: opcoes.segundos ?? e.segundos }, formato, e.id === ID_OFERTA_RELAMPAGO ? 'relampago' : encarte && opcoes.logoDoPalco && produtos.length ? 'encarte' : 'normal',
+    (o) => pecasNoLugar(montarNoEstilo(e, encarte, produtos, formato, o, opcoes.logoDoPalco ?? null, true, pasta)), (o) => projetoDoCarrossel(produtos, formato, o));
+  return { ...comTextosDaPessoa(comBalaoDaPessoa(p, opcoes.movimento?.balao, e.balao), opcoes.textos), estiloTravado: e.nome, ...(e.receita ? { receita: e.receita } : {}) };
 }
 /** F-483 (pedido do dono): os textos que a pessoa pode trocar no modelo escolhido, com o texto do modelo de sugestão */
 export function textosDoModelo(id: string | null, produtos: ProdutoNoPalco[], formato: FormatoDoc, opcoes: OpcoesDoPalco, pasta: SegmentoDoStudio): CampoDeTexto[] {

@@ -26,11 +26,12 @@ describe('F-349 — passo a passo do vídeo', () => {
     const visual = palco.slice(palco.indexOf("id: 'visual'"), palco.indexOf("id: 'loja'"));
     expect(visual).toContain("'assistente-logo'");
     expect(visual).toContain('<FrasesDoVideo');
-    expect(visual).toContain('<EscolhaDoBalao');
-    expect(visual).toContain('data-testid="assistente-fundo"');
+    expect(visual).toContain("cartaoDoBalao('assistente-balao')");
+    expect(visual).toContain("cartaoDoFundo('assistente-fundo')");
     // F-369: modelos de vídeo e efeito de abertura da logo entram na 1ª etapa
-    expect(visual).toContain('data-testid="assistente-modelos"');
-    expect(visual).toContain('data-testid="assistente-efeito"');
+    expect(visual).toContain("cartaoDoModelo('assistente-modelos')");
+    // F-487 (dono): o efeito solto da logo saiu, cada modelo já tem os seus
+    expect(visual).not.toContain('data-testid="assistente-efeito"');
     expect(visual).not.toContain('<ComecoDoVideo');
     const loja = palco.slice(palco.indexOf("id: 'loja'"), palco.indexOf("id: 'produtos'"));
     expect(loja).toContain("'assistente-logo-da-loja'");
@@ -48,7 +49,9 @@ describe('F-349 — passo a passo do vídeo', () => {
   });
 
   it('a prévia não é filha direta da grade (a regra do celular anulava o tamanho dela)', () => {
-    expect(palco).toMatch(/<div className=\{primeiro \? 'order-first sm:order-none' : undefined\}>\s*<div className="mx-auto w-full max-w-\[260px\]/);
+    // F-487: presa no alto do celular e igual nos quatro passos
+    expect(palco).toContain('data-testid="assistente-previa"');
+    for (const passo of ['visual', 'loja', 'produtos', 'locucao']) expect(palco).toContain(`{caixaDaPrevia('${passo}')}`);
   });
 
   it('o iPhone não dá zoom ao tocar num campo de texto', () => {

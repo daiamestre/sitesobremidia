@@ -64,6 +64,8 @@ export const ESTILOS_3D: Record<string, Relevo3D> = {
 };
 
 interface CamadaBase {
+  /** F-489: peça que anda junto quando o produto é baixo e largo (nome desce até ele, estrela sobe para não cobrir); sai quando a pessoa move a peça */
+  acompanhaProdutoLargo?: boolean;
   id: string; nome: string;
   x: number; y: number; w: number; h: number;
   /** graus, no sentido horário */
@@ -111,6 +113,8 @@ export interface CamadaImagem extends CamadaBase {
   brilho: number; contraste: number; saturacao: number; desfoque: number; raio: number;
   /** F-234: 'conter' mostra a foto INTEIRA (produto recortado no palco); padrão = cobrir a moldura */
   ajuste?: 'cobrir' | 'conter';
+  /** F-489: teto da largura VISÍVEL do produto (px da arte); só o produto largo encolhe, o estreito fica igual */
+  larguraVisivelMax?: number;
   /** F-288: troca a COR da imagem girando o tom (graus, -180 a 180): cor do fundo do palco/encarte e da fita da logo */
   matiz?: number;
 }
@@ -126,6 +130,8 @@ export interface CamadaSelo extends CamadaBase {
   formato?: 'circulo' | 'oval' | 'placa' | 'estrela' | 'etiqueta'; corFim?: string | null; corMoeda?: string | null; aroFora?: string | null;
   /** F-445: balão do concorrente (inteiro gigante, R$ em cima, centavos brancos à direita e unidade embaixo) */
   empilhado?: boolean; corSufixo?: string | null; aroDentro?: string | null;
+  /** F-487: imagem por baixo do preço (placa de Natal com guirlanda): o balão continua um objeto só */
+  placa?: string | null;
 }
 export interface CamadaItens extends CamadaBase {
   tipo: 'itens'; itens: string[]; fonte: string; cor: string; destaque: string; tamanho: number; vertical: boolean;
@@ -492,5 +498,5 @@ export function adaptarDocumento(d: Documento, alvo: FormatoArte): Documento {
 }
 
 /** Lista das fotos/imagens do documento (para pré-carregar antes de desenhar). */
-export const imagensDo = (d: Documento) => [...new Set(d.camadas.filter((c): c is CamadaImagem => c.tipo === 'imagem').map((c) => c.src))];
+export const imagensDo = (d: Documento) => [...new Set(d.camadas.flatMap((c) => (c.tipo === 'imagem' ? [c.src] : c.tipo === 'selo' && c.placa ? [c.placa] : [])))];
 export const fontesDo = (d: Documento) => [...new Set(d.camadas.flatMap((c) => ('fonte' in c ? [c.fonte] : [])).concat('poppins'))];

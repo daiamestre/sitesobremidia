@@ -19,11 +19,14 @@ function arranjoEmpilhado(c: TextosDoBalao, medir: Medir): ArranjoDoBalao {
   const K = 1.42;
   let tv = r * 1.6;
   const medidas = () => {
-    const tMoeda = tv * 0.17, tSufixo = tv * 0.46, tBase = tv * 0.22, vao = tv * 0.035;
+    const tMoeda = tv * 0.17, tSufixo = tv * 0.46, vao = tv * 0.035;
     const moeda = c.moeda ? medir(c.moeda, tMoeda, 'valor') : null;
     const valor = medir(c.valor, tv, 'valor');
     const sufixo = c.sufixo ? medir(c.sufixo, tSufixo, 'valor') : null;
-    const base = c.base ? medir(c.base, tBase, 'valor') : null;
+    // unidade comprida ("a unidade") encolhe até a largura dos centavos: não empurra o preço para fora do balão
+    let tBase = tv * 0.22;
+    let base = c.base ? medir(c.base, tBase, 'valor') : null;
+    if (base && sufixo && base.largura > sufixo.largura) { tBase *= sufixo.largura / base.largura; base = medir(c.base!, tBase, 'valor'); }
     const col = Math.max(sufixo?.largura ?? 0, base?.largura ?? 0);
     const alturaInteiro = valor.sobe * K;
     const gap = moeda ? tv * 0.05 : 0;

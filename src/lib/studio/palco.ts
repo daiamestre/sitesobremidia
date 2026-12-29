@@ -69,8 +69,8 @@ export type EstiloDeBalao = keyof typeof ESTILOS_DE_BALAO;
 /** F-353: o balão escolhido no lugar do redondo: um objeto só, centralizado (regra do dono), no centro do balão redondo */
 export function balaoEscolhido(p: Pick<ProdutoTabloide, 'preco' | 'precoDe' | 'unidade'>, cx: number, cy: number, d: number, estilo: EstiloDeBalao): Camada | null {
   const cores: CoresDaEtiqueta = ESTILOS_DE_BALAO[estilo];
-  const estrela = cores.formato === 'estrela';
-  const w = d * (estrela ? 1.22 : 1.3), h = d * (estrela ? 1.0 : 0.62);
+  const [mw, mh] = cores.placa || cores.formato === 'circulo' ? [1, 1] : cores.formato === 'estrela' ? [1.22, 1.0] : cores.formato === 'etiqueta' ? [1.36, 0.62] : [1.3, 0.62];
+  const w = d * mw, h = d * mh;
   return etiquetaDePreco({ x: cx - w / 2, y: cy - h / 2, w, h }, p, cores)[0] ?? null;
 }
 /** F-290: a transição de um produto para o próximo: a dele, ou a padrão do palco (P-34: com impacto, a faixa diagonal) */
@@ -400,7 +400,7 @@ export function nomeDoProduto(nome: string, b: Caixa & { alinhamento: 'left' | '
 }
 
 /** F-245: estilo de um balão de preço: forma, cores e aro externo. */
-export interface CoresDaEtiqueta { de: string; para: string; borda: string; valor: string; moeda: string; detalhe: string; formato?: 'placa' | 'oval' | 'estrela'; aroFora?: string; /** F-353: texto de cima quando não é promoção (estrela: OFERTA!!!) */ chamada?: string }
+export interface CoresDaEtiqueta { de: string; para: string; borda: string; valor: string; moeda: string; detalhe: string; formato?: 'placa' | 'oval' | 'estrela' | 'circulo' | 'etiqueta'; aroFora?: string; /** F-487: balões dos modelos de vídeo */ empilhado?: boolean; aroDentro?: string; sufixo?: string; placa?: string; /** F-353: texto de cima quando não é promoção (estrela: OFERTA!!!) */ chamada?: string }
 export const ETIQUETA_VERMELHA: CoresDaEtiqueta = { de: '#ff2d40', para: '#a3001a', borda: '#ffd21f', valor: '#ffffff', moeda: '#ffd21f', detalhe: '#ffe9a8' };
 export const ETIQUETA_AMARELA: CoresDaEtiqueta = { de: '#ffe45c', para: '#f2a900', borda: '#ffffff', valor: '#c40f24', moeda: '#c40f24', detalhe: '#7a0010' };
 export const BALAO_OVAL_VERMELHO: CoresDaEtiqueta = { formato: 'oval', de: '#ff3a2e', para: '#c40015', borda: '#ffd21f', aroFora: '#ffffff', valor: '#ffffff', moeda: '#ffd21f', detalhe: '#ffe9a8' };
@@ -429,6 +429,10 @@ export const ESTILOS_DE_BALAO = {
   'estrela-black': { formato: 'estrela', de: '#ffe14d', para: '#f5b400', borda: '#111111', aroFora: '#161616', valor: '#111111', moeda: '#111111', detalhe: '#ffd400', chamada: 'SÓ HOJE!' },
   'estrela-azul': { formato: 'estrela', de: '#fff35a', para: '#ffc800', borda: '#0b3aa8', aroFora: '#1d5be0', valor: '#0b3aa8', moeda: '#0b3aa8', detalhe: '#ffffff', chamada: 'SUPER OFERTA' },
   'estrela-verde': { formato: 'estrela', de: '#fff35a', para: '#ffc800', borda: '#0b6b2b', aroFora: '#19a64a', valor: '#0b6b2b', moeda: '#0b6b2b', detalhe: '#ffffff', chamada: 'FRESQUINHO!' },
+  // F-487: os balões dos modelos de vídeo novos, para usar em qualquer modelo
+  'circulo-preto': { formato: 'circulo', de: '#0b0b0b', para: '#0b0b0b', borda: '#e3141f', aroDentro: '#ff2b2b', empilhado: true, valor: '#ffd21f', moeda: '#ffffff', detalhe: '#ffffff', sufixo: '#ffffff' }, // Queima de Estoque
+  'etiqueta-preta': { formato: 'etiqueta', de: '#0d0d0d', para: '#000000', borda: '#0d0d0d', valor: '#ffd21f', moeda: '#ffffff', detalhe: '#ffffff', sufixo: '#ffffff', chamada: 'POR APENAS:' }, // Concreto e Fogo
+  'placa-natal': { formato: 'etiqueta', de: 'rgba(0,0,0,0)', para: 'rgba(0,0,0,0)', borda: '#ffffff', valor: '#ffffff', moeda: '#ffffff', detalhe: '#ffffff', sufixo: '#ffffff', placa: '/studio/palco/placa-natal-guirlanda.webp' }, // Natal Vermelho
   'estrela-laranja': { formato: 'estrela', de: '#ffffff', para: '#ffe9c2', borda: '#c2410c', aroFora: '#ff7a00', valor: '#c2410c', moeda: '#c2410c', detalhe: '#ffffff', chamada: 'PROMOÇÃO' },
 } as const satisfies Record<string, CoresDaEtiqueta>;
 
@@ -446,6 +450,7 @@ export function etiquetaDePreco(b: Caixa, p: Pick<ProdutoTabloide, 'preco' | 'pr
     ...selo(b.x, b.y, b.h, {
       formato: cores.formato ?? 'placa', topo: de ? `DE ${de.inteiro},${de.centavos}` : (cores.chamada ?? ''), moeda: 'R$', valor: v.inteiro, sufixo: `,${v.centavos}`, base: un,
       cor: cores.de, corFim: cores.para, borda: cores.borda, aroFora: cores.aroFora ?? null, corTexto: cores.detalhe, corTopo: cores.detalhe, corValor: cores.valor, corMoeda: cores.moeda,
+      ...(cores.empilhado ? { empilhado: true } : {}), ...(cores.aroDentro ? { aroDentro: cores.aroDentro } : {}), ...(cores.sufixo ? { corSufixo: cores.sufixo } : {}), ...(cores.placa ? { placa: cores.placa } : {}),
       sombra: { cor: 'rgba(0,0,0,.35)', desfoque: 20, dx: 0, dy: 8 },
     }),
     w: b.w, h: b.h, nome: 'Preço', animacao: ani('zoom', 0.9, 0.5),

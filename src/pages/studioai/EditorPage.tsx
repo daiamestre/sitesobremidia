@@ -26,7 +26,6 @@ import { BASE_DA_ARTE_PRONTA, ehArtePronta, idDaArtePronta, lerArtePronta } from
 import { PainelDaLogo } from '@/components/studio/editor/PainelDaLogo';
 import { PainelDoFundo } from '@/components/studio/editor/PainelDoFundo';
 import { guardarNoAcervo } from '@/lib/studio/acervo';
-import { MOVIMENTOS_DO_FUNDO, movimentoDoFundo } from '@/lib/studio/animacao';
 import { ENCARTES_OFICIAIS, PASTAS_DE_ENCARTE } from '@/lib/studio/encartesOficiais';
 import { ehCamadaDaLogo } from '@/lib/studio/logoEditavel';
 import { EscolherLogo } from '@/components/studio/PastaDeLogos';
@@ -229,22 +228,10 @@ export default function EditorPage() {
   }, [formato, fundoInicial.current]); // eslint-disable-line react-hooks/exhaustive-deps
   const painelDoFundo = doc ? (
     <div className="space-y-3">
-      <PainelDoFundo segmento={segmentoDaArte} atual={fundoAtual && fundoAtual.tipo === 'imagem' ? fundoAtual.src : null} semImagem={!fundoAtual || fundoAtual.visivel === false} animacao={fundoAtual?.animacao}
+      <PainelDoFundo segmento={segmentoDaArte} atual={fundoAtual && fundoAtual.tipo === 'imagem' ? fundoAtual.src : null} semImagem={!fundoAtual || fundoAtual.visivel === false}
         opcoes={opcoesDeFundo} deitado={TAMANHO_DOC[formato].w > TAMANHO_DOC[formato].h} cor={{ valor: doc.fundo, mudar: mudarFundo }}
         aoTrocar={({ id, src }) => { const e = ENCARTES_OFICIAIS.find((x) => x.id === id); trocarFundoDaArte((fo) => ({ src: e?.formatos[fo]?.fundoLimpo ?? src, visivel: true } as Partial<Camada>)); }}
-        aoSoCor={() => trocarFundoDaArte((_, c) => (c ? { visivel: false } : null))}
-        aoMover={(id) => {
-          if (!fundoAtual) { toast.info('Escolha primeiro uma imagem de fundo para ela se mexer.'); return; }
-          trocarFundoDaArte((_, c) => (c ? { animacao: movimentoDoFundo(id) } as Partial<Camada> : null));
-          // o movimento escolhido repete 2 vezes na tela e depois a arte inteira toca (regra do dono)
-          if (id) {
-            const ciclo = 2.4;
-            setDemo({ id: fundoAtual.id, ciclo }); setTocando(false);
-            clearTimeout(fimDoDemo.current);
-            fimDoDemo.current = setTimeout(() => { setDemo(null); setTocando(true); }, 2 * (ciclo + 0.35) * 1000);
-            toast.success(`Fundo: ${MOVIMENTOS_DO_FUNDO.find((m) => m.id === id)?.nome}.`);
-          }
-        }} />
+        aoSoCor={() => trocarFundoDaArte((_, c) => (c ? { visivel: false } : null))} />
     </div>
   ) : null;
 

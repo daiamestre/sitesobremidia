@@ -6,7 +6,7 @@ import type { EstiloDeBalao } from '../palco';
 import { fundosDoSegmento, type SegmentoDoStudio } from '../palco';
 import { LOGOS_DE_PROMOCAO } from '../logosDePromocao';
 import { proximasDatas } from '@/lib/tabloide/datas';
-import { ESTILOS_DOS_CONCORRENTES, SEGMENTOS_DE_VIDEO, registrarEstilo, type EstiloDoConcorrente, type TrocaDeImpacto } from './modelosDeVideo';
+import { ESTILOS_DOS_CONCORRENTES, SEGMENTOS_DE_VIDEO, SEGUNDOS_PARA_LER, registrarEstilo, type EstiloDoConcorrente, type TrocaDeImpacto } from './modelosDeVideo';
 import { REFERENCIAS_DE_VIDEO } from './referenciasDeVideo';
 
 export type JeitoDoVideo = 'forte' | 'festa' | 'rapido';
@@ -159,8 +159,9 @@ function logosDoPedido(tema: string, segmento: string, hoje: Date): string[] {
   return todas.length ? todas : GERAIS.map((l) => `promocao-${l}`).filter(serve);
 }
 
-/** O preço só fica inteiro 1,4 s depois do corte: menos que isto por produto e o cliente não consegue ler. A fumaça da explosão ainda cobre o fim da cena. */
-const tempoPorProduto = (troca: string, doEstilo: number, rapido: boolean) => (rapido ? 2.6 : Math.max(3.2, doEstilo)) + (troca === 'explosao' ? 0.3 : 0);
+/** F-487: abaixo de 4,5 s o cliente não reconhece o produto nem lê o preço, nem no jeito rápido. A fumaça da explosão ainda cobre o fim da cena. */
+const SEGUNDOS_NO_RAPIDO = 4.5;
+const tempoPorProduto = (troca: string, doEstilo: number, rapido: boolean) => (rapido ? SEGUNDOS_NO_RAPIDO : Math.max(SEGUNDOS_PARA_LER, doEstilo)) + (troca === 'explosao' ? 0.3 : 0);
 
 /** Monta UMA receita nova. Mesma semente = mesma receita; semente nova = outro vídeo. */
 export function criarReceita(p: PedidoDeVideo): ReceitaDeVideo {
@@ -213,7 +214,7 @@ export function estiloDaReceita(r: ReceitaDeVideo): EstiloDoConcorrente {
   const base = ESTILOS_DOS_CONCORRENTES.find((e) => e.troca === r.troca) ?? ESTILOS_DOS_CONCORRENTES[0];
   const { logosDoSegmento: _semSegmento, ...resto } = base;
   const estilo: EstiloDoConcorrente = {
-    ...resto, receita: r, id: r.id, nome: r.nome, descricao: r.porque, logos: [r.logo], entradaDaLogo: r.entrada, fundo: new RegExp(`^${r.palco} `), segundos: r.segundos, balao: r.balao, produtos: r.produtos, frase: r.frase,
+    ...resto, receita: r, id: r.id, nome: r.nome, descricao: r.porque, logos: [r.logo], entradaDaLogo: r.entrada, fundo: new RegExp(`^${r.palco} `), segundos: Math.max(SEGUNDOS_NO_RAPIDO, r.segundos), balao: r.balao, produtos: r.produtos, frase: r.frase,
     comEncarte: false, // cada produto grande na sua cena: o encarte inteiro parado deixa tudo pequeno
     impacto: { ...base.impacto, modeloDeTexto: r.texto } as EstiloDoConcorrente['impacto'],
   };

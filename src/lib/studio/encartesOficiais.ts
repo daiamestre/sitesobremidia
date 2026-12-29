@@ -10,12 +10,14 @@ import { LOGOS_DE_PROMOCAO } from './logosDePromocao';
 import { SEGMENTOS_DE_OFERTA, idDaArte, pastaDeEncartesDe } from './segmentosDeOferta';
 import { camadasDaLogoDoSegmento, ehSegmentoComLogoEditavel, type SegmentoComLogo } from './logoEditavel';
 import { COMPOSICOES_DOS_ENCARTES, type AreaDaComposicao, type FormatoDaComposicao } from './composicoesDosSegmentos';
-import { QUANTIDADE_PADRAO, dividirPorCotas, planejarAreas, quantidadeCompleta, type GradeDaArea } from './gradeInteligente';
+import { MAX_DE_PRODUTOS, QUANTIDADE_PADRAO, dividirPorCotas, planejarAreas, quantidadeCompleta, type GradeDaArea } from './gradeInteligente';
 import type { ProdutoTabloide } from '@/lib/tabloide/parseProdutos';
 
 /** Logo (ou foto) do cliente. `recortada` = PNG sem fundo, logo redonda ou vetor: fica solta, como a logo "MEGA OFERTA". */
 export interface LogoDoCliente { url: string; largura: number; altura: number; recortada: boolean }
-export interface DadosDoEncarte { logo?: LogoDoCliente | null; telefone?: string; endereco?: string; /** F-244: quantos produtos o cliente quer mostrar (padrão 16) */ quantos?: number; /** F-248: logo do encarte escolhida na pasta Logos (padrão: a logo oficial dele) */ logoDoEncarte?: LogoDaPasta | null }
+export interface DadosDoEncarte {
+  /** F-489: põe todos os produtos, mesmo sem fechar a grade (vídeo) */
+  todos?: boolean; logo?: LogoDoCliente | null; telefone?: string; endereco?: string; /** F-244: quantos produtos o cliente quer mostrar (padrão 16) */ quantos?: number; /** F-248: logo do encarte escolhida na pasta Logos (padrão: a logo oficial dele) */ logoDoEncarte?: LogoDaPasta | null }
 
 export interface ColunaDoEncarte extends Caixa {
   etiqueta: CoresDaEtiqueta; sombraNome: string;
@@ -717,7 +719,8 @@ export function documentoDoEncarteOficial(e: EncarteOficial, produtos: Produto[]
   else c.push({ ...vagaDaLogo(lay.logo.x, lay.logo.y, lay.logo.w, lay.logo.h), animacao: ani('zoom', 0.1, 0.6) });
   if (lay.redes) c.push({ ...redesSociais(lay.redes.x, lay.redes.y, lay.redes.w, lay.redes.h, e.corRedes ?? '#1046c8'), animacao: ani('subir', 0.2, 0.5) });
   // F-244: grade completa e inteligente para a quantidade escolhida (vale para todo fundo oficial novo)
-  const lista = produtos.slice(0, quantidadeCompleta(d.quantos ?? QUANTIDADE_PADRAO, produtos.length));
+  // F-489: no vídeo entram TODOS os produtos da pessoa (com 3, 5 ou 7, a grade completa deixava um de fora sem avisar)
+  const lista = d.todos ? produtos.slice(0, MAX_DE_PRODUTOS) : produtos.slice(0, quantidadeCompleta(d.quantos ?? QUANTIDADE_PADRAO, produtos.length));
   // F-430: Feirinha = UMA grade de 4 colunas (4×4 com 16 produtos), como na referência do dono
   const plano: GradeDaArea[] = planejarAreas(lay.colunas, lista.length, lay.cartao);
   const grupos = dividirPorCotas(lista, plano.map((g) => g.n));

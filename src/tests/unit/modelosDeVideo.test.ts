@@ -6,6 +6,7 @@ import { fundosDoSegmento, type MovimentoDoPalco } from '@/lib/studio/palco';
 import { encartesDoSegmento } from '@/lib/studio/encartesOficiais';
 import { chaveCanonica } from '@/lib/tabloide/chave';
 import { duracaoTotal } from '@/lib/studio/video/linha';
+import { exemploDaRelampago } from '@/lib/studio/video/ofertaRelampago';
 
 const todos = SEGMENTOS_DE_VIDEO.flatMap((s) => modelosDoSegmento(s.id).map((m) => ({ s, m })));
 const camadas = (p: ReturnType<typeof projetoDoModeloDeVideo>) => p.clipes.flatMap((c) => c.documento?.camadas ?? []);
@@ -41,7 +42,7 @@ describe('modelos de vídeo por segmento', () => {
   it('no palco o nome do produto fica em cima dele, com a letra padrão (não a 3D)', () => {
     for (const { s, m } of todos.filter((x) => x.m.tipo === 'palco' && x.s.produtos.length)) {
       const nomes = camadas(projetoDoModeloDeVideo(m.id, s.id)).filter((c) => c.nome === 'Nome do produto');
-      expect(nomes, `${s.id} ${m.id}`).toHaveLength(s.produtos.length);
+      expect(nomes, `${s.id} ${m.id}`).toHaveLength((exemploDaRelampago(s.id).produtos.length ? exemploDaRelampago(s.id) : s).produtos.length);
       for (const n of nomes) expect(n).toMatchObject({ fonte: 'poppins', acimaDoProduto: true });
     }
   });
@@ -182,7 +183,7 @@ describe('F-449: Queima de Estoque com cortes de carne e hortifrúti', () => {
       expect(s.produtos.length, seg).toBeGreaterThan(0);
       const p = projetoDoModeloDeVideo('video-explosao-de-fogo', seg);
       expect(p.estiloTravado, seg).toBe('Queima de Estoque');
-      const arquivo = String(Object.values(s.produtos[0]).find((v) => typeof v === 'string' && /\.(png|webp)$/i.test(v)) ?? '').split('/').pop()!;
+      const arquivo = String([exemploDaRelampago(seg).produtos[0]?.imagem?.url, ...Object.values(s.produtos[0])].find((v) => typeof v === 'string' && /\.(png|webp)$/i.test(v)) ?? '').split('/').pop()!;
       expect(arquivo && JSON.stringify(p).includes(arquivo), `${seg}: ${arquivo}`).toBe(true);
     }
   });

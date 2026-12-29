@@ -6,7 +6,7 @@ import { useEffect, useRef, useState } from 'react';
 import { cn } from '@/lib/utils';
 import type { CapaEmVideo } from '@/lib/studio/capasEmVideo';
 
-export function VideoDaCapa({ capa, className }: { capa: CapaEmVideo; className?: string }) {
+export function VideoDaCapa({ capa, className }: { capa: Pick<CapaEmVideo, 'video' | 'poster'>; className?: string }) {
   const caixa = useRef<HTMLDivElement>(null);
   const video = useRef<HTMLVideoElement>(null);
   const [naTela, setNaTela] = useState(false);

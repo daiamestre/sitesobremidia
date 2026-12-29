@@ -1,9 +1,9 @@
-import { useMemo, useRef, useState, type ReactNode } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { ChevronDown, RefreshCw, Star } from 'lucide-react';
+import { Check, ChevronDown, Clapperboard, RefreshCw, Star } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
 import type { FormatoDoc } from '@/lib/studio/documento';
-import { LOGOS_DE_PROMOCAO } from '@/lib/studio/logosDePromocao';
+import { VideoDaCapa } from '@/components/studio/VideoDaCapa';
 import { amostraDoModelo, estiloDoModelo } from '@/lib/studio/video/modelosDeVideo';
 import { assinaturaDaReceita, gruposDeEstilos, modeloBaseDaTroca, modelosDoEstilo, receitaValida, type ReceitaDeVideo } from '@/lib/studio/video/criacao';
 
@@ -14,31 +14,34 @@ const db = supabase as unknown as { from: (t: string) => { select: (c: string) =
 const quando = (dias: number | null) => (dias === null ? '' : dias === 0 ? 'hoje' : dias === 1 ? 'amanhã' : `em ${dias} dias`);
 /** os modelos prontos ficam dentro do nome deles */
 const PRONTOS: Record<string, string[]> = {
-  'queima-de-estoque': ['video-explosao-de-fogo'], blackfriday: ['video-vidro-quebrando'], natal: ['video-natal-vermelho'],
+  'promocao-do-dia': ['video-oferta-relampago'], 'queima-de-estoque': ['video-explosao-de-fogo'], blackfriday: ['video-vidro-quebrando'], natal: ['video-natal-vermelho'],
   saldao: ['video-encarte-explosivo'], 'mega-oferta': ['video-explosao-de-cinema'], 'show-de-ofertas': ['video-festa-de-ofertas'], 'super-ofertas': ['video-onda-de-choque'],
 };
 
-function CartaoDeModelo({ nome, modelo, formato, marcado, aprovado, logo, aoTocar }: { nome: string; modelo: string; formato: FormatoDoc; marcado: boolean; aprovado?: boolean; logo?: ReactNode; aoTocar: () => void }) {
-  const amostra = amostraDoModelo(modelo, formato);
+/** F-487 (pedido do dono): só o vídeo de amostra, inteiro e sem nada por cima; "Usar modelo" escolhe */
+function CartaoDeModelo({ nome, modelo, segmento, formato, marcado, aprovado, aoTocar }: { nome: string; modelo: string; segmento: string; formato: FormatoDoc; marcado: boolean; aprovado?: boolean; aoTocar: () => void }) {
+  const amostra = amostraDoModelo(modelo, formato, segmento);
   return (
-    <button type="button" onClick={aoTocar} aria-pressed={marcado} data-testid="modelo-do-estilo"
-      className={`overflow-hidden rounded-xl border-2 bg-black/30 text-left ${marcado ? 'border-[#5D1BFF]' : 'border-white/10 hover:border-white/30'}`}>
-      <span className={`relative block ${formato === '16:9' ? 'aspect-[16/9]' : 'aspect-[9/16]'}`}>
-        <video src={amostra.video} poster={amostra.poster} muted loop autoPlay playsInline preload="none" className="h-full w-full object-cover" />
-        {logo}
-        {aprovado && <span className="absolute bottom-1 left-1 flex items-center gap-1 rounded-md bg-[#FFD400] px-1.5 py-0.5 text-[11px] font-semibold text-black"><Star className="h-3 w-3" />Aprovado</span>}
-        {marcado && <span className="absolute bottom-1 right-1 rounded-md bg-[#5D1BFF] px-1.5 py-0.5 text-[11px] font-semibold text-white">Selecionado</span>}
-      </span>
-      <span className="block p-2 text-xs font-semibold leading-tight text-white">{nome}</span>
-    </button>
+    <div data-testid="modelo-do-estilo" className={`flex flex-col overflow-hidden rounded-xl border-2 bg-black/30 ${marcado ? 'border-[#5D1BFF]' : 'border-white/10'}`}>
+      <div className={formato === '16:9' ? 'aspect-[16/9]' : 'aspect-[9/16]'}>{amostra ? <VideoDaCapa capa={amostra} /> : <span className="flex h-full flex-col items-center justify-center gap-2 p-3 text-center text-xs text-white/70"><Clapperboard className="h-6 w-6" />A prévia sai com os seus produtos</span>}</div>
+      <div className="flex flex-1 flex-col gap-2 p-2">
+        <p className="flex-1 text-xs font-semibold leading-tight text-white">{nome}</p>
+        {aprovado && <p className="flex items-center gap-1 text-[11px] font-semibold text-[#FFD400]"><Star className="h-3 w-3" />Aprovado</p>}
+        <button type="button" onClick={aoTocar} aria-pressed={marcado} aria-label={marcado ? `Usando o modelo ${nome}` : `Usar o modelo ${nome}`} data-testid="usar-modelo"
+          className={`flex min-h-11 w-full items-center justify-center gap-1.5 rounded-lg px-2 text-sm font-semibold text-white ${marcado ? 'bg-[#5D1BFF]' : 'bg-white/15 hover:bg-white/25'}`}>
+          {marcado ? <><Check className="h-4 w-4 shrink-0" />Em uso</> : 'Usar modelo'}
+        </button>
+      </div>
+    </div>
   );
 }
 
-export function ListaDeEstilos({ segmento, formato, ativo, aoEscolher, aoEscolherModelo }: {
+export function ListaDeEstilos({ segmento, formato, ativo, aoEscolher, aoEscolherModelo, naTela }: {
   segmento: string; formato: FormatoDoc; ativo: string | null; aoEscolher: (r: ReceitaDeVideo) => void; aoEscolherModelo: (id: string | null) => void;
+  /** F-487: aberta na tela própria (a lista já vem aberta e não rola dentro de uma caixinha) */ naTela?: boolean;
 }) {
   const grupos = useMemo(() => gruposDeEstilos(segmento, new Date()), [segmento]);
-  const [aberta, setAberta] = useState(false);
+  const [aberta, setAberta] = useState(!!naTela);
   const [tema, setTema] = useState<string | null>(null);
   const [semente, setSemente] = useState(() => Date.now() % 1_000_000_000);
   const jaSairam = useRef<string[]>([]);
@@ -72,7 +75,7 @@ export function ListaDeEstilos({ segmento, formato, ativo, aoEscolher, aoEscolhe
         <ChevronDown className={`h-4 w-4 shrink-0 transition-transform ${aberta ? 'rotate-180' : ''}`} />
       </button>
       {aberta && (
-        <div className="max-h-80 space-y-3 overflow-y-auto rounded-xl border border-white/10 bg-black/30 p-2" data-testid="lista-de-estilos">
+        <div className={`space-y-3 rounded-xl border border-white/10 bg-black/30 p-2${naTela ? '' : ' max-h-80 overflow-y-auto'}`} data-testid="lista-de-estilos">
           <button type="button" onClick={() => { setTema(null); setAberta(false); aoEscolherModelo(null); }} data-testid="estilo-impacto"
             className={`flex min-h-11 w-full flex-col justify-center rounded-lg px-3 py-1.5 text-left text-sm text-white ${!tema && !ativo ? 'bg-[#5D1BFF]' : 'bg-white/5 hover:bg-white/10'}`}>
             <span className="font-semibold">Impacto Animado</span><span className="text-xs text-white/70">O nosso: a logo cai e quebra o vidro</span>
@@ -95,14 +98,8 @@ export function ListaDeEstilos({ segmento, formato, ativo, aoEscolher, aoEscolhe
       {tema && !aberta && (
         <div className="space-y-2">
           <div className={formato === '16:9' ? 'grid grid-cols-1 gap-2 sm:grid-cols-2' : 'grid grid-cols-2 gap-2 sm:grid-cols-3'}>
-            {prontos.map((e) => <CartaoDeModelo key={e.id} nome={e.nome} modelo={e.id} formato={formato} marcado={ativo === e.id} aoTocar={() => aoEscolherModelo(e.id)} />)}
-            {modelos.map((r) => {
-              const logo = LOGOS_DE_PROMOCAO.find((l) => l.id === r.logo);
-              return (
-                <CartaoDeModelo key={r.id} nome={r.nome} modelo={modeloBaseDaTroca(r.troca)} formato={formato} marcado={ativo === r.id} aprovado={ehAprovado(r)} aoTocar={() => aoEscolher(r)}
-                  logo={logo && <span className="absolute inset-x-0 top-0 flex h-1/3 items-center justify-center bg-gradient-to-b from-black/80 to-transparent p-2"><img src={logo.url} alt="" loading="lazy" className="max-h-full max-w-full object-contain" /></span>} />
-              );
-            })}
+            {prontos.map((e) => <CartaoDeModelo key={e.id} nome={e.nome} modelo={e.id} segmento={segmento} formato={formato} marcado={ativo === e.id} aoTocar={() => aoEscolherModelo(e.id)} />)}
+            {modelos.map((r) => <CartaoDeModelo key={r.id} nome={r.nome} modelo={modeloBaseDaTroca(r.troca)} segmento={segmento} formato={formato} marcado={ativo === r.id} aprovado={ehAprovado(r)} aoTocar={() => aoEscolher(r)} />)}
           </div>
           <button type="button" onClick={outros} data-testid="outros-modelos" className="flex h-11 w-full items-center justify-center gap-2 rounded-lg bg-white/10 text-sm font-semibold text-white hover:bg-white/20"><RefreshCw className="h-4 w-4" />Ver outros modelos</button>
           <p className="text-xs text-white/60">O fundo, a logo, o balão, os textos e os produtos que você escolheu não mudam.</p>

@@ -153,6 +153,7 @@ export async function prepararDocumento(d: Documento): Promise<Imagens> {
   await Promise.all([...imagensDo(d).map(async (s) => { const i = await (deProduto.has(s) ? carregarImagemDoProduto(s) : carregarImagem(s)); if (i) mapa.set(s, i); }), prepararEfeitos(d),
     // F-371: pré-renderiza os textos com MODELO 3D salvo (Three.js) — a imagem fica no cache e o desenho (síncrono) só a copia
     ...d.camadas.filter((c): c is CamadaTexto => c.tipo === 'texto' && !!(c as CamadaTexto).estilo3d).map((c) => prepararTexto3D(linhasDoTexto(c), c.estilo3d!, c.w, c.h, c.opcoesLetras))]);
+  pecasDoProdutoLargo(d, mapa);
   nomeAcimaDoProduto(d, mapa);
   return mapa;
 }
@@ -193,15 +194,37 @@ function visivelDaFoto(img: HTMLImageElement): [number, number, number, number] 
  * O pé continua no tampo (focoY) e o zoom do cliente continua valendo por cima.
  */
 export const AREA_PADRAO_DO_PRODUTO = 0.42;
+/** F-489: quem limita o tamanho é a LARGURA e o produto ficou baixo na caixa (caixa de creme dental, bandeja) */
+const produtoLargo = (c: CamadaImagem, vw: number, vh: number, s: number) =>
+  !!c.larguraVisivelMax && c.larguraVisivelMax < c.w && s >= (c.larguraVisivelMax / vw) * 0.999 && vh * s < c.h * 0.6;
+/**
+ * F-489: nos modelos de vídeo em pé, com produto baixo e largo, o NOME desce até perto dele e a ESTRELA da Oferta Relâmpago
+ * sobe para não cobrir a caixa. A conta parte do topo real da foto, então repetir não acumula.
+ */
+export function pecasDoProdutoLargo(d: Documento, mapa: Imagens) {
+  const juntas = d.camadas.filter((c) => c.acompanhaProdutoLargo && c.visivel !== false);
+  const produto = juntas.length ? d.camadas.find((c): c is CamadaImagem => c.tipo === 'imagem' && c.nome === 'Produto' && c.visivel !== false) : undefined;
+  const img = produto && mapa.get(produto.src);
+  if (!produto || !img?.naturalWidth || !img.naturalHeight) return;
+  const [t, b, l, r] = visivelDaFoto(img), [, y, , dh] = geometriaDaImagem(produto, img);
+  if (!produtoLargo(produto, (r - l) * img.naturalWidth, (b - t) * img.naturalHeight, dh / img.naturalHeight)) return;
+  const topo = y + dh * t;
+  const nome = juntas.find((c) => c.nome === 'Nome do produto');
+  if (nome) nome.y = Math.max(nome.y, topo - nome.h * 1.4);
+  const estrela = juntas.find((c) => c.nome === 'Selo');
+  if (estrela) { const sobe = Math.max(0, estrela.y + estrela.h * 0.86 - topo); for (const c of juntas) if (c !== nome) c.y -= sobe; }
+}
 /** onde a foto é desenhada dentro da caixa da camada (coordenadas da arte): [x, y, largura, altura] */
 export function geometriaDaImagem(c: CamadaImagem, img: HTMLImageElement): [number, number, number, number] {
   const nw = img.naturalWidth, nh = img.naturalHeight;
   if (c.ajuste === 'conter' && ehCamadaDeProduto(c.nome)) {
     const [t, b, l, r] = visivelDaFoto(img);
     const vw = Math.max(1, (r - l) * nw), vh = Math.max(1, (b - t) * nh);
-    const s = Math.min(c.w / vw, c.h / vh, Math.sqrt((AREA_PADRAO_DO_PRODUTO * c.w * c.h) / (vw * vh))) * Math.max(1, c.zoom);
+    const s = Math.min(Math.min(c.w, c.larguraVisivelMax ?? Infinity) / vw, c.h / vh, Math.sqrt((AREA_PADRAO_DO_PRODUTO * c.w * c.h) / (vw * vh))) * Math.max(1, c.zoom);
     const x = c.x + (c.w - vw * s) * (c.focoX / 100) - l * nw * s;
-    const y = c.y + (c.h - vh * s) * (c.focoY / 100) - t * nh * s;
+    // F-489: produto baixo e largo (quem limita é a largura) desce para o meio da caixa, perto do preço, em vez de ficar no alto
+    const baixo = produtoLargo(c, vw, vh, s);
+    const y = c.y + (c.h - vh * s) * ((baixo ? Math.max(c.focoY, 50) : c.focoY) / 100) - t * nh * s;
     return [x, y, nw * s, nh * s];
   }
   const s = (c.ajuste === 'conter' ? Math.min : Math.max)(c.w / nw, c.h / nh) * Math.max(1, c.zoom);
@@ -658,7 +681,14 @@ function desenharBalaoEtiqueta(ctx: CanvasRenderingContext2D, c: CamadaSelo) {
   ctx.restore();
 }
 
-function desenharSelo(ctx: CanvasRenderingContext2D, c: CamadaSelo) {
+function desenharSelo(ctx: CanvasRenderingContext2D, c: CamadaSelo, placa?: CanvasImageSource) {
+  // F-487: balão com imagem (placa de Natal): a placa ocupa a caixa e o preço assenta na parte lisa dela
+  if (c.placa) {
+    if (placa) ctx.drawImage(placa, -c.w / 2, -c.h / 2, c.w, c.h);
+    ctx.shadowColor = 'transparent';
+    desenharPrecoSolto(ctx, { ...c, w: c.w * 0.75, h: c.h * 0.35 });
+    return;
+  }
   if (c.formato === 'etiqueta') { desenharBalaoEtiqueta(ctx, c); return; }
   if (c.formato === 'estrela') { desenharBalaoEstrela(ctx, c); return; }
   if (c.formato === 'oval' || c.formato === 'placa') { desenharBalaoReto(ctx, c); return; }
@@ -783,7 +813,7 @@ function desenharConteudo(ctx: CanvasRenderingContext2D, c: Camada, imgs: Imagen
   else if (c.tipo === 'imagem') desenharImagem(ctx, a && a.zoom !== 1 ? { ...c, zoom: Math.max(1, c.zoom) * a.zoom } : c, imgs.get(c.src), escala);
   else if (c.tipo === 'texto' && c.letreiro) desenharLetreiro(ctx, c, tempo ?? 0);
   else if (c.tipo === 'texto') desenharTexto(ctx, a?.letras != null ? { ...c, texto: c.texto.slice(0, a.letras) } : c);
-  else if (c.tipo === 'selo') desenharSelo(ctx, c);
+  else if (c.tipo === 'selo') desenharSelo(ctx, c, c.placa ? imgs.get(c.placa) : undefined);
   else if (c.tipo === 'vaga') desenharVaga(ctx, c);
   else if (c.tipo === 'redes') desenharRedes(ctx, c);
   else desenharItens(ctx, c);

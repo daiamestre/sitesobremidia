@@ -48,7 +48,7 @@ import { ArrayBufferTarget, Muxer } from 'mp4-muxer';
 import { aparelhoFraco } from '../regente';
 
 /** F-301: exportação QUADRO A QUADRO (TV e painel de LED): tamanho, quadros por segundo e taxa de bits */
-export interface OpcoesDeQualidade { fps?: 30 | 60; /** 1 = tamanho do projeto (1920×1080 / 1080×1920); 2 = 4K */ escala?: 1 | 2; bitsPorSegundo?: number }
+export interface OpcoesDeQualidade { fps?: 30 | 60; /** 1 = tamanho do projeto (1920×1080 / 1080×1920); 2 = 4K */ escala?: number; bitsPorSegundo?: number; /** F-487: cancela a montagem no meio (a pessoa mudou uma opção) */ sinal?: AbortSignal; fotoEm?: number; aoFoto?: (b: Blob) => void }
 /** o navegador monta MP4 quadro a quadro? (WebCodecs: Chrome/Edge no computador e no Android) */
 export const podeExportarQuadroAQuadro = () => typeof window !== 'undefined' && 'VideoEncoder' in window && 'VideoFrame' in window;
 
@@ -66,7 +66,7 @@ export interface PlanoDeCodificacao { codec: string; W: number; H: number; fps: 
  * Android só gravam deitado (até 1920×1088) ou não fazem 4K/60 quadros. Procura, nesta ordem, o melhor que o aparelho faz:
  * o tamanho pedido → 30 quadros/s → o mesmo tamanho gravado deitado com a marca de giro → Full HD (no lugar do 4K) → 720p.
  */
-export async function escolherCodificacao(w: number, h: number, fps: 30 | 60, k: 1 | 2, bitsPedidos?: number,
+export async function escolherCodificacao(w: number, h: number, fps: 30 | 60, k: number, bitsPedidos?: number,
   suporta: (c: VideoEncoderConfig) => Promise<boolean> = async (c) => !!(await VideoEncoder.isConfigSupported(c).catch(() => null))?.supported,
 ): Promise<PlanoDeCodificacao | null> {
   const par = (x: number) => Math.round(x / 2) * 2;
@@ -628,6 +628,8 @@ export class MotorDeVideo {
     const { w, h } = TAMANHO_DOC[this.p.formato];
     const plano = await escolherCodificacao(w, h, fps, k, o.bitsPorSegundo);
     if (!plano) throw new SemCodificadorH264();
+    const cancelado = () => { if (o.sinal?.aborted) throw new DOMException('Montagem cancelada', 'AbortError'); };
+    cancelado();
     const { codec, W, H, girar, bits } = plano;
     const fpsReal = plano.fps;
     // F-315: tablet que só grava H.264 deitado (até 1920×1088): o quadro em pé é gravado deitado e o MP4 leva a marca de
@@ -639,6 +641,7 @@ export class MotorDeVideo {
 
     aoProgredir?.(0.01);
     const som = await this.mixarOffline(total);
+    cancelado();
     const aacOk = som ? (await AudioEncoder.isConfigSupported({ codec: 'mp4a.40.2', sampleRate: 48000, numberOfChannels: 2, bitrate: 192_000 }).catch(() => null))?.supported : false;
     if (som && !aacOk) throw new Error('Este navegador não grava o som em AAC. Use o Chrome ou o Edge atualizado (ou a exportação rápida).');
 
@@ -659,8 +662,16 @@ export class MotorDeVideo {
     modoExatoDosEfeitos(true);
     this.escala = plano.escala; this.ajustarTela();
     try {
+      if (o.aoFoto) { // F-487: a foto do vídeo já com a mudança, para a prévia mostrar enquanto monta
+        const t = Math.min(total - 0.01, Math.max(0, o.fotoEm ?? total / 2));
+        this.tempo = t; await this.posicionarVideos(t); this.desenhar(t);
+        const b = await new Promise<Blob | null>((ok) => this.canvas.toBlob(ok, 'image/jpeg', 0.9));
+        if (b) o.aoFoto(b);
+      }
+      let respiro = performance.now();
       for (let i = 0; i < n; i++) {
         if (falha) throw falha;
+        cancelado();
         const t = Math.min(total - 0.0005, i / fpsReal);
         this.tempo = t;
         await this.posicionarVideos(t);
@@ -676,7 +687,9 @@ export class MotorDeVideo {
         quadro.close();
         if (capas.has(i)) { const b = await new Promise<Blob | null>((ok) => this.canvas.toBlob(ok, 'image/jpeg', 0.85)); if (b) quadros.push(b); }
         while (enc.encodeQueueSize > 6) await new Promise((ok) => setTimeout(ok, 2));
-        if (i % 5 === 0) { aoProgredir?.(0.02 + 0.9 * (i / n)); await new Promise((ok) => setTimeout(ok, 0)); }
+        if (i % 5 === 0) aoProgredir?.(0.02 + 0.9 * (i / n));
+        // em segundo plano (prévia) devolve a vez à tela a cada quadro pesado, para a página não travar
+        if (o.sinal ? performance.now() - respiro > 24 : i % 5 === 0) { await new Promise((ok) => setTimeout(ok, 0)); respiro = performance.now(); }
       }
       await enc.flush();
       if (falha) throw falha;

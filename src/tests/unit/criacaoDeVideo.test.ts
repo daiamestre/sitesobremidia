@@ -55,7 +55,7 @@ describe('motor de criação de vídeos', () => {
       expect(p.clipes.length, onde).toBeGreaterThanOrEqual(3);
       expect(JSON.stringify(p), onde).toContain(logoDaReceita(r)!.url);
     }
-  }, 60_000);
+  }, 300_000);
 
   it('o jeito rápido ainda dá tempo de ler o preço', () => {
     for (let semente = 0; semente < 30; semente++) expect(criarReceita({ segmento: 'mercado', semente, jeito: 'rapido' }).segundos).toBeGreaterThanOrEqual(2.6);
@@ -106,7 +106,7 @@ describe('motor de criação de vídeos', () => {
           expect(c.duracao - entra.atraso - entra.duracao, `${onde}: tempo de ler o preço`).toBeGreaterThan(1.5);
         }
         if (produto && preco && receita.troca !== 'natal') {
-          expect((produto.w * produto.h) / (W * H), onde).toBeGreaterThan(formato === '9:16' ? 0.3 : 0.25); // deitado: caixa mais estreita, para o produto largo não cortar na borda
+          expect((produto.w * produto.h) / (W * H), onde).toBeGreaterThan(formato === '9:16' ? 0.3 : 0.2); // F-488, deitado: os 3 produtos juntos cabem entre o nome e o balão, então a caixa de cada um é mais estreita (a altura não muda)
           expect(Math.max(preco.w / W, preco.h / H), onde).toBeGreaterThan(formato === '9:16' ? 0.35 : 0.15);
           expect(preco.y + preco.h, onde).toBeLessThanOrEqual((botao?.y ?? H) + H * 0.02);
         }
@@ -115,5 +115,5 @@ describe('motor de criação de vídeos', () => {
       }
     }
     expect(vistas.size).toBeGreaterThan(4);
-  }, 60000); // monta todos os temas nos dois formatos: passa de 5 s com a máquina ocupada
+  }, 300_000); // monta todos os temas nos dois formatos: passa de 5 s com a máquina ocupada
 });

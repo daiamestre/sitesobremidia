@@ -31,9 +31,9 @@ describe('F-352: vídeo sem cena vazia e passo 1 com escolhas', () => {
     expect(logo3d).toContain("!ctx.canvas.width || !ctx.canvas.height) return;");
   });
 
-  it('passo 1: as escolhas vêm antes da prévia e o palco desenhado não existe mais', () => {
+  it('passo 1: a prévia fica à esquerda (presa no alto do celular), as escolhas à direita, e o palco desenhado não existe mais', () => {
     const visual = palco.slice(palco.indexOf("id: 'visual'"), palco.indexOf("id: 'loja'"));
-    expect(visual).toContain("{caixaDaPrevia('visual', false)}");
+    expect(visual).toContain("{caixaDaPrevia('visual')}");
     expect(palco).not.toMatch(/escolhaDosFundos|Palco desenhado|assistente-titulo/);
   });
 

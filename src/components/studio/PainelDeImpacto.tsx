@@ -188,12 +188,6 @@ export function ComecoDoVideo({ impacto, segmento, loja, aoMudar }: { impacto: I
             className={cn('min-h-10 rounded-lg border px-1.5 py-1 text-[11px] font-semibold leading-tight', i.inicio === k ? 'border-[#FFD400] bg-[#FFD400]/15 text-[#FFD400]' : 'border-white/10 text-slate-300')}>{nome}</button>
         ))}
       </div>
-      <div className="flex flex-wrap gap-1.5" data-testid="impacto-efeitos-da-logo">
-        {([['queda', 'Logo caindo e quebrando'], ['fogoNaLogo', 'Fogo na logo']] as const).map(([k, nome]) => (
-          <button key={k} type="button" aria-pressed={i[k]} onClick={() => aoMudar({ [k]: !i[k] })} data-testid={`impacto-${k}`}
-            className={cn('min-h-8 rounded-lg border px-2.5 py-1 text-xs font-semibold', i[k] ? 'border-[#FFD400] bg-[#FFD400]/15 text-[#FFD400]' : 'border-white/10 text-slate-300')}>{nome}</button>
-        ))}
-      </div>
     </div>
   );
 }
@@ -239,14 +233,37 @@ const VISUAL_DO_MODELO: Record<string, string> = {
   'italico-limpo': 'text-[#ffffff] [text-shadow:2px_2px_0_#000000]',
 };
 
-export function FrasesDoVideo({ impacto, segmento, loja, aoMudar, previa, aoEditar }: { impacto: ImpactoDoPalco | undefined; segmento: SegmentoDoStudio; loja: string; aoMudar: (mudou: Partial<ImpactoDoPalco>) => void; previa?: ReactNode; aoEditar?: (q: QualFrase) => void }) {
+/** F-487 (pedido do dono): os textos ficam recolhidos atrás de dois botões; abre um, ajusta, recolhe */
+function Recolhivel({ titulo, dica, idTeste, children }: { titulo: string; dica: string; idTeste: string; children: ReactNode }) {
+  const [aberto, setAberto] = useState(false);
+  return (
+    <section className="rounded-xl border border-white/10 bg-black/20" data-testid={idTeste}>
+      <button type="button" aria-expanded={aberto} onClick={() => setAberto(!aberto)} data-testid={`${idTeste}-abrir`} className="flex min-h-12 w-full items-center gap-2 px-3 py-2 text-left">
+        <span className="min-w-0 flex-1"><span className="block text-sm font-semibold text-white">{titulo}</span><span className="block truncate text-[11px] text-slate-400">{dica}</span></span>
+        <span className="shrink-0 text-xs font-bold text-[#FFD400]">{aberto ? 'Recolher' : 'Editar'}</span>
+      </button>
+      {aberto && <div className="space-y-2 border-t border-white/10 p-2.5">{children}
+        <button type="button" onClick={() => setAberto(false)} className="h-10 w-full rounded-xl bg-white/10 text-sm font-semibold text-white">Recolher</button></div>}
+    </section>
+  );
+}
+
+export function FrasesDoVideo({ impacto, segmento, loja, aoMudar, previa, aoEditar, noInicio, noFim, soDoModelo = false }: { /** F-489: o modelo tem os textos dele (Oferta Relâmpago) e não usa a letra 3D: só aparece o que muda o vídeo */ soDoModelo?: boolean; noInicio?: ReactNode; noFim?: ReactNode; impacto: ImpactoDoPalco | undefined; segmento: SegmentoDoStudio; loja: string; aoMudar: (mudou: Partial<ImpactoDoPalco>) => void; previa?: ReactNode; aoEditar?: (q: QualFrase) => void }) {
   const i = impactoResolvido(impacto, segmento, loja);
   const campo = 'mt-1 w-full resize-none rounded-xl border border-white/10 bg-black/30 px-3 py-2 text-base font-bold uppercase text-white placeholder:text-slate-500 focus:border-[#B04DFF] focus:outline-none';
   const sel = i.modeloDeTexto;
   const metal = temCorPropria(sel), escolheFonte = (metal && !ehTextoAprovado(sel ?? '')) || sel === 'letras-arredondadas';
   const padrao = CORES_DO_MODELO[sel ?? ''] ?? CORES_DO_MODELO['oferta-amarela'];
+  if (soDoModelo) return (
+    <div className="space-y-2" data-testid="impacto-frases">
+      <Recolhivel titulo="Textos do vídeo" dica="As frases que aparecem durante o vídeo" idTeste="textos-de-inicio">{noInicio}</Recolhivel>
+      <Recolhivel titulo="Texto de finalização" dica="As frases do fim" idTeste="textos-de-fim">{noFim}</Recolhivel>
+    </div>
+  );
   return (
     <div className="space-y-2" data-testid="impacto-frases">
+      <Recolhivel titulo="Texto de início" dica="Frase, modelo da letra, tamanho, cores e posição" idTeste="textos-de-inicio">
+      {noInicio}
       {/* F-380 (pedido do dono): a LISTA DE MODELOS DE TEXTO. Tocar seleciona; tocar de novo tira. Sem modelo = sem frase. */}
       <div className="space-y-1.5" data-testid="modelos-de-texto">
         <p className="text-sm font-semibold text-white">Texto do vídeo: escreva o que quiser e escolha o modelo</p>
@@ -266,8 +283,6 @@ export function FrasesDoVideo({ impacto, segmento, loja, aoMudar, previa, aoEdit
       {sel && (<>
         <CampoDaFrase titulo="Texto do início" valor={impacto?.textoAbertura ?? ''} sugestao={i.textoAbertura} ajuste={i.ajusteAbertura} idTeste="assistente-frase-inicio"
           aoTexto={(v) => aoMudar({ textoAbertura: v })} aoAjuste={(a) => aoMudar({ ajusteAbertura: a })} aoTocar={() => aoEditar?.('abertura')} />
-        <CampoDaFrase titulo="Texto do fim" valor={impacto?.textoFechamento ?? ''} sugestao={i.textoFechamento} ajuste={i.ajusteFechamento} idTeste="assistente-frase-fim"
-          aoTexto={(v) => aoMudar({ textoFechamento: v })} aoAjuste={(a) => aoMudar({ ajusteFechamento: a })} aoTocar={() => aoEditar?.('fechamento')} />
       </>)}
       {/* F-382 (pedido do dono): CÁPSULA "OFERTAS" — liga/desliga e texto próprio (a cápsula alarga sozinha) */}
       <div className="space-y-1.5 rounded-xl border border-white/10 bg-black/20 p-3" data-testid="cartao-capsula">
@@ -303,6 +318,17 @@ export function FrasesDoVideo({ impacto, segmento, loja, aoMudar, previa, aoEdit
             </select>
           </label>
         )}
+      </>)}
+      </Recolhivel>
+      <Recolhivel titulo="Texto de finalização" dica="Frase final, logo que encerra, tamanho e posição" idTeste="textos-de-fim">
+      {noFim}
+      {sel ? (<>
+        <CampoDaFrase titulo="Texto do fim" valor={impacto?.textoFechamento ?? ''} sugestao={i.textoFechamento} ajuste={i.ajusteFechamento} idTeste="assistente-frase-fim"
+          aoTexto={(v) => aoMudar({ textoFechamento: v })} aoAjuste={(a) => aoMudar({ ajusteFechamento: a })} aoTocar={() => aoEditar?.('fechamento')} />
+        <p className="text-[11px] text-slate-400">O modelo da letra e as cores são os mesmos do texto de início.</p>
+      </>) : <p className="text-[11px] text-slate-400">Para usar uma frase, escolha antes o modelo da letra em “Texto de início”.</p>}
+      </Recolhivel>
+      {sel && (<>
         {/* a prévia acompanha as réguas no celular */}
         {previa && <div className="sticky top-2 z-10 mx-auto w-full max-w-[200px] rounded-xl bg-[#140632] p-2 sm:max-w-[260px]">{previa}</div>}
       </>)}
@@ -311,7 +337,7 @@ export function FrasesDoVideo({ impacto, segmento, loja, aoMudar, previa, aoEdit
 }
 
 /** F-353 (padrão do dono): a MÚSICA de fundo e o som de dinheiro — na mesma etapa do locutor */
-export function MusicaDoVideo({ impacto, segmento, loja, aoMudar }: { impacto: ImpactoDoPalco | undefined; segmento: SegmentoDoStudio; loja: string; aoMudar: (mudou: Partial<ImpactoDoPalco>) => void }) {
+export function MusicaDoVideo({ impacto, segmento, loja, aoMudar, semDinheiro = false }: { semDinheiro?: boolean; impacto: ImpactoDoPalco | undefined; segmento: SegmentoDoStudio; loja: string; aoMudar: (mudou: Partial<ImpactoDoPalco>) => void }) {
   const i = impactoResolvido(impacto, segmento, loja);
   const tocador = useRef<HTMLAudioElement | null>(null);
   const [ouvindo, setOuvindo] = useState<string | null>(null);
@@ -342,11 +368,11 @@ export function MusicaDoVideo({ impacto, segmento, loja, aoMudar }: { impacto: I
         })}
         <button type="button" role="radio" aria-checked={!i.trilha} onClick={() => aoMudar({ trilha: null })} className={cn('h-11 rounded-lg border px-2 text-xs font-semibold', !i.trilha ? 'border-[#25D366] bg-[#25D366]/10 text-[#7dffb0]' : 'border-white/10 text-slate-300')}>Sem música</button>
       </div>
-      <label className="flex min-h-11 items-center gap-2 rounded-lg border border-white/10 px-3 text-sm text-slate-200">
+      {!semDinheiro && <label className="flex min-h-11 items-center gap-2 rounded-lg border border-white/10 px-3 text-sm text-slate-200">
         <input type="checkbox" checked={i.dinheiro} onChange={(e) => aoMudar({ dinheiro: e.target.checked })} className="h-4 w-4 accent-[#25D366]" data-testid="assistente-dinheiro" />
         Som de dinheiro a cada produto
         <button type="button" onClick={(ev) => { ev.preventDefault(); ouvir('caixa', SONS.caixa.src); }} className="ml-auto flex h-8 items-center gap-1 rounded-md bg-white/10 px-2 text-[11px]">{ouvindo === 'caixa' ? <Pause className="h-3 w-3" /> : <Play className="h-3 w-3" />}Ouvir</button>
-      </label>
+      </label>}
     </section>
   );
 }

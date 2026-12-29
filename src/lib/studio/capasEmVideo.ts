@@ -18,7 +18,11 @@ export const chaveDaCapaDoPalco = (f: { id: string; todosSegmentos?: boolean }, 
 export const capaDoPalco = (f: { id: string; todosSegmentos?: boolean }, segmento?: string | null) => capaEmVideo(chaveDaCapaDoPalco(f, segmento));
 /** F-303: todas as capas gravadas (a Biblioteca de Loop) */
 export const todasAsCapas = () => Object.entries(CAPAS).map(([id, c]) => ({ id, ...c }));
+/** o segmento vem da própria chave (`modelo-<id>--<segmento>-h`), para nunca depender de uma marca que se perde */
+const segmentoDaCapa = (id: string) => /--(.+?)(-h)?$/.exec(id)?.[1] ?? 'mercado';
 /** F-472: os MODELOS DE VÍDEO já gravados (nunca em tempo real), que passam nos cards junto com encartes e palcos */
 export const capasDosModelos = (formato: '16:9' | '9:16', segmento = 'mercado') => todasAsCapas()
-  .filter((c) => c.tipo === 'modelo' && c.segmento === segmento && (formato === '16:9') === (c.largura > c.altura))
-  .map((c) => ({ ...c, modelo: c.id.replace(/^modelo-/, '').replace(/-h$/, '') }));
+  .filter((c) => c.id.startsWith('modelo-') && segmentoDaCapa(c.id) === segmento && (formato === '16:9') === (c.largura > c.altura))
+  .map((c) => ({ ...c, modelo: c.id.replace(/^modelo-/, '').replace(/-h$/, '').replace(/--.+$/, '') }));
+/** F-488 (pedido do dono): a amostra gravada com os produtos DAQUELE segmento (mercado fica com a chave antiga) */
+export const chaveDaCapaDoModelo = (modelo: string, formato: string, segmento = 'mercado') => `modelo-${modelo}${segmento === 'mercado' ? '' : `--${segmento}`}${formato === '16:9' ? '-h' : ''}`;

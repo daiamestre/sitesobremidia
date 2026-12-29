@@ -54,9 +54,9 @@ describe('F-308: trocar o fundo no palco', () => {
   });
   it('a lateral e o passo a passo do palco mostram o painel do fundo', () => {
     const palco = fs.readFileSync('src/components/studio/PalcoDeOfertas.tsx', 'utf8');
-    expect(palco).toContain('data-testid="palco-secao-fundo"');
-    expect(palco).toContain('data-testid="assistente-fundo"');
-    expect(palco).toContain('<PainelDoFundo');
+    expect(palco).toContain("cartaoDoFundo('palco-secao-fundo')");
+    expect(palco).toContain("cartaoDoFundo('assistente-fundo')");
+    expect(palco).toContain('<EscolherFundo'); // F-487: o "Trocar" abre outra tela, por segmento
   });
 });
 
@@ -69,6 +69,7 @@ describe('F-308: trocar o fundo no editor de encartes e modelos', () => {
     expect(editor).toContain('fundoDaArte={painelDoFundo}');
     expect(fs.readFileSync('src/components/studio/editor/Paineis.tsx', 'utf8')).toContain("if (aba === 'fundo' || !c) return fundoDaArte ?");
     const painel = fs.readFileSync('src/components/studio/editor/PainelDoFundo.tsx', 'utf8');
-    for (const t of ['fundo-enviar', 'fundo-so-cor', 'fundo-opcao', 'fundo-mov-']) expect(painel).toContain(t);
+    for (const t of ['fundo-enviar', 'fundo-so-cor', 'fundo-opcao']) expect(painel).toContain(t);
+    expect(painel).not.toContain('fundo-mov-'); // F-487: o dono tirou o movimento do fundo
   });
 });
