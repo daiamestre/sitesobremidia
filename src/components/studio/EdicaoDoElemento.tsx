@@ -10,10 +10,10 @@ const NOMES = ['Branco', 'Preto', 'Amarelo', 'Vermelho', 'Laranja', 'Verde', 'Az
 const TEXTOS = ['frase-inicio', 'frase-fim', 'nome', 'preco', 'ofertas', 'faixa', 'letreiro', 'fita', 'aviso'];
 
 /** F-505 e F-506 (pedido do dono): a edição do texto tocado na prévia abre embaixo dela, com texto, tamanho, largura, posição e cor */
-export function EdicaoDoElemento({ grupo, estilo, aoEstilo, impacto, segmento, loja, aoImpacto, textoDaFaixa, aoTextoDaFaixa, aoVoltar, aoFechar }: {
+export function EdicaoDoElemento({ grupo, estilo, aoEstilo, impacto, segmento, loja, aoImpacto, textoDaFaixa, aoTextoDaFaixa, mexido, aoVoltar, aoFechar }: {
   grupo: string; estilo: EstiloDoElemento; aoEstilo: (e: EstiloDoElemento | null) => void;
   impacto?: ImpactoDoPalco; segmento: Parameters<typeof impactoResolvido>[1]; loja: string; aoImpacto: (m: Partial<ImpactoDoPalco>) => void;
-  textoDaFaixa: string; aoTextoDaFaixa: (v: string) => void; aoVoltar: () => void; aoFechar: () => void;
+  textoDaFaixa: string; aoTextoDaFaixa: (v: string) => void; mexido: boolean; aoVoltar: () => void; aoFechar: () => void;
 }) {
   const quadro = useRef<HTMLDivElement>(null);
   useEffect(() => { mostrarAbaixoDaPrevia(quadro.current); }, []);
@@ -53,7 +53,7 @@ export function EdicaoDoElemento({ grupo, estilo, aoEstilo, impacto, segmento, l
       )}
       <div className="flex flex-wrap gap-1.5">
         {Object.keys(estilo).length > 0 && <button type="button" onClick={() => aoEstilo(null)} data-testid="edicao-padrao" className={botao}>Voltar ao padrão</button>}
-        {!soToque(grupo) && <button type="button" onClick={aoVoltar} className={botao}>Voltar ao lugar</button>}
+        {mexido && <button type="button" onClick={aoVoltar} data-testid="retornar-elemento" className={botao}>Retornar ao lugar</button>}
       </div>
     </div>
   );

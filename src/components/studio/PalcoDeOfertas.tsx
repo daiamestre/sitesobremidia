@@ -716,7 +716,7 @@ export function PalcoDeOfertas({ segmento = 'mercado' }: { segmento?: SegmentoDo
     // produtos ainda, usa os de exemplo do segmento.
     const oVideo = { titulo, logoTitulo: logoSalvaDoStudio(), fundo, textoBotao, movimento, logoDoPalco, ajustes, cores, textos, soLogo, local: localDaLoja, loja: nomeDaLoja, logoDaLoja, logoUrl: logoDaLoja?.url ?? null };
     const previaDoModelo = projetoDaPrevia && (
-      <PreviaDoMotor editando={!!elementoAberto} projeto={projetoDaPrevia} base={baseDaPrevia} modelo={modeloDeVideo ?? ''} posicoes={posicoes} aoMover={moverNoVideo} aoTocarElemento={(grupo, cena) => setElementoAberto({ grupo, cena })}
+      <PreviaDoMotor editando={!!elementoAberto} projeto={projetoDaPrevia} base={baseDaPrevia} modelo={modeloDeVideo ?? ''} posicoes={posicoes} aoMover={moverNoVideo} aoTocarElemento={(grupo, cena) => setElementoAberto({ grupo, cena })} aoSoltarElemento={() => setElementoAberto(null)}
         quadro={formato === '16:9' ? undefined : 'max-w-[27vh] sm:max-w-none'}
         amostra={modeloDeVideo && !modeloDeVideo.startsWith('video-criado') ? amostraDoModelo(modeloDeVideo, formato, segmento) : undefined} />
     );
@@ -726,7 +726,7 @@ export function PalcoDeOfertas({ segmento = 'mercado' }: { segmento?: SegmentoDo
     const painelDoElemento = elementoAberto && (
       <EdicaoDoElemento key={elementoAberto.grupo} grupo={elementoAberto.grupo} estilo={estilos[baseAberta] ?? {}} aoEstilo={(e) => mudarEstilo(baseAberta, e)}
         impacto={movimento.impacto} segmento={segmento} loja={nomeDaLoja} aoImpacto={mudarImpacto} textoDaFaixa={textos.faixa ?? ''} aoTextoDaFaixa={(v) => mudarTexto('faixa', v)}
-        aoVoltar={() => moverNoVideo(elementoAberto.cena, elementoAberto.grupo)} aoFechar={() => setElementoAberto(null)} />
+        mexido={!!posicoes[elementoAberto.cena]?.[elementoAberto.grupo]} aoVoltar={() => moverNoVideo(elementoAberto.cena, elementoAberto.grupo)} aoFechar={() => setElementoAberto(null)} />
     );
     const caixaDaPrevia = () => {
       const dentro = !verModelo && previaDoModelo;

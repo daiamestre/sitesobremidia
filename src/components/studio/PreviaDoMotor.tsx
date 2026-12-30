@@ -7,22 +7,21 @@ import type { ProjetoDeVideo } from '@/lib/studio/video/linha';
 import {
   caixaDoGrupo, cenaDoVideo, dentroDaTela, deslocarGrupo, grupoNoPonto, lugarDoGrupo, nomeDoGrupo, soToque, type Ponto, type PosicoesDoVideo,
 } from '@/lib/studio/video/posicoesPorProduto';
-import { chaveDaPrevia, momentoDaFoto } from '@/lib/studio/video/previaEmHd';
-import { acordarAoVivo, desenharAoVivo, descansarAoVivo, intervaloDoDesenho, previaAoVivo, trocarAoVivo, type AoVivo } from '@/lib/studio/video/previaNaHora';
+import { chaveDaPrevia } from '@/lib/studio/video/previaEmHd';
+import { acordarAoVivo, desenharAoVivo, descansarAoVivo, intervaloDoDesenho, previaAoVivo, trocarAoVivo } from '@/lib/studio/video/previaNaHora';
 
 const ESPERA_MS = 80; // junta as teclas digitadas depressa numa troca só
-const ESPERA_DA_FOTO_MS = 600; // a foto só sai quando a pessoa para de trocar e as imagens já chegaram
 const COMECO_DO_ARRASTE = 6; // px na tela: menos que isso é um toque
 const relogio = (s: number) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
 
 type Toque = (ev: React.MouseEvent<HTMLElement>, segundo: number) => void;
-interface Pega { id: number; grupo: string; indice: number; cena: string; tempo: number; tela: Ponto; doc: Ponto; lugar: Ponto; p: Ponto; andou: boolean }
+interface Pega { id: number; grupo: string; indice: number; cena: string; tempo: number; tela: Ponto; doc: Ponto; lugar: Ponto; p: Ponto; andou: boolean; escolhido: boolean; sob: string }
 
-export function PreviaDoMotor({ projeto, amostra, base = '', className, quadro, aoTocar, modelo, posicoes, aoMover, aoTocarElemento, editando, aoFotografar }: {
+export function PreviaDoMotor({ projeto, amostra, base = '', className, quadro, aoTocar, modelo, posicoes, aoMover, aoTocarElemento, aoSoltarElemento, editando }: {
   projeto: ProjetoDeVideo; amostra?: { poster: string }; base?: string; className?: string; quadro?: string; aoTocar?: Toque;
-  /** F-509: imagem pequena do vídeo em uso, com o primeiro produto à vista */
-  aoFotografar?: (foto: { base: string; url: string }) => void;
-  /** com o quadro de edição aberto, o "voltar ao lugar" já está nele */
+  /** a pessoa tocou fora do elemento escolhido */
+  aoSoltarElemento?: () => void;
+  /** com o quadro de edição aberto, o "Retornar ao lugar" já está nele */
   editando?: boolean;
   modelo: string; posicoes?: PosicoesDoVideo; aoMover?: (cena: string, grupo: string | null, p?: Ponto) => void; aoTocarElemento?: (grupo: string, cena: string) => void;
 }) {
@@ -31,13 +30,19 @@ export function PreviaDoMotor({ projeto, amostra, base = '', className, quadro, 
   const chave = useMemo(() => chaveDaPrevia(projeto), [projeto]);
   const atual = useRef(projeto); atual.current = projeto;
   const tela = useRef<HTMLCanvasElement>(null), barra = useRef<HTMLInputElement>(null), marcador = useRef<HTMLSpanElement>(null);
-  const fotografar = useRef(aoFotografar); fotografar.current = aoFotografar;
   const redesenhar = useRef(false), pega = useRef<Pega | null>(null), arrastou = useRef(false);
-  const marcado = useRef<{ indice: number; grupo: string } | null>(null);
+  // F-521: só o elemento ESCOLHIDO (1 toque) pode ser arrastado; os outros deixam a página rolar
+  const marcado = useRef<{ indice: number; grupo: string; cena: string } | null>(null), denovo = useRef(false);
+  const [escolhido, setEscolhido] = useState<{ indice: number; grupo: string; cena: string } | null>(null);
+  const avisar = useRef(aoSoltarElemento); avisar.current = aoSoltarElemento;
+  const escolher = useCallback((e: { indice: number; grupo: string; cena: string } | null) => {
+    const havia = !!marcado.current;
+    marcado.current = e; redesenhar.current = true; setEscolhido(e);
+    if (!e && havia) avisar.current?.();
+  }, []);
   const [temQuadro, setTemQuadro] = useState(false);
   const [trocando, setTrocando] = useState(false);
   const [parado, setParado] = useState(false);
-  const [cena, setCena] = useState<{ chave: string; nome: string } | null>(null);
   const andar = !parado;
 
   useEffect(() => {
@@ -51,17 +56,11 @@ export function PreviaDoMotor({ projeto, amostra, base = '', className, quadro, 
 
   useEffect(() => {
     acordarAoVivo();
-    let raf = 0, antes = performance.now(), ultimo = 0, visto: ReturnType<typeof previaAoVivo> = null, cenaVista = '', vistoEm = 0, fotografado: typeof visto = null;
+    let raf = 0, antes = performance.now(), ultimo = 0, visto: ReturnType<typeof previaAoVivo> = null;
     const passo = (agora: number) => {
       raf = requestAnimationFrame(passo);
       const v = previaAoVivo(), c = tela.current;
       if (!v || !c) { antes = agora; return; }
-      if (v === visto && v !== fotografado && agora - vistoEm > ESPERA_DA_FOTO_MS && !pega.current) {
-        fotografado = v;
-        const url = fotografar.current && fotoDoVideo(v, momentoDaFoto(atual.current));
-        if (url) fotografar.current!({ base: v.base, url });
-        redesenhar.current = true;
-      }
       const novo = v !== visto || redesenhar.current;
       if (!novo && (!andar || agora - ultimo < intervaloDoDesenho(v.ms))) { if (!andar) antes = agora; return; }
       const total = v.motor.total;
@@ -72,27 +71,44 @@ export function PreviaDoMotor({ projeto, amostra, base = '', className, quadro, 
       const ctx = c.getContext('2d');
       ctx?.drawImage(v.tela, 0, 0);
       const naTela = v.motor.cenaEm(v.tempo);
-      if (naTela) {
-        const k = cenaDoVideo(modelo, projeto.formato, naTela.nomes, naTela.indice);
-        if (k !== cenaVista) { cenaVista = k; setCena({ chave: k, nome: naTela.nomes[naTela.indice] ?? '' }); }
-      }
       if (ctx && !andar && marcado.current && naTela?.indice === marcado.current.indice) moldura(ctx, c.width / tamanho.w, naTela.doc, marcado.current.grupo);
       if (barra.current) { barra.current.max = String(total); barra.current.value = String(v.tempo); }
       if (marcador.current) marcador.current.textContent = `${relogio(v.tempo)} / ${relogio(total)}`;
-      if (novo) { if (v !== visto) vistoEm = agora; visto = v; redesenhar.current = false; setTemQuadro(true); }
+      if (novo) { visto = v; redesenhar.current = false; setTemQuadro(true); }
     };
     raf = requestAnimationFrame(passo);
     return () => { cancelAnimationFrame(raf); descansarAoVivo(); };
-  }, [andar, modelo, projeto.formato, tamanho.w]);
+  }, [andar, tamanho.w]);
 
-  // iPhone: a página só deixa de rolar quando o dedo pegou um elemento do vídeo
+  // iPhone: a página só deixa de rolar quando o dedo está no elemento escolhido
   useEffect(() => {
     const c = tela.current;
     if (!c) return;
-    const segurar = (ev: TouchEvent) => { if (pega.current && ev.cancelable) ev.preventDefault(); };
+    const segurar = (ev: TouchEvent) => { if (pega.current?.escolhido && ev.cancelable) ev.preventDefault(); };
     c.addEventListener('touchmove', segurar, { passive: false });
     return () => c.removeEventListener('touchmove', segurar);
   }, []);
+
+  // tocar em qualquer outro canto da tela solta o elemento; rolar a página não solta
+  useEffect(() => {
+    if (!escolhido) return;
+    let inicio: Ponto | null = null, espera = 0;
+    const desceu = (ev: PointerEvent) => {
+      const alvo = ev.target instanceof Element ? ev.target : null;
+      inicio = !alvo || alvo === tela.current || alvo.closest('[data-testid="edicao-do-elemento"],[data-mantem-escolhido],[role="dialog"]') ? null : { x: ev.clientX, y: ev.clientY };
+    };
+    const subiu = (ev: PointerEvent) => {
+      if (!inicio || Math.hypot(ev.clientX - inicio.x, ev.clientY - inicio.y) > COMECO_DO_ARRASTE * 2) return;
+      espera = window.setTimeout(() => escolher(null), 120); // depois do clique, para o botão tocado não sair do lugar
+    };
+    document.addEventListener('pointerdown', desceu, true);
+    document.addEventListener('pointerup', subiu, true);
+    return () => { clearTimeout(espera); document.removeEventListener('pointerdown', desceu, true); document.removeEventListener('pointerup', subiu, true); };
+  }, [escolhido, escolher]);
+
+  // o quadro de edição foi fechado no "x": a moldura sai junto
+  const editava = useRef(false);
+  useEffect(() => { if (editava.current && !editando) escolher(null); editava.current = !!editando; }, [editando, escolher]);
 
   const noDocumento = useCallback((ev: { clientX: number; clientY: number }): Ponto & { escala: number } => {
     const r = tela.current!.getBoundingClientRect(), escala = Math.min(r.width / tamanho.w, r.height / tamanho.h) || 1;
@@ -100,25 +116,30 @@ export function PreviaDoMotor({ projeto, amostra, base = '', className, quadro, 
   }, [tamanho]);
 
   const pegar = (ev: React.PointerEvent<HTMLCanvasElement>) => {
-    arrastou.current = false;
+    arrastou.current = false; denovo.current = false;
     const v = previaAoVivo();
     if (!aoMover || !v || !ev.isPrimary || ev.button !== 0) return;
     const q = v.motor.cenaEm(v.tempo), d = noDocumento(ev);
-    const grupo = q && grupoNoPonto(q.doc, d.x, d.y, 8 / d.escala, q.local);
-    if (!q || !grupo) return;
+    if (!q) return;
+    const m = marcado.current, folga = 8 / d.escala, sob = grupoNoPonto(q.doc, d.x, d.y, folga, q.local);
+    const b = parado && m && m.indice === q.indice ? caixaDoGrupo(q.doc, m.grupo) : null;
+    // dentro da moldura, quem anda é o escolhido, mesmo com outro elemento por cima
+    const meu = !!b && d.x >= b.x - folga && d.x <= b.x + b.w + folga && d.y >= b.y - folga && d.y <= b.y + b.h + folga;
+    const grupo = meu ? m!.grupo : sob;
+    if (!grupo) return;
     const lugar = lugarDoGrupo(q.doc, grupo);
-    pega.current = { id: ev.pointerId, grupo, indice: q.indice, cena: cenaDoVideo(modelo, projeto.formato, q.nomes, q.indice), tempo: v.tempo, tela: { x: ev.clientX, y: ev.clientY }, doc: d, lugar, p: lugar, andou: false };
-    ev.currentTarget.setPointerCapture?.(ev.pointerId);
+    pega.current = { id: ev.pointerId, grupo, indice: q.indice, cena: cenaDoVideo(modelo, projeto.formato, q.nomes, q.indice), tempo: v.tempo, tela: { x: ev.clientX, y: ev.clientY }, doc: d, lugar, p: lugar, andou: false, escolhido: meu && !soToque(grupo), sob: sob ?? grupo };
+    if (pega.current.escolhido) ev.currentTarget.setPointerCapture?.(ev.pointerId);
   };
   const mover = (ev: React.PointerEvent<HTMLCanvasElement>) => {
     const g = pega.current, v = previaAoVivo();
-    if (!g || !v || g.id !== ev.pointerId || soToque(g.grupo)) return;
+    if (!g || !v || g.id !== ev.pointerId) return;
     if (!g.andou) {
       if (Math.hypot(ev.clientX - g.tela.x, ev.clientY - g.tela.y) < COMECO_DO_ARRASTE) return;
-      g.andou = true; arrastou.current = true;
+      arrastou.current = true;
+      if (!g.escolhido) { pega.current = null; return; } // não foi escolhido: é só rolagem
+      g.andou = true;
       v.tempo = g.tempo;
-      marcado.current = { indice: g.indice, grupo: g.grupo };
-      setParado(true);
     }
     const d = noDocumento(ev), doc = v.motor.cenaEm(g.tempo)?.doc;
     if (!doc) return;
@@ -130,31 +151,32 @@ export function PreviaDoMotor({ projeto, amostra, base = '', className, quadro, 
     const g = pega.current;
     if (!g || g.id !== ev.pointerId) return;
     pega.current = null;
-    if (g.andou) aoMover?.(g.cena, g.grupo, g.p);
-    if (!aoTocarElemento || ev.type === 'pointercancel') return;
-    if (!g.andou) {
-      const v = previaAoVivo();
-      if (v) v.tempo = g.tempo;
-      marcado.current = { indice: g.indice, grupo: g.grupo };
-      redesenhar.current = true; arrastou.current = true;
-      setParado(true);
-    }
-    aoTocarElemento(g.grupo, g.cena);
+    if (g.andou) { aoMover?.(g.cena, g.grupo, g.p); return; }
+    if (ev.type === 'pointercancel') return;
+    // na tela do palco, o segundo toque no mesmo elemento abre a edição dele
+    if (!aoTocarElemento && marcado.current?.indice === g.indice && marcado.current.grupo === g.sob) { denovo.current = true; return; }
+    const v = previaAoVivo();
+    if (v) v.tempo = g.tempo;
+    arrastou.current = true;
+    escolher({ indice: g.indice, grupo: g.sob, cena: g.cena });
+    setParado(true);
+    aoTocarElemento?.(g.sob, g.cena);
   };
-  const alternar = () => { marcado.current = null; redesenhar.current = true; setParado((x) => !x); };
+  const alternar = () => { escolher(null); setParado((x) => !x); };
   const clicar = (ev: React.MouseEvent<HTMLElement>) => {
     if (arrastou.current) { arrastou.current = false; return; }
+    if (marcado.current) { escolher(null); if (!denovo.current) return; }
     if (aoTocar) aoTocar(ev, previaAoVivo()?.tempo ?? 0); else alternar();
   };
   const irPara = (s: number) => {
     const v = previaAoVivo();
     if (!v) return;
-    marcado.current = null;
+    escolher(null);
     v.tempo = Math.max(0, Math.min(s, v.motor.total - 0.05));
     redesenhar.current = true;
     setParado(true);
   };
-  const mexida = !!cena && !!posicoes?.[cena.chave];
+  const mexido = !!escolhido && !!posicoes?.[escolhido.cena]?.[escolhido.grupo];
 
   return (
     <div className={`relative mx-auto w-full ${deitado ? 'max-w-[640px]' : 'max-w-[300px]'} ${className ?? ''}`} data-testid="previa-do-motor"
@@ -177,23 +199,13 @@ export function PreviaDoMotor({ projeto, amostra, base = '', className, quadro, 
           className="h-11 min-w-0 flex-1 cursor-pointer accent-[#FFD400]" />
         <span ref={marcador} className="shrink-0 text-xs tabular-nums text-slate-300">0:00 / 0:00</span>
       </div>
-      {aoMover && !editando && (mexida
-        ? <button type="button" onClick={() => aoMover(cena!.chave, null)} data-testid="voltar-ao-lugar" className="flex h-9 w-full items-center justify-center gap-1.5 text-xs font-semibold text-[#FFD400]">
-          <RotateCcw className="h-3.5 w-3.5 shrink-0" /><span className="truncate">{cena!.nome}: voltar ao lugar do modelo</span></button>
-        : null)}
+      {/* F-522: cada elemento retorna sozinho; os outros ficam onde estão */}
+      {aoMover && !editando && mexido && (
+        <button type="button" data-mantem-escolhido onClick={() => aoMover(escolhido.cena, escolhido.grupo)} data-testid="retornar-elemento" className="flex h-9 w-full items-center justify-center gap-1.5 text-xs font-semibold text-[#FFD400]">
+          <RotateCcw className="h-3.5 w-3.5 shrink-0" /><span className="truncate">Retornar {nomeDoGrupo(escolhido.grupo)} ao lugar</span></button>
+      )}
     </div>
   );
-}
-
-/** Desenha o momento pedido fora da tela e volta para onde estava: quem assiste não percebe. */
-function fotoDoVideo(v: AoVivo, segundo: number): string | null {
-  const agora = v.tempo, foto = document.createElement('canvas');
-  try {
-    v.motor.desenhar(Math.min(segundo, Math.max(0, v.motor.total - 0.1)));
-    foto.height = 224; foto.width = Math.round((224 * v.tela.width) / v.tela.height);
-    foto.getContext('2d')?.drawImage(v.tela, 0, 0, foto.width, foto.height);
-    return foto.toDataURL('image/jpeg', 0.8);
-  } catch { return null; } finally { v.motor.desenhar(agora); }
 }
 
 function moldura(ctx: CanvasRenderingContext2D, k: number, doc: Parameters<typeof caixaDoGrupo>[0], grupo: string) {
