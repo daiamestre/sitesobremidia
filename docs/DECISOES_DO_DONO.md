@@ -277,6 +277,10 @@ O dono aprovou os 6 modelos de impacto. Em pé (9x16) e em TV deitada (16x9): On
 - **Balão sem fundo (F-511):** a miniatura mostra só o balão de preço, inteiro e na forma dele.
 - **Miniaturas na proporção real (F-512):** fundo e modelo de vídeo aparecem em 16:9 ou 9:16, conforme o vídeo.
 - **Ordem do passo 1 (F-513):** modelo de vídeo, fundo, logo da promoção, logo do estabelecimento, balão de preço.
+- **Galeria do Palco com 9 modelos (F-514 a F-519, F-523):** o original (logo quebrando o vidro) fica em primeiro, como sempre foi; os 8 novos só se somam. Todos em 9:16 e 16:9, com a miniatura no formato do vídeo. O botão chama "Criar vídeo passo a passo".
+- **Rascunho e voltar (F-516, F-520):** ao sair sem terminar, perguntar se quer salvar o rascunho; ao tocar num modelo, oferecer continuar ou criar novo.
+- **Mover elementos (F-521, F-522):** só o elemento escolhido se move, tocar fora desmarca e cada um volta sozinho ao seu lugar.
+- **Efeitos sem travar (F-524):** todo efeito novo é medido com `node scripts/studio/medir-previa.mjs` antes de publicar.
 - **Textos das telas:** curtos e diretos em todo o sistema, só o necessário.
 
 ## LETRA REAL NA LISTA, PRÉVIA QUE ESCONDE A ROLAGEM E CAMPO SOB MEDIDA (30/12/2026, F-497 e F-498)
