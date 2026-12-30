@@ -479,13 +479,15 @@ export function PalcoDeOfertas({ segmento = 'mercado' }: { segmento?: SegmentoDo
     return FUNDOS_DO_PALCO.filter((f) => fundoServeNoFormato(f.id, formato)).sort((x, y) => Number(doSeg(y)) - Number(doSeg(x)))
       .map((f) => ({ id: f.id, nome: f.nome, src: srcSemLogo(f, formato), pasta: f.todosSegmentos ? null : f.segmento ?? 'mercado' })); }, [formato, segmento]);
   // F-487 (pedido do dono): fundo, balão e modelo no mesmo cartão da logo: miniatura, nome e "Trocar"
-  const cartaoDeTroca = (rotulo: string, nome: string, miniatura: ReactNode, aoTrocar: () => void, testid: string, alta = false) => (
+  const cartaoDeTroca = (rotulo: string, nome: string, miniatura: ReactNode, aoTrocar: () => void, testid: string, moldura = '') => (
     <div className="flex items-center gap-3 rounded-xl border border-white/10 bg-black/20 p-2.5">
-      <div className={cn('flex w-20 shrink-0 items-center justify-center overflow-hidden rounded-lg bg-black/30', alta ? 'h-28' : 'h-14')}>{miniatura}</div>
+      <div className="flex w-24 shrink-0 justify-center"><div className={cn('flex items-center justify-center', moldura)} data-testid={`${testid}-miniatura`}>{miniatura}</div></div>
       <div className="min-w-0 flex-1"><p className="text-xs text-slate-400">{rotulo}</p><p className="truncate text-sm font-semibold text-white">{nome}</p></div>
       <button type="button" onClick={aoTrocar} className="h-10 shrink-0 rounded-xl bg-[#5D1BFF] px-3 text-sm font-semibold text-white" data-testid={testid}>Trocar</button>
     </div>
   );
+  // F-512 (pedido do dono): fundo e modelo aparecem na proporção de verdade do formato (9:16 em pé, 16:9 deitado)
+  const molduraDoFormato = cn('overflow-hidden rounded-lg', formato === '16:9' ? 'h-[54px] w-24' : 'h-28 w-[63px]');
   const semFundo = camadaDoFundo?.visivel === false;
   // F-504 (pedido do dono): "Só cor" abre as cores em degradê logo abaixo do cartão, com a prévia à vista
   const degradeAtual = degradeDoSrc(camadaDoFundo?.src);
@@ -501,15 +503,17 @@ export function PalcoDeOfertas({ segmento = 'mercado' }: { segmento?: SegmentoDo
   );
   const cartaoDoFundo = (testid: string) => fundo && camadaDoFundo && <>{cartaoDeTroca('Fundo do vídeo',
     semFundo ? 'Só cor' : degradeAtual?.nome ?? opcoesDeFundo.find((f) => f.src === camadaDoFundo.src)?.nome.replace(/^Ofertas – /, '') ?? 'Seu fundo',
-    semFundo ? <span className="text-[10px] text-slate-500">só cor</span> : <img src={camadaDoFundo.src} alt="" crossOrigin="anonymous" className="h-full w-full object-cover" />,
-    () => setTrocandoPeca('fundo'), testid)}{coresDoFundo}</>;
+    semFundo ? <span className="h-full w-full" style={{ background: docEd?.fundo }} /> : <img src={camadaDoFundo.src} alt="" crossOrigin="anonymous" className="h-full w-full object-cover" />,
+    () => setTrocandoPeca('fundo'), testid, molduraDoFormato)}{coresDoFundo}</>;
+  const estiloDoBalao = movimento.balao ?? (modeloDeVideo === ID_OFERTA_RELAMPAGO ? 'placa-vermelha' : null);
+  const balaoEmUso = useMemo(() => docDoBalao(estiloDoBalao, fundo?.selo), [estiloDoBalao, fundo?.selo]);
   const cartaoDoBalao = (testid: string) => cartaoDeTroca('Balão de preço', movimento.balao ? 'Balão escolhido' : 'Balão do fundo',
-    <div className="w-20"><PreviaDocumento doc={docDoBalao(movimento.balao ?? null)} /></div>, () => setTrocandoPeca('balao'), testid);
+    <div className="w-24"><PreviaDocumento doc={balaoEmUso} /></div>, () => setTrocandoPeca('balao'), testid);
   const imagemDoModelo = (fotoDoVideo?.base === baseDaPrevia && fotoDoVideo.url)
     || (modeloDeVideo && !modeloDeVideo.startsWith('video-criado') && amostraDoModelo(modeloDeVideo, formato, segmento)?.poster) || camadaDoFundo?.src;
   const cartaoDoModelo = (testid: string) => cartaoDeTroca('Modelo de vídeo', (modeloDeVideo && estiloDoModelo(modeloDeVideo)?.nome) || 'Impacto Animado',
     <img src={imagemDoModelo} alt="" className="h-full w-full object-contain" data-testid="imagem-do-modelo" />,
-    () => setTrocandoPeca('modelo'), testid, formato !== '16:9');
+    () => setTrocandoPeca('modelo'), testid, molduraDoFormato);
   const fecharPeca = () => setTrocandoPeca(null);
   const telasDeTroca = (<>
     {trocandoPeca === 'fundo' && fundo && camadaDoFundo && (
@@ -729,7 +733,7 @@ export function PalcoDeOfertas({ segmento = 'mercado' }: { segmento?: SegmentoDo
     };
     const cartaoDaLogo = (rotulo: string, l: { url: string; nome: string } | null, vazio: string, aoTrocar: () => void, testid: string, aoTirar?: () => void) => (
       <div className="flex items-center gap-3 rounded-xl border border-white/10 bg-black/20 p-2.5">
-        {l ? <img src={l.url} alt="" crossOrigin="anonymous" className="h-14 w-20 shrink-0 rounded-lg bg-black/30 object-contain" /> : <span className="grid h-14 w-20 shrink-0 place-items-center rounded-lg border border-dashed border-white/20 text-[10px] text-slate-500">sem logo</span>}
+        {l ? <img src={l.url} alt="" crossOrigin="anonymous" className="h-14 w-24 shrink-0 rounded-lg bg-black/30 object-contain" /> : <span className="grid h-14 w-24 shrink-0 place-items-center rounded-lg border border-dashed border-white/20 text-[10px] text-slate-500">sem logo</span>}
         <div className="min-w-0 flex-1"><p className="text-xs text-slate-400">{rotulo}</p><p className="truncate text-sm font-semibold text-white">{l?.nome ?? vazio}</p></div>
         <div className="flex shrink-0 flex-col gap-1">
           <button type="button" onClick={aoTrocar} className="h-10 rounded-xl bg-[#5D1BFF] px-3 text-sm font-semibold text-white" data-testid={testid}>{l ? 'Trocar' : 'Escolher'}</button>
@@ -746,11 +750,9 @@ export function PalcoDeOfertas({ segmento = 'mercado' }: { segmento?: SegmentoDo
             {caixaDaPrevia()}
             <div className="min-w-0 space-y-3">{painelDoElemento}
               <div className="space-y-1"><p className="text-sm text-slate-200">Formato da tela</p>{seletorDeFormato}</div>
-              {/* F-499 (pedido do dono): a etapa "Sua empresa" acabou; o nome, a logo e o começo do vídeo ficam aqui */}
-              <label className="block text-sm text-slate-200">Nome do estabelecimento
-                <input value={nomeDaLoja} onChange={(e) => mudarNomeDaLoja(e.target.value.slice(0, 60))} placeholder="Ex.: Mercadinho Economia" data-testid="assistente-loja"
-                  className="mt-1 h-12 w-full rounded-xl border border-white/10 bg-black/30 px-3 text-base text-white focus:border-[#B04DFF] focus:outline-none" />
-              </label>
+              {/* F-513 (pedido do dono): modelo, fundo, logo da promoção, logo do estabelecimento e balão, nesta ordem */}
+              {cartaoDoModelo('assistente-modelos')}
+              {cartaoDoFundo('assistente-fundo')}
               {logoAtual && cartaoDaLogo('Logo da promoção', logoAtual, '', () => setTrocandoLogo(true), 'assistente-logo')}
               {cartaoDaLogo('Logo do estabelecimento', logoDaLoja, 'Sem logo', () => setTrocandoLogoDaLoja(true), 'assistente-logo-da-loja', () => escolherLogoDaLoja(null))}
               {/* F-483 (pedido do dono): só a logo do estabelecimento (maior, no alto à esquerda) ou o nome junto */}
@@ -764,13 +766,16 @@ export function PalcoDeOfertas({ segmento = 'mercado' }: { segmento?: SegmentoDo
                   ))}
                 </div>
               )}
-              {cartaoDoFundo('assistente-fundo')}
               {cartaoDoBalao('assistente-balao')}
-              {cartaoDoModelo('assistente-modelos')}
+              {/* F-499 (pedido do dono): a etapa "Sua empresa" acabou; o nome, a logo e o começo do vídeo ficam aqui */}
+              <label className="block text-sm text-slate-200">Nome do estabelecimento
+                <input value={nomeDaLoja} onChange={(e) => mudarNomeDaLoja(e.target.value.slice(0, 60))} placeholder="Ex.: Mercadinho Economia" data-testid="assistente-loja"
+                  className="mt-1 h-12 w-full rounded-xl border border-white/10 bg-black/30 px-3 text-base text-white focus:border-[#B04DFF] focus:outline-none" />
+              </label>
               {modeloDeVideo === ID_OFERTA_RELAMPAGO && (
                 <CoresDaRelampago cores={cores} padrao={coresDoSegmento(segmento)} aoMudar={setCores} local={localDaLoja} aoMudarLocal={mudarLocal} />
               )}
-              {/* F-499 (pedido do dono): com qual logo o vídeo começa fica logo abaixo do modelo de vídeo */}
+              {/* F-499 (pedido do dono): com qual logo o vídeo começa fica logo abaixo do nome */}
               {modeloDeVideo !== ID_OFERTA_RELAMPAGO && <div className="space-y-3 rounded-xl border border-white/10 bg-black/20 p-2.5" data-testid="assistente-comeco">
                 <ComecoDoVideo impacto={movimento.impacto} segmento={segmento} loja={nomeDaLoja} aoMudar={mudarImpacto} />
               </div>}
@@ -1024,6 +1029,7 @@ export function PalcoDeOfertas({ segmento = 'mercado' }: { segmento?: SegmentoDo
           {comPreco.length > 0 && <Cartao titulo="Impacto: trilha e efeitos" icone={Zap}><div data-testid="palco-impacto">{painelDeImpacto}</div></Cartao>}
 
           <Cartao titulo={fundo ? 'Fundo, logo e botão' : 'Título do palco'} icone={Palette}>
+            {cartaoDoModelo('palco-secao-modelo')}
             {/* F-308: trocar o FUNDO da arte (galeria, imagem própria, só cor) e o movimento dele */}
             {cartaoDoFundo('palco-secao-fundo')}
             {/* F-288: cor do fundo do palco (gira o tom da arte) */}
@@ -1044,7 +1050,6 @@ export function PalcoDeOfertas({ segmento = 'mercado' }: { segmento?: SegmentoDo
               <button type="button" onClick={() => setTrocandoLogoDaLoja(true)} className="h-9 shrink-0 rounded-lg border border-white/15 px-3 text-xs font-semibold text-white hover:bg-white/5" data-testid="palco-logo-da-loja">{logoDaLoja ? 'Trocar' : 'Escolher'}</button>
             </div>
             {cartaoDoBalao('palco-secao-balao')}
-            {cartaoDoModelo('palco-secao-modelo')}
             {/* F-310: qualquer imagem do aparelho vira um elemento do palco */}
             {docEd && (
               <>

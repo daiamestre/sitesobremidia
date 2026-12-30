@@ -274,6 +274,9 @@ O dono aprovou os 6 modelos de impacto. Em pé (9x16) e em TV deitada (16x9): On
 - **Cabeçalho (F-508):** só volta quando a pessoa chega ao topo de tudo ("Formato do vídeo"). Durante a edição nunca aparece.
 - **Modelo em uso (F-509):** o cartão "Modelo de vídeo" mostra sempre a imagem do modelo escolhido, nunca em branco.
 - **Sem sugestões (F-510):** nunca sugerir trocar fundo, logo ou modelo depois que a pessoa escolheu.
+- **Balão sem fundo (F-511):** a miniatura mostra só o balão de preço, inteiro e na forma dele.
+- **Miniaturas na proporção real (F-512):** fundo e modelo de vídeo aparecem em 16:9 ou 9:16, conforme o vídeo.
+- **Ordem do passo 1 (F-513):** modelo de vídeo, fundo, logo da promoção, logo do estabelecimento, balão de preço.
 - **Textos das telas:** curtos e diretos em todo o sistema, só o necessário.
 
 ## LETRA REAL NA LISTA, PRÉVIA QUE ESCONDE A ROLAGEM E CAMPO SOB MEDIDA (30/12/2026, F-497 e F-498)

@@ -12,10 +12,13 @@ const EXEMPLO = { preco: 23.99, precoDe: null, unidade: 'UN' };
 /** a ordem: primeiro as estrelas do vídeo de referência, depois os outros balões */
 const ORDEM = Object.keys(ESTILOS_DE_BALAO).sort((a, b) => Number(b.startsWith('estrela')) - Number(a.startsWith('estrela'))) as EstiloDeBalao[];
 
-export function docDoBalao(estilo: EstiloDeBalao | null): Documento {
-  const d = 760;
-  const c = estilo ? balaoEscolhido(EXEMPLO, 960, 540, d, estilo) : seloDoPreco(EXEMPLO, 960 - d / 2, 540 - d / 2, d);
-  return { versao: 2, formato: '16:9', fundo: '#2a1458', camadas: c ? [c] : [] };
+/** F-511 (pedido do dono): só o balão, sem fundo atrás, na forma dele. `selo`: as cores do balão redondo do fundo em uso */
+export function docDoBalao(estilo: EstiloDeBalao | null, selo?: Parameters<typeof seloDoPreco>[4]): Documento {
+  // o balão inteiro cabe no quadro 1920x1080, seja largo, alto ou redondo
+  const base = estilo ? balaoEscolhido(EXEMPLO, 0, 0, 100, estilo) : null;
+  const d = base ? Math.floor(100 * Math.min(1800 / base.w, 1000 / base.h)) : 940;
+  const c = estilo ? balaoEscolhido(EXEMPLO, 960, 540, d, estilo) : seloDoPreco(EXEMPLO, 960 - d / 2, 540 - d / 2, d, selo);
+  return { versao: 2, formato: '16:9', fundo: 'transparent', camadas: c ? [c] : [] };
 }
 
 export function EscolhaDoBalao({ atual, aoEscolher, lista }: { atual: EstiloDeBalao | null; aoEscolher: (b: EstiloDeBalao | null) => void; /** F-487: só os do segmento */ lista?: (EstiloDeBalao | null)[] }) {
