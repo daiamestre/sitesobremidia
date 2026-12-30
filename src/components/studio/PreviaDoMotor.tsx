@@ -7,18 +7,21 @@ import type { ProjetoDeVideo } from '@/lib/studio/video/linha';
 import {
   caixaDoGrupo, cenaDoVideo, dentroDaTela, deslocarGrupo, grupoNoPonto, lugarDoGrupo, nomeDoGrupo, soToque, type Ponto, type PosicoesDoVideo,
 } from '@/lib/studio/video/posicoesPorProduto';
-import { chaveDaPrevia } from '@/lib/studio/video/previaEmHd';
-import { acordarAoVivo, desenharAoVivo, descansarAoVivo, intervaloDoDesenho, previaAoVivo, trocarAoVivo } from '@/lib/studio/video/previaNaHora';
+import { chaveDaPrevia, momentoDaFoto } from '@/lib/studio/video/previaEmHd';
+import { acordarAoVivo, desenharAoVivo, descansarAoVivo, intervaloDoDesenho, previaAoVivo, trocarAoVivo, type AoVivo } from '@/lib/studio/video/previaNaHora';
 
 const ESPERA_MS = 80; // junta as teclas digitadas depressa numa troca só
+const ESPERA_DA_FOTO_MS = 600; // a foto só sai quando a pessoa para de trocar e as imagens já chegaram
 const COMECO_DO_ARRASTE = 6; // px na tela: menos que isso é um toque
 const relogio = (s: number) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
 
 type Toque = (ev: React.MouseEvent<HTMLElement>, segundo: number) => void;
 interface Pega { id: number; grupo: string; indice: number; cena: string; tempo: number; tela: Ponto; doc: Ponto; lugar: Ponto; p: Ponto; andou: boolean }
 
-export function PreviaDoMotor({ projeto, amostra, base = '', className, quadro, aoTocar, modelo, posicoes, aoMover, aoTocarElemento, editando }: {
+export function PreviaDoMotor({ projeto, amostra, base = '', className, quadro, aoTocar, modelo, posicoes, aoMover, aoTocarElemento, editando, aoFotografar }: {
   projeto: ProjetoDeVideo; amostra?: { poster: string }; base?: string; className?: string; quadro?: string; aoTocar?: Toque;
+  /** F-509: imagem pequena do vídeo em uso, com o primeiro produto à vista */
+  aoFotografar?: (foto: { base: string; url: string }) => void;
   /** com o quadro de edição aberto, o "voltar ao lugar" já está nele */
   editando?: boolean;
   modelo: string; posicoes?: PosicoesDoVideo; aoMover?: (cena: string, grupo: string | null, p?: Ponto) => void; aoTocarElemento?: (grupo: string, cena: string) => void;
@@ -28,6 +31,7 @@ export function PreviaDoMotor({ projeto, amostra, base = '', className, quadro, 
   const chave = useMemo(() => chaveDaPrevia(projeto), [projeto]);
   const atual = useRef(projeto); atual.current = projeto;
   const tela = useRef<HTMLCanvasElement>(null), barra = useRef<HTMLInputElement>(null), marcador = useRef<HTMLSpanElement>(null);
+  const fotografar = useRef(aoFotografar); fotografar.current = aoFotografar;
   const redesenhar = useRef(false), pega = useRef<Pega | null>(null), arrastou = useRef(false);
   const marcado = useRef<{ indice: number; grupo: string } | null>(null);
   const [temQuadro, setTemQuadro] = useState(false);
@@ -47,11 +51,17 @@ export function PreviaDoMotor({ projeto, amostra, base = '', className, quadro, 
 
   useEffect(() => {
     acordarAoVivo();
-    let raf = 0, antes = performance.now(), ultimo = 0, visto: ReturnType<typeof previaAoVivo> = null, cenaVista = '';
+    let raf = 0, antes = performance.now(), ultimo = 0, visto: ReturnType<typeof previaAoVivo> = null, cenaVista = '', vistoEm = 0, fotografado: typeof visto = null;
     const passo = (agora: number) => {
       raf = requestAnimationFrame(passo);
       const v = previaAoVivo(), c = tela.current;
       if (!v || !c) { antes = agora; return; }
+      if (v === visto && v !== fotografado && agora - vistoEm > ESPERA_DA_FOTO_MS && !pega.current) {
+        fotografado = v;
+        const url = fotografar.current && fotoDoVideo(v, momentoDaFoto(atual.current));
+        if (url) fotografar.current!({ base: v.base, url });
+        redesenhar.current = true;
+      }
       const novo = v !== visto || redesenhar.current;
       if (!novo && (!andar || agora - ultimo < intervaloDoDesenho(v.ms))) { if (!andar) antes = agora; return; }
       const total = v.motor.total;
@@ -69,7 +79,7 @@ export function PreviaDoMotor({ projeto, amostra, base = '', className, quadro, 
       if (ctx && !andar && marcado.current && naTela?.indice === marcado.current.indice) moldura(ctx, c.width / tamanho.w, naTela.doc, marcado.current.grupo);
       if (barra.current) { barra.current.max = String(total); barra.current.value = String(v.tempo); }
       if (marcador.current) marcador.current.textContent = `${relogio(v.tempo)} / ${relogio(total)}`;
-      if (novo) { visto = v; redesenhar.current = false; setTemQuadro(true); }
+      if (novo) { if (v !== visto) vistoEm = agora; visto = v; redesenhar.current = false; setTemQuadro(true); }
     };
     raf = requestAnimationFrame(passo);
     return () => { cancelAnimationFrame(raf); descansarAoVivo(); };
@@ -173,6 +183,17 @@ export function PreviaDoMotor({ projeto, amostra, base = '', className, quadro, 
         : null)}
     </div>
   );
+}
+
+/** Desenha o momento pedido fora da tela e volta para onde estava: quem assiste não percebe. */
+function fotoDoVideo(v: AoVivo, segundo: number): string | null {
+  const agora = v.tempo, foto = document.createElement('canvas');
+  try {
+    v.motor.desenhar(Math.min(segundo, Math.max(0, v.motor.total - 0.1)));
+    foto.height = 224; foto.width = Math.round((224 * v.tela.width) / v.tela.height);
+    foto.getContext('2d')?.drawImage(v.tela, 0, 0, foto.width, foto.height);
+    return foto.toDataURL('image/jpeg', 0.8);
+  } catch { return null; } finally { v.motor.desenhar(agora); }
 }
 
 function moldura(ctx: CanvasRenderingContext2D, k: number, doc: Parameters<typeof caixaDoGrupo>[0], grupo: string) {

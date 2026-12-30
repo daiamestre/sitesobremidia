@@ -375,11 +375,9 @@ export function PalcoDeOfertas({ segmento = 'mercado' }: { segmento?: SegmentoDo
   }, [modeloDoLink, videoDoLink]);
   // F-465: vídeo criado pelo motor — cenário, logo, modelo e frase da receita entram; tudo continua editável
   const fraseCriada = useRef('');
-  const [receitaAtual, setReceitaAtual] = useState<ReceitaDeVideo | null>(null);
   const logoDoMotor = useRef<string | null>(null);
   const usarReceita = (receita: ReceitaDeVideo) => {
     estiloDaReceita(receita);
-    setReceitaAtual(receita);
     // F-467: fundo e logo da pessoa ficam; sem logo escolhida, entra a do estilo (e só ela é trocada depois)
     const logo = logoDaReceita(receita);
     if (logo && (!logoDoPalco || logoDoPalco.id === logoDoMotor.current)) { escolherLogo(logo); logoDoMotor.current = logo.id; }
@@ -388,15 +386,9 @@ export function PalcoDeOfertas({ segmento = 'mercado' }: { segmento?: SegmentoDo
     setMovimento((m) => (!m.impacto?.textoAbertura || m.impacto.textoAbertura === anterior ? { ...m, impacto: { ...m.impacto, textoAbertura: receita.frase } } : m));
     fraseCriada.current = receita.frase;
   };
-  const receitaNaTela = receitaAtual && receitaAtual.id === modeloDeVideo ? receitaAtual : null;
-  const fundoSugerido = receitaNaTela && receitaNaTela.palco !== fundoId ? fundos.find((f) => f.id === receitaNaTela.palco && fundoServeNoFormato(f.id, formato)) ?? null : null;
-  const logoDoEstilo = receitaNaTela ? logoDaReceita(receitaNaTela) : null;
-  const logoSugerida = logoDoEstilo && logoDoEstilo.id !== logoDoPalco?.id ? logoDoEstilo : null;
-  const usarFundoSugerido = (id: string) => {
-    const feito = movimento;
-    trocarFundo(id);
-    setMovimento(feito); // o que já foi escolhido no passo a passo continua
-  };
+  // F-509 (pedido do dono): o cartão do modelo mostra SEMPRE a imagem do vídeo em uso, tirada da própria prévia
+  const baseDaPrevia = `${modeloDeVideo}-${formato}`;
+  const [fotoDoVideo, setFotoDoVideo] = useState<{ base: string; url: string } | null>(null);
   const fimDoDemo = useRef<ReturnType<typeof setTimeout>>();
   useEffect(() => () => clearTimeout(fimDoDemo.current), []);
   const edicao = useRef<HTMLDivElement>(null);
@@ -487,9 +479,9 @@ export function PalcoDeOfertas({ segmento = 'mercado' }: { segmento?: SegmentoDo
     return FUNDOS_DO_PALCO.filter((f) => fundoServeNoFormato(f.id, formato)).sort((x, y) => Number(doSeg(y)) - Number(doSeg(x)))
       .map((f) => ({ id: f.id, nome: f.nome, src: srcSemLogo(f, formato), pasta: f.todosSegmentos ? null : f.segmento ?? 'mercado' })); }, [formato, segmento]);
   // F-487 (pedido do dono): fundo, balão e modelo no mesmo cartão da logo: miniatura, nome e "Trocar"
-  const cartaoDeTroca = (rotulo: string, nome: string, miniatura: ReactNode, aoTrocar: () => void, testid: string) => (
+  const cartaoDeTroca = (rotulo: string, nome: string, miniatura: ReactNode, aoTrocar: () => void, testid: string, alta = false) => (
     <div className="flex items-center gap-3 rounded-xl border border-white/10 bg-black/20 p-2.5">
-      <div className="flex h-14 w-20 shrink-0 items-center justify-center overflow-hidden rounded-lg bg-black/30">{miniatura}</div>
+      <div className={cn('flex w-20 shrink-0 items-center justify-center overflow-hidden rounded-lg bg-black/30', alta ? 'h-28' : 'h-14')}>{miniatura}</div>
       <div className="min-w-0 flex-1"><p className="text-xs text-slate-400">{rotulo}</p><p className="truncate text-sm font-semibold text-white">{nome}</p></div>
       <button type="button" onClick={aoTrocar} className="h-10 shrink-0 rounded-xl bg-[#5D1BFF] px-3 text-sm font-semibold text-white" data-testid={testid}>Trocar</button>
     </div>
@@ -512,10 +504,12 @@ export function PalcoDeOfertas({ segmento = 'mercado' }: { segmento?: SegmentoDo
     semFundo ? <span className="text-[10px] text-slate-500">só cor</span> : <img src={camadaDoFundo.src} alt="" crossOrigin="anonymous" className="h-full w-full object-cover" />,
     () => setTrocandoPeca('fundo'), testid)}{coresDoFundo}</>;
   const cartaoDoBalao = (testid: string) => cartaoDeTroca('Balão de preço', movimento.balao ? 'Balão escolhido' : 'Balão do fundo',
-    <div className="h-14 w-14"><PreviaDocumento doc={docDoBalao(movimento.balao ?? null)} /></div>, () => setTrocandoPeca('balao'), testid);
+    <div className="w-20"><PreviaDocumento doc={docDoBalao(movimento.balao ?? null)} /></div>, () => setTrocandoPeca('balao'), testid);
+  const imagemDoModelo = (fotoDoVideo?.base === baseDaPrevia && fotoDoVideo.url)
+    || (modeloDeVideo && !modeloDeVideo.startsWith('video-criado') && amostraDoModelo(modeloDeVideo, formato, segmento)?.poster) || camadaDoFundo?.src;
   const cartaoDoModelo = (testid: string) => cartaoDeTroca('Modelo de vídeo', (modeloDeVideo && estiloDoModelo(modeloDeVideo)?.nome) || 'Impacto Animado',
-    modeloDeVideo && !modeloDeVideo.startsWith('video-criado') && amostraDoModelo(modeloDeVideo, formato, segmento) ? <img src={amostraDoModelo(modeloDeVideo, formato, segmento)!.poster} alt="" className="h-full w-full object-contain" /> : <Clapperboard className="h-5 w-5 text-slate-400" />,
-    () => setTrocandoPeca('modelo'), testid);
+    <img src={imagemDoModelo} alt="" className="h-full w-full object-contain" data-testid="imagem-do-modelo" />,
+    () => setTrocandoPeca('modelo'), testid, formato !== '16:9');
   const fecharPeca = () => setTrocandoPeca(null);
   const telasDeTroca = (<>
     {trocandoPeca === 'fundo' && fundo && camadaDoFundo && (
@@ -713,7 +707,7 @@ export function PalcoDeOfertas({ segmento = 'mercado' }: { segmento?: SegmentoDo
     // produtos ainda, usa os de exemplo do segmento.
     const oVideo = { titulo, logoTitulo: logoSalvaDoStudio(), fundo, textoBotao, movimento, logoDoPalco, ajustes, cores, textos, soLogo, local: localDaLoja, loja: nomeDaLoja, logoDaLoja, logoUrl: logoDaLoja?.url ?? null };
     const previaDoModelo = projetoDaPrevia && (
-      <PreviaDoMotor editando={!!elementoAberto} projeto={projetoDaPrevia} base={`${modeloDeVideo}-${formato}`} modelo={modeloDeVideo ?? ''} posicoes={posicoes} aoMover={moverNoVideo} aoTocarElemento={(grupo, cena) => setElementoAberto({ grupo, cena })}
+      <PreviaDoMotor editando={!!elementoAberto} projeto={projetoDaPrevia} base={baseDaPrevia} aoFotografar={setFotoDoVideo} modelo={modeloDeVideo ?? ''} posicoes={posicoes} aoMover={moverNoVideo} aoTocarElemento={(grupo, cena) => setElementoAberto({ grupo, cena })}
         quadro={formato === '16:9' ? undefined : 'max-w-[27vh] sm:max-w-none'}
         amostra={modeloDeVideo && !modeloDeVideo.startsWith('video-criado') ? amostraDoModelo(modeloDeVideo, formato, segmento) : undefined} />
     );
@@ -781,13 +775,6 @@ export function PalcoDeOfertas({ segmento = 'mercado' }: { segmento?: SegmentoDo
                 <ComecoDoVideo impacto={movimento.impacto} segmento={segmento} loja={nomeDaLoja} aoMudar={mudarImpacto} />
               </div>}
               <div className="space-y-2">
-                {(fundoSugerido || logoSugerida) && (
-                  <div className="space-y-1.5 rounded-lg border border-[#5D1BFF]/50 bg-[#5D1BFF]/10 p-2" data-testid="sugestao-do-estilo">
-                    <p className="text-xs font-semibold text-white">Sugestão para este estilo (só troca se você tocar)</p>
-                    {fundoSugerido && <button type="button" onClick={() => usarFundoSugerido(fundoSugerido.id)} className="min-h-11 w-full rounded-lg bg-white/10 px-3 text-left text-sm font-semibold text-white hover:bg-white/20">Usar o fundo: {fundoSugerido.nome.replace(/^Ofertas – /, '')}</button>}
-                    {logoSugerida && <button type="button" onClick={() => escolherLogo(logoSugerida)} className="min-h-11 w-full rounded-lg bg-white/10 px-3 text-left text-sm font-semibold text-white hover:bg-white/20">Usar a logo: {logoSugerida.nome}</button>}
-                  </div>
-                )}
                 <button type="button" onClick={() => setVerModelo(true)} data-testid="previsualizar-modelo"
                   className="h-10 w-full rounded-xl bg-white/10 px-3 text-sm font-semibold text-white hover:bg-white/20">Pré-visualizar modelo de edição</button>
               </div>
@@ -914,7 +901,7 @@ export function PalcoDeOfertas({ segmento = 'mercado' }: { segmento?: SegmentoDo
                     {tocando && <button type="button" aria-label="Tocar num elemento para editar" className="absolute inset-0 cursor-pointer" onClick={(ev) => { const n = elementoTocado(ev, docSel); if (n) escolherElemento(n); }} data-testid="palco-toque" />}
                   </div>
                 ) : modeloDeVideo && projetoDaPrevia && vista === 'palco' ? (
-                  <PreviaDoMotor projeto={projetoDaPrevia} base={`${modeloDeVideo}-${formato}`} modelo={modeloDeVideo} posicoes={posicoes} aoMover={moverNoVideo} className="!max-w-none"
+                  <PreviaDoMotor projeto={projetoDaPrevia} base={baseDaPrevia} aoFotografar={setFotoDoVideo} modelo={modeloDeVideo} posicoes={posicoes} aoMover={moverNoVideo} className="!max-w-none"
                     amostra={modeloDeVideo.startsWith('video-criado') ? undefined : amostraDoModelo(modeloDeVideo, formato, segmento)} aoTocar={tocarNoProduto} />
                 ) : <CarrosselNoPalco produtos={comPreco} formato={formato} titulo={titulo} fundo={fundo} textoBotao={textoBotao} movimento={movimento} logoDoPalco={logoDoPalco} ajustes={ajustes} logoUrl={logoDaLoja?.url ?? null} aoTocar={(i, nome) => { setSelId(comPreco[i]?.id ?? null); setTocando(true); if (nome) escolherElemento(nome); }} />)}
             </div>

@@ -12,7 +12,8 @@ export function mostrarAbaixoDaPrevia(quadro: HTMLElement | null) {
 
 /**
  * F-498/F-500 (pedidos do dono): a prévia fica presa e o que rola passa por BAIXO dela, sem nada aparecer acima.
- * No celular, descendo a página o cabeçalho sobe e some e a prévia vai até o topo, do MESMO tamanho; ao voltar, os dois descem juntos.
+ * No celular, descendo a página o cabeçalho sobe e some e a prévia vai até o topo, do MESMO tamanho.
+ * F-508 (pedido do dono): o cabeçalho só volta no topo de tudo, em "Formato da tela"; enquanto a pessoa edita, nunca aparece.
  */
 export function PreviaPresa({ children }: { children: ReactNode }) {
   const caixa = useRef<HTMLDivElement>(null);
@@ -37,7 +38,8 @@ export function PreviaPresa({ children }: { children: ReactNode }) {
         const y = Math.min(Math.max(alvo ? alvo.scrollTop : window.scrollY, 0), Math.max(0, quem.scrollHeight - (alvo ? alvo.clientHeight : window.innerHeight)));
         const era = antes.get(quem) ?? 0;
         if (y <= 4) { semCabecalho(false); antes.set(quem, y); }
-        else if (Math.abs(y - era) >= 8) { semCabecalho(y > era); antes.set(quem, y); }
+        // F-508: subir no meio da edição NÃO traz o cabeçalho
+        else if (Math.abs(y - era) >= 8) { if (y > era) semCabecalho(true); antes.set(quem, y); }
       }
       presa();
     };

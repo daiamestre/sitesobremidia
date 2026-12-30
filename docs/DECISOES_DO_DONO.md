@@ -271,6 +271,9 @@ O dono aprovou os 6 modelos de impacto. Em pé (9x16) e em TV deitada (16x9): On
 - **Arrastar:** textos, logos, balão, cápsula, nome e produto, em qualquer modelo; posição própria por produto; o vídeo sai como foi editado.
 - **Texto:** tocar nele abre tamanho, largura, posição e cor embaixo. Não existe botão "Ajustar a frase".
 - **Fundo "Só cor":** degradês em qualquer modelo, inclusive Oferta Relâmpago.
+- **Cabeçalho (F-508):** só volta quando a pessoa chega ao topo de tudo ("Formato do vídeo"). Durante a edição nunca aparece.
+- **Modelo em uso (F-509):** o cartão "Modelo de vídeo" mostra sempre a imagem do modelo escolhido, nunca em branco.
+- **Sem sugestões (F-510):** nunca sugerir trocar fundo, logo ou modelo depois que a pessoa escolheu.
 - **Textos das telas:** curtos e diretos em todo o sistema, só o necessário.
 
 ## LETRA REAL NA LISTA, PRÉVIA QUE ESCONDE A ROLAGEM E CAMPO SOB MEDIDA (30/12/2026, F-497 e F-498)
