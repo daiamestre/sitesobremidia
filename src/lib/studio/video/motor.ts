@@ -5,7 +5,7 @@
 //   navegador sabe; senão WebM), em tamanho real (1920×1080 ou 1080×1920), 30 quadros por segundo.
 import { TAMANHO_DOC, imagensDo, type Documento } from '../documento';
 import { desenharCamada, desenharDocumento, prepararDocumento, type Imagens } from '../desenhar';
-import { aoEfeitoPronto, modoExatoDosEfeitos, posicionarEfeitos } from '../efeitosReais';
+import { aoEfeitoPronto, aquecerEfeitos, modoExatoDosEfeitos, posicionarEfeitos } from '../efeitosReais';
 import { duracaoDoVideo } from '../animacao';
 import { formatoDeVideo } from '../video';
 import { caixaDaMidia, desenharTransicao, desenharVinheta, filtroDoClipe } from './efeitos';
@@ -106,7 +106,7 @@ export class MotorDeVideo {
   private escala = PREVIA;
   private videos = new Map<string, HTMLVideoElement>();
   private imagens = new Map<string, HTMLImageElement>();
-  private artes = new Map<string, { tela: HTMLCanvasElement; imgs: Imagens | null; doc: Documento }>();
+  private artes = new Map<string, { tela: HTMLCanvasElement; imgs: Imagens | null; doc: Documento; pronta?: boolean }>();
   private imgsSob: Imagens = new Map();
   private chaveSob = '';
   private audios = new Map<string, HTMLAudioElement>();
@@ -179,9 +179,9 @@ export class MotorDeVideo {
         const a = this.artes.get(c.id);
         if (!a || a.doc !== c.documento) {
           const tela = a?.tela ?? document.createElement('canvas');
-          const nova = { tela, imgs: null as Imagens | null, doc: c.documento };
+          const nova = { tela, imgs: null as Imagens | null, doc: c.documento, pronta: false };
           this.artes.set(c.id, nova);
-          pend.push(prepararDocumento(c.documento).then((m) => { nova.imgs = m; }));
+          pend.push(prepararDocumento(c.documento, (m) => { nova.imgs = m; }).then((m) => { nova.imgs = m; nova.pronta = true; }));
         }
       }
     }
@@ -196,6 +196,7 @@ export class MotorDeVideo {
     }
     this.preparando = Promise.all(pend);
     await this.preparando;
+    if (this.morto) return;
     if (!this.tocando) { this.sincronizar(this.tempo); this.desenhar(this.tempo); }
   }
 
@@ -215,6 +216,18 @@ export class MotorDeVideo {
       if (faltando.every((a) => a.imgs && imagensDo(a.doc).every((s) => a.imgs!.has(s)))) return;
       await new Promise((ok) => setTimeout(ok, 1000 * (vez + 1)));
     }
+  }
+  /**
+   * F-524: espera só a cena do instante t (e os textos por cima). As outras cenas chegam enquanto a prévia já está tocando.
+   * Foto que falhou não segura a tela: depois de 5 s vale o que chegou.
+   */
+  async esperarCena(t: number, limiteMs = 12000): Promise<void> {
+    const inicio = Date.now(), completa = () => {
+      const q = this.p ? noTempo(this.p.clipes, t).atual : null, a = q && this.artes.get(q.clipe.id);
+      if (!a) return false;
+      return !!a.pronta || (!!a.imgs && Date.now() - inicio > 5000);
+    };
+    while (!this.morto && Date.now() - inicio < limiteMs && !completa()) await new Promise((ok) => setTimeout(ok, 80));
   }
   /** F-352: quantas cenas ainda estão sem alguma foto (para o teste e o aviso) */
   cenasSemFoto(): number {
@@ -384,6 +397,17 @@ export class MotorDeVideo {
     ctx.restore();
   }
 
+  /** F-524: a filmagem dos efeitos do próximo segundo e meio já fica aberta */
+  private aquecer(t: number) {
+    const p = this.p!;
+    const q = noTempo(p.clipes, t);
+    for (const x of [q.atual, q.proximo]) {
+      const a = x && this.artes.get(x.clipe.id);
+      if (a?.imgs) aquecerEfeitos(a.tela.getContext('2d'), a.doc.camadas, x!.local);
+    }
+    for (const s of p.sobreposicoes) if (t >= s.de && t < s.ate) aquecerEfeitos(this.ctx, [s], t - s.de);
+  }
+
   /** Pinta o quadro do instante t (clipe, transição e sobreposições). */
   desenhar(t: number) {
     const p = this.p;
@@ -406,6 +430,7 @@ export class MotorDeVideo {
       desenharCamada(ctx, s, this.imgsSob, this.escala, parado ? undefined : t - s.de, s.ate - s.de);
     }
     ctx.restore();
+    if (!this.exportando) this.aquecer(t + 1.5);
   }
 
   tocar() {
@@ -760,7 +785,9 @@ export class MotorDeVideo {
     });
   }
 
+  private morto = false;
   destruir() {
+    this.morto = true;
     this.soltarEfeitos?.();
     this.pausar();
     for (const v of this.videos.values()) { v.pause(); v.removeAttribute('src'); v.load(); }

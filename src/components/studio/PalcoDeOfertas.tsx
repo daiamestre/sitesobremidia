@@ -48,7 +48,7 @@ import { inicios, type TipoDeTransicao } from '@/lib/studio/video/linha';
 import { comEdicoes, guardarPosicao, type EstiloDoElemento, type EstilosDosTextos, type Ponto, type PosicoesDoVideo } from '@/lib/studio/video/posicoesPorProduto';
 import { EdicaoDoElemento } from './EdicaoDoElemento';
 import { CHAVE_PROJETO_DO_CORE } from '@/lib/studio/video/doCore';
-import { ESTILOS_DOS_CONCORRENTES, fundoDoEstilo, textosDoModelo, amostraDoModelo, estiloDoModelo, movimentoDoModelo, projetoNoModelo } from '@/lib/studio/video/modelosDeVideo';
+import { type EstiloDoConcorrente, ESTILOS_DOS_CONCORRENTES, MODELO_ORIGINAL, fundoDoEstilo, textosDoModelo, amostraDoModelo, estiloDoModelo, movimentoDoModelo, projetoNoModelo } from '@/lib/studio/video/modelosDeVideo';
 import { EscolhaDoTamanho } from '@/components/studio/EscolhaDoTamanho';
 import { estiloDaReceita, logoDaReceita, type ReceitaDeVideo } from '@/lib/studio/video/criacao';
 import { PreviaDoMotor } from '@/components/studio/PreviaDoMotor';
@@ -263,7 +263,7 @@ function PalcoPorDentro({ segmento = 'mercado', recomecar }: { segmento?: Segmen
   // F-517 (dono): na galeria se escolhe o MODELO DE VÍDEO; ele entra com o fundo de origem e pode ser trocado lá dentro
   const abrirModelo = (id: string, passoAPasso: boolean) => setParams((p) => {
     const e = ESTILOS_DOS_CONCORRENTES.find((x) => x.id === id);
-    p.set('video', id); p.set('modelo', (e && fundoDoEstilo(e, segmento, formato)?.id) || 'desenhado');
+    p.set('video', id); p.set('modelo', (e ? fundoDoEstilo(e, segmento, formato)?.id : fundos[0].id) || 'desenhado');
     if (passoAPasso) { p.set('assistente', '1'); p.set('passo', '1'); } else { p.delete('assistente'); p.delete('passo'); }
     return p;
   });
@@ -280,7 +280,7 @@ function PalcoPorDentro({ segmento = 'mercado', recomecar }: { segmento?: Segmen
   const passoDoAssistente = Number(params.get('passo')) || 1;
   const irParaPasso = (n: number) => { setParams((p) => { p.set('passo', String(n)); return p; }); window.scrollTo?.({ top: 0 }); };
   const sairDoAssistente = () => setParams((p) => { p.delete('assistente'); p.delete('passo'); return p; });
-  const [formato, setFormato] = useState<FormatoDoc>(salvas.formato ?? '9:16');
+  const [formato, setFormato] = useState<FormatoDoc>(() => ({ deitado: '16:9', 'em-pe': '9:16' } as Record<string, FormatoDoc>)[params.get('tamanho') ?? ''] ?? salvas.formato ?? '9:16');
   const [titulo, setTitulo] = useState('SUPER OFERTAS');
   // F-237: fundo OFICIAL do dono (o padrão) e o texto do botão no lugar do "YOUR LOGO"
   const [fundoId, setFundoId] = useState<string>(() => !(retomado && fundos.some((f) => f.id === salvas.fundoId)) && modeloDoLink != null && idsDosModelos.includes(modeloDoLink) ? modeloDoLink : (salvas.fundoId != null && fundos.some((f) => f.id === salvas.fundoId) ? salvas.fundoId : fundos[0].id));
@@ -401,9 +401,11 @@ function PalcoPorDentro({ segmento = 'mercado', recomecar }: { segmento?: Segmen
   const videoDoLinkAplicado = useRef<string | null>(retomado ? params.get('video') : null);
   useEffect(() => {
     if (modeloDoLink == null) { videoDoLinkAplicado.current = null; return; }
-    if (!videoDoLink || videoDoLinkAplicado.current === videoDoLink || !estiloDoModelo(videoDoLink)) return;
+    if (!videoDoLink || videoDoLinkAplicado.current === videoDoLink) return;
+    const original = videoDoLink === MODELO_ORIGINAL.id;
+    if (!original && !estiloDoModelo(videoDoLink)) return;
     videoDoLinkAplicado.current = videoDoLink;
-    escolherModeloDeVideo(videoDoLink);
+    escolherModeloDeVideo(original ? null : videoDoLink);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [modeloDoLink, videoDoLink]);
   // F-465: vídeo criado pelo motor — cenário, logo, modelo e frase da receita entram; tudo continua editável
@@ -422,7 +424,7 @@ function PalcoPorDentro({ segmento = 'mercado', recomecar }: { segmento?: Segmen
   // F-509 (pedido do dono): o cartão do modelo mostra SEMPRE a imagem do vídeo em uso, tirada da própria prévia
   const baseDaPrevia = `${modeloDeVideo}-${formato}`;
   // F-516 e F-520: o que mudou desde que a pessoa entrou; editou e não finalizou = rascunho e pergunta ao sair
-  const assinatura = JSON.stringify([textoBotao, movimento, ajustes, posicoes, estilos, textos, cores, fundoId, logoDoPalco?.url, modeloDeVideo, s.produtos.map((p) => [p.nome, p.preco])]);
+  const assinatura = JSON.stringify([textoBotao, movimento, ajustes, posicoes, estilos, textos, cores, fundoId, logoDoPalco?.url, nomeDaLoja, logoDaLoja?.url, localDaLoja, modeloDeVideo, s.produtos.map((p) => [p.nome, p.preco])]);
   const tocou = useRef(!!retomado);
   const [base, setBase] = useState<string | null>(retomado ? '' : null);
   useEffect(() => {
@@ -736,7 +738,7 @@ function PalcoPorDentro({ segmento = 'mercado', recomecar }: { segmento?: Segmen
   const seletorDeFormato = (
     <div className="grid grid-cols-2 gap-1 rounded-xl bg-black/30 p-1" role="radiogroup" aria-label="Formato">
       {(['9:16', '16:9'] as const).map((f) => (
-        <button key={f} type="button" role="radio" aria-checked={formato === f} onClick={() => setFormato(f)}
+        <button key={f} type="button" role="radio" aria-checked={formato === f} onClick={() => { setFormato(f); setParams((p) => { p.set('tamanho', f === '16:9' ? 'deitado' : 'em-pe'); return p; }, { replace: true }); }}
           className={cn('flex h-9 items-center gap-1.5 rounded-lg px-2.5 text-xs font-bold', formato === f ? 'bg-[#5D1BFF] text-white' : 'text-slate-300 hover:bg-white/5')}>
           {f === '16:9' ? <Monitor className="h-4 w-4" /> : <Smartphone className="h-4 w-4" />}<span className="whitespace-nowrap">{f === '16:9' ? 'TV deitada 16x9' : 'Em pé 9x16'}</span>
         </button>
@@ -756,9 +758,11 @@ function PalcoPorDentro({ segmento = 'mercado', recomecar }: { segmento?: Segmen
     return (<>{janelas}
       <EscolhaDeModelo titulo={info.tituloPalco} voltar={`/studio/pasta/${pastaDeOfertasDe(segmento)}`} descricao="Escolha o modelo de vídeo" deitado={formato === '16:9'} topo={seletorDeFormato}
         aoEscolher={escolherModelo} aoEditarDireto={editarDireto}
-        itens={ESTILOS_DOS_CONCORRENTES.map((e) => {
-          const f = fundoDoEstilo(e, segmento, formato);
-          const video = amostraDoModelo(e.id, formato, segmento);
+        itens={[MODELO_ORIGINAL, ...ESTILOS_DOS_CONCORRENTES].map((e) => {
+          // F-523 (dono): o modelo original fica onde sempre esteve; os novos entram ao lado dele
+          const original = e.id === MODELO_ORIGINAL.id;
+          const f = original ? fundos[0] : fundoDoEstilo(e as EstiloDoConcorrente, segmento, formato);
+          const video = original ? (formato === '9:16' ? capaDoPalco(f, segmento) : undefined) : amostraDoModelo(e.id, formato, segmento);
           return {
             id: e.id, nome: e.nome, capa: srcDoFundo(f, formato),
             previa: video ? <VideoDaCapa capa={video} /> : exemplos.length ? <CarrosselNoPalco produtos={exemplos} formato={formato} titulo={titulo} fundo={f} textoBotao={botaoPadrao(f.id)} className="h-full w-full rounded-none" /> : undefined,
@@ -802,8 +806,8 @@ function PalcoPorDentro({ segmento = 'mercado', recomecar }: { segmento?: Segmen
     };
     const cartaoDaLogo = (rotulo: string, l: { url: string; nome: string } | null, vazio: string, aoTrocar: () => void, testid: string, aoTirar?: () => void) => (
       <div className="flex items-center gap-3 rounded-xl border border-white/10 bg-black/20 p-2.5">
-        {l ? <img src={l.url} alt="" crossOrigin="anonymous" className="h-14 w-24 shrink-0 rounded-lg bg-black/30 object-contain" /> : <span className="grid h-14 w-24 shrink-0 place-items-center rounded-lg border border-dashed border-white/20 text-[10px] text-slate-500">sem logo</span>}
-        <div className="min-w-0 flex-1"><p className="text-base font-bold leading-tight text-white">{rotulo}</p><p className="truncate text-xs text-slate-400">{l?.nome ?? vazio}</p></div>
+        {l ? <img src={l.url} alt="" crossOrigin="anonymous" className="h-14 w-20 shrink-0 rounded-lg bg-black/30 object-contain sm:w-24" /> : <span className="grid h-14 w-20 shrink-0 place-items-center rounded-lg border border-dashed border-white/20 text-[10px] text-slate-500 sm:w-24">sem logo</span>}
+        <div className="min-w-0 flex-1"><p className="text-[15px] font-bold leading-tight text-white sm:text-base">{rotulo}</p><p className="truncate text-xs text-slate-400">{l?.nome ?? vazio}</p></div>
         <div className="flex shrink-0 flex-col gap-1">
           <button type="button" onClick={aoTrocar} className="h-10 rounded-xl bg-[#5D1BFF] px-3 text-sm font-semibold text-white" data-testid={testid}>{l ? 'Trocar' : 'Escolher'}</button>
           {l && aoTirar && <button type="button" onClick={aoTirar} className="h-8 rounded-lg px-2 text-xs text-slate-400 underline-offset-2 hover:underline">Tirar</button>}

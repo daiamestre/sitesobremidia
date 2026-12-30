@@ -6,7 +6,7 @@
 //
 // O mesmo desenho serve à tela do editor, à prévia e ao MP4: na prévia o vídeo do efeito toca acompanhando o relógio; ao
 // exportar, cada quadro espera o efeito chegar no instante EXATO (posicionarEfeitos) — o MP4 sai igual ao que se viu.
-import type { CamadaEfeito, Documento } from './documento';
+import type { Camada, CamadaEfeito, Documento } from './documento';
 import { DecodificadorDeEfeito } from './video/decodificarEfeito';
 import { aparelhoFraco } from './regente';
 
@@ -102,9 +102,11 @@ export function instanteNoEfeito(c: Pick<CamadaEfeito, 'efeito' | 'inicio' | 've
 }
 
 // ───────────────────────────── os vídeos dos efeitos (no máximo 8 tocando ao mesmo tempo; os parados são devolvidos)
-interface Tocador { v: HTMLVideoElement; usado: number; ultimo: number | null; pronto: Promise<void> }
+interface Tocador { v: HTMLVideoElement; usado: number; ultimo: number | null; quando: number; pausa: number; mirado: boolean; pronto: Promise<void> }
 const POR_TELA = new WeakMap<object, Map<string, Tocador>>();
 const TODOS = new Set<{ dono: object; chave: string; t: Tocador }>();
+// F-524: a chama e os véus dela são a mesma filmagem no mesmo instante: um vídeo só serve a todos
+const chaveDe = (c: CamadaEfeito) => `${c.id.replace(/-veu\d*$/, '')}|${c.efeito}|${c.inicio ?? 0}|${c.velocidade ?? 1}|${c.desde ?? 0}`;
 const LIMITE = 12;
 const dono = (ctx: CanvasRenderingContext2D | null | undefined): object => (ctx?.canvas as object) ?? TODOS;
 
@@ -119,7 +121,7 @@ function tocador(donoDaTela: object, c: CamadaEfeito): Tocador | null {
   if (typeof document === 'undefined') return null;
   let mapa = POR_TELA.get(donoDaTela);
   if (!mapa) { mapa = new Map(); POR_TELA.set(donoDaTela, mapa); }
-  const chave = `${c.id}|${c.efeito}`;
+  const chave = chaveDe(c);
   const achado = mapa.get(chave);
   if (achado) { achado.usado = performance.now(); return achado; }
   // devolve os que ninguém desenha há 1,5 s; se ainda passar do limite, o mais antigo
@@ -127,7 +129,7 @@ function tocador(donoDaTela: object, c: CamadaEfeito): Tocador | null {
   for (const it of [...TODOS]) if (agora - it.t.usado > 4000) { soltar(it); }
   if (TODOS.size >= LIMITE) { const velho = [...TODOS].sort((a, b) => a.t.usado - b.t.usado)[0]; if (velho) soltar(velho); }
   const v = document.createElement('video');
-  v.muted = true; v.playsInline = true; v.preload = 'auto'; v.loop = false;
+  v.muted = true; v.playsInline = true; v.preload = 'auto'; v.loop = !!c.repetir;
   v.setAttribute('playsinline', ''); v.setAttribute('muted', '');
   const pronto = new Promise<void>((ok) => {
     const fim = () => { clearTimeout(limite); ok(); };
@@ -137,7 +139,7 @@ function tocador(donoDaTela: object, c: CamadaEfeito): Tocador | null {
   });
   v.addEventListener('loadeddata', () => avisar(), { once: true });
   v.src = arquivoDoEfeito(c.efeito);
-  const t: Tocador = { v, usado: agora, ultimo: null, pronto };
+  const t: Tocador = { v, usado: agora, ultimo: null, quando: 0, pausa: 0, mirado: false, pronto };
   mapa.set(chave, t);
   TODOS.add({ dono: donoDaTela, chave, t });
   return t;
@@ -186,9 +188,9 @@ export function quadroDoEfeito(ctx: CanvasRenderingContext2D, c: CamadaEfeito, t
     if (q) return { fonte: q, w: q.displayWidth, h: q.displayHeight, alfa: no.alfa };
   }
   const mapa = POR_TELA.get(dono(ctx));
-  const existente = mapa?.get(`${c.id}|${c.efeito}`);
+  const existente = mapa?.get(chaveDe(c));
   if (!no) {
-    if (existente && !existente.v.paused) existente.v.pause();
+    if (existente && !existente.v.paused && performance.now() - existente.quando > 120) existente.v.pause();
     return null;
   }
   const t = tocador(dono(ctx), c);
@@ -196,11 +198,28 @@ export function quadroDoEfeito(ctx: CanvasRenderingContext2D, c: CamadaEfeito, t
   const v = t.v;
   if (!EXATO) {
     // a prévia: o relógio andou um pouco desde o último desenho = está tocando; parado ou pulando = vai direto ao ponto
-    const andando = t.ultimo != null && no.local > t.ultimo && no.local - t.ultimo < 0.5;
-    t.ultimo = no.local;
-    if (andando) {
-      if (v.paused) { if (!v.seeking) v.currentTime = no.local; void v.play().catch(() => undefined); }
-      else if (Math.abs(v.currentTime - no.local) > 0.25 && !v.seeking) v.currentTime = no.local;
+    const ritmo = Math.max(0.1, c.velocidade ?? 1);
+    // o efeito que repete dá a volta tocando, sem parar para voltar ao começo
+    const volta = c.repetir ? v.duration || efeitoPorId(c.efeito)?.dur || 0 : 0;
+    const andou = t.ultimo == null ? 0 : no.local - t.ultimo + (volta && no.local < t.ultimo - volta / 2 ? volta : 0);
+    // já esperava no ponto de entrada: começa tocando, sem saltar
+    const entrando = t.mirado && Math.abs(no.local - v.currentTime) < 0.25 * Math.max(1, ritmo);
+    const andando = entrando || (andou > 0 && andou < 0.6 * Math.max(1, ritmo));
+    // F-524: a mesma camada pintada de novo no mesmo instante não é uma pausa (pausar e voltar ao ponto travava o efeito)
+    const agora = performance.now();
+    const repetido = !entrando && andou === 0 && t.ultimo != null && !v.paused && agora - t.quando < 90;
+    if (!repetido) t.quando = agora;
+    t.ultimo = no.local; t.mirado = false;
+    if (repetido) { /* segue tocando */ } else if (andando) {
+      // F-524: o vídeo toca na velocidade da camada e corrige o atraso acelerando de leve; pular de ponto trava a imagem,
+      // então só quando se perdeu de vez
+      let falta = no.local - v.currentTime;
+      if (volta && Math.abs(falta) > volta / 2) falta -= Math.sign(falta) * volta;
+      if (Math.abs(falta) > 0.6 * Math.max(1, ritmo) && !v.seeking) v.currentTime = no.local;
+      else { const r = Math.min(4, Math.max(0.25, ritmo * (1 + Math.max(-0.25, Math.min(0.25, falta))))); if (Math.abs(v.playbackRate - r) > 0.03) v.playbackRate = r; }
+      if (v.paused) void v.play().catch(() => undefined);
+      // ninguém desenhou mais (prévia pausada): o efeito também para
+      clearTimeout(t.pausa); t.pausa = window.setTimeout(() => { if (!v.paused) v.pause(); }, 400);
     } else {
       if (!v.paused) v.pause();
       if (Math.abs(v.currentTime - no.local) > 0.04 && !v.seeking) { v.addEventListener('seeked', avisar, { once: true }); v.currentTime = no.local; }
@@ -215,7 +234,7 @@ export function quadroDoEfeito(ctx: CanvasRenderingContext2D, c: CamadaEfeito, t
 // No modo "tela" o fogo sobre um fundo vermelho vira uma névoa clara. O recorte transforma o preto da filmagem em
 // transparência (a opacidade de cada ponto = o brilho dele) e mantém a cor: o fogo fica laranja vivo POR CIMA da arte e a
 // fumaça fica cinza de verdade — como nos vídeos do concorrente. Sem WebGL, cai no modo "tela".
-interface Recorte { tela: HTMLCanvasElement; gl: WebGLRenderingContext; janela: WebGLUniformLocation | null; bordas: WebGLUniformLocation | null; radial: WebGLUniformLocation | null; empilhado: WebGLUniformLocation | null }
+interface Recorte { tela: HTMLCanvasElement; gl: WebGLRenderingContext; parte: WebGLUniformLocation | null; janela: WebGLUniformLocation | null; bordas: WebGLUniformLocation | null; radial: WebGLUniformLocation | null; empilhado: WebGLUniformLocation | null }
 let RECORTE: Recorte | null | undefined;
 function criarRecorte(): Recorte | null {
   try {
@@ -224,7 +243,7 @@ function criarRecorte(): Recorte | null {
     if (!gl) return null;
     const sh = (tipo: number, src: string) => { const s = gl.createShader(tipo)!; gl.shaderSource(s, src); gl.compileShader(s); return s; };
     const prog = gl.createProgram()!;
-    gl.attachShader(prog, sh(gl.VERTEX_SHADER, 'attribute vec2 p; varying vec2 uv; void main(){ uv = (p + 1.0) * 0.5; uv.y = 1.0 - uv.y; gl_Position = vec4(p, 0.0, 1.0); }'));
+    gl.attachShader(prog, sh(gl.VERTEX_SHADER, 'attribute vec2 p; varying vec2 uv; uniform vec4 parte; void main(){ uv = (p + 1.0) * 0.5; uv.y = 1.0 - uv.y; uv = mix(parte.xy, parte.zw, uv); gl_Position = vec4(p, 0.0, 1.0); }'));
     // opacidade = o BRILHO do ponto (o miolo claro do fogo fica sólido, as bordas e a fumaça ficam transparentes; o preto quase
     // puro, que é ruído da filmagem, some) e a cor é a do fogo em brilho cheio; tudo pré-multiplicado
     gl.attachShader(prog, sh(gl.FRAGMENT_SHADER, 'precision mediump float; varying vec2 uv; uniform sampler2D v; uniform vec4 janela; uniform vec4 bordas; uniform float radial; uniform float empilhado;' +
@@ -249,7 +268,7 @@ function criarRecorte(): Recorte | null {
     const tex = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, tex);
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
-    const r: Recorte = { tela, gl, janela: gl.getUniformLocation(prog, 'janela'), bordas: gl.getUniformLocation(prog, 'bordas'), radial: gl.getUniformLocation(prog, 'radial'), empilhado: gl.getUniformLocation(prog, 'empilhado') };
+    const r: Recorte = { tela, gl, parte: gl.getUniformLocation(prog, 'parte'), janela: gl.getUniformLocation(prog, 'janela'), bordas: gl.getUniformLocation(prog, 'bordas'), radial: gl.getUniformLocation(prog, 'radial'), empilhado: gl.getUniformLocation(prog, 'empilhado') };
     return recorteTransparente(r) ? r : null;
   } catch { return null; }
 }
@@ -265,7 +284,7 @@ function recorteTransparente(r: Recorte): boolean {
     pp.fillStyle = '#000'; pp.fillRect(0, 0, 4, 4);
     const { tela, gl } = r;
     tela.width = 4; tela.height = 4;
-    gl.uniform4f(r.janela, 0, 0, 1, 1); gl.uniform4f(r.bordas, 0, 0, 0, 0); gl.uniform1f(r.radial, 0); gl.uniform1f(r.empilhado, 0);
+    gl.uniform4f(r.parte, 0, 0, 1, 1); gl.uniform4f(r.janela, 0, 0, 1, 1); gl.uniform4f(r.bordas, 0, 0, 0, 0); gl.uniform1f(r.radial, 0); gl.uniform1f(r.empilhado, 0);
     gl.viewport(0, 0, 4, 4);
     gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, preto);
     gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT);
@@ -302,14 +321,18 @@ function pelaPonte(fonte: CanvasImageSource, w: number, h: number, limite: numbe
   try { c.drawImage(fonte, 0, 0, cw, ch); } catch { return fonte; }
   return PONTE;
 }
+type Parte = [number, number, number, number];
+const TUDO: Parte = [0, 0, 1, 1];
 /** o quadro do efeito com o preto já transparente (null = sem WebGL) */
-export function recortarPreto(fonte: CanvasImageSource, w: number, h: number, janela: [number, number, number, number] = [0, 0, 1, 1], bordas: [number, number, number, number] = [0, 0, 0, 0], radial = false, limite = 1280, empilhado = false): HTMLCanvasElement | null {
+export function recortarPreto(fonte: CanvasImageSource, w: number, h: number, janela: [number, number, number, number] = [0, 0, 1, 1], bordas: [number, number, number, number] = [0, 0, 0, 0], radial = false, limite = 1280, empilhado = false, parte: Parte = TUDO): HTMLCanvasElement | null {
   if (RECORTE === undefined) RECORTE = typeof document === 'undefined' ? null : criarRecorte();
   if (!RECORTE) return null;
   const { tela, gl } = RECORTE;
+  // F-524: na prévia, a placa só pinta a PARTE da filmagem que aparece na caixa (a deitada numa arte em pé sobrava 4x)
+  gl.uniform4f(RECORTE.parte, ...parte);
   gl.uniform4f(RECORTE.janela, ...janela); gl.uniform4f(RECORTE.bordas, ...bordas); gl.uniform1f(RECORTE.radial, radial ? 1 : 0); gl.uniform1f(RECORTE.empilhado, empilhado ? 1 : 0);
   const s = Math.min(1, Math.max(256, Math.min(1280, limite)) / w);
-  const cw = Math.max(2, Math.round(w * s)), ch = Math.max(2, Math.round(h * s));
+  const cw = Math.max(2, Math.round(w * s * (parte[2] - parte[0]))), ch = Math.max(2, Math.round(h * s * (parte[3] - parte[1])));
   if (tela.width !== cw || tela.height !== ch) { tela.width = cw; tela.height = ch; }
   try {
     gl.viewport(0, 0, cw, ch);
@@ -342,7 +365,8 @@ export function desenharEfeito(ctx: CanvasRenderingContext2D, c: CamadaEfeito, t
   // chão passa da beirada da tela, então o esfumado dele fica fora da tela.
   const bordas: [number, number, number, number] = [f, f, c.ancora === 'cima' ? f * 0.5 : f, c.densa && c.densa > 1 ? 0 : f];
   const tamanhoNaTela = dw * Math.abs(ctx.getTransform().a) * (!EXATO && aparelhoFraco() ? 0.6 : 1);
-  const recortado = modo === 'chave' || modo === 'clara' || emp ? recortarPreto(q.fonte, q.w, qh, janela, bordas, !emp && efeitoPorId(c.efeito)?.grupo === 'explosao', tamanhoNaTela, emp) : null;
+  const parte: Parte = EXATO ? TUDO : [Math.max(0, janela[0]), Math.max(0, janela[1]), Math.min(1, janela[2]), Math.min(1, janela[3])];
+  const recortado = modo === 'chave' || modo === 'clara' || emp ? recortarPreto(q.fonte, q.w, qh, janela, bordas, !emp && efeitoPorId(c.efeito)?.grupo === 'explosao', tamanhoNaTela, emp, parte) : null;
   if (emp && !recortado) return; // sem WebGL o efeito empilhado não aparece (nunca a máscara à mostra)
   // (o recorte é feito no tamanho em que o efeito APARECE na tela — o efeito pequeno do preço custa pouco no tablet)
   // F-350: o vídeo passa pela ponte antes da mistura — no iPhone, sem ela, o preto da filmagem cobria o fundo da arte
@@ -353,11 +377,28 @@ export function desenharEfeito(ctx: CanvasRenderingContext2D, c: CamadaEfeito, t
   ctx.globalAlpha *= q.alfa;
   if (c.espelhar) ctx.scale(-1, 1);
   // F-445: o fogo denso (troca do modelo de fogo) é pintado 2-3 vezes: a labareda fica opaca e cobre o texto, como na referência
-  for (let i = 0, n = recortado ? Math.max(1, Math.min(4, Math.round(c.densa ?? 1))) : 1; i < n; i++) ctx.drawImage(fonte, -dw / 2, y0, dw, dh);
+  for (let i = 0, n = recortado ? Math.max(1, Math.min(4, Math.round(c.densa ?? 1))) : 1; i < n; i++) {
+    if (recortado) ctx.drawImage(fonte, -dw / 2 + dw * parte[0], y0 + dh * parte[1], dw * (parte[2] - parte[0]), dh * (parte[3] - parte[1]));
+    else ctx.drawImage(fonte, -dw / 2, y0, dw, dh);
+  }
   ctx.restore();
 }
 
 const efeitosDo = (d: Documento) => d.camadas.filter((c): c is CamadaEfeito => c.tipo === 'efeito' && c.visivel);
+
+/** F-524: abre a filmagem dos efeitos que vão aparecer logo mais, para entrarem já em movimento (prévia). */
+export function aquecerEfeitos(ctx: CanvasRenderingContext2D | null, camadas: Camada[], tempo: number) {
+  if (EXATO || !ctx) return;
+  for (const c of camadas) {
+    if (c.tipo !== 'efeito' || !c.visivel) continue;
+    const no = instanteNoEfeito(c, tempo);
+    const t = no && tocador(dono(ctx), c);
+    // já espera no ponto em que vai começar (uma vez só; quem está tocando não é mexido)
+    if (!no || !t || t.mirado || !t.v.paused || t.v.readyState < 1 || performance.now() - t.quando < 500) continue;
+    t.mirado = true;
+    if (Math.abs(t.v.currentTime - no.local) > 0.04) t.v.currentTime = no.local;
+  }
+}
 
 /** Carrega os pôsteres (a arte parada já sai com o efeito). */
 export async function prepararEfeitos(d: Documento): Promise<void> {

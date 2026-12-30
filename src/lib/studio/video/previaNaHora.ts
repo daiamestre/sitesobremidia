@@ -9,8 +9,8 @@ import type { ProjetoDeVideo } from './linha';
 
 /** Do mais nítido ao mais leve: desce sozinho quando o aparelho não dá conta. */
 export const ESCALAS_AO_VIVO = [0.5, 0.36, 0.25];
-/** O desenho nunca ocupa mais que metade do tempo do aparelho: os botões continuam respondendo. */
-export const intervaloDoDesenho = (ms: number) => Math.max(33, Math.round(ms * 2));
+/** O desenho deixa sempre uma folga do aparelho: os botões continuam respondendo. */
+export const intervaloDoDesenho = (ms: number) => Math.max(33, Math.round(ms * 1.4));
 
 /** Em que segundo a versão nova entra: no mesmo em que a anterior estava; modelo novo começa com o primeiro produto à vista. */
 export function segundoDeEntrada(novo: ProjetoDeVideo, total: number, anterior: { base: string; tempo: number } | null, base: string): number {
@@ -30,11 +30,10 @@ export async function trocarAoVivo(p: ProjetoDeVideo, chave: string, base: strin
   if (atual?.chave === chave && atual.base === base) return atual;
   const tela = document.createElement('canvas');
   const motor = new MotorDeVideo(tela);
-  try {
-    // sem som aqui: o som toca no vídeo gerado
-    await motor.definir({ ...p, audios: [], sons: [] });
-    if (!sinal.aborted) await motor.aguardarMidias(6000);
-  } catch { /* mostra com o que chegou */ }
+  // sem som aqui: o som toca no vídeo gerado
+  const tudo = motor.definir({ ...p, audios: [], sons: [] }).then(() => motor.aguardarMidias(6000)).catch(() => undefined);
+  // F-524: a prévia abre assim que a cena de entrada está pronta; as outras cenas terminam de chegar enquanto ela toca
+  await Promise.race([tudo, motor.esperarCena(segundoDeEntrada(p, motor.total, atual, base))]);
   if (sinal.aborted) { motor.destruir(); return null; }
   const velho = atual;
   const nivel = velho?.nivel ?? 0;
@@ -52,7 +51,7 @@ export function desenharAoVivo(v: AoVivo) {
   v.motor.tempo = v.tempo; // um efeito que chega depois redesenha neste mesmo instante
   v.motor.desenhar(v.tempo);
   v.ms = v.ms ? v.ms * 0.85 + (performance.now() - t0) * 0.15 : performance.now() - t0;
-  if (v.ms > 30 && v.nivel < ESCALAS_AO_VIVO.length - 1) { v.nivel++; v.ms = 0; v.motor.mudarEscala(ESCALAS_AO_VIVO[v.nivel]); v.motor.desenhar(v.tempo); }
+  if (v.ms > (v.nivel ? 30 : 16) && v.nivel < ESCALAS_AO_VIVO.length - 1) { v.nivel++; v.ms = 0; v.motor.mudarEscala(ESCALAS_AO_VIVO[v.nivel]); v.motor.desenhar(v.tempo); }
 }
 
 /** A prévia saiu da tela: guarda por um tempo (troca de passo) e depois solta a memória. */

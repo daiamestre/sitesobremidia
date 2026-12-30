@@ -34,7 +34,7 @@ export const fotoDoExemplo = (fotos: Map<string, ImagemProduto> | undefined, nom
 
 /** Uma consulta só ao catálogo para todos os produtos de todos os encartes. */
 export function useFotosDosEncartes() {
-  const nomes = useMemo(() => [...new Set([...ENCARTES.map((e) => e.produtos), CESTA_PADRAO, CESTA_FARMACIA, ...SEGMENTOS_DE_OFERTA.map((s) => s.cesta)].flatMap((t) => lerLista(t).flatMap((p) => [p.nome, nomeSemMedida(p.nome)])))], []);
+  const nomes = useMemo(() => [...new Set([...ENCARTES.map((e) => e.produtos), CESTA_PADRAO, infoDaPasta('mercado').cestaDaCapa, CESTA_FARMACIA, ...SEGMENTOS_DE_OFERTA.map((s) => s.cesta)].flatMap((t) => lerLista(t).flatMap((p) => [p.nome, nomeSemMedida(p.nome)])))], []);
   return useQuery({ queryKey: ['studio-encartes-fotos'], queryFn: () => buscarNoCatalogo(nomes), staleTime: 10 * 60_000 });
 }
 

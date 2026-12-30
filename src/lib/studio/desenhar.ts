@@ -144,13 +144,13 @@ function carregarImagemSimples(src: string): Promise<HTMLImageElement | null> {
   return p;
 }
 
-/** Espera fontes e fotos do documento. */
-export async function prepararDocumento(d: Documento): Promise<Imagens> {
+/** Espera fontes e fotos do documento. F-524: `aoChegar` recebe o mapa a cada foto que chega, para a prévia não ficar vazia por causa de uma só. */
+export async function prepararDocumento(d: Documento, aoChegar?: (parcial: Imagens) => void): Promise<Imagens> {
   await Promise.all(fontesDo(d).map(carregarFonteStudio));
   const mapa: Imagens = new Map();
   // F-359: foto de camada de PRODUTO sempre sem fundo (as outras imagens — fundo, logo, ícones — como vieram)
   const deProduto = new Set(d.camadas.filter((c) => c.tipo === 'imagem' && ehCamadaDeProduto(c.nome)).map((c) => (c as { src: string }).src));
-  await Promise.all([...imagensDo(d).map(async (s) => { const i = await (deProduto.has(s) ? carregarImagemDoProduto(s) : carregarImagem(s)); if (i) mapa.set(s, i); }), prepararEfeitos(d),
+  await Promise.all([...imagensDo(d).map(async (s) => { const i = await (deProduto.has(s) ? carregarImagemDoProduto(s) : carregarImagem(s)); if (i) { mapa.set(s, i); aoChegar?.(mapa); } }), prepararEfeitos(d),
     // F-371: pré-renderiza os textos com MODELO 3D salvo (Three.js) — a imagem fica no cache e o desenho (síncrono) só a copia
     ...d.camadas.filter((c): c is CamadaTexto => c.tipo === 'texto' && !!(c as CamadaTexto).estilo3d).map((c) => prepararTexto3D(linhasDoTexto(c), c.estilo3d!, c.w, c.h, c.opcoesLetras))]);
   pecasDoProdutoLargo(d, mapa);
@@ -340,6 +340,7 @@ function desenharImagem(ctx: CanvasRenderingContext2D, c: CamadaImagem, img: HTM
     caminho(ctx, -c.w / 2, -c.h / 2, c.w, c.h, c.raio);
     ctx.clip();
   }
+  if (!img && ehCamadaDeProduto(c.nome)) return; // F-524: produto ainda carregando não vira caixa clara
   if (!img) { ctx.shadowColor = 'transparent'; ctx.fillStyle = 'rgba(255,255,255,.08)'; ctx.fillRect(-c.w / 2, -c.h / 2, c.w, c.h); return; }
   // F-362: produto no tamanho padrão (pelo desenho visível); as outras imagens como sempre
   const [gx, gy, dw, dh] = geometriaDaImagem(c, img);

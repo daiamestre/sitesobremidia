@@ -62,10 +62,10 @@ export function PreviaDoMotor({ projeto, amostra, base = '', className, quadro, 
       const v = previaAoVivo(), c = tela.current;
       if (!v || !c) { antes = agora; return; }
       const novo = v !== visto || redesenhar.current;
-      if (!novo && (!andar || agora - ultimo < intervaloDoDesenho(v.ms))) { if (!andar) antes = agora; return; }
+      if (!novo && (!andar || agora - ultimo < intervaloDoDesenho(v.ms) - 2)) { if (!andar) antes = agora; return; }
       const total = v.motor.total;
       if (andar && total > 0) v.tempo = (v.tempo + Math.min(0.25, (agora - antes) / 1000)) % total;
-      antes = agora; ultimo = agora;
+      antes = agora; ultimo = agora - ((agora - ultimo) % intervaloDoDesenho(v.ms) || 0) * (agora - ultimo < 200 ? 1 : 0);
       desenharAoVivo(v);
       if (c.width !== v.tela.width || c.height !== v.tela.height) { c.width = v.tela.width; c.height = v.tela.height; }
       const ctx = c.getContext('2d');

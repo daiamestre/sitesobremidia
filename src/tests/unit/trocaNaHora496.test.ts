@@ -21,7 +21,7 @@ describe('F-496 trocar peça não gera o vídeo de novo', () => {
   });
   it('o desenho ao vivo nunca ocupa mais que metade do aparelho', () => {
     expect(intervaloDoDesenho(5)).toBe(33);
-    expect(intervaloDoDesenho(100)).toBe(200);
+    expect(intervaloDoDesenho(100)).toBe(140);
   });
   it('gerar não depende do relógio do navegador', async () => {
     await expect(darAVez()).resolves.toBeUndefined();

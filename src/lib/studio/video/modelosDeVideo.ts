@@ -1122,6 +1122,7 @@ function comMarcaDoEstilo(camadas: Camada[], troca: TrocaDeImpacto | undefined, 
   }
   return { camadas: out, tela };
 }
+const FUNDO_COM_LOGO = /(\/studio\/palco\/[^/]+-v)\.webp$/;
 /** F-465: o padrão aprovado (3 produtos grandes, preço grande, nome numa linha) nos vídeos criados pelo motor, com o balão da receita */
 export function comPadraoDoMotor(p: ProjetoDeVideo, troca: TrocaDeImpacto, formato: FormatoDoc, logoDoCliente: string | null): ProjetoDeVideo {
   const { w: W, h: H } = TAMANHO_DOC[formato], deitado = W > H, fim = p.clipes.length - 1;
@@ -1139,6 +1140,10 @@ export function comPadraoDoMotor(p: ProjetoDeVideo, troca: TrocaDeImpacto, forma
     // F-489: em pé, a embalagem larga (creme dental) cabe inteira na tela; as outras ficam como foram aprovadas
     const cabe = (frente: boolean) => (deitado ? {} : { larguraVisivelMax: Math.round(W * (frente ? 0.66 : 0.62)) });
     const jaTemTrio = camadas.some((x) => x.nome === 'Produto 2');
+    // F-524: em pé a logo vinha pintada no fundo, maior que o lugar dela aqui, e o nome do produto caía em cima. Entra o fundo
+    // sem a logo e a própria logo aparece no lugar certo
+    const pintada = !deitado && camadas.some((x) => x.nome === 'Logo do palco' && x.opacidade === 0) && camadas.some((x) => x.nome === 'Fundo oficial' && x.tipo === 'imagem' && FUNDO_COM_LOGO.test(x.src));
+    if (pintada) camadas = camadas.map((x): Camada => x.nome === 'Fundo oficial' && x.tipo === 'imagem' ? { ...x, src: x.src.replace(FUNDO_COM_LOGO, '$1-st.webp') } : x.nome === 'Logo do palco' ? { ...x, opacidade: 1 } : x);
     const lista = camadas.flatMap((x): Camada[] => {
       if (jaTemTrio && /^Produto( [23])?$/.test(x.nome) && x.tipo === 'imagem') {
         const s = x.nome === 'Produto 2' ? -1 : x.nome === 'Produto 3' ? 1 : 0, e = s ? 0.95 : 1;
@@ -1267,6 +1272,8 @@ function montarNoEstilo(estilo: EstiloDoConcorrente | null, encarte: EncarteDoSt
 // F-464: os estilos que o motor de criação monta na hora (criacao.ts) entram aqui e valem em todo lugar que recebe o id
 const CRIADOS = new Map<string, EstiloDoConcorrente>();
 export const registrarEstilo = (e: EstiloDoConcorrente) => { CRIADOS.set(e.id, e); return e.id; };
+/** F-523 (dono): o modelo original do Palco (a logo cai e quebra o vidro) continua na galeria, junto dos novos */
+export const MODELO_ORIGINAL = { id: 'impacto-animado', nome: 'Impacto Animado' };
 export const estiloDoModelo = (id?: string | null) => ESTILOS_DOS_CONCORRENTES.find((e) => e.id === id) ?? CRIADOS.get(id ?? '') ?? null;
 /** F-488 (pedido do dono): farmácia mostra produtos de farmácia, mercado mostra os de mercado. Segmento ainda sem amostra
  *  gravada devolve vazio: nunca aparece produto de outro segmento. */
