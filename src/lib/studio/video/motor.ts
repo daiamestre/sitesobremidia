@@ -140,6 +140,17 @@ export class MotorDeVideo {
   }
   private soltarEfeitos: () => void;
 
+  /** F-502: a cena que está na tela no instante t (a arte como está agora, já com o que foi arrastado) */
+  cenaEm(t: number): { indice: number; local: number; nomes: string[]; doc: Documento } | null {
+    const q = this.p ? noTempo(this.p.clipes, t).atual : null, a = q && this.artes.get(q.clipe.id);
+    return a ? { indice: q!.indice, local: q!.local, nomes: this.p!.clipes.map((c) => c.nome ?? ''), doc: a.doc } : null;
+  }
+  /** F-502: muda a arte de uma cena sem carregar nada de novo (as fotos são as mesmas): o arraste ao vivo */
+  mudarCena(indice: number, muda: (d: Documento) => Documento) {
+    const c = this.p?.clipes[indice], a = c && this.artes.get(c.id);
+    if (a) a.doc = muda(a.doc);
+  }
+
   get total() { return this.p ? duracaoTotal(this.p) : 0; }
 
   private ajustarTela() {

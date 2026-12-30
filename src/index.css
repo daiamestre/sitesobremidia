@@ -959,3 +959,10 @@ video.video-inteiro[poster] {
 /* F-309: no passo a passo, os avisos ficam ACIMA da barra fixa de Voltar/Avançar (nunca por cima do botão) */
 body.com-barra-fixa [data-sonner-toaster][data-y-position="bottom"] { margin-bottom: calc(76px + env(safe-area-inset-bottom)) !important; }
 /* (a barra do passo a passo começa depois do menu lateral do Studio, 230 px, em telas grandes) */
+
+
+/* F-500: criando o vídeo no celular, o cabeçalho sobe e some ao descer a página, e a prévia vai até o topo (PreviaPresa) */
+@media (max-width: 639px) {
+  header.sticky { transition: transform .2s; }
+  body.sem-cabecalho header.sticky { transform: translateY(-100%); }
+}

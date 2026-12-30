@@ -983,7 +983,7 @@ export function desenharDocumento(ctx: CanvasRenderingContext2D, d: Documento, i
   // F-317: a câmera treme quando a logo de campanha bate no centro
   // F-445: `tremor` chacoalha a tela SEM quebrar nada (logo do cliente que cai) e a tela é empurrada para trás na batida
   if (fx?.quebra || fx?.tremor) for (const c of d.camadas) { const ti = instanteDoImpacto(c); const tr = ti != null ? tremorDoImpacto(tempo!, ti, w, h) : null; if (tr) { ctx.translate(tr.dx, tr.dy); if (fx.tremor && !fx.quebra) { const k = 1 + 0.07 * Math.pow(1 - (tempo! - ti!) / 0.55, 2); ctx.translate(w / 2, h / 2); ctx.scale(k, k); ctx.translate(-w / 2, -h / 2); } break; } }
-  d.camadas.forEach((c, i) => {
+  const desenharPeca = (c: Camada, i: number) => {
     if (c.id === ocultar) return;
     if (c.tipo === 'efeito' && FOGO_PROIBIDO.has(c.nome)) return; // F-353: brasas, fogo no chão e explosão do preço
     // F-317: a logo que cai do céu — atrás dela as rachaduras e o fogo; na frente os blocos, a poeira e o clarão
@@ -1006,6 +1006,11 @@ export function desenharDocumento(ctx: CanvasRenderingContext2D, d: Documento, i
     // F-451: o concreto quebra POR TRÁS de tudo (logo, frase, produtos): logo depois do fundo
     if (tempo !== undefined && i === iFundo && d.efeitos?.tela?.length) { desenharLuzesDoFundo(ctx, d.efeitos.tela, tempo); desenharConcretoQuebrando(ctx, d.efeitos.tela, tempo); }
     if (d.vinhetaProduto && c.nome === 'Fundo oficial') realceDoFundo(ctx, d, w, h, escala);
+  };
+  // F-502: a peça que a pessoa arrastou é desenhada no lugar novo, com todos os efeitos dela juntos
+  d.camadas.forEach((c, i) => {
+    if (!c.desloca) { desenharPeca(c, i); return; }
+    ctx.save(); ctx.translate(c.desloca.x, c.desloca.y); desenharPeca(c, i); ctx.restore();
   });
   ctx.restore();
   // F-446: efeitos de tela padrão (chacoalhar, puxar, embaçar, zonza, clarão, troca de impacto) sobre o quadro pronto

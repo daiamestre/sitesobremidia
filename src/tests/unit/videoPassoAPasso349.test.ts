@@ -19,11 +19,11 @@ describe('F-349 — passo a passo do vídeo', () => {
   it('as etapas na ordem pedida pelo dono', () => {
     const ids = [...palco.matchAll(/^ {8}id: '([a-z]+)', titulo: '([^']+)'/gm)].map((m) => m[1]);
     // F-353 (dono): não existe mais a etapa de edição do vídeo; música junto do locutor
-    expect(ids).toEqual(['visual', 'loja', 'produtos', 'locucao']);
+    expect(ids).toEqual(['visual', 'produtos', 'locucao']);
   });
 
-  it('1ª etapa: logo da promoção, fundo, balão, modelos e efeito de abertura; 2ª: a logo da EMPRESA e o começo do vídeo', () => {
-    const visual = palco.slice(palco.indexOf("id: 'visual'"), palco.indexOf("id: 'loja'"));
+  it('1ª etapa: logo da promoção, fundo, balão, modelos, efeito de abertura, logo da EMPRESA e o começo do vídeo', () => {
+    const visual = palco.slice(palco.indexOf("id: 'visual'"), palco.indexOf("id: 'produtos'"));
     expect(visual).toContain("'assistente-logo'");
     expect(visual).toContain('<FrasesDoVideo');
     expect(visual).toContain("cartaoDoBalao('assistente-balao')");
@@ -32,15 +32,12 @@ describe('F-349 — passo a passo do vídeo', () => {
     expect(visual).toContain("cartaoDoModelo('assistente-modelos')");
     // F-487 (dono): o efeito solto da logo saiu, cada modelo já tem os seus
     expect(visual).not.toContain('data-testid="assistente-efeito"');
-    expect(visual).not.toContain('<ComecoDoVideo');
-    const loja = palco.slice(palco.indexOf("id: 'loja'"), palco.indexOf("id: 'produtos'"));
-    expect(loja).toContain("'assistente-logo-da-loja'");
+    expect(visual).toContain("'assistente-logo-da-loja'");
     // F-369: a escolha de com qual logo o vídeo começa passou para "Sua empresa"
-    expect(loja).toContain('<ComecoDoVideo');
-    expect(loja).not.toContain('setTrocandoLogo(true)');
+    expect(visual).toContain('<ComecoDoVideo');
   });
 
-  it('F-353: a 4ª etapa é locutor e música (com o som de dinheiro), e a etapa de edição do vídeo não existe mais', () => {
+  it('F-353: a 3ª etapa é locutor e música (com o som de dinheiro), e a etapa de edição do vídeo não existe mais', () => {
     const loc = palco.slice(palco.indexOf("id: 'locucao'"), palco.indexOf('const etapas') > 0 ? palco.indexOf('return (', palco.indexOf("id: 'locucao'")) : undefined);
     expect(loc).toContain('<PainelDeLocucao');
     expect(loc).toContain('<MusicaDoVideo');
@@ -51,7 +48,7 @@ describe('F-349 — passo a passo do vídeo', () => {
   it('a prévia não é filha direta da grade (a regra do celular anulava o tamanho dela)', () => {
     // F-487: presa no alto do celular e igual nos quatro passos
     expect(palco).toContain('data-testid="assistente-previa"');
-    for (const passo of ['visual', 'loja', 'produtos', 'locucao']) expect(palco).toContain(`{caixaDaPrevia('${passo}')}`);
+    expect(palco.split('{caixaDaPrevia()}').length - 1).toBe(3);
   });
 
   it('o iPhone não dá zoom ao tocar num campo de texto', () => {

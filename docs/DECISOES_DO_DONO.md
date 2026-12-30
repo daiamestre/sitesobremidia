@@ -263,6 +263,21 @@ O dono aprovou os 6 modelos de impacto. Em pé (9x16) e em TV deitada (16x9): On
 - **Atraso:** com 2 dias, bloqueia e avisa por e-mail e WhatsApp. Nada é apagado; volta ao pagar.
 - **Upgrade:** cards animados dentro do Studio, tela exclusiva explicando as telas, mesmo login.
 
+## EDIÇÃO DIRETO NA PRÉVIA, EM 3 PASSOS (30/12/2026, F-499 a F-507)
+
+- **3 passos:** a etapa "Sua empresa" saiu; nome e logo ficam nos outros passos.
+- **Um só botão no fim:** "Criar meu vídeo". O botão "Gerar vídeo" (F-496) saiu; a troca na hora continua.
+- **Prévia:** maior, sempre visível, com linha do tempo; nada pode cobri-la.
+- **Arrastar:** textos, logos, balão, cápsula, nome e produto, em qualquer modelo; posição própria por produto; o vídeo sai como foi editado.
+- **Texto:** tocar nele abre tamanho, largura, posição e cor embaixo. Não existe botão "Ajustar a frase".
+- **Fundo "Só cor":** degradês em qualquer modelo, inclusive Oferta Relâmpago.
+- **Textos das telas:** curtos e diretos em todo o sistema, só o necessário.
+
+## LETRA REAL NA LISTA, PRÉVIA QUE ESCONDE A ROLAGEM E CAMPO SOB MEDIDA (30/12/2026, F-497 e F-498)
+- Na lista de modelos de texto, cada nome aparece com a letra que vai no vídeo.
+- No celular, o que rola para cima entra por baixo da prévia e não reaparece entre o cabeçalho e ela.
+- O campo do texto tem a altura exata das linhas digitadas; frase comprida numa linha só diminui a letra do campo até caber, sem quebrar a linha (F-436 continua valendo).
+
 ## TROCA NA HORA E BOTÃO GERAR VÍDEO (29/12/2026, F-496)
 
 - **Troca imediata:** trocar fundo, logo, balão de preço ou modelo muda na hora, no modelo já selecionado. Nunca gerar o vídeo de novo por causa de uma troca.

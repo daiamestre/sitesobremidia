@@ -1,43 +1,43 @@
-import { useEffect, useRef, useState } from 'react';
-import { Clapperboard, Loader2, Pause, Play, Volume2, VolumeX } from 'lucide-react';
-import { chaveDaPrevia, montarPrevia, podeMontarPrevia, previaPronta } from '@/lib/studio/video/previaEmHd';
-import { acordarAoVivo, desenharAoVivo, descansarAoVivo, intervaloDoDesenho, previaAoVivo, trocarAoVivo } from '@/lib/studio/video/previaNaHora';
+// F-496/F-501/F-502 (pedidos do dono): a prévia toca AO VIVO no motor do vídeo final. Trocar algo muda na hora, nada é gerado aqui
+// (o arquivo só nasce em "Criar meu vídeo"). Embaixo, a linha do tempo; na tela, cada elemento pode ser arrastado, produto por produto.
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { Loader2, Pause, Play, RotateCcw } from 'lucide-react';
+import { TAMANHO_DOC } from '@/lib/studio/documento';
 import type { ProjetoDeVideo } from '@/lib/studio/video/linha';
+import {
+  caixaDoGrupo, cenaDoVideo, dentroDaTela, deslocarGrupo, grupoNoPonto, lugarDoGrupo, nomeDoGrupo, soToque, type Ponto, type PosicoesDoVideo,
+} from '@/lib/studio/video/posicoesPorProduto';
+import { chaveDaPrevia } from '@/lib/studio/video/previaEmHd';
+import { acordarAoVivo, desenharAoVivo, descansarAoVivo, intervaloDoDesenho, previaAoVivo, trocarAoVivo } from '@/lib/studio/video/previaNaHora';
+
+const ESPERA_MS = 80; // junta as teclas digitadas depressa numa troca só
+const COMECO_DO_ARRASTE = 6; // px na tela: menos que isso é um toque
+const relogio = (s: number) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
 
 type Toque = (ev: React.MouseEvent<HTMLElement>, segundo: number) => void;
+interface Pega { id: number; grupo: string; indice: number; cena: string; tempo: number; tela: Ponto; doc: Ponto; lugar: Ponto; p: Ponto; andou: boolean }
 
-/** Só para juntar as letras de quem está digitando; um toque aparece na hora. */
-const ESPERA_MS = 80;
-
-/**
- * F-496: a prévia do MODELO ESCOLHIDO com tudo o que a pessoa escolheu, ao vivo. Trocar fundo, logo, balão ou modelo muda
- * o vídeo que está tocando, na hora, sem gerar nada. O vídeo com som só é gerado no botão "Gerar vídeo".
- */
-export function PreviaDoMotor({ projeto, amostra, base = '', className, aoTocar }: {
-  projeto: ProjetoDeVideo; amostra?: { video: string; poster: string }; base?: string; className?: string; aoTocar?: Toque;
+export function PreviaDoMotor({ projeto, amostra, base = '', className, quadro, aoTocar, modelo, posicoes, aoMover, aoTocarElemento, editando }: {
+  projeto: ProjetoDeVideo; amostra?: { poster: string }; base?: string; className?: string; quadro?: string; aoTocar?: Toque;
+  /** com o quadro de edição aberto, o "voltar ao lugar" já está nele */
+  editando?: boolean;
+  modelo: string; posicoes?: PosicoesDoVideo; aoMover?: (cena: string, grupo: string | null, p?: Ponto) => void; aoTocarElemento?: (grupo: string, cena: string) => void;
 }) {
   const deitado = projeto.formato === '16:9';
-  const chave = chaveDaPrevia(projeto);
-  const atual = useRef(projeto);
-  atual.current = projeto;
-  const tela = useRef<HTMLCanvasElement>(null);
-  const video = useRef<HTMLVideoElement>(null);
-  const corte = useRef<AbortController | null>(null);
-  const [, refazer] = useState(0);
+  const tamanho = TAMANHO_DOC[projeto.formato];
+  const chave = useMemo(() => chaveDaPrevia(projeto), [projeto]);
+  const atual = useRef(projeto); atual.current = projeto;
+  const tela = useRef<HTMLCanvasElement>(null), barra = useRef<HTMLInputElement>(null), marcador = useRef<HTMLSpanElement>(null);
+  const redesenhar = useRef(false), pega = useRef<Pega | null>(null), arrastou = useRef(false);
+  const marcado = useRef<{ indice: number; grupo: string } | null>(null);
   const [temQuadro, setTemQuadro] = useState(false);
   const [trocando, setTrocando] = useState(false);
-  const [gerando, setGerando] = useState<{ chave: string; feito: number } | null>(null);
-  const [erro, setErro] = useState(false);
   const [parado, setParado] = useState(false);
-  const [mudo, setMudo] = useState(false);
+  const [cena, setCena] = useState<{ chave: string; nome: string } | null>(null);
+  const andar = !parado;
 
-  const gerado = previaPronta(chave);
-  const montando = gerando?.chave === chave;
-
-  // cada escolha entra no vídeo que já está tocando
   useEffect(() => {
     const c = new AbortController();
-    setErro(false);
     const t = setTimeout(() => {
       setTrocando(true);
       void trocarAoVivo(atual.current, chave, base, c.signal).then(() => { if (!c.signal.aborted) setTrocando(false); });
@@ -45,92 +45,146 @@ export function PreviaDoMotor({ projeto, amostra, base = '', className, aoTocar 
     return () => { clearTimeout(t); c.abort(); };
   }, [chave, base]);
 
-  // mudou uma escolha: o vídeo que estava sendo gerado já não vale
-  useEffect(() => () => { corte.current?.abort(); corte.current = null; setGerando(null); }, [chave]);
-
-  // o relógio da prévia ao vivo (para enquanto o vídeo é gerado, para ele sair mais rápido)
-  const andar = !parado && !montando && !gerado;
   useEffect(() => {
     acordarAoVivo();
-    let raf = 0, antes = performance.now(), ultimo = 0, visto: unknown = null;
+    let raf = 0, antes = performance.now(), ultimo = 0, visto: ReturnType<typeof previaAoVivo> = null, cenaVista = '';
     const passo = (agora: number) => {
       raf = requestAnimationFrame(passo);
       const v = previaAoVivo(), c = tela.current;
       if (!v || !c) { antes = agora; return; }
-      const novo = v !== visto;
+      const novo = v !== visto || redesenhar.current;
       if (!novo && (!andar || agora - ultimo < intervaloDoDesenho(v.ms))) { if (!andar) antes = agora; return; }
-      if (andar && v.motor.total > 0) v.tempo = (v.tempo + Math.min(0.25, (agora - antes) / 1000)) % v.motor.total;
+      const total = v.motor.total;
+      if (andar && total > 0) v.tempo = (v.tempo + Math.min(0.25, (agora - antes) / 1000)) % total;
       antes = agora; ultimo = agora;
-      if (!montando) desenharAoVivo(v);
+      desenharAoVivo(v);
       if (c.width !== v.tela.width || c.height !== v.tela.height) { c.width = v.tela.width; c.height = v.tela.height; }
-      c.getContext('2d')?.drawImage(v.tela, 0, 0);
-      if (novo) { visto = v; setTemQuadro(true); }
+      const ctx = c.getContext('2d');
+      ctx?.drawImage(v.tela, 0, 0);
+      const naTela = v.motor.cenaEm(v.tempo);
+      if (naTela) {
+        const k = cenaDoVideo(modelo, projeto.formato, naTela.nomes, naTela.indice);
+        if (k !== cenaVista) { cenaVista = k; setCena({ chave: k, nome: naTela.nomes[naTela.indice] ?? '' }); }
+      }
+      if (ctx && !andar && marcado.current && naTela?.indice === marcado.current.indice) moldura(ctx, c.width / tamanho.w, naTela.doc, marcado.current.grupo);
+      if (barra.current) { barra.current.max = String(total); barra.current.value = String(v.tempo); }
+      if (marcador.current) marcador.current.textContent = `${relogio(v.tempo)} / ${relogio(total)}`;
+      if (novo) { visto = v; redesenhar.current = false; setTemQuadro(true); }
     };
     raf = requestAnimationFrame(passo);
     return () => { cancelAnimationFrame(raf); descansarAoVivo(); };
-  }, [andar, montando]);
+  }, [andar, modelo, projeto.formato, tamanho.w]);
 
-  const gerar = () => {
-    const c = new AbortController();
-    corte.current = c;
-    setErro(false); setParado(false); setGerando({ chave, feito: 0 });
-    const montar = () => montarPrevia(atual.current, c.signal, (feito) => { if (!c.signal.aborted) setGerando({ chave, feito }); });
-    montar()
-      .catch((e) => { if (c.signal.aborted) throw e; return montar(); }) // uma falha de rede não derruba o vídeo
-      .then(() => { if (!c.signal.aborted) { setGerando(null); refazer((n) => n + 1); } })
-      .catch(() => { if (!c.signal.aborted) { setGerando(null); setErro(true); } });
+  // iPhone: a página só deixa de rolar quando o dedo pegou um elemento do vídeo
+  useEffect(() => {
+    const c = tela.current;
+    if (!c) return;
+    const segurar = (ev: TouchEvent) => { if (pega.current && ev.cancelable) ev.preventDefault(); };
+    c.addEventListener('touchmove', segurar, { passive: false });
+    return () => c.removeEventListener('touchmove', segurar);
+  }, []);
+
+  const noDocumento = useCallback((ev: { clientX: number; clientY: number }): Ponto & { escala: number } => {
+    const r = tela.current!.getBoundingClientRect(), escala = Math.min(r.width / tamanho.w, r.height / tamanho.h) || 1;
+    return { x: (ev.clientX - r.left - (r.width - tamanho.w * escala) / 2) / escala, y: (ev.clientY - r.top - (r.height - tamanho.h * escala) / 2) / escala, escala };
+  }, [tamanho]);
+
+  const pegar = (ev: React.PointerEvent<HTMLCanvasElement>) => {
+    arrastou.current = false;
+    const v = previaAoVivo();
+    if (!aoMover || !v || !ev.isPrimary || ev.button !== 0) return;
+    const q = v.motor.cenaEm(v.tempo), d = noDocumento(ev);
+    const grupo = q && grupoNoPonto(q.doc, d.x, d.y, 8 / d.escala, q.local);
+    if (!q || !grupo) return;
+    const lugar = lugarDoGrupo(q.doc, grupo);
+    pega.current = { id: ev.pointerId, grupo, indice: q.indice, cena: cenaDoVideo(modelo, projeto.formato, q.nomes, q.indice), tempo: v.tempo, tela: { x: ev.clientX, y: ev.clientY }, doc: d, lugar, p: lugar, andou: false };
+    ev.currentTarget.setPointerCapture?.(ev.pointerId);
   };
-  const alternar = () => {
-    const v = video.current;
-    if (gerado && v) { if (v.paused) { void v.play().catch(() => undefined); setParado(false); } else { v.pause(); setParado(true); } return; }
-    setParado((p) => !p);
+  const mover = (ev: React.PointerEvent<HTMLCanvasElement>) => {
+    const g = pega.current, v = previaAoVivo();
+    if (!g || !v || g.id !== ev.pointerId || soToque(g.grupo)) return;
+    if (!g.andou) {
+      if (Math.hypot(ev.clientX - g.tela.x, ev.clientY - g.tela.y) < COMECO_DO_ARRASTE) return;
+      g.andou = true; arrastou.current = true;
+      v.tempo = g.tempo;
+      marcado.current = { indice: g.indice, grupo: g.grupo };
+      setParado(true);
+    }
+    const d = noDocumento(ev), doc = v.motor.cenaEm(g.tempo)?.doc;
+    if (!doc) return;
+    g.p = dentroDaTela(doc, g.grupo, { x: g.lugar.x + d.x - g.doc.x, y: g.lugar.y + d.y - g.doc.y });
+    v.motor.mudarCena(g.indice, (antes) => deslocarGrupo(antes, g.grupo, g.p));
+    redesenhar.current = true;
   };
-  const tocarNaTela = (e: React.MouseEvent<HTMLElement>, segundo: number) => (aoTocar ? aoTocar(e, segundo) : alternar());
-  const pct = Math.max(1, Math.round((gerando?.feito ?? 0) * 100));
-  const redondo = 'absolute bottom-2 flex h-11 w-11 items-center justify-center rounded-full bg-black/60 text-white';
+  const soltar = (ev: React.PointerEvent<HTMLCanvasElement>) => {
+    const g = pega.current;
+    if (!g || g.id !== ev.pointerId) return;
+    pega.current = null;
+    if (g.andou) aoMover?.(g.cena, g.grupo, g.p);
+    if (!aoTocarElemento || ev.type === 'pointercancel') return;
+    if (!g.andou) {
+      const v = previaAoVivo();
+      if (v) v.tempo = g.tempo;
+      marcado.current = { indice: g.indice, grupo: g.grupo };
+      redesenhar.current = true; arrastou.current = true;
+      setParado(true);
+    }
+    aoTocarElemento(g.grupo, g.cena);
+  };
+  const alternar = () => { marcado.current = null; redesenhar.current = true; setParado((x) => !x); };
+  const clicar = (ev: React.MouseEvent<HTMLElement>) => {
+    if (arrastou.current) { arrastou.current = false; return; }
+    if (aoTocar) aoTocar(ev, previaAoVivo()?.tempo ?? 0); else alternar();
+  };
+  const irPara = (s: number) => {
+    const v = previaAoVivo();
+    if (!v) return;
+    marcado.current = null;
+    v.tempo = Math.max(0, Math.min(s, v.motor.total - 0.05));
+    redesenhar.current = true;
+    setParado(true);
+  };
+  const mexida = !!cena && !!posicoes?.[cena.chave];
+
   return (
     <div className={`relative mx-auto w-full ${deitado ? 'max-w-[640px]' : 'max-w-[300px]'} ${className ?? ''}`} data-testid="previa-do-motor"
-      data-estado={gerado ? 'pronto' : montando ? 'gerando' : trocando ? 'trocando' : temQuadro ? 'ao-vivo' : 'preparando'}>
-      <div className="relative mx-auto max-h-[70vh] overflow-hidden rounded-xl bg-[#1d0b45]" style={{ aspectRatio: deitado ? '16 / 9' : '9 / 16' }}>
+      data-estado={trocando ? 'trocando' : temQuadro ? 'ao-vivo' : 'preparando'}>
+      <div className={`relative mx-auto max-h-[70vh] w-full overflow-hidden rounded-xl bg-[#1d0b45] ${quadro ?? ''}`} style={{ aspectRatio: deitado ? '16 / 9' : '9 / 16' }}>
         {!temQuadro && amostra && <img src={amostra.poster} alt="" className="absolute inset-0 h-full w-full object-contain" />}
-        <canvas ref={tela} onClick={(e) => tocarNaTela(e, previaAoVivo()?.tempo ?? 0)} className="absolute inset-0 h-full w-full object-contain" data-testid="previa-ao-vivo" />
-        {gerado && (
-          <video key={gerado} ref={video} src={gerado} muted={mudo} autoPlay loop playsInline preload="auto" data-testid="previa-gerada"
-            // com som o navegador pode recusar o início automático: começa mudo e a pessoa liga
-            onLoadedData={(e) => { const v = e.currentTarget; void v.play().catch(() => { v.muted = true; setMudo(true); void v.play().catch(() => setParado(true)); }); }}
-            onClick={(e) => tocarNaTela(e, e.currentTarget.currentTime)}
-            className="absolute inset-0 h-full w-full object-contain" />
-        )}
-        {(!temQuadro || trocando) && !gerado && (
-          <p className="pointer-events-none absolute left-2 top-2 flex items-center gap-1.5 rounded-full bg-black/70 px-2 py-1 text-xs font-semibold text-white" role="status">
+        <canvas ref={tela} onPointerDown={pegar} onPointerMove={mover} onPointerUp={soltar} onPointerCancel={soltar} onClick={clicar}
+          className="absolute inset-0 h-full w-full select-none object-contain [-webkit-touch-callout:none]" data-testid="previa-ao-vivo" />
+        {(trocando || !temQuadro) && (
+          <span role="status" className="pointer-events-none absolute left-2 top-2 flex items-center gap-1.5 rounded-full bg-black/70 px-2 py-1 text-xs font-semibold text-white">
             <Loader2 className="h-3.5 w-3.5 animate-spin" />{temQuadro ? 'Trocando' : 'Abrindo'}
-          </p>
-        )}
-        {montando && (
-          <div className="pointer-events-none absolute inset-x-0 top-0 bg-black/70 px-2 py-1.5 text-center text-xs font-semibold text-white" role="status" data-testid="previa-montando">
-            Gerando o vídeo: {pct}%
-            <span className="mt-1 block h-1 overflow-hidden rounded-full bg-white/20"><span className="block h-full bg-[#FFD400]" style={{ width: `${pct}%` }} /></span>
-          </div>
-        )}
-        {!montando && (
-          <button type="button" onClick={alternar} aria-label={parado ? 'Tocar' : 'Pausar'} className={`${redondo} left-2`}>
-            {parado ? <Play className="h-5 w-5" /> : <Pause className="h-5 w-5" />}
-          </button>
-        )}
-        {gerado && (
-          <button type="button" onClick={() => setMudo((m) => !m)} aria-label={mudo ? 'Ligar o som' : 'Desligar o som'} className={`${redondo} right-2`}>
-            {mudo ? <VolumeX className="h-5 w-5" /> : <Volume2 className="h-5 w-5" />}
-          </button>
+          </span>
         )}
       </div>
-      {podeMontarPrevia() && !gerado && (
-        <button type="button" onClick={gerar} disabled={montando || !temQuadro} data-testid="gerar-video"
-          className="mt-1.5 flex h-11 w-full items-center justify-center gap-1.5 rounded-xl bg-[#FFD400] px-2 text-sm font-bold text-[#22004A] disabled:opacity-60">
-          <Clapperboard className="h-4 w-4 shrink-0" />{montando ? 'Gerando…' : 'Gerar vídeo'}
+      <div className="mt-1 flex items-center gap-2" data-testid="linha-do-tempo">
+        <button type="button" onClick={alternar} aria-label={parado ? 'Tocar' : 'Pausar'} className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-[#5D1BFF] text-white">
+          {parado ? <Play className="ml-0.5 h-5 w-5" /> : <Pause className="h-5 w-5" />}
         </button>
-      )}
-      {gerado && <p className="mt-1.5 text-center text-xs font-semibold text-emerald-300" role="status">Vídeo gerado com as suas escolhas</p>}
-      {erro && <p className="mt-1.5 text-center text-xs text-amber-200" role="alert">Não foi possível gerar. Confira a internet e toque de novo.</p>}
+        <input ref={barra} type="range" min={0} max={1} step={0.01} defaultValue={0} aria-label="Momento do vídeo" onInput={(e) => irPara(Number(e.currentTarget.value))}
+          className="h-11 min-w-0 flex-1 cursor-pointer accent-[#FFD400]" />
+        <span ref={marcador} className="shrink-0 text-xs tabular-nums text-slate-300">0:00 / 0:00</span>
+      </div>
+      {aoMover && !editando && (mexida
+        ? <button type="button" onClick={() => aoMover(cena!.chave, null)} data-testid="voltar-ao-lugar" className="flex h-9 w-full items-center justify-center gap-1.5 text-xs font-semibold text-[#FFD400]">
+          <RotateCcw className="h-3.5 w-3.5 shrink-0" /><span className="truncate">{cena!.nome}: voltar ao lugar do modelo</span></button>
+        : null)}
     </div>
   );
+}
+
+function moldura(ctx: CanvasRenderingContext2D, k: number, doc: Parameters<typeof caixaDoGrupo>[0], grupo: string) {
+  const b = caixaDoGrupo(doc, grupo);
+  if (!b) return;
+  ctx.save();
+  ctx.setTransform(k, 0, 0, k, 0, 0);
+  ctx.strokeStyle = '#FFD400'; ctx.lineWidth = 6; ctx.setLineDash([22, 14]);
+  ctx.strokeRect(b.x, b.y, b.w, b.h);
+  ctx.font = '700 34px sans-serif';
+  const nome = nomeDoGrupo(grupo), w = ctx.measureText(nome).width + 28, y = b.y > 52 ? b.y - 50 : b.y;
+  ctx.fillStyle = '#FFD400'; ctx.fillRect(b.x, y, w, 46);
+  ctx.fillStyle = '#000'; ctx.textBaseline = 'middle'; ctx.fillText(nome, b.x + 14, y + 25);
+  ctx.restore();
 }

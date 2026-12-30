@@ -15,9 +15,9 @@ describe('F-306: assistente de criação', () => {
     expect(palco).toContain("p.set('assistente', '1'); p.set('passo', '1');");
     expect(encartes).toContain("p.set('assistente', '1'); p.set('passo', '1');");
   });
-  it('palco: 4 etapas, locução opcional, e no fim a edição de sempre', () => {
-    // F-353 (dono): 1) logo e fundo · 2) empresa · 3) produtos · 4) locutor e música (sem etapa de edição do vídeo)
-    const ordem = ["id: 'visual'", "id: 'loja'", "id: 'produtos'", "id: 'locucao'"].map((id) => palco.indexOf(id));
+  it('palco: 3 etapas, locução opcional, e no fim a edição de sempre', () => {
+    // F-353 (dono): F-499: 1) modelo, logo, empresa e fundo · 2) produtos · 3) locutor e música (sem etapa de edição do vídeo)
+    const ordem = ["id: 'visual'", "id: 'produtos'", "id: 'locucao'"].map((id) => palco.indexOf(id));
     expect(ordem.every((i) => i > 0)).toBe(true);
     expect([...ordem].sort((a, b) => a - b)).toEqual(ordem);
     expect(palco).toContain('textoConcluir="Criar meu vídeo"');

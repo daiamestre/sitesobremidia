@@ -32,8 +32,8 @@ describe('F-352: vídeo sem cena vazia e passo 1 com escolhas', () => {
   });
 
   it('passo 1: a prévia fica à esquerda (presa no alto do celular), as escolhas à direita, e o palco desenhado não existe mais', () => {
-    const visual = palco.slice(palco.indexOf("id: 'visual'"), palco.indexOf("id: 'loja'"));
-    expect(visual).toContain("{caixaDaPrevia('visual')}");
+    const visual = palco.slice(palco.indexOf("id: 'visual'"), palco.indexOf("id: 'produtos'"));
+    expect(visual).toContain("{caixaDaPrevia()}");
     expect(palco).not.toMatch(/escolhaDosFundos|Palco desenhado|assistente-titulo/);
   });
 

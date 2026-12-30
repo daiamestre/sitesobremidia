@@ -66,6 +66,8 @@ export const ESTILOS_3D: Record<string, Relevo3D> = {
 interface CamadaBase {
   /** F-489: peça que anda junto quando o produto é baixo e largo (nome desce até ele, estrela sobe para não cobrir); sai quando a pessoa move a peça */
   acompanhaProdutoLargo?: boolean;
+  /** F-502: quanto a pessoa arrastou a peça no vídeo; só o desenho anda, os efeitos e as contas do modelo ficam iguais */
+  desloca?: { x: number; y: number };
   id: string; nome: string;
   x: number; y: number; w: number; h: number;
   /** graus, no sentido horário */
@@ -457,7 +459,7 @@ export function camadaNoPonto(d: Documento, x: number, y: number): Camada | null
   for (const efeitos of [false, true]) for (let i = d.camadas.length - 1; i >= 0; i--) {
     const c = d.camadas[i];
     if (!c.visivel || c.bloqueada || (c.tipo === 'efeito') !== efeitos) continue;
-    const a = (-c.rot * Math.PI) / 180, dx = x - (c.x + c.w / 2), dy = y - (c.y + c.h / 2);
+    const a = (-c.rot * Math.PI) / 180, dx = x - (c.x + (c.desloca?.x ?? 0) + c.w / 2), dy = y - (c.y + (c.desloca?.y ?? 0) + c.h / 2);
     const lx = dx * Math.cos(a) - dy * Math.sin(a), ly = dx * Math.sin(a) + dy * Math.cos(a);
     if (Math.abs(lx) <= c.w / 2 && Math.abs(ly) <= c.h / 2) return c;
   }

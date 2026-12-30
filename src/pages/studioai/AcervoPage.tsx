@@ -30,14 +30,14 @@ export function nomeDoSegmento(s: string | null): string {
 
 /** abre a criação de palco na pasta do palco do segmento, com o fundo, os movimentos e os ajustes dela (sem a logo do cliente) */
 function abrirPalco(item: ItemDoAcervo, navegar: (to: string) => void) {
-  const d = (item.dados ?? {}) as { fundoId?: string; formato?: string; textoBotao?: string; movimento?: unknown; ajustes?: unknown };
+  const d = (item.dados ?? {}) as { fundoId?: string; formato?: string; textoBotao?: string; movimento?: unknown; ajustes?: unknown; posicoes?: unknown };
   const seg = (item.segmento ?? 'mercado') as SegmentoDoStudio;
   if (!(SEGMENTOS_COM_OFERTAS as string[]).includes(seg) || d.fundoId == null) { toast.error('Esta criação não tem os dados do palco.'); return; }
   if (!window.confirm('Abrir esta criação no palco? As opções do palco deste segmento nesta conta passam a ser as dela (sem a logo do cliente).')) return;
   const chave = seg === 'mercado' ? 'studio-palco-opcoes' : `studio-palco-opcoes-${seg}`;
   try {
     const atual = JSON.parse(localStorage.getItem(chave) ?? '{}') as { porFundo?: Record<string, unknown> };
-    localStorage.setItem(chave, JSON.stringify({ ...atual, fundoId: d.fundoId, formato: d.formato, porFundo: { ...(atual.porFundo ?? {}), [d.fundoId]: { textoBotao: d.textoBotao, movimento: d.movimento, ajustes: d.ajustes } } }));
+    localStorage.setItem(chave, JSON.stringify({ ...atual, fundoId: d.fundoId, formato: d.formato, posicoes: d.posicoes ?? {}, porFundo: { ...(atual.porFundo ?? {}), [d.fundoId]: { textoBotao: d.textoBotao, movimento: d.movimento, ajustes: d.ajustes } } }));
   } catch { toast.error('Não foi possível abrir.'); return; }
   navegar(`/studio/pasta/${infoDaPasta(seg).pastaPalco}?modelo=${encodeURIComponent(d.fundoId)}`);
 }

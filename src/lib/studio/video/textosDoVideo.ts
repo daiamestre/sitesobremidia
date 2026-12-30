@@ -28,8 +28,8 @@ export function camposDeTexto(projeto: ProjetoDeVideo): CampoDeTexto[] {
   const achados = new Map<string, CampoDeTexto>();
   for (const c of projeto.clipes) for (const x of c.documento?.camadas ?? []) {
     if (x.tipo !== 'texto') continue;
-    if (/^Faixa \d+$/.test(x.nome) && !achados.has('faixa')) achados.set('faixa', { chave: 'faixa', rotulo: 'Faixa que corre na tela', padrao: x.texto, limite: 60 });
-    if (ehLetreiro(x) && !achados.has('letreiro')) achados.set('letreiro', { chave: 'letreiro', rotulo: 'Letreiro que corre embaixo', padrao: x.texto.replace(/\s*•\s*$/, ''), limite: 120 });
+    if (/^Faixa \d+$/.test(x.nome) && !achados.has('faixa')) achados.set('faixa', { chave: 'faixa', rotulo: 'Texto da faixa amarela', padrao: x.texto, limite: 60 });
+    if (ehLetreiro(x) && !achados.has('letreiro')) achados.set('letreiro', { chave: 'letreiro', rotulo: 'Texto do letreiro', padrao: x.texto.replace(/\s*•\s*$/, ''), limite: 120 });
   }
   return [...achados.values()];
 }

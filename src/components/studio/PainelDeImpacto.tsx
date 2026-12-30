@@ -7,6 +7,8 @@ import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Flame, Music2, Pause, Play, Sparkles, Volume2, Zap } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { CampoDaFrase, type QualFrase } from './AjusteDasFrases';
+import { mostrarAbaixoDaPrevia } from './PreviaPresa';
+import { LetraReal } from './LetraReal';
 import { CORES_DO_MODELO, FONTES_ARREDONDADAS, temCorPropria } from '@/lib/studio/letrasDeImagem';
 import { MODELOS_DE_TEXTO, SONS, TRILHAS, impactoResolvido, type ImpactoDoPalco, type SomDeImpacto } from '@/lib/studio/impacto';
 import { ehTextoAprovado } from '@/lib/studio/textosAprovados';
@@ -198,7 +200,7 @@ export function FimDoVideo({ impacto, segmento, loja, aoMudar }: { impacto: Impa
   const opcoes = [['ofertas', 'Logo de ofertas'], ['loja', 'Minha logo']] as const;
   return (
     <div className="space-y-1.5" data-testid="impacto-fim">
-      <p className="text-[11px] text-slate-300">O vídeo termina com (grande no centro) — a outra logo fica no canto</p>
+      <p className="text-[11px] text-slate-300">O vídeo termina com</p>
       <div className="grid grid-cols-2 gap-1.5" role="radiogroup" aria-label="O vídeo termina com">
         {opcoes.map(([k, nome]) => (
           <button key={k} type="button" role="radio" aria-checked={i.fim === k} onClick={() => aoMudar({ fim: k })} data-testid={`impacto-fim-${k}`}
@@ -209,37 +211,13 @@ export function FimDoVideo({ impacto, segmento, loja, aoMudar }: { impacto: Impa
   );
 }
 
-/** F-353: as FRASES do início e do fim (letra 3D profissional por padrão) — no 1º passo do passo a passo */
-const VISUAL_DO_MODELO: Record<string, string> = {
-  'letras-arredondadas': 'text-white [text-shadow:2px_2px_0_#8a8a94]',
-  'prata-3d': 'text-[#f3f4f6] [text-shadow:2px_2px_0_#5b616b]',
-  // F-477/F-478: os textos aprovados pelo dono
-  'bold-3d': 'text-[#e6e9ed] [text-shadow:2px_2px_0_#f9a512]',
-  'charlie': 'text-[#e63322] [text-shadow:2px_2px_0_#ffffff]',
-  'cinema-3d': 'text-[#49c7e6] [text-shadow:2px_2px_0_#16262e]',
-  'luz-3d': 'text-[#ffffff] [text-shadow:2px_2px_0_#39c4e8]',
-  'pipoca': 'text-[#ea2a35] [text-shadow:2px_2px_0_#ffffff]',
-  'cursiva': 'text-[#f1ead8] [text-shadow:2px_2px_0_#7a1a2c]',
-  'fofinho': 'text-[#fff48a] [text-shadow:2px_2px_0_#a85550]',
-  'super-ouro': 'text-[#ffd24a] [text-shadow:2px_2px_0_#8f150b]',
-  'bombom': 'text-[#ffe100] [text-shadow:2px_2px_0_#8a0f9c]',
-  'ouro-real': 'text-[#f3cf74] [text-shadow:2px_2px_0_#4a2a06]',
-  'quadrinhos': 'text-[#ffffff] [text-shadow:2px_2px_0_#00e676]',
-  'aco-polido': 'text-[#dfe2e7] [text-shadow:2px_2px_0_#2c2f35]',
-  'papel-3d': 'text-[#d8dadd] [text-shadow:2px_2px_0_#101114]',
-  'neon': 'text-[#ffe2b8] [text-shadow:2px_2px_0_#ff2a10]',
-  'brasa': 'text-[#ff9a1a] [text-shadow:2px_2px_0_#ffd400]',
-  'leite': 'text-[#efedff] [text-shadow:2px_2px_0_#8f88d0]',
-  'italico-limpo': 'text-[#ffffff] [text-shadow:2px_2px_0_#000000]',
-};
-
 /** F-487 (pedido do dono): os textos ficam recolhidos atrás de dois botões; abre um, ajusta, recolhe */
-function Recolhivel({ titulo, dica, idTeste, children }: { titulo: string; dica: string; idTeste: string; children: ReactNode }) {
+function Recolhivel({ titulo, idTeste, children }: { titulo: string; idTeste: string; children: ReactNode }) {
   const [aberto, setAberto] = useState(false);
   return (
     <section className="rounded-xl border border-white/10 bg-black/20" data-testid={idTeste}>
       <button type="button" aria-expanded={aberto} onClick={() => setAberto(!aberto)} data-testid={`${idTeste}-abrir`} className="flex min-h-12 w-full items-center gap-2 px-3 py-2 text-left">
-        <span className="min-w-0 flex-1"><span className="block text-sm font-semibold text-white">{titulo}</span><span className="block truncate text-[11px] text-slate-400">{dica}</span></span>
+        <span className="min-w-0 flex-1"><span className="block text-sm font-semibold text-white">{titulo}</span></span>
         <span className="shrink-0 text-xs font-bold text-[#FFD400]">{aberto ? 'Recolher' : 'Editar'}</span>
       </button>
       {aberto && <div className="space-y-2 border-t border-white/10 p-2.5">{children}
@@ -248,44 +226,54 @@ function Recolhivel({ titulo, dica, idTeste, children }: { titulo: string; dica:
   );
 }
 
-export function FrasesDoVideo({ impacto, segmento, loja, aoMudar, previa, aoEditar, noInicio, noFim, soDoModelo = false }: { /** F-489: o modelo tem os textos dele (Oferta Relâmpago) e não usa a letra 3D: só aparece o que muda o vídeo */ soDoModelo?: boolean; noInicio?: ReactNode; noFim?: ReactNode; impacto: ImpactoDoPalco | undefined; segmento: SegmentoDoStudio; loja: string; aoMudar: (mudou: Partial<ImpactoDoPalco>) => void; previa?: ReactNode; aoEditar?: (q: QualFrase) => void }) {
+export function FrasesDoVideo({ impacto, segmento, loja, aoMudar, previa, aoEditar, noInicio, noFim, soDoModelo = false, corTema, corBotao }: { /** F-497: cores do fundo escolhido, para a letra da lista sair igual à do vídeo */ corTema?: string; corBotao?: string; /** F-489: o modelo tem os textos dele (Oferta Relâmpago) e não usa a letra 3D: só aparece o que muda o vídeo */ soDoModelo?: boolean; noInicio?: ReactNode; noFim?: ReactNode; impacto: ImpactoDoPalco | undefined; segmento: SegmentoDoStudio; loja: string; aoMudar: (mudou: Partial<ImpactoDoPalco>) => void; previa?: ReactNode; aoEditar?: (q: QualFrase) => void }) {
   const i = impactoResolvido(impacto, segmento, loja);
+  const [listaAberta, setListaAberta] = useState(false);
   const campo = 'mt-1 w-full resize-none rounded-xl border border-white/10 bg-black/30 px-3 py-2 text-base font-bold uppercase text-white placeholder:text-slate-500 focus:border-[#B04DFF] focus:outline-none';
   const sel = i.modeloDeTexto;
+  const nomeDoModelo = MODELOS_DE_TEXTO.find((m) => m.id === sel)?.nome ?? '';
   const metal = temCorPropria(sel), escolheFonte = (metal && !ehTextoAprovado(sel ?? '')) || sel === 'letras-arredondadas';
   const padrao = CORES_DO_MODELO[sel ?? ''] ?? CORES_DO_MODELO['oferta-amarela'];
   if (soDoModelo) return (
     <div className="space-y-2" data-testid="impacto-frases">
-      <Recolhivel titulo="Textos do vídeo" dica="As frases que aparecem durante o vídeo" idTeste="textos-de-inicio">{noInicio}</Recolhivel>
-      <Recolhivel titulo="Texto de finalização" dica="As frases do fim" idTeste="textos-de-fim">{noFim}</Recolhivel>
+      <Recolhivel titulo="Textos do vídeo" idTeste="textos-de-inicio">{noInicio}</Recolhivel>
+      <Recolhivel titulo="Texto de finalização" idTeste="textos-de-fim">{noFim}</Recolhivel>
     </div>
   );
   return (
     <div className="space-y-2" data-testid="impacto-frases">
-      <Recolhivel titulo="Texto de início" dica="Frase, modelo da letra, tamanho, cores e posição" idTeste="textos-de-inicio">
+      <Recolhivel titulo="Texto de início" idTeste="textos-de-inicio">
       {noInicio}
       {/* F-380 (pedido do dono): a LISTA DE MODELOS DE TEXTO. Tocar seleciona; tocar de novo tira. Sem modelo = sem frase. */}
       <div className="space-y-1.5" data-testid="modelos-de-texto">
-        <p className="text-sm font-semibold text-white">Texto do vídeo: escreva o que quiser e escolha o modelo</p>
-        <p className="text-[11px] text-slate-400">Toque num modelo de letra. Tocar de novo tira o texto do vídeo.</p>
+        <div className="flex items-center gap-3 rounded-xl border border-white/10 bg-black/20 p-2.5">
+          {sel ? <LetraReal modelo={sel} nome={nomeDoModelo} estilo={i} corTema={corTema} corBotao={corBotao} className="h-14 w-20 shrink-0" /> : <span className="h-14 w-20 shrink-0 rounded-lg border border-dashed border-white/20" />}
+          <div className="min-w-0 flex-1"><p className="text-xs font-semibold leading-tight text-white">{sel ? nomeDoModelo : 'Sem texto'}</p></div>
+          <button type="button" aria-expanded={listaAberta} onClick={(ev) => { const linha = ev.currentTarget.parentElement; setListaAberta(!listaAberta); if (!listaAberta) requestAnimationFrame(() => mostrarAbaixoDaPrevia(linha)); }} data-testid="abrir-modelos-de-texto" className="h-10 shrink-0 rounded-xl bg-[#5D1BFF] px-3 text-sm font-semibold text-white">Modelos de Textos</button>
+        </div>
+        {listaAberta && (<>
         <div className="grid grid-cols-2 gap-1.5">
           {MODELOS_DE_TEXTO.map((m) => (
             <button key={m.id} type="button" aria-pressed={sel === m.id} onClick={() => aoMudar({ modeloDeTexto: sel === m.id ? null : m.id })} data-testid={`modelo-de-texto-${m.id}`}
-              className={cn('flex min-h-12 items-center gap-2 rounded-xl border px-3 py-2 text-left', sel === m.id ? 'border-[#FFD400] bg-[#FFD400]/15' : 'border-white/10 bg-black/20')}>
-              <span className={cn('flex h-5 w-5 shrink-0 items-center justify-center rounded border text-[11px] font-black', sel === m.id ? 'border-[#FFD400] bg-[#FFD400] text-black' : 'border-white/30')}>{sel === m.id ? '✓' : ''}</span>
-              <span className="min-w-0"><span className={cn('block text-sm font-black', VISUAL_DO_MODELO[m.id] ?? 'italic text-[#FFD400] [text-shadow:2px_2px_0_#c80000]')}>{m.nome}</span><span className="block text-[11px] text-slate-400">{m.desc}</span></span>
+              className={cn('flex min-w-0 flex-col gap-1.5 rounded-xl border p-2 text-left', sel === m.id ? 'border-[#FFD400] bg-[#FFD400]/15' : 'border-white/10 bg-black/20')}>
+              <LetraReal modelo={m.id} nome={m.nome} estilo={i} corTema={corTema} corBotao={corBotao} className="h-16 w-full" />
+              <span className="flex items-center gap-2">
+                <span className={cn('flex h-5 w-5 shrink-0 items-center justify-center rounded border text-[11px] font-black', sel === m.id ? 'border-[#FFD400] bg-[#FFD400] text-black' : 'border-white/30')}>{sel === m.id ? '✓' : ''}</span>
+                <span className="min-w-0 truncate text-[11px] text-slate-300">{m.nome}</span>
+              </span>
             </button>
           ))}
         </div>
         {/* F-477: crédito pedido pela licença gratuita de 7 estilos (Gold, Comic, Rusteel, Bender, Neon, Sparky Fire e Milk) */}
         <p className="text-[10px] text-slate-500">Alguns estilos de letra inspirados em <a href="https://www.graphicsfuel.com/" target="_blank" rel="noopener noreferrer" className="underline" data-testid="credito-dos-estilos">GraphicsFuel</a>.</p>
+        </>)}
       </div>
       {sel && (<>
         <CampoDaFrase titulo="Texto do início" valor={impacto?.textoAbertura ?? ''} sugestao={i.textoAbertura} ajuste={i.ajusteAbertura} idTeste="assistente-frase-inicio"
           aoTexto={(v) => aoMudar({ textoAbertura: v })} aoAjuste={(a) => aoMudar({ ajusteAbertura: a })} aoTocar={() => aoEditar?.('abertura')} />
       </>)}
       {/* F-382 (pedido do dono): CÁPSULA "OFERTAS" — liga/desliga e texto próprio (a cápsula alarga sozinha) */}
-      <div className="space-y-1.5 rounded-xl border border-white/10 bg-black/20 p-3" data-testid="cartao-capsula">
+      <div className="space-y-1.5 rounded-xl border border-white/10 bg-black/20 p-2" data-testid="cartao-capsula">
         <label className="flex min-h-11 items-center gap-2 text-sm font-semibold text-white">
           <input type="checkbox" checked={i.capsula} onChange={(e) => aoMudar({ capsula: e.target.checked })} className="h-4 w-4 accent-[#FFD400]" data-testid="impacto-capsula" />
           Mostrar a cápsula de ofertas
@@ -298,14 +286,14 @@ export function FrasesDoVideo({ impacto, segmento, loja, aoMudar, previa, aoEdit
       </div>
       {sel && (<>
         {/* F-382: cores do texto 1 (nome da loja) e do texto 2 — vêm na cor padrão do segmento */}
-        <div className="space-y-1.5 rounded-xl border border-white/10 bg-black/20 p-3" data-testid="cartao-cores-do-texto">
+        <div className="space-y-1.5 rounded-xl border border-white/10 bg-black/20 p-2" data-testid="cartao-cores-do-texto">
           <p className="text-sm font-semibold text-white">Cores do texto</p>
           {([['Texto 1', 'corTexto1', 'bordaTexto1', padrao.cor, padrao.borda], ['Texto 2', 'corTexto2', 'bordaTexto2', padrao.cor2, padrao.borda2]] as const).map(([nome, kc, kb, corPadrao, bordaPadrao]) => (
             <div key={kc} className="flex flex-wrap items-center gap-2 text-xs text-slate-300">
               <span className="w-14 font-bold text-white">{nome}</span>
               <label className="flex items-center gap-1">Cor<input type="color" value={i[kc] ?? corPadrao} onChange={(e) => aoMudar({ [kc]: e.target.value })} data-testid={`impacto-${kc}`} className="h-9 w-11 cursor-pointer rounded border border-white/20 bg-transparent" /></label>
               <label className="flex items-center gap-1">Borda<input type="color" value={i[kb] ?? bordaPadrao ?? '#000000'} onChange={(e) => aoMudar({ [kb]: e.target.value })} data-testid={`impacto-${kb}`} className="h-9 w-11 cursor-pointer rounded border border-white/20 bg-transparent" /></label>
-              {(i[kc] || i[kb]) ? <button type="button" onClick={() => aoMudar({ [kc]: undefined, [kb]: undefined })} className="h-9 rounded-md bg-white/10 px-2 text-[11px]">{metal ? 'Padrão do modelo' : 'Padrão do segmento'}</button> : <span className="text-[11px] text-slate-500">{metal ? 'cor do modelo, sem borda' : 'cor do segmento'}</span>}
+              {(i[kc] || i[kb]) ? <button type="button" onClick={() => aoMudar({ [kc]: undefined, [kb]: undefined })} className="h-9 rounded-md bg-white/10 px-2 text-[11px]">{metal ? 'Padrão do modelo' : 'Padrão do segmento'}</button> : null}
             </div>
           ))}
         </div>
@@ -320,13 +308,12 @@ export function FrasesDoVideo({ impacto, segmento, loja, aoMudar, previa, aoEdit
         )}
       </>)}
       </Recolhivel>
-      <Recolhivel titulo="Texto de finalização" dica="Frase final, logo que encerra, tamanho e posição" idTeste="textos-de-fim">
+      <Recolhivel titulo="Texto de finalização" idTeste="textos-de-fim">
       {noFim}
       {sel ? (<>
         <CampoDaFrase titulo="Texto do fim" valor={impacto?.textoFechamento ?? ''} sugestao={i.textoFechamento} ajuste={i.ajusteFechamento} idTeste="assistente-frase-fim"
           aoTexto={(v) => aoMudar({ textoFechamento: v })} aoAjuste={(a) => aoMudar({ ajusteFechamento: a })} aoTocar={() => aoEditar?.('fechamento')} />
-        <p className="text-[11px] text-slate-400">O modelo da letra e as cores são os mesmos do texto de início.</p>
-      </>) : <p className="text-[11px] text-slate-400">Para usar uma frase, escolha antes o modelo da letra em “Texto de início”.</p>}
+      </>) : <p className="text-[11px] text-slate-400">Escolha antes um modelo de texto.</p>}
       </Recolhivel>
       {sel && (<>
         {/* a prévia acompanha as réguas no celular */}

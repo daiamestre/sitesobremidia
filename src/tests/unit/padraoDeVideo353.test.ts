@@ -87,9 +87,9 @@ describe('F-353: padrão de vídeo do dono', () => {
     expect(palco).toContain("cartaoDoBalao('palco-secao-balao')");
   });
 
-  it('o passo a passo: logo e fundo → loja → produtos → locutor e música (sem etapa de edição)', () => {
+  it('o passo a passo: visual e empresa → produtos → locutor e música (sem etapa de edição)', () => {
     const ids = [...palco.matchAll(/^ {8}id: '([a-z]+)', titulo: '([^']+)'/gm)].map((m) => [m[1], m[2]]);
-    expect(ids).toEqual([['visual', 'Modelo e visual'], ['loja', 'Sua empresa'], ['produtos', 'Produtos'], ['locucao', 'Locutor e música']]);
+    expect(ids).toEqual([['visual', 'Modelo e visual'], ['produtos', 'Produtos'], ['locucao', 'Locutor e música']]);
   });
 });
 
