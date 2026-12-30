@@ -29,7 +29,7 @@ describe('F-303: capas em vídeo', () => {
     expect(fs.readFileSync('src/components/studio/EncartesDoStudio.tsx', 'utf8')).toContain('video: v.video, imagem: v.poster');
     const palco = fs.readFileSync('src/components/studio/PalcoDeOfertas.tsx', 'utf8');
     expect(palco).toContain('video: v.video, imagem: v.poster');
-    expect(palco).toContain('<VideoDaCapa capa={capaDoPalco(f, segmento)!} />');
+    expect(palco).toContain('previa: video ? <VideoDaCapa capa={video} />');
     expect(fs.readFileSync('src/components/studio/PastaDeEncartes.tsx', 'utf8')).toContain('<VideoDaCapa capa={capaDoEncarte(o.id)!} />');
     const capa = fs.readFileSync('src/components/media/CapaQueGira.tsx', 'utf8');
     expect(capa).toContain('if (s.video) return vez');

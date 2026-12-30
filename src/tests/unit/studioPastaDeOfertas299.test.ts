@@ -45,7 +45,7 @@ describe('F-299: encartes e palco na mesma pasta do segmento', () => {
     const palco = fs.readFileSync('src/components/studio/PalcoDeOfertas.tsx', 'utf8');
     expect(palco).toContain('export function useSlidesDosPalcos');
     expect(palco).toContain('return fundosDoSegmento(segmento).map((f) => {');
-    expect(palco).toContain('const amostra = comPreco.length ? comPreco.slice(0, 3) : exemplos;');
+    expect(palco).toContain('const video = amostraDoModelo(e.id, formato, segmento);');
     expect(fs.readFileSync('src/components/studio/PastaDeEncartes.tsx', 'utf8')).toContain('animar sempre className="h-full w-full" />');
   });
   it('"Editar este modelo" vai direto para a edição (encarte: o editor; palco: a mesa do palco)', () => {

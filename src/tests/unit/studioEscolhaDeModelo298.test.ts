@@ -17,7 +17,7 @@ describe('F-298: escolher o modelo antes de editar', () => {
     expect(galeria).toContain('export function EscolhaDeModelo');
     expect(galeria).not.toContain('toque no modelo que quer editar');
     expect(palco).toContain("if (escolhendoModelo) {");
-    expect(palco).toContain("p.set('modelo', id || 'desenhado')");
+    expect(palco).toContain("p.set('modelo', (e && fundoDoEstilo(e, segmento, formato)?.id) || 'desenhado')");
     expect(encartes).toContain('if (escolhendoModelo) return (');
     expect(encartes).toContain("p.set('modelo', id)");
     expect(fs.readFileSync('src/components/studio/EncarteOficial.tsx', 'utf8')).toContain('?modelo=${encodeURIComponent(e.id)}');

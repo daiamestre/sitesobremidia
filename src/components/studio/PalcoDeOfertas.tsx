@@ -60,6 +60,9 @@ import { VideoDaCapa } from './VideoDaCapa';
 import { logoSalvaDoStudio } from '@/lib/studio/logoDoStudio';
 import { PainelDeProdutos, faltasDoProduto, useProdutosComFotos } from './ProdutosComFotos';
 import { gravarLogoDoEncarte, lerLogoDoEncarte, type LogoDaPasta } from '@/lib/studio/logos';
+import { apagarRascunho, aplicarRascunho, gravarRascunho, lerRascunho, limparEdicao, CHAVE_TEXTOS, type RascunhoDoVideo } from '@/lib/studio/rascunhoDoVideo';
+import { useGuardaDeSaida } from '@/lib/studio/useGuardaDeSaida';
+import { JanelaDeContinuar, JanelaDeSaida } from './JanelasDoRascunho';
 import { EscolherLogo } from './PastaDeLogos';
 import { PainelDaLogo } from '@/components/studio/editor/PainelDaLogo';
 import { Cor, Faixa, MovimentoDoElemento } from '@/components/studio/editor/Paineis';
@@ -220,7 +223,13 @@ function EditarBotao({ c, botoes, mudar, doc }: { c: CamadaTexto; botoes: string
 const TEXTOS_DO_FIM = new Set(['calendario', 'estoque', 'convite', 'chamada', 'aviso', 'endereco', 'letreiro']);
 
 /** F-259: o mesmo palco para mercado e farmácia: cada pasta com os seus fundos, produtos e opções guardadas */
-export function PalcoDeOfertas({ segmento = 'mercado' }: { segmento?: SegmentoDoStudio }) {
+export function PalcoDeOfertas(props: { segmento?: SegmentoDoStudio }) {
+  // F-516: vídeo novo e rascunho retomado recomeçam a tela do zero, sem sobra da edição anterior
+  const [vez, setVez] = useState(0);
+  return <PalcoPorDentro key={vez} {...props} recomecar={() => setVez((n) => n + 1)} />;
+}
+
+function PalcoPorDentro({ segmento = 'mercado', recomecar }: { segmento?: SegmentoDoStudio; recomecar: () => void }) {
   const navegar = useNavigate();
   // F-277: cada segmento com a sua lista de produtos, cesta de exemplo e opções guardadas
   const info = infoDaPasta(segmento);
@@ -243,6 +252,10 @@ export function PalcoDeOfertas({ segmento = 'mercado' }: { segmento?: SegmentoDo
   const idsDosModelos = useMemo(() => fundos.map((f) => f.id), [fundos]);
   const brutoDoLink = params.get('modelo');
   const modeloDoLink = brutoDoLink == null ? null : brutoDoLink === 'desenhado' ? '' : brutoDoLink;
+  const [retomado] = useState(() => {
+    const r = lerRascunho();
+    return r && r.tipo === 'video' && r.segmento === segmento && modeloDoLink != null && new URLSearchParams(r.endereco.split('?')[1] ?? '').get('modelo') === brutoDoLink ? r : null;
+  });
   // F-467: o tamanho é a primeira tela; dali em diante tudo é montado nele
   const escolhendoTamanho = modeloDoLink == null && !params.get('tamanho');
   const escolhendoModelo = modeloDoLink == null || !idsDosModelos.includes(modeloDoLink);
@@ -254,8 +267,15 @@ export function PalcoDeOfertas({ segmento = 'mercado' }: { segmento?: SegmentoDo
     if (passoAPasso) { p.set('assistente', '1'); p.set('passo', '1'); } else { p.delete('assistente'); p.delete('passo'); }
     return p;
   });
-  const escolherModelo = (id: string) => abrirModelo(id, true);
-  const editarDireto = (id: string) => abrirModelo(id, false);
+  // F-516: com rascunho guardado, pergunta antes; sem rascunho (ou já finalizado), começa um vídeo novo
+  const [porta, setPorta] = useState<{ r: RascunhoDoVideo; novo: () => void } | null>(null);
+  const passar = (id: string, passoAPasso: boolean) => {
+    const novo = () => { apagarRascunho(); limparEdicao(chaveOpcoes, ['', ...idsDosModelos]); abrirModelo(id, passoAPasso); recomecar(); };
+    const r = lerRascunho();
+    if (r) setPorta({ r, novo }); else novo();
+  };
+  const escolherModelo = (id: string) => passar(id, true);
+  const editarDireto = (id: string) => passar(id, false);
   const noAssistente = params.get('assistente') === '1';
   const passoDoAssistente = Number(params.get('passo')) || 1;
   const irParaPasso = (n: number) => { setParams((p) => { p.set('passo', String(n)); return p; }); window.scrollTo?.({ top: 0 }); };
@@ -263,7 +283,7 @@ export function PalcoDeOfertas({ segmento = 'mercado' }: { segmento?: SegmentoDo
   const [formato, setFormato] = useState<FormatoDoc>(salvas.formato ?? '9:16');
   const [titulo, setTitulo] = useState('SUPER OFERTAS');
   // F-237: fundo OFICIAL do dono (o padrão) e o texto do botão no lugar do "YOUR LOGO"
-  const [fundoId, setFundoId] = useState<string>(() => modeloDoLink != null && idsDosModelos.includes(modeloDoLink) ? modeloDoLink : (salvas.fundoId != null && fundos.some((f) => f.id === salvas.fundoId) ? salvas.fundoId : fundos[0].id));
+  const [fundoId, setFundoId] = useState<string>(() => !(retomado && fundos.some((f) => f.id === salvas.fundoId)) && modeloDoLink != null && idsDosModelos.includes(modeloDoLink) ? modeloDoLink : (salvas.fundoId != null && fundos.some((f) => f.id === salvas.fundoId) ? salvas.fundoId : fundos[0].id));
   const fundo = fundos.find((f) => f.id === fundoId) ?? fundos[0];
   // F-296 (pedido do dono): cada palco é ÚNICO — o botão, os movimentos e os ajustes ficam guardados POR FUNDO; trocar de
   // fundo nunca leva junto o que foi feito em outro (os salvos antigos, de um fundo só, continuam valendo para aquele fundo)
@@ -279,7 +299,12 @@ export function PalcoDeOfertas({ segmento = 'mercado' }: { segmento?: SegmentoDo
     const o = doFundo(id);
     setFundoId(id); setTextoBotao(o.textoBotao ?? botaoPadrao(id)); setMovimento(o.movimento ?? {}); setAjustes(o.ajustes ?? {});
   };
-  useEffect(() => { if (modeloDoLink != null && idsDosModelos.includes(modeloDoLink) && modeloDoLink !== fundoId) trocarFundo(modeloDoLink); }, [modeloDoLink]); // eslint-disable-line react-hooks/exhaustive-deps
+  const linkAplicado = useRef(retomado ? modeloDoLink : null);
+  useEffect(() => {
+    if (linkAplicado.current === modeloDoLink) return;
+    linkAplicado.current = null;
+    if (modeloDoLink != null && idsDosModelos.includes(modeloDoLink) && modeloDoLink !== fundoId) trocarFundo(modeloDoLink);
+  }, [modeloDoLink]); // eslint-disable-line react-hooks/exhaustive-deps
   // F-286: a logo do cliente no círculo da logo 3D do segmento (vale em pé e deitado)
   const [trocandoCirculo, setTrocandoCirculo] = useState(false);
   const [galeriaAberta, setGaleriaAberta] = useState(false);
@@ -309,7 +334,7 @@ export function PalcoDeOfertas({ segmento = 'mercado' }: { segmento?: SegmentoDo
   // F-349 (pedido do dono): a logo da EMPRESA do cliente (a dele, não a da promoção): fecha o vídeo
   const [logoDaLoja, setLogoDaLoja] = useState<LogoDaPasta | null>(() => { try { const l = JSON.parse(localStorage.getItem('studio-logo-da-loja') ?? 'null'); return l?.url ? l : null; } catch { return null; } });
   // F-483 (pedido do dono): no modelo Oferta Relâmpago o cliente escolhe as 2 cores do fundo (null = as cores do segmento) e o local da loja
-  const [cores, setCores] = useState<CoresDoFundo | null>(null);
+  const [cores, setCores] = useState<CoresDoFundo | null>(retomado?.cores ?? null);
   const [localDaLoja, setLocalDaLoja] = useState(() => { try { return localStorage.getItem('studio-local-da-loja') ?? ''; } catch { return ''; } });
   const mudarLocal = (v: string) => { setLocalDaLoja(v); try { localStorage.setItem('studio-local-da-loja', v); } catch { /* sem armazenamento */ } };
   // F-483 (pedido do dono): os textos do vídeo que a pessoa trocou (por campo) e "só a logo" no lugar de logo e nome
@@ -349,10 +374,10 @@ export function PalcoDeOfertas({ segmento = 'mercado' }: { segmento?: SegmentoDo
   // F-370: "Pré-visualizar modelo de edição" — abre o vídeo inteiro do modelo (Impacto Animado) maior
   const [verModelo, setVerModelo] = useState(false);
   // F-444 (pedido do dono): o MODELO de vídeo escolhido (null = Impacto Animado). `antesDoModelo` = o movimento do Impacto Animado
-  const [modeloDeVideo, setModeloDeVideo] = useState<string | null>(null);
+  const [modeloDeVideo, setModeloDeVideo] = useState<string | null>(retomado?.modeloDeVideo ?? null);
   const antesDoModelo = useRef<MovimentoDoPalco | null>(null);
   // F-467: balão e estilo de texto escolhidos pela pessoa nunca são trocados por um modelo
-  const balaoEscolhido = useRef(false);
+  const balaoEscolhido = useRef(!!retomado && !!movimento.balao);
   const textoEscolhido = useRef(false);
   const escolherBalao = (b: MovimentoDoPalco['balao'] | null) => {
     balaoEscolhido.current = !!b;
@@ -373,7 +398,7 @@ export function PalcoDeOfertas({ segmento = 'mercado' }: { segmento?: SegmentoDo
   };
   // F-472: o card de um modelo de vídeo no Studio abre o passo a passo já com o modelo escolhido (?video=<id>)
   const videoDoLink = params.get('video');
-  const videoDoLinkAplicado = useRef<string | null>(null);
+  const videoDoLinkAplicado = useRef<string | null>(retomado ? params.get('video') : null);
   useEffect(() => {
     if (modeloDoLink == null) { videoDoLinkAplicado.current = null; return; }
     if (!videoDoLink || videoDoLinkAplicado.current === videoDoLink || !estiloDoModelo(videoDoLink)) return;
@@ -396,6 +421,45 @@ export function PalcoDeOfertas({ segmento = 'mercado' }: { segmento?: SegmentoDo
   };
   // F-509 (pedido do dono): o cartão do modelo mostra SEMPRE a imagem do vídeo em uso, tirada da própria prévia
   const baseDaPrevia = `${modeloDeVideo}-${formato}`;
+  // F-516 e F-520: o que mudou desde que a pessoa entrou; editou e não finalizou = rascunho e pergunta ao sair
+  const assinatura = JSON.stringify([textoBotao, movimento, ajustes, posicoes, estilos, textos, cores, fundoId, logoDoPalco?.url, modeloDeVideo, s.produtos.map((p) => [p.nome, p.preco])]);
+  const tocou = useRef(!!retomado);
+  const [base, setBase] = useState<string | null>(retomado ? '' : null);
+  useEffect(() => {
+    const t = () => { tocou.current = true; };
+    document.addEventListener('pointerdown', t, true); document.addEventListener('keydown', t, true);
+    return () => { document.removeEventListener('pointerdown', t, true); document.removeEventListener('keydown', t, true); };
+  }, []);
+  useEffect(() => { if (!tocou.current) setBase(assinatura); }, [assinatura]);
+  const editou = !escolhendoModelo && base != null && assinatura !== base;
+  const encerrar = () => { tocou.current = false; setBase(assinatura); };
+  const foto = (): RascunhoDoVideo => ({
+    tipo: 'video', segmento, nome: ESTILOS_DOS_CONCORRENTES.find((x) => x.id === (modeloDeVideo ?? params.get('video')))?.nome ?? 'Impacto Animado',
+    endereco: local.pathname + local.search, chaveOpcoes, opcoes: localStorage.getItem(chaveOpcoes) ?? undefined, textos: localStorage.getItem(CHAVE_TEXTOS) ?? undefined,
+    fundoId, logo: logoDoPalco, cores, modeloDeVideo, chaveProdutos: info.chave, produtos: sessionStorage.getItem(info.chave) ?? '', quando: Date.now(),
+  });
+  useEffect(() => {
+    if (!editou) return;
+    const t = setTimeout(() => gravarRascunho(foto()), 600);
+    return () => clearTimeout(t);
+  }, [editou, assinatura, local.search]); // eslint-disable-line react-hooks/exhaustive-deps
+  const finalizar = () => { apagarRascunho(); encerrar(); };
+  const [saida, setSaida] = useState<{ seguir: () => void } | null>(null);
+  useGuardaDeSaida(editou, (seguir) => setSaida({ seguir }));
+  const voltarParaModelos = () => {
+    const ir = () => navegar(`${local.pathname}?tamanho=${formato === '16:9' ? 'deitado' : 'em-pe'}`);
+    if (editou) setSaida({ seguir: ir }); else ir();
+  };
+  const janelas = (
+    <>
+      <JanelaDeSaida aberta={!!saida} aoFicar={() => setSaida(null)}
+        aoSalvar={() => { if (!gravarRascunho(foto())) { toast.error('Não foi possível salvar o rascunho.'); return; } encerrar(); setSaida(null); saida?.seguir(); }}
+        aoSairSemSalvar={() => { apagarRascunho(); limparEdicao(chaveOpcoes, ['', ...idsDosModelos]); encerrar(); setSaida(null); saida?.seguir(); recomecar(); }} />
+      <JanelaDeContinuar aberta={!!porta} nome={porta?.r.nome ?? ''} tipo={porta?.r.tipo ?? 'video'} aoFechar={() => setPorta(null)}
+        aoContinuar={() => { if (!porta) return; aplicarRascunho(porta.r); navegar(porta.r.endereco); recomecar(); }}
+        aoNovo={() => { const p = porta; setPorta(null); p?.novo(); }} />
+    </>
+  );
   const fimDoDemo = useRef<ReturnType<typeof setTimeout>>();
   useEffect(() => () => clearTimeout(fimDoDemo.current), []);
   const edicao = useRef<HTMLDivElement>(null);
@@ -689,7 +753,7 @@ export function PalcoDeOfertas({ segmento = 'mercado' }: { segmento?: SegmentoDo
     );
   }
   if (escolhendoModelo) {
-    return (
+    return (<>{janelas}
       <EscolhaDeModelo titulo={info.tituloPalco} voltar={`/studio/pasta/${pastaDeOfertasDe(segmento)}`} descricao="Escolha o modelo de vídeo" deitado={formato === '16:9'} topo={seletorDeFormato}
         aoEscolher={escolherModelo} aoEditarDireto={editarDireto}
         itens={ESTILOS_DOS_CONCORRENTES.map((e) => {
@@ -700,7 +764,7 @@ export function PalcoDeOfertas({ segmento = 'mercado' }: { segmento?: SegmentoDo
             previa: video ? <VideoDaCapa capa={video} /> : exemplos.length ? <CarrosselNoPalco produtos={exemplos} formato={formato} titulo={titulo} fundo={f} textoBotao={botaoPadrao(f.id)} className="h-full w-full rounded-none" /> : undefined,
           };
         })} />
-    );
+    </>);
   }
 
   if (noAssistente) {
@@ -842,10 +906,10 @@ export function PalcoDeOfertas({ segmento = 'mercado' }: { segmento?: SegmentoDo
     return (
       <>
         <AssistenteDeCriacao titulo={`${info.tituloPalco}${fundo ? ` · ${fundo.nome.replace(/^Ofertas – /, '')}` : ''}`} etapas={etapas} passo={passoDoAssistente} irPara={irParaPasso}
-          textoConcluir="Criar meu vídeo" aoSair={sairDoAssistente}
+          textoConcluir="Criar meu vídeo" aoSair={sairDoAssistente} aoVoltar={voltarParaModelos}
           // F-312: no fim, a tela de edição com a PRÉVIA do vídeo (com a locução) já tocando embaixo da linha do tempo
           aoConcluir={() => {
-            sairDoAssistente(); setVista('video');
+            finalizar(); sairDoAssistente(); setVista('video');
             // P-34 (pedido do dono): o vídeo é ENTREGUE pronto — o MP4 é montado sozinho (depois que o editor recebe a última versão)
             window.setTimeout(() => { setPedidoDeVideo((n) => n + 1); lateral.current?.scrollTo?.({ top: 0, behavior: 'smooth' }); }, 1200);
             toast.success('Criando o seu vídeo com trilha e efeitos… Em instantes ele fica pronto para baixar, salvar e publicar.');
@@ -853,6 +917,7 @@ export function PalcoDeOfertas({ segmento = 'mercado' }: { segmento?: SegmentoDo
         <GaleriaDeProdutos aberto={galeriaAberta} aoFechar={() => setGaleriaAberta(false)} aoAdicionar={s.adicionarPronto} segmentoInicial={segmento === 'mercado' ? 'mercearia' : segmento} />
         {trocandoLogo && <EscolherLogo titulo="Logo da promoção" aoEscolher={escolherLogo} aoRestaurar={() => escolherLogo(null)} aoFechar={() => setTrocandoLogo(false)} />}
         {telasDeTroca}
+        {janelas}
         {trocandoLogoDaLoja && <EscolherLogo titulo="A logo da sua empresa" aoEscolher={escolherLogoDaLoja} aoFechar={() => setTrocandoLogoDaLoja(false)} />}
         {/* F-487: "Pré-visualizar" — o vídeo da pessoa no modelo escolhido, em alta definição */}
         {verModelo && (
@@ -884,7 +949,7 @@ export function PalcoDeOfertas({ segmento = 'mercado' }: { segmento?: SegmentoDo
         </div>
         {seletorDeFormato}
         {comPreco.length > 0 && (
-          <button type="button" onClick={() => { setVista('video'); setPedidoDeVideo((n) => n + 1); lateral.current?.scrollTo?.({ top: 0, behavior: 'smooth' }); }}
+          <button type="button" onClick={() => { finalizar(); setVista('video'); setPedidoDeVideo((n) => n + 1); lateral.current?.scrollTo?.({ top: 0, behavior: 'smooth' }); }}
             className="flex h-10 items-center gap-1.5 rounded-xl bg-[#FFD400] px-3 text-sm font-black text-[#22004A] hover:brightness-105" data-testid="palco-visualizar-salvar">
             <Play className="h-4 w-4" />Visualizar vídeo e salvar
           </button>
@@ -1130,6 +1195,7 @@ export function PalcoDeOfertas({ segmento = 'mercado' }: { segmento?: SegmentoDo
       {trocandoCirculo && <EscolherLogo titulo="Sua logo no círculo" aoEscolher={(l) => porLogoNoCirculo(l.url)} aoRestaurar={() => porLogoNoCirculo(null)} aoFechar={() => setTrocandoCirculo(false)} />}
       {trocandoLogo && <EscolherLogo titulo="Logo da promoção" aoEscolher={escolherLogo} aoRestaurar={() => escolherLogo(null)} aoFechar={() => setTrocandoLogo(false)} />}
       {telasDeTroca}
+      {janelas}
       {trocandoLogoDaLoja && <EscolherLogo titulo="A logo da sua empresa" aoEscolher={escolherLogoDaLoja} aoFechar={() => setTrocandoLogoDaLoja(false)} />}
       {trocando && <TrocarFoto produto={trocando} aoFechar={() => setTrocando(null)} aoEscolher={(img, termo) => { const nome = termo.trim() || trocando.nome; const p = { ...trocando, nome }; setTrocando(null); if (nome !== trocando.nome) s.mudar(p.id, { nome }); void s.trocarFoto(p, img); }} />}
     </div>

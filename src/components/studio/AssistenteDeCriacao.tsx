@@ -24,9 +24,10 @@ export interface EtapaDoAssistente {
   conteudo: ReactNode;
 }
 
-export function AssistenteDeCriacao({ titulo, etapas, passo, irPara, aoConcluir, textoConcluir, concluindo = false, aoSair }: {
+export function AssistenteDeCriacao({ titulo, etapas, passo, irPara, aoConcluir, textoConcluir, concluindo = false, aoSair, aoVoltar }: {
   titulo: string; etapas: EtapaDoAssistente[]; passo: number; irPara: (n: number) => void; aoConcluir: () => void; textoConcluir: string; concluindo?: boolean;
   /** "Pular e ir para a edição" (quem já sabe usar) */ aoSair?: () => void;
+  /** F-520: volta para a escolha do modelo */ aoVoltar?: () => void;
 }) {
   const i = Math.min(Math.max(1, passo), etapas.length) - 1;
   const e = etapas[i];
@@ -38,6 +39,7 @@ export function AssistenteDeCriacao({ titulo, etapas, passo, irPara, aoConcluir,
   return (
     <div className="mx-auto max-w-3xl space-y-4 pb-28" data-testid="assistente-de-criacao">
       <div className="flex items-center gap-2">
+        {aoVoltar && <button type="button" onClick={aoVoltar} aria-label="Voltar" data-testid="assistente-voltar-aos-modelos" className="grid h-10 w-10 shrink-0 place-items-center rounded-lg text-white hover:bg-white/10"><ArrowLeft className="h-5 w-5" /></button>}
         <Sparkles className="h-5 w-5 shrink-0 text-[#FFD400]" />
         <p className="min-w-0 flex-1 truncate text-sm font-bold text-white sm:text-base">{titulo}</p>
         {aoSair && <button type="button" onClick={aoSair} className="shrink-0 rounded-lg px-2 py-1 text-xs text-slate-400 underline-offset-2 hover:text-white hover:underline" data-testid="assistente-pular">Pular para a edição</button>}

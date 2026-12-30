@@ -58,7 +58,7 @@ describe('F-306: assistente de criação', () => {
     expect(galeria).toContain('Editar direto');
     expect(galeria).toContain("aoEditarDireto ? 'Criar vídeo passo a passo' : 'Editar este modelo'");
     expect(palco).toContain('aoEditarDireto={editarDireto}');
-    expect(palco).toMatch(/const editarDireto = .*p\.delete\('assistente'\)/);
+    expect(palco).toContain('const editarDireto = (id: string) => passar(id, false);'); expect(palco).toContain("else { p.delete('assistente'); p.delete('passo'); }");
     expect(encartes).toMatch(/aoEditarDireto=\{\(id\) => \{.*abrirEditor\(o\)/);
   });
 });
