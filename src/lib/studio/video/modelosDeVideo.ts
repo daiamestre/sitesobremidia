@@ -927,7 +927,7 @@ const logoDaPromocao = (id: string): LogoDaPasta | null => {
 export const logoDoEstilo = (e: EstiloDoConcorrente, s: SegmentoDeVideo): LogoDaPasta =>
   (e.logosDoSegmento?.[s.id] ?? e.logos).map(logoDaPromocao).find((x): x is LogoDaPasta => !!x) ?? logoDoSegmento(s);
 // Na AMOSTRA deitada só entra fundo com arte 16:9 de verdade (o fundo da pessoa nunca muda)
-const fundoDoEstilo = (e: EstiloDoConcorrente, pasta: SegmentoDoStudio, formato: FormatoDoc = FORMATO) => {
+export const fundoDoEstilo = (e: EstiloDoConcorrente, pasta: SegmentoDoStudio, formato: FormatoDoc = FORMATO) => {
   const todos = fundosDoSegmento(pasta), deitados = formato === '16:9' ? todos.filter((f) => fundoServeNoFormato(f.id, formato) && (e.troca === 'natal' || !f.id.startsWith('natal'))) : todos, fundos = deitados.length ? deitados : todos;
   return (e.fundo && fundos.find((f) => e.fundo!.test(`${f.id} ${f.nome}`))) || fundos[0];
 };

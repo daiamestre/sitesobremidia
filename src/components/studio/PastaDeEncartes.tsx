@@ -65,7 +65,9 @@ export function PastaDeEncartes({ segmento = 'mercado' }: { segmento?: SegmentoD
   };
   const modelo = oficiais.find((o) => o.id === modeloId) ?? oficiais[0];
   // F-303: na escolha, cada modelo passa o VÍDEO gravado (leve); sem vídeo, o desenho ao vivo com os produtos da pessoa
-  const capas = useMemo(() => oficiais.map((o) => ({ id: o.id, nome: o.nome.replace(/^Ofertas – /, ''), previa: capaDoEncarte(o.id) ? <VideoDaCapa capa={capaDoEncarte(o.id)!} /> : <PreviaDocumento doc={encarteEmMovimento(documentoDoEncarteOficial(o, s.produtos.slice(0, 8), { quantos: 8 }, '9:16'))} animar sempre className="h-full w-full" /> })), [oficiais, s.produtos]);
+  // F-518 (dono): em TV deitada a galeria mostra o encarte em 16:9 (a capa em vídeo só existe em pé)
+  const deitado = params.get('tamanho') === 'deitado';
+  const capas = useMemo(() => oficiais.filter((o) => !deitado || o.formatos['16:9']).map((o) => ({ id: o.id, nome: o.nome.replace(/^Ofertas – /, ''), previa: !deitado && capaDoEncarte(o.id) ? <VideoDaCapa capa={capaDoEncarte(o.id)!} /> : <PreviaDocumento doc={encarteEmMovimento(documentoDoEncarteOficial(o, s.produtos.slice(0, 8), { quantos: 8 }, deitado ? '16:9' : '9:16'))} animar sempre className="h-full w-full" /> })), [oficiais, s.produtos, deitado]);
   const editar = (id: string) => { s.gravar(s.produtos); navegar(`/studio/encarte/${id}${params.get('tamanho') === 'deitado' ? '?tamanho=deitado' : ''}`); };
   // os encartes de mercado mostram os produtos da pessoa; açougue e hortifruti mantêm os exemplos deles (fotos do catálogo)
   const fotosDoCatalogo = useFotosDosEncartes();
@@ -79,7 +81,7 @@ export function PastaDeEncartes({ segmento = 'mercado' }: { segmento?: SegmentoD
   // F-298: ao abrir a pasta, primeiro os MODELOS (com a amostra já com os produtos); tocou num, abre a edição
   if (escolhendoModelo) return (
     <>
-      <EscolhaDeModelo titulo={info.tituloEncartes} voltar={`/studio/pasta/${pastaDeOfertasDe(segmento)}`} descricao="Escolha o modelo de encarte para editar · cada modelo guarda o que foi feito nele" itens={capas} ultimo={ultimo} aoEscolher={escolherModelo}
+      <EscolhaDeModelo titulo={info.tituloEncartes} voltar={`/studio/pasta/${pastaDeOfertasDe(segmento)}`} descricao="Escolha o modelo de encarte para editar · cada modelo guarda o que foi feito nele" deitado={deitado} itens={capas} ultimo={ultimo} aoEscolher={escolherModelo}
         aoEditarDireto={(id) => { const o = oficiais.find((x) => x.id === id); if (!o) return; try { localStorage.setItem(chaveModelo, id); } catch { /* sem armazenamento */ } setParams((p) => { p.set('modelo', id); p.delete('assistente'); p.delete('passo'); return p; }); abrirEditor(o); }}>
         {mercado && ENCARTES.map((e) => (
           <article key={e.id} role="listitem" className="flex min-w-0 flex-col rounded-2xl border-2 border-white/10 bg-[#140632] p-2 transition hover:border-[#8A2EFF]/70 sm:p-2.5" data-testid="studio-encarte-card">

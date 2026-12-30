@@ -48,7 +48,7 @@ import { inicios, type TipoDeTransicao } from '@/lib/studio/video/linha';
 import { comEdicoes, guardarPosicao, type EstiloDoElemento, type EstilosDosTextos, type Ponto, type PosicoesDoVideo } from '@/lib/studio/video/posicoesPorProduto';
 import { EdicaoDoElemento } from './EdicaoDoElemento';
 import { CHAVE_PROJETO_DO_CORE } from '@/lib/studio/video/doCore';
-import { textosDoModelo, amostraDoModelo, estiloDoModelo, movimentoDoModelo, projetoNoModelo } from '@/lib/studio/video/modelosDeVideo';
+import { ESTILOS_DOS_CONCORRENTES, fundoDoEstilo, textosDoModelo, amostraDoModelo, estiloDoModelo, movimentoDoModelo, projetoNoModelo } from '@/lib/studio/video/modelosDeVideo';
 import { EscolhaDoTamanho } from '@/components/studio/EscolhaDoTamanho';
 import { estiloDaReceita, logoDaReceita, type ReceitaDeVideo } from '@/lib/studio/video/criacao';
 import { PreviaDoMotor } from '@/components/studio/PreviaDoMotor';
@@ -245,10 +245,17 @@ export function PalcoDeOfertas({ segmento = 'mercado' }: { segmento?: SegmentoDo
   const modeloDoLink = brutoDoLink == null ? null : brutoDoLink === 'desenhado' ? '' : brutoDoLink;
   // F-467: o tamanho é a primeira tela; dali em diante tudo é montado nele
   const escolhendoTamanho = modeloDoLink == null && !params.get('tamanho');
-  const escolhendoModelo = idsDosModelos.length > 1 && (modeloDoLink == null || !idsDosModelos.includes(modeloDoLink));
+  const escolhendoModelo = modeloDoLink == null || !idsDosModelos.includes(modeloDoLink);
   // F-306 (pedido do dono): escolher o modelo abre o ASSISTENTE passo a passo; no fim, a tela de edição de sempre
-  const escolherModelo = (id: string) => setParams((p) => { p.set('modelo', id || 'desenhado'); p.set('assistente', '1'); p.set('passo', '1'); return p; });
-  const editarDireto = (id: string) => setParams((p) => { p.set('modelo', id || 'desenhado'); p.delete('assistente'); p.delete('passo'); return p; });
+  // F-517 (dono): na galeria se escolhe o MODELO DE VÍDEO; ele entra com o fundo de origem e pode ser trocado lá dentro
+  const abrirModelo = (id: string, passoAPasso: boolean) => setParams((p) => {
+    const e = ESTILOS_DOS_CONCORRENTES.find((x) => x.id === id);
+    p.set('video', id); p.set('modelo', (e && fundoDoEstilo(e, segmento, formato)?.id) || 'desenhado');
+    if (passoAPasso) { p.set('assistente', '1'); p.set('passo', '1'); } else { p.delete('assistente'); p.delete('passo'); }
+    return p;
+  });
+  const escolherModelo = (id: string) => abrirModelo(id, true);
+  const editarDireto = (id: string) => abrirModelo(id, false);
   const noAssistente = params.get('assistente') === '1';
   const passoDoAssistente = Number(params.get('passo')) || 1;
   const irParaPasso = (n: number) => { setParams((p) => { p.set('passo', String(n)); return p; }); window.scrollTo?.({ top: 0 }); };
@@ -366,10 +373,11 @@ export function PalcoDeOfertas({ segmento = 'mercado' }: { segmento?: SegmentoDo
   };
   // F-472: o card de um modelo de vídeo no Studio abre o passo a passo já com o modelo escolhido (?video=<id>)
   const videoDoLink = params.get('video');
-  const videoDoLinkAplicado = useRef(false);
+  const videoDoLinkAplicado = useRef<string | null>(null);
   useEffect(() => {
-    if (videoDoLinkAplicado.current || modeloDoLink == null || !videoDoLink || !estiloDoModelo(videoDoLink)) return;
-    videoDoLinkAplicado.current = true;
+    if (modeloDoLink == null) { videoDoLinkAplicado.current = null; return; }
+    if (!videoDoLink || videoDoLinkAplicado.current === videoDoLink || !estiloDoModelo(videoDoLink)) return;
+    videoDoLinkAplicado.current = videoDoLink;
     escolherModeloDeVideo(videoDoLink);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [modeloDoLink, videoDoLink]);
@@ -388,7 +396,6 @@ export function PalcoDeOfertas({ segmento = 'mercado' }: { segmento?: SegmentoDo
   };
   // F-509 (pedido do dono): o cartão do modelo mostra SEMPRE a imagem do vídeo em uso, tirada da própria prévia
   const baseDaPrevia = `${modeloDeVideo}-${formato}`;
-  const [fotoDoVideo, setFotoDoVideo] = useState<{ base: string; url: string } | null>(null);
   const fimDoDemo = useRef<ReturnType<typeof setTimeout>>();
   useEffect(() => () => clearTimeout(fimDoDemo.current), []);
   const edicao = useRef<HTMLDivElement>(null);
@@ -482,7 +489,7 @@ export function PalcoDeOfertas({ segmento = 'mercado' }: { segmento?: SegmentoDo
   const cartaoDeTroca = (rotulo: string, nome: string, miniatura: ReactNode, aoTrocar: () => void, testid: string, moldura = '') => (
     <div className="flex items-center gap-3 rounded-xl border border-white/10 bg-black/20 p-2.5">
       <div className="flex w-24 shrink-0 justify-center"><div className={cn('flex items-center justify-center', moldura)} data-testid={`${testid}-miniatura`}>{miniatura}</div></div>
-      <div className="min-w-0 flex-1"><p className="text-xs text-slate-400">{rotulo}</p><p className="truncate text-sm font-semibold text-white">{nome}</p></div>
+      <div className="min-w-0 flex-1"><p className="text-base font-bold leading-tight text-white">{rotulo}</p><p className="truncate text-xs text-slate-400">{nome}</p></div>
       <button type="button" onClick={aoTrocar} className="h-10 shrink-0 rounded-xl bg-[#5D1BFF] px-3 text-sm font-semibold text-white" data-testid={testid}>Trocar</button>
     </div>
   );
@@ -509,8 +516,9 @@ export function PalcoDeOfertas({ segmento = 'mercado' }: { segmento?: SegmentoDo
   const balaoEmUso = useMemo(() => docDoBalao(estiloDoBalao, fundo?.selo), [estiloDoBalao, fundo?.selo]);
   const cartaoDoBalao = (testid: string) => cartaoDeTroca('Balão de preço', movimento.balao ? 'Balão escolhido' : 'Balão do fundo',
     <div className="w-24"><PreviaDocumento doc={balaoEmUso} /></div>, () => setTrocandoPeca('balao'), testid);
-  const imagemDoModelo = (fotoDoVideo?.base === baseDaPrevia && fotoDoVideo.url)
-    || (modeloDeVideo && !modeloDeVideo.startsWith('video-criado') && amostraDoModelo(modeloDeVideo, formato, segmento)?.poster) || camadaDoFundo?.src;
+  // F-515 (dono): a miniatura é SEMPRE o modelo original (fundo, cores e logo dele), nunca com as trocas da pessoa
+  const imagemDoModelo = (modeloDeVideo && !modeloDeVideo.startsWith('video-criado') && amostraDoModelo(modeloDeVideo, formato, segmento)?.poster)
+    || (formato === '9:16' && capaDoPalco(fundos[0], segmento)?.poster) || srcDoFundo(fundos[0], formato);
   const cartaoDoModelo = (testid: string) => cartaoDeTroca('Modelo de vídeo', (modeloDeVideo && estiloDoModelo(modeloDeVideo)?.nome) || 'Impacto Animado',
     <img src={imagemDoModelo} alt="" className="h-full w-full object-contain" data-testid="imagem-do-modelo" />,
     () => setTrocandoPeca('modelo'), testid, molduraDoFormato);
@@ -681,18 +689,15 @@ export function PalcoDeOfertas({ segmento = 'mercado' }: { segmento?: SegmentoDo
     );
   }
   if (escolhendoModelo) {
-    // F-299: os modelos ficam EM MOVIMENTO; sem produtos com preço, passam os de exemplo do segmento
-    const amostra = comPreco.length ? comPreco.slice(0, 3) : exemplos;
     return (
-      <EscolhaDeModelo titulo={info.tituloPalco} voltar={`/studio/pasta/${pastaDeOfertasDe(segmento)}`} descricao="Escolha o modelo de palco para editar · cada modelo guarda o que foi feito nele" deitado={formato === '16:9'} topo={seletorDeFormato}
-        ultimo={salvas.fundoId != null ? fundoId : undefined} aoEscolher={escolherModelo} aoEditarDireto={editarDireto}
-        itens={idsDosModelos.map((id) => {
-          const f = fundos.find((x) => x.id === id) ?? fundos[0];
-          const o = id === fundoId ? { textoBotao, movimento, ajustes } : doFundo(id);
+      <EscolhaDeModelo titulo={info.tituloPalco} voltar={`/studio/pasta/${pastaDeOfertasDe(segmento)}`} descricao="Escolha o modelo de vídeo" deitado={formato === '16:9'} topo={seletorDeFormato}
+        aoEscolher={escolherModelo} aoEditarDireto={editarDireto}
+        itens={ESTILOS_DOS_CONCORRENTES.map((e) => {
+          const f = fundoDoEstilo(e, segmento, formato);
+          const video = amostraDoModelo(e.id, formato, segmento);
           return {
-            id, nome: f.nome.replace(/^Ofertas – /, ''),
-            capa: srcDoFundo(f, formato),
-            previa: capaDoPalco(f, segmento) ? <VideoDaCapa capa={capaDoPalco(f, segmento)!} /> : amostra.length ? <CarrosselNoPalco produtos={amostra} formato={formato} titulo={titulo} fundo={f} textoBotao={o.textoBotao ?? (f ? botaoPadrao(id) : undefined)} movimento={o.movimento} logoDoPalco={lerLogoDoEncarte(`palco-${id}`)} ajustes={o.ajustes} className="h-full w-full rounded-none" /> : undefined,
+            id: e.id, nome: e.nome, capa: srcDoFundo(f, formato),
+            previa: video ? <VideoDaCapa capa={video} /> : exemplos.length ? <CarrosselNoPalco produtos={exemplos} formato={formato} titulo={titulo} fundo={f} textoBotao={botaoPadrao(f.id)} className="h-full w-full rounded-none" /> : undefined,
           };
         })} />
     );
@@ -711,7 +716,7 @@ export function PalcoDeOfertas({ segmento = 'mercado' }: { segmento?: SegmentoDo
     // produtos ainda, usa os de exemplo do segmento.
     const oVideo = { titulo, logoTitulo: logoSalvaDoStudio(), fundo, textoBotao, movimento, logoDoPalco, ajustes, cores, textos, soLogo, local: localDaLoja, loja: nomeDaLoja, logoDaLoja, logoUrl: logoDaLoja?.url ?? null };
     const previaDoModelo = projetoDaPrevia && (
-      <PreviaDoMotor editando={!!elementoAberto} projeto={projetoDaPrevia} base={baseDaPrevia} aoFotografar={setFotoDoVideo} modelo={modeloDeVideo ?? ''} posicoes={posicoes} aoMover={moverNoVideo} aoTocarElemento={(grupo, cena) => setElementoAberto({ grupo, cena })}
+      <PreviaDoMotor editando={!!elementoAberto} projeto={projetoDaPrevia} base={baseDaPrevia} modelo={modeloDeVideo ?? ''} posicoes={posicoes} aoMover={moverNoVideo} aoTocarElemento={(grupo, cena) => setElementoAberto({ grupo, cena })}
         quadro={formato === '16:9' ? undefined : 'max-w-[27vh] sm:max-w-none'}
         amostra={modeloDeVideo && !modeloDeVideo.startsWith('video-criado') ? amostraDoModelo(modeloDeVideo, formato, segmento) : undefined} />
     );
@@ -734,7 +739,7 @@ export function PalcoDeOfertas({ segmento = 'mercado' }: { segmento?: SegmentoDo
     const cartaoDaLogo = (rotulo: string, l: { url: string; nome: string } | null, vazio: string, aoTrocar: () => void, testid: string, aoTirar?: () => void) => (
       <div className="flex items-center gap-3 rounded-xl border border-white/10 bg-black/20 p-2.5">
         {l ? <img src={l.url} alt="" crossOrigin="anonymous" className="h-14 w-24 shrink-0 rounded-lg bg-black/30 object-contain" /> : <span className="grid h-14 w-24 shrink-0 place-items-center rounded-lg border border-dashed border-white/20 text-[10px] text-slate-500">sem logo</span>}
-        <div className="min-w-0 flex-1"><p className="text-xs text-slate-400">{rotulo}</p><p className="truncate text-sm font-semibold text-white">{l?.nome ?? vazio}</p></div>
+        <div className="min-w-0 flex-1"><p className="text-base font-bold leading-tight text-white">{rotulo}</p><p className="truncate text-xs text-slate-400">{l?.nome ?? vazio}</p></div>
         <div className="flex shrink-0 flex-col gap-1">
           <button type="button" onClick={aoTrocar} className="h-10 rounded-xl bg-[#5D1BFF] px-3 text-sm font-semibold text-white" data-testid={testid}>{l ? 'Trocar' : 'Escolher'}</button>
           {l && aoTirar && <button type="button" onClick={aoTirar} className="h-8 rounded-lg px-2 text-xs text-slate-400 underline-offset-2 hover:underline">Tirar</button>}
@@ -872,7 +877,7 @@ export function PalcoDeOfertas({ segmento = 'mercado' }: { segmento?: SegmentoDo
     <div className="space-y-3" data-testid="studio-palco">
       <div className="flex flex-wrap items-center gap-2">
         {/* F-298: "Modelos" volta para a escolha do modelo (a edição não mostra a galeria) */}
-        <Link to={idsDosModelos.length > 1 ? local.pathname : `/studio/pasta/${pastaDeOfertasDe(segmento)}`} className="flex h-10 items-center gap-1 rounded-lg px-2 text-sm text-slate-300 hover:bg-white/5" data-testid="palco-voltar-aos-modelos"><ArrowLeft className="h-4 w-4" /><span className="hidden sm:inline">Modelos</span></Link>
+        <Link to={local.pathname} className="flex h-10 items-center gap-1 rounded-lg px-2 text-sm text-slate-300 hover:bg-white/5" data-testid="palco-voltar-aos-modelos"><ArrowLeft className="h-4 w-4" /><span className="hidden sm:inline">Modelos</span></Link>
         <div className="mr-auto min-w-0">
           <h1 className="flex items-center gap-2 truncate text-lg font-black text-white sm:text-xl"><FolderOpen className="h-5 w-5 shrink-0 text-[#FFD400]" />{info.tituloPalco}{fundo && <span className="hidden truncate text-sm font-semibold text-slate-400 md:inline">· {fundo.nome.replace(/^Ofertas – /, '')}</span>}</h1>
           <p className="hidden text-xs text-slate-400 sm:block">Um produto de cada vez no palco, com nome e preço ({SEGUNDOS_POR_PRODUTO} s cada) · toque em qualquer elemento da tela para editar</p>
@@ -884,7 +889,7 @@ export function PalcoDeOfertas({ segmento = 'mercado' }: { segmento?: SegmentoDo
             <Play className="h-4 w-4" />Visualizar vídeo e salvar
           </button>
         )}
-        <button type="button" onClick={() => setParams((p) => { p.set('assistente', '1'); p.set('passo', '1'); return p; })} className="h-10 rounded-xl border border-white/15 px-3 text-xs font-semibold text-slate-200 hover:bg-white/5" data-testid="palco-abrir-assistente">Passo a passo</button>
+        <button type="button" onClick={() => setParams((p) => { p.set('assistente', '1'); p.set('passo', '1'); return p; })} className="h-10 rounded-xl border border-white/15 px-3 text-xs font-semibold text-slate-200 hover:bg-white/5" data-testid="palco-abrir-assistente">Criar vídeo passo a passo</button>
       </div>
 
       {/* F-297 (pedido do dono): MESA DE EDIÇÃO como nos aplicativos de vídeo — UMA visualização só (a arte animada; ao mexer na
@@ -906,7 +911,7 @@ export function PalcoDeOfertas({ segmento = 'mercado' }: { segmento?: SegmentoDo
                     {tocando && <button type="button" aria-label="Tocar num elemento para editar" className="absolute inset-0 cursor-pointer" onClick={(ev) => { const n = elementoTocado(ev, docSel); if (n) escolherElemento(n); }} data-testid="palco-toque" />}
                   </div>
                 ) : modeloDeVideo && projetoDaPrevia && vista === 'palco' ? (
-                  <PreviaDoMotor projeto={projetoDaPrevia} base={baseDaPrevia} aoFotografar={setFotoDoVideo} modelo={modeloDeVideo} posicoes={posicoes} aoMover={moverNoVideo} className="!max-w-none"
+                  <PreviaDoMotor projeto={projetoDaPrevia} base={baseDaPrevia} modelo={modeloDeVideo} posicoes={posicoes} aoMover={moverNoVideo} className="!max-w-none"
                     amostra={modeloDeVideo.startsWith('video-criado') ? undefined : amostraDoModelo(modeloDeVideo, formato, segmento)} aoTocar={tocarNoProduto} />
                 ) : <CarrosselNoPalco produtos={comPreco} formato={formato} titulo={titulo} fundo={fundo} textoBotao={textoBotao} movimento={movimento} logoDoPalco={logoDoPalco} ajustes={ajustes} logoUrl={logoDaLoja?.url ?? null} aoTocar={(i, nome) => { setSelId(comPreco[i]?.id ?? null); setTocando(true); if (nome) escolherElemento(nome); }} />)}
             </div>

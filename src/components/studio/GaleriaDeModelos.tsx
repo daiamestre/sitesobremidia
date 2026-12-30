@@ -42,8 +42,8 @@ export function EscolhaDeModelo({ titulo, descricao, itens, ultimo, aoEscolher, 
                 <h2 className="line-clamp-2 text-sm font-bold leading-tight text-white" title={m.nome}>{m.nome}</h2>
                 {m.selo && <p className="text-[11px] text-slate-400">{m.selo}</p>}
               </div>
-              <button type="button" onClick={() => aoEscolher(m.id)} className="mt-2 flex h-10 w-full items-center justify-center gap-1.5 rounded-xl bg-[#5D1BFF] px-2 text-sm font-bold text-white transition hover:bg-[#8A2EFF]" data-testid="modelo-escolher">
-                {aoEditarDireto ? <Sparkles className="h-4 w-4 shrink-0 text-[#FFD400]" /> : <PenLine className="h-4 w-4 shrink-0" />}<span className="truncate">{m.botao ?? (aoEditarDireto ? 'Passo a passo' : 'Editar este modelo')}</span>
+              <button type="button" onClick={() => aoEscolher(m.id)} className="mt-2 flex min-h-10 w-full items-center justify-center gap-1.5 rounded-xl bg-[#5D1BFF] px-2 py-1 text-sm font-bold leading-tight text-white transition hover:bg-[#8A2EFF]" data-testid="modelo-escolher">
+                {aoEditarDireto ? <Sparkles className="h-4 w-4 shrink-0 text-[#FFD400]" /> : <PenLine className="h-4 w-4 shrink-0" />}<span>{m.botao ?? (aoEditarDireto ? 'Criar vídeo passo a passo' : 'Editar este modelo')}</span>
               </button>
               {aoEditarDireto && (
                 <button type="button" onClick={() => aoEditarDireto(m.id)} className="mt-1.5 flex h-9 w-full items-center justify-center gap-1.5 rounded-xl border border-white/20 px-2 text-xs font-semibold text-white transition hover:bg-white/5" data-testid="modelo-editar-direto">

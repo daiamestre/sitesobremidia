@@ -56,7 +56,7 @@ describe('F-306: assistente de criação', () => {
     const galeria = fs.readFileSync('src/components/studio/GaleriaDeModelos.tsx', 'utf8');
     expect(galeria).toContain('data-testid="modelo-editar-direto"');
     expect(galeria).toContain('Editar direto');
-    expect(galeria).toContain("aoEditarDireto ? 'Passo a passo' : 'Editar este modelo'");
+    expect(galeria).toContain("aoEditarDireto ? 'Criar vídeo passo a passo' : 'Editar este modelo'");
     expect(palco).toContain('aoEditarDireto={editarDireto}');
     expect(palco).toMatch(/const editarDireto = .*p\.delete\('assistente'\)/);
     expect(encartes).toMatch(/aoEditarDireto=\{\(id\) => \{.*abrirEditor\(o\)/);
