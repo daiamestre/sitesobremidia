@@ -110,7 +110,7 @@ export function opcoesDaLoja(nome: string, itens: ItemDaLoja[]): ItemDaLoja[] {
   const notas: Array<{ it: ItemDaLoja; d: number }> = [];
   for (const it of itens) {
     const titulo = sem(it.titulo);
-    if (!titulo || naoEhProduto(it.titulo) || (KIT.test(titulo) && !KIT.test(sem(limpo)))) continue;
+    if (!titulo || naoEhProduto(it.titulo) || (KIT.test(titulo) && !KIT.test(sem(limpo))) || (/\s\+\s/.test(it.titulo) && !/\s\+\s/.test(limpo))) continue;
     if (fresco && (!SECAO_FRESCA.test(it.secao) || SECAO_ERRADA.test(it.secao))) continue;
     // a quantidade de unidades tem de bater quando os dois dizem (fralda com 46 ≠ fralda com 92)
     const daLoja = contagemDe(it.titulo);

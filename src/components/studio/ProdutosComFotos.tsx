@@ -18,7 +18,8 @@ import { NovoProduto } from '@/components/tabloide/NovoProduto';
 import { GaleriaDeProdutos } from './GaleriaDeProdutos';
 import { faltasDoProduto, revisarProdutos } from '@/lib/tabloide/produtoCompleto';
 import { completarImagens, guardarFotoDoProduto, prepararFotoDoProduto, pedirFotos } from '@/lib/tabloide/imagens';
-import { lerLinha, lerLista, lerValor, mesclarListas, paraLinha, precoParaTexto, type ImagemProduto, type ProdutoTabloide } from '@/lib/tabloide/parseProdutos';
+import { chaveDoProduto, lerLinha, lerLista, lerValor, mesclarListas, paraLinha, precoParaTexto, type ImagemProduto, type ProdutoTabloide } from '@/lib/tabloide/parseProdutos';
+import { CampoDePreco } from '@/components/studio/CampoDePreco';
 import { CESTA_PADRAO } from '@/lib/tabloide/encartes';
 import { QUANTIDADES, gravarQuantidade, lerQuantidade, quantidadeCompleta } from '@/lib/studio/gradeInteligente';
 import { cn } from '@/lib/utils';
@@ -50,14 +51,68 @@ export interface ProdutosComFotos {
   quantos: number; escolherQuantos: (n: number) => void;
   /** F-292: produto escolhido na galeria por segmento: entra na hora, com a foto certa (e quantos aumenta para ele aparecer) */
   adicionarPronto: (p: { nome: string; preco: number; precoDe: number | null; imagem: ImagemProduto }) => void;
+  /** F-530: o formulário: no vídeo o produto entra na hora; nos encartes a linha vai para a caixa */
+  adicionarLinha: (linha: string) => void;
+  /** F-530: limite de produtos (só no vídeo) */
+  maximo?: number;
+  /** F-530: a lista ainda é a de exemplo (o usuário não colocou nada) */
+  amostra: boolean;
+  /** F-530: o produto que acabou de entrar (a prévia vai até ele) */
+  entrou: { id: string | null; vez: number };
 }
 
 /** F-259: a lista da farmácia fica guardada à parte (não mistura com a do mercado) */
 export const CHAVE_PRODUTOS_DA_FARMACIA = 'studio-encarte-produtos-farmacia';
 
-export function useProdutosComFotos(inicial = CESTA_PADRAO, chave = CHAVE_PRODUTOS_DO_ENCARTE): ProdutosComFotos {
-  const [texto, setTexto] = useState(() => { try { return sessionStorage.getItem(chave) || inicial; } catch { return inicial; } });
-  const [produtos, setProdutos] = useState<ProdutoTabloide[]>(() => lerLista(texto));
+/** F-530: a lista do VÍDEO tem limite próprio e fica guardada à parte da dos encartes */
+export const MAXIMO_NO_VIDEO = 10;
+export const chaveDoVideo = (chave: string) => `${chave}-video`;
+export interface ListaDoVideo { maximo: number; /** lista dos encartes, usada se ainda não há a do vídeo */ reserva: string; /** passo a passo: a cesta de exemplo não entra na lista */ semAmostra: boolean }
+
+const linhasDe = (t: string) => t.split('\n').map((l) => l.trim()).filter(Boolean);
+
+/** a lista guardada ainda é a cesta de exemplo? (a correção automática pode ter mudado alguns nomes) */
+export function ehAmostra(texto: string, inicial: string): boolean {
+  if (!texto.trim()) return true;
+  const a = lerLista(texto), b = lerLista(inicial);
+  if (a.length !== b.length || a.some((p, i) => p.preco !== b[i].preco || p.precoDe !== b[i].precoDe)) return false;
+  return a.filter((p, i) => chaveDoProduto(p.nome) === chaveDoProduto(b[i].nome)).length * 2 >= a.length;
+}
+
+/** o texto da lista sem perder as linhas digitadas que ainda não entraram */
+export function textoComPendentes(texto: string, gravado: string, lista: ProdutoTabloide[]): string {
+  const velhas = new Set(linhasDe(gravado));
+  const linhas = lista.map((p) => ({ chave: chaveDoProduto(p.nome), linha: paraLinha(p) }));
+  for (const linha of linhasDe(texto).filter((l) => !velhas.has(l))) {
+    const lido = lerLinha(linha);
+    const chave = lido ? chaveDoProduto(lido.nome) : '';
+    const i = chave ? linhas.findIndex((x) => x.chave === chave) : -1;
+    if (i >= 0) linhas[i] = { chave, linha }; else linhas.push({ chave, linha });
+  }
+  return linhas.map((x) => x.linha).join('\n');
+}
+
+export function useProdutosComFotos(inicial = CESTA_PADRAO, chave = CHAVE_PRODUTOS_DO_ENCARTE, video?: ListaDoVideo): ProdutosComFotos {
+  const maximo = video?.maximo;
+  const semAmostra = !!video?.semAmostra;
+  const [comeco] = useState(() => {
+    let guardado = '';
+    try { guardado = sessionStorage.getItem(chave) || (video && sessionStorage.getItem(video.reserva)) || ''; } catch { /* sem armazenamento */ }
+    if (!video) { const t = guardado || inicial; return { amostra: false, texto: t, produtos: lerLista(t) }; }
+    const amostra = ehAmostra(guardado, inicial);
+    const produtos = lerLista(amostra ? (semAmostra ? '' : inicial) : guardado).slice(0, video.maximo);
+    return { amostra, texto: produtos.map(paraLinha).join('\n'), produtos };
+  });
+  const [texto, setTextoNaTela] = useState(comeco.texto);
+  const textoRef = useRef(comeco.texto);
+  const ultimoGravado = useRef(comeco.texto);
+  const setTexto = useCallback((t: string) => { textoRef.current = t; setTextoNaTela(t); }, []);
+  const [produtos, setProdutos] = useState<ProdutoTabloide[]>(comeco.produtos);
+  const [amostra, setAmostra] = useState(comeco.amostra);
+  const amostraRef = useRef(comeco.amostra);
+  const agoraEDoCliente = () => { amostraRef.current = false; setAmostra(false); };
+  const [entrou, setEntrou] = useState<ProdutosComFotos['entrou']>({ id: null, vez: 0 });
+  const mostrar = (id: string | null) => setEntrou((e) => ({ id, vez: e.vez + 1 }));
   const [buscando, setBuscando] = useState<string[]>([]);
   const [erros, setErros] = useState<ProdutosComFotos['erros']>([]);
   const [duvidas, setDuvidas] = useState<Record<string, number>>({});
@@ -65,12 +120,16 @@ export function useProdutosComFotos(inicial = CESTA_PADRAO, chave = CHAVE_PRODUT
   const escolherQuantos = useCallback((n: number) => { setQuantos(n); gravarQuantidade(n); }, []);
   const tentados = useRef(new Set<string>());
 
-  // a lista vira o texto (e o texto fica guardado para o editor do encarte e para o palco)
+  // a lista vira o texto (e o texto fica guardado para o editor do encarte e para o palco); F-530: o que foi digitado e
+  // ainda não entrou continua na caixa
   const gravar = useCallback((lista: ProdutoTabloide[]) => {
     const t = lista.map(paraLinha).join('\n');
-    setTexto(t);
+    const naCaixa = textoComPendentes(textoRef.current, ultimoGravado.current, lista);
+    ultimoGravado.current = t;
+    setTexto(naCaixa);
+    if (amostraRef.current) return;
     try { sessionStorage.setItem(chave, t); } catch { /* sem armazenamento: segue sem lembrar */ }
-  }, [chave]);
+  }, [chave, setTexto]);
 
   /** fotos reais para quem ainda não tem (uma vez por produto) */
   const procurarFotos = useCallback(async (lista: ProdutoTabloide[]) => {
@@ -91,27 +150,75 @@ export function useProdutosComFotos(inicial = CESTA_PADRAO, chave = CHAVE_PRODUT
   }, [gravar]);
   useEffect(() => { void procurarFotos(produtos); }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
-  const aplicar = () => {
-    const linhas = texto.split('\n').map((l) => l.trim()).filter(Boolean);
-    const lidos = lerLista(texto);
+  // F-530: a cesta de exemplo só aparece fora do passo a passo, e só enquanto o cliente não colocou nada
+  const antesSemAmostra = useRef(semAmostra);
+  useEffect(() => {
+    if (!video || antesSemAmostra.current === semAmostra) return;
+    antesSemAmostra.current = semAmostra;
+    if (!amostraRef.current) return;
+    const l = semAmostra ? [] : lerLista(inicial).slice(0, video.maximo);
+    setProdutos(l); gravar(l);
+    void procurarFotos(l);
+  }, [semAmostra]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const aplicarTexto = (todo: string) => {
+    let t = todo;
+    if (video && amostraRef.current) {
+      const daAmostra = new Set(linhasDe(ultimoGravado.current));
+      const doCliente = linhasDe(todo).filter((l) => !daAmostra.has(l));
+      if (doCliente.length) t = doCliente.join('\n');
+    }
+    const linhas = linhasDe(t);
+    const lidos = lerLista(t);
     if (!lidos.length) { toast.error('Digite pelo menos um produto, um por linha. Exemplo: Arroz Camil 5kg 24,90'); return; }
     // F-279 (regra do dono): a lista SEMPRE entra no encarte, sem bloqueio; o que faltar aparece depois no aviso vermelho
     const ruins = linhas.map((linha) => { const p = lerLinha(linha); return { linha, faltas: p ? faltasDoProduto(p) : ['nome e preço'] }; }).filter((e) => e.faltas.length);
     setErros(ruins);
-    const n = mesclarListas(produtos, lidos);
+    const base = amostraRef.current ? [] : produtos;
+    const todos = mesclarListas(base, lidos);
+    const n = maximo ? todos.slice(0, maximo) : todos;
+    const fora = todos.slice(n.length);
+    agoraEDoCliente();
+    const limpo = n.map(paraLinha).join('\n');
+    ultimoGravado.current = limpo;
+    textoRef.current = [limpo, ...fora.map(paraLinha)].join('\n');
     setProdutos(n); gravar(n);
     void procurarFotos(n);
+    if (video) {
+      const semPreco = n.filter((p) => p.preco == null);
+      if (fora.length) toast.error(`O vídeo leva até ${maximo} produtos. Ficou de fora: ${fora.map((p) => p.nome).join(', ')}`);
+      if (semPreco.length) toast.error(`Falta o preço de ${semPreco.map((p) => p.nome).join(', ')}`);
+      const noVideo = n.length - semPreco.length;
+      if (noVideo) toast.success(`${noVideo} produto${noVideo > 1 ? 's' : ''} no vídeo`);
+      const antigos = new Set(base.map((p) => p.id));
+      const comPreco = n.filter((p) => p.preco != null);
+      mostrar((comPreco.find((p) => !antigos.has(p.id)) ?? comPreco[0])?.id ?? null);
+    }
     // F-309 (pedido do dono): lista com produtos em promoção ("de … por …") e produtos com preço normal é CERTA e entra como
     // está — sem aviso pedindo para marcar promoção (ele aparecia sempre que havia um produto sem preço DE e cobria o Avançar)
   };
-  const mudar = (id: string, x: Partial<ProdutoTabloide>) => setProdutos((a) => { const n = a.map((p) => (p.id === id ? { ...p, ...x } : p)); gravar(n); return n; });
-  const remover = (id: string) => setProdutos((a) => { const n = a.filter((p) => p.id !== id); gravar(n); return n; });
+  const aplicar = () => aplicarTexto(textoRef.current);
+  const adicionarLinha = (linha: string) => {
+    const t = textoRef.current.trim() ? `${textoRef.current.trim()}\n${linha}` : linha;
+    if (video) aplicarTexto(t); else setTexto(t);
+  };
+  const cheio = () => {
+    if (!maximo || amostraRef.current || produtos.length < maximo) return false;
+    toast.error(`O vídeo leva até ${maximo} produtos. Tire um para colocar outro.`);
+    return true;
+  };
+  const mudar = (id: string, x: Partial<ProdutoTabloide>) => { agoraEDoCliente(); setProdutos((a) => { const n = a.map((p) => (p.id === id ? { ...p, ...x } : p)); gravar(n); return n; }); };
+  const remover = (id: string) => { agoraEDoCliente(); setProdutos((a) => { const n = a.filter((p) => p.id !== id); gravar(n); return n; }); };
   const porCodigo = (codigo: string) => {
-    if (produtos.some((p) => p.codigo === codigo)) { toast.info('Este produto já está na lista.'); return false; }
+    if (!amostraRef.current && produtos.some((p) => p.codigo === codigo)) { toast.info('Este produto já está na lista.'); return false; }
+    if (cheio()) return false;
     const p = lerLinha(codigo);
     if (!p) return false;
-    setProdutos((a) => { const n = [...a, p]; gravar(n); return n; });
+    const daAmostra = amostraRef.current;
+    agoraEDoCliente();
+    setProdutos((a) => { const n = [...(daAmostra ? [] : a), p]; gravar(n); return n; });
     void procurarFotos([p]);
+    if (video) toast.success('Produto na lista. Coloque o preço.');
     return true; // F-311: entrou → bipe de leitura certa
   };
   const trocarFoto = async (produto: ProdutoTabloide, imagem: ImagemProduto) => {
@@ -139,18 +246,21 @@ export function useProdutosComFotos(inicial = CESTA_PADRAO, chave = CHAVE_PRODUT
   const adicionarPronto: ProdutosComFotos['adicionarPronto'] = (x) => {
     const linha = `${x.nome} ${x.precoDe != null ? `de ${precoParaTexto(x.precoDe)} por ` : ''}${precoParaTexto(x.preco)}`;
     const lido = lerLinha(linha);
-    if (!lido) return;
+    if (!lido || cheio()) return;
+    const daAmostra = amostraRef.current;
+    agoraEDoCliente();
     const novo: ProdutoTabloide = { ...lido, nome: x.nome, preco: x.preco, precoDe: x.precoDe, imagem: x.imagem };
     setProdutos((a) => {
-      const n = [...a, novo];
+      const n = [...(daAmostra ? [] : a), novo];
       gravar(n);
-      if (n.length > quantos) escolherQuantos(QUANTIDADES.find((q) => q >= n.length) ?? QUANTIDADES[QUANTIDADES.length - 1]);
+      if (!video && n.length > quantos) escolherQuantos(QUANTIDADES.find((q) => q >= n.length) ?? QUANTIDADES[QUANTIDADES.length - 1]);
       return n;
     });
+    if (video) mostrar(novo.id);
     // foto que pede "sem fundo" e chegou com fundo: o navegador recorta (F-289)
     void prepararFotoDoProduto(x.imagem, x.nome).then((pr) => { if (pr.url !== x.imagem.url) setProdutos((a) => a.map((q) => (q.id === novo.id ? { ...q, imagem: pr } : q))); }).catch(() => undefined);
   };
-  return { texto, setTexto, produtos, buscando, erros, duvidas, aplicar, mudar, remover, porCodigo, gravar, trocarFoto, porFotoExtra, tirarFotoExtra, quantos, escolherQuantos, adicionarPronto };
+  return { texto, setTexto, produtos, buscando, erros, duvidas, aplicar, mudar, remover, porCodigo, gravar, trocarFoto, porFotoExtra, tirarFotoExtra, quantos, escolherQuantos, adicionarPronto, adicionarLinha, maximo, amostra, entrou };
 }
 
 const EXEMPLOS = ['Arroz Camil Tipo 1 5kg 24,90', 'Feijão Carioca Kicaldo 1kg de 8,99 por 6,49', 'Coca-Cola Original 2L 9,99', 'Picanha kg de 89,90 por 69,90'];
@@ -186,10 +296,11 @@ function LinhaDoProduto({ p, s, destaque, aoTrocarFoto, aoMaisFoto, atencao, aoT
           <label className={cn('flex h-6 cursor-pointer items-center gap-1 rounded-full border px-1.5 font-semibold', promo ? 'border-[#ff4d5e] bg-[#ff4d5e]/15 text-[#ff8a96]' : 'border-white/15 text-slate-300')} title="É promoção? (de … por …)">
             <input type="checkbox" className="h-3 w-3 accent-[#ff4d5e]" checked={promo} onChange={(e) => { setPromo(e.target.checked); if (!e.target.checked) s.mudar(p.id, { precoDe: null }); }} data-testid="produto-promocao" />Promoção
           </label>
-          {promo && <>de<input aria-label="Preço antigo (de)" inputMode="decimal" value={precoParaTexto(p.precoDe)} onChange={(e) => s.mudar(p.id, { precoDe: lerValor(e.target.value) })} placeholder="49,90" autoFocus={p.precoDe == null}
+          {promo && <>de<CampoDePreco aria-label="Preço antigo (de)" valor={p.precoDe} aoMudar={(v) => s.mudar(p.id, { precoDe: v })} placeholder="49,90" autoFocus={p.precoDe == null}
             className="h-6 w-14 rounded border border-white/10 bg-black/30 px-1 text-right text-xs text-white" /></>}
-          {promo ? 'por' : 'preço'}<input aria-label="Preço (por)" inputMode="decimal" value={precoParaTexto(p.preco)} onChange={(e) => s.mudar(p.id, { preco: lerValor(e.target.value) })} placeholder="0,00"
-            className="h-6 w-16 rounded border border-white/10 bg-black/30 px-1 text-right text-xs font-bold text-white" />
+          {promo ? 'por' : 'preço'}<CampoDePreco aria-label="Preço (por)" valor={p.preco} aoMudar={(v) => s.mudar(p.id, { preco: v })} placeholder="0,00"
+            className={cn('h-6 w-16 rounded border bg-black/30 px-1 text-right text-xs font-bold text-white', s.maximo && p.preco == null ? 'border-2 border-red-500' : 'border-white/10')} />
+          {s.maximo && p.preco == null && <span className="font-bold text-red-400" data-testid="produto-sem-preco">Falta o preço</span>}
         </div>
         {atencao && <p className="flex items-center gap-1 text-[10px] font-semibold text-red-500"><AlertTriangle className="h-3 w-3 shrink-0" />{faltas.length ? `Falta: ${faltas.join(', ')}` : atencao}</p>}
       </div>
@@ -225,7 +336,7 @@ export function PainelDeProdutos({ s, destaques = 3, botao = 'Colocar nos encart
         <ShoppingBasket className="h-5 w-5 shrink-0 text-[#FFD400]" />
         <span className="min-w-0 flex-1">
           <span className="block truncate text-sm font-bold text-white">Seus produtos</span>
-          <span className="block truncate text-[11px] text-slate-400">{s.produtos.length} produtos · {comFoto} com foto{incompletos ? ` · ${incompletos} incompleto${incompletos > 1 ? 's' : ''}` : ''}</span>
+          <span className="block truncate text-[11px] text-slate-400">{s.maximo ? `${s.produtos.length} de ${s.maximo}` : s.produtos.length} produtos · {comFoto} com foto{incompletos ? ` · ${incompletos} incompleto${incompletos > 1 ? 's' : ''}` : ''}</span>
         </span>
         <span className="hidden shrink-0 -space-x-2 sm:flex" aria-hidden>
           {s.produtos.filter((p) => p.imagem).slice(0, 3).map((p) => <span key={p.id} className="h-8 w-8 overflow-hidden rounded-full border-2 border-[#14062f] bg-[#14062f]"><FotoDoProduto src={p.imagem!.url} /></span>)}
@@ -236,14 +347,14 @@ export function PainelDeProdutos({ s, destaques = 3, botao = 'Colocar nos encart
       <AvisoDeProdutos itens={avisos} total={revisao.total} className="mt-2" aoTocar={irParaCorrigir} />
 
       {/* F-244: sempre à vista, mesmo com a lista fechada */}
-      <div className="mt-2 flex flex-wrap items-center gap-1" role="radiogroup" aria-label="Quantos produtos mostrar" data-testid="produtos-quantidade">
+      {!s.maximo && (<div className="mt-2 flex flex-wrap items-center gap-1" role="radiogroup" aria-label="Quantos produtos mostrar" data-testid="produtos-quantidade">
         <span className="mr-1 text-xs font-semibold text-slate-300">Mostrar</span>
         {QUANTIDADES.map((q) => (
           <button key={q} type="button" role="radio" aria-checked={s.quantos === q} onClick={() => s.escolherQuantos(q)} title={q === 16 ? 'Padrão: 16 produtos' : `${q} produtos`}
             className={cn('h-8 min-w-8 rounded-lg px-1.5 text-xs font-bold', s.quantos === q ? 'bg-[#FFD400] text-[#22004A]' : 'bg-white/10 text-white hover:bg-white/20')}>{q}</button>
         ))}
-      </div>
-      {faltam > 0 && (
+      </div>)}
+      {!s.maximo && faltam > 0 && (
         <p className="mt-1.5 text-[11px] font-semibold text-amber-300" data-testid="produtos-aviso-quantidade">
           {emGrade ? `A lista tem ${s.produtos.length} produtos: a grade mostra ${naGrade} para ficar completa. Coloque mais ${faltam} para chegar a ${s.quantos}.` : `A lista tem ${s.produtos.length} produtos. Coloque mais ${faltam} para chegar a ${s.quantos}.`}
         </p>
@@ -253,7 +364,7 @@ export function PainelDeProdutos({ s, destaques = 3, botao = 'Colocar nos encart
         <>
           {/* F-292: a galeria de produtos por segmento também no cartão de adicionar */}
           <button type="button" onClick={() => setGaleria(true)} className="flex h-10 w-full items-center justify-center gap-1.5 rounded-lg border border-[#FFD400]/50 bg-[#FFD400]/10 text-xs font-bold text-[#FFD400] hover:bg-[#FFD400]/20" data-testid="produtos-abrir-galeria"><ImagePlus className="h-4 w-4" />Escolher na galeria de produtos (por segmento)</button>
-          <NovoProduto escuro aoAdicionar={(linha) => s.setTexto(s.texto.trim() ? `${s.texto.trim()}\n${linha}` : linha)} />
+          <NovoProduto escuro aoAdicionar={s.adicionarLinha} />
           <div>
             <label htmlFor="encartes-texto" className="text-xs font-semibold text-white">Produtos adicionados</label>
             <p className="text-[11px] leading-snug text-slate-400">Pode editar aqui o sabor, o peso ou o preço. Um produto por linha.{destaques ? ` Os ${destaques} primeiros vão em destaque.` : ''}</p>

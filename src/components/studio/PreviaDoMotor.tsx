@@ -17,8 +17,10 @@ const relogio = (s: number) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60
 type Toque = (ev: React.MouseEvent<HTMLElement>, segundo: number) => void;
 interface Pega { id: number; grupo: string; indice: number; cena: string; tempo: number; tela: Ponto; doc: Ponto; lugar: Ponto; p: Ponto; andou: boolean; escolhido: boolean; sob: string }
 
-export function PreviaDoMotor({ projeto, amostra, base = '', className, quadro, aoTocar, modelo, posicoes, aoMover, aoTocarElemento, aoSoltarElemento, editando }: {
+export function PreviaDoMotor({ projeto, amostra, base = '', className, quadro, aoTocar, modelo, posicoes, aoMover, aoTocarElemento, aoSoltarElemento, editando, irAo }: {
   projeto: ProjetoDeVideo; amostra?: { poster: string }; base?: string; className?: string; quadro?: string; aoTocar?: Toque;
+  /** F-530: leva a prévia a este instante quando `vez` muda (produto que acabou de entrar) */
+  irAo?: { segundo: number; vez: number };
   /** a pessoa tocou fora do elemento escolhido */
   aoSoltarElemento?: () => void;
   /** com o quadro de edição aberto, o "Retornar ao lugar" já está nele */
@@ -45,11 +47,27 @@ export function PreviaDoMotor({ projeto, amostra, base = '', className, quadro, 
   const [parado, setParado] = useState(false);
   const andar = !parado;
 
+  // F-530: se o vídeo vai trocar, o salto espera o novo ficar pronto
+  const salto = useRef<number | null>(null);
+  const chaveNoAr = useRef<string | null>(null);
+  const saltar = () => {
+    const v = previaAoVivo();
+    if (salto.current == null || !v) return;
+    v.tempo = Math.max(0, Math.min(salto.current, v.motor.total - 0.05));
+    salto.current = null; redesenhar.current = true;
+  };
   useEffect(() => {
+    if (!irAo?.vez) return;
+    salto.current = irAo.segundo;
+    if (chaveNoAr.current === chave) saltar();
+  }, [irAo?.vez]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  useEffect(() => {
+    chaveNoAr.current = chave;
     const c = new AbortController();
     const t = setTimeout(() => {
       setTrocando(true);
-      void trocarAoVivo(atual.current, chave, base, c.signal).then(() => { if (!c.signal.aborted) setTrocando(false); });
+      void trocarAoVivo(atual.current, chave, base, c.signal).then(() => { if (!c.signal.aborted) { setTrocando(false); saltar(); } });
     }, previaAoVivo() ? ESPERA_MS : 0);
     return () => { clearTimeout(t); c.abort(); };
   }, [chave, base]);
@@ -64,7 +82,7 @@ export function PreviaDoMotor({ projeto, amostra, base = '', className, quadro, 
       const novo = v !== visto || redesenhar.current;
       if (!novo && (!andar || agora - ultimo < intervaloDoDesenho(v.ms) - 2)) { if (!andar) antes = agora; return; }
       const total = v.motor.total;
-      if (andar && total > 0) v.tempo = (v.tempo + Math.min(0.25, (agora - antes) / 1000)) % total;
+      if (andar && total > 0) v.tempo = (v.tempo + Math.min(0.12, (agora - antes) / 1000)) % total;
       antes = agora; ultimo = agora - ((agora - ultimo) % intervaloDoDesenho(v.ms) || 0) * (agora - ultimo < 200 ? 1 : 0);
       desenharAoVivo(v);
       if (c.width !== v.tela.width || c.height !== v.tela.height) { c.width = v.tela.width; c.height = v.tela.height; }

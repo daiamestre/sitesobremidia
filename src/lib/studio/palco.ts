@@ -64,7 +64,9 @@ export interface MovimentoDoPalco { produto?: TipoDeAnimacao; nome?: TipoDeAnima
   /** P-34: o pacote de impacto (trilha, efeitos sonoros e visuais, abertura e fechamento) — guardado junto, por modelo */
   impacto?: ImpactoDoPalco;
   /** F-353: o estilo do balão de preço (catálogo ESTILOS_DE_BALAO; sem ele, o balão redondo do palco) */
-  balao?: EstiloDeBalao }
+  balao?: EstiloDeBalao;
+  /** F-531: o balão foi escolhido pela pessoa (sem isto, é o do próprio modelo de vídeo) */
+  balaoDaPessoa?: boolean }
 export type EstiloDeBalao = keyof typeof ESTILOS_DE_BALAO;
 /** F-353: o balão escolhido no lugar do redondo: um objeto só, centralizado (regra do dono), no centro do balão redondo */
 export function balaoEscolhido(p: Pick<ProdutoTabloide, 'preco' | 'precoDe' | 'unidade'>, cx: number, cy: number, d: number, estilo: EstiloDeBalao): Camada | null {
@@ -500,10 +502,12 @@ function palcoOficial(p: ProdutoNoPalco, formato: FormatoDoc, f: FundoDoPalco, o
   // F-382 (pedido do dono): a cápsula pode sair e pode ter texto próprio; com texto maior ela ALARGA sozinha (centrada no mesmo lugar)
   const im = impactoDoPalco(o);
   const bb = { ...px(f.botao[formato]) };
-  const tamanhoBotao = Math.round(bb.h * 0.62);
+  let tamanhoBotao = Math.round(bb.h * 0.62);
   const textoDaCapsula = (im.textoCapsula || o.textoBotao || f.botoes[0]).toUpperCase();
   const precisa = tamanhoBotao * 0.5 * textoDaCapsula.length + bb.h * 0.9;
-  if (precisa > bb.w) { const cxB = bb.x + bb.w / 2, nw = Math.min(W * 0.92, precisa); bb.x = Math.max(W * 0.04, Math.min(W * 0.96 - nw, cxB - nw / 2)); bb.w = nw; }
+  if (precisa > bb.w) { const cxB = bb.x + bb.w / 2, maximo = W * (formato === '16:9' ? 0.4 : 0.92), nw = Math.min(maximo, precisa); bb.x = Math.max(W * 0.04, Math.min(W * 0.96 - nw, cxB - nw / 2)); bb.w = nw;
+    // F-528: nome comprido — a cápsula cresce até o limite da tela e, daí em diante, a letra diminui para caber inteira
+    if (precisa > maximo) tamanhoBotao = Math.floor((maximo - bb.h * 0.9) / (0.5 * textoDaCapsula.length)); }
   if (im.capsula) c.push({ ...texto('Botão', textoDaCapsula, bb.x, bb.y, bb.w, { fonte: 'anton', tamanho: tamanhoBotao, maiusculas: true, alinhamento: 'center', cor: '#ffffff', entrelinha: 1, fundo: { cor: f.corBotao, raio: Math.round(bb.h * 0.32), margem: (bb.h - tamanhoBotao) / 1.1, cheio: true, borda: { cor: f.bordaBotao, largura: Math.max(6, Math.round(bb.h * 0.08)) } } }), animacao: ani('pulsar', 0, 1) });
   if (f.aviso) c.push({ ...avisoLegal(f.aviso.texto, px(f.aviso.caixa[formato])), animacao: ani('surgir', 0.2, 0.5) });
   // F-296: o fundo do documento é a cor DESTE palco (antes, o vermelho do Alerta de Oferta em todos)

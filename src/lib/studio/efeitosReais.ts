@@ -73,6 +73,9 @@ export const efeitoPorId = (id: string | null | undefined) => EFEITOS_REAIS.find
 /** sobe quando os arquivos mudam (o aparelho não fica com a filmagem antiga guardada) */
 const VERSAO = 10;
 export const arquivoDoEfeito = (id: string) => `/studio/efeitos/${id}.mp4?v=${VERSAO}`;
+/** F-526: a mesma filmagem em tamanho de prévia (menos da metade da largura) — só para a tela; o vídeo final usa a cheia.
+ *  Gerada por scripts/studio/efeitos-leves.sh. */
+export const arquivoDaPrevia = (id: string) => `/studio/efeitos/previa/${id}.mp4?v=${VERSAO}`;
 export const posterDoEfeito = (id: string) => `/studio/efeitos/${id}.webp?v=${VERSAO}`;
 export const NOMES_DOS_GRUPOS: Record<GrupoDoEfeito, string> = {
   explosao: 'Explosões', fogo: 'Fogo', fumaca: 'Fumaça', faiscas: 'Brasas e faíscas', raio: 'Raio', vidro: 'Vidro quebrando', festa: 'Festa', metal: 'Metal (porta e corrente)',
@@ -121,7 +124,7 @@ function tocador(donoDaTela: object, c: CamadaEfeito): Tocador | null {
   if (typeof document === 'undefined') return null;
   let mapa = POR_TELA.get(donoDaTela);
   if (!mapa) { mapa = new Map(); POR_TELA.set(donoDaTela, mapa); }
-  const chave = chaveDe(c);
+  const chave = (EXATO ? 'cheio|' : '') + chaveDe(c);
   const achado = mapa.get(chave);
   if (achado) { achado.usado = performance.now(); return achado; }
   // devolve os que ninguém desenha há 1,5 s; se ainda passar do limite, o mais antigo
@@ -138,7 +141,7 @@ function tocador(donoDaTela: object, c: CamadaEfeito): Tocador | null {
     v.addEventListener('error', fim, { once: true });
   });
   v.addEventListener('loadeddata', () => avisar(), { once: true });
-  v.src = arquivoDoEfeito(c.efeito);
+  v.src = EXATO ? arquivoDoEfeito(c.efeito) : arquivoDaPrevia(c.efeito);
   const t: Tocador = { v, usado: agora, ultimo: null, quando: 0, pausa: 0, mirado: false, pronto };
   mapa.set(chave, t);
   TODOS.add({ dono: donoDaTela, chave, t });
@@ -188,7 +191,7 @@ export function quadroDoEfeito(ctx: CanvasRenderingContext2D, c: CamadaEfeito, t
     if (q) return { fonte: q, w: q.displayWidth, h: q.displayHeight, alfa: no.alfa };
   }
   const mapa = POR_TELA.get(dono(ctx));
-  const existente = mapa?.get(chaveDe(c));
+  const existente = mapa?.get((EXATO ? 'cheio|' : '') + chaveDe(c));
   if (!no) {
     if (existente && !existente.v.paused && performance.now() - existente.quando > 120) existente.v.pause();
     return null;
@@ -309,16 +312,18 @@ let PONTE: HTMLCanvasElement | null = null;
 export function precisaDePonte(fonte: CanvasImageSource): boolean {
   return (typeof HTMLVideoElement !== 'undefined' && fonte instanceof HTMLVideoElement) || (typeof VideoFrame !== 'undefined' && fonte instanceof VideoFrame);
 }
-function pelaPonte(fonte: CanvasImageSource, w: number, h: number, limite: number): CanvasImageSource {
+// F-526: na prévia só passa a PARTE da filmagem que aparece na caixa (a deitada na arte em pé copiava 5x mais do que mostrava)
+function pelaPonte(fonte: CanvasImageSource, w: number, h: number, limite: number, parte: Parte): CanvasImageSource {
   if (typeof document === 'undefined') return fonte;
   if (!PONTE) PONTE = document.createElement('canvas');
   const s = Math.min(1, Math.max(256, Math.min(1280, limite)) / w);
-  const cw = Math.max(2, Math.round(w * s)), ch = Math.max(2, Math.round(h * s));
+  const pw = parte[2] - parte[0], ph = parte[3] - parte[1];
+  const cw = Math.max(2, Math.round(w * s * pw)), ch = Math.max(2, Math.round(h * s * ph));
   if (PONTE.width !== cw || PONTE.height !== ch) { PONTE.width = cw; PONTE.height = ch; }
   const c = PONTE.getContext('2d');
   if (!c) return fonte;
   c.globalCompositeOperation = 'copy';
-  try { c.drawImage(fonte, 0, 0, cw, ch); } catch { return fonte; }
+  try { c.drawImage(fonte, w * parte[0], h * parte[1], w * pw, h * ph, 0, 0, cw, ch); } catch { return fonte; }
   return PONTE;
 }
 type Parte = [number, number, number, number];
@@ -370,7 +375,7 @@ export function desenharEfeito(ctx: CanvasRenderingContext2D, c: CamadaEfeito, t
   if (emp && !recortado) return; // sem WebGL o efeito empilhado não aparece (nunca a máscara à mostra)
   // (o recorte é feito no tamanho em que o efeito APARECE na tela — o efeito pequeno do preço custa pouco no tablet)
   // F-350: o vídeo passa pela ponte antes da mistura — no iPhone, sem ela, o preto da filmagem cobria o fundo da arte
-  const fonte = recortado ?? (precisaDePonte(q.fonte) ? pelaPonte(q.fonte, q.w, q.h, tamanhoNaTela) : q.fonte);
+  const fonte = recortado ?? (precisaDePonte(q.fonte) ? pelaPonte(q.fonte, q.w, q.h, tamanhoNaTela, parte) : q.fonte);
   ctx.save();
   ctx.beginPath(); ctx.rect(-c.w / 2, -c.h / 2, c.w, c.h); ctx.clip();
   ctx.globalCompositeOperation = modo === 'clara' ? 'screen' : recortado ? 'source-over' : ((modo === 'chave' ? 'screen' : modo) as GlobalCompositeOperation);
@@ -378,7 +383,7 @@ export function desenharEfeito(ctx: CanvasRenderingContext2D, c: CamadaEfeito, t
   if (c.espelhar) ctx.scale(-1, 1);
   // F-445: o fogo denso (troca do modelo de fogo) é pintado 2-3 vezes: a labareda fica opaca e cobre o texto, como na referência
   for (let i = 0, n = recortado ? Math.max(1, Math.min(4, Math.round(c.densa ?? 1))) : 1; i < n; i++) {
-    if (recortado) ctx.drawImage(fonte, -dw / 2 + dw * parte[0], y0 + dh * parte[1], dw * (parte[2] - parte[0]), dh * (parte[3] - parte[1]));
+    if (fonte !== q.fonte) ctx.drawImage(fonte, -dw / 2 + dw * parte[0], y0 + dh * parte[1], dw * (parte[2] - parte[0]), dh * (parte[3] - parte[1]));
     else ctx.drawImage(fonte, -dw / 2, y0, dw, dh);
   }
   ctx.restore();

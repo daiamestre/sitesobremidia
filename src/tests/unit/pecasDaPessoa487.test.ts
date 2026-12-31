@@ -61,7 +61,10 @@ describe('uma só logo da loja por cena', () => {
 describe('balão padrão e balões dos modelos novos', () => {
   for (const e of ESTILOS_DOS_CONCORRENTES) it(e.id, () => {
     const sem = (p: ReturnType<typeof montar>) => JSON.stringify(p).replace(/"id":"[^"]*"/g, '');
-    expect(sem(montar(e.id, '9:16', 'AAA', null as never))).toBe(sem(montar(e.id, '9:16', 'AAA', e.balao as never)));
+    // F-531: o balão que veio do modelo (sem a marca da pessoa) não muda a cena; o de mesmo nome escolhido por ela entra como escolhido
+    const doModelo = opcoes('AAA', e.id, '9:16', null as never);
+    doModelo.movimento = { ...doModelo.movimento, balao: e.balao, balaoDaPessoa: undefined };
+    expect(sem(montar(e.id, '9:16', 'AAA', null as never))).toBe(sem(projetoNoModelo(e.id, produtos as never, '9:16', doModelo, 'mercado')));
     for (const [b, marca] of [['circulo-preto', '"aroDentro":"#ff2b2b"'], ['etiqueta-preta', '"formato":"etiqueta"'], ['placa-natal', '"placa":"/studio/palco/placa-natal']] as const)
       if (b !== e.balao) expect(JSON.stringify(montar(e.id, '9:16', 'AAA', b)), b).toContain(marca);
   });

@@ -10,8 +10,9 @@ const NOMES = ['Branco', 'Preto', 'Amarelo', 'Vermelho', 'Laranja', 'Verde', 'Az
 const TEXTOS = ['frase-inicio', 'frase-fim', 'nome', 'preco', 'ofertas', 'faixa', 'letreiro', 'fita', 'aviso'];
 
 /** F-505 e F-506 (pedido do dono): a edição do texto tocado na prévia abre embaixo dela, com texto, tamanho, largura, posição e cor */
-export function EdicaoDoElemento({ grupo, estilo, aoEstilo, impacto, segmento, loja, aoImpacto, textoDaFaixa, aoTextoDaFaixa, mexido, aoVoltar, aoFechar }: {
+export function EdicaoDoElemento({ frases, grupo, estilo, aoEstilo, impacto, segmento, loja, aoImpacto, textoDaFaixa, aoTextoDaFaixa, mexido, aoVoltar, aoFechar }: {
   grupo: string; estilo: EstiloDoElemento; aoEstilo: (e: EstiloDoElemento | null) => void;
+  /** F-529: o que sai no vídeo com o campo vazio */ frases?: { textoAbertura: string; textoFechamento: string };
   impacto?: ImpactoDoPalco; segmento: Parameters<typeof impactoResolvido>[1]; loja: string; aoImpacto: (m: Partial<ImpactoDoPalco>) => void;
   textoDaFaixa: string; aoTextoDaFaixa: (v: string) => void; mexido: boolean; aoVoltar: () => void; aoFechar: () => void;
 }) {
@@ -27,9 +28,9 @@ export function EdicaoDoElemento({ grupo, estilo, aoEstilo, impacto, segmento, l
         <p className="truncate text-sm font-semibold text-white">{nomeDoGrupo(grupo)}</p>
         <button type="button" aria-label="Fechar edição" onClick={aoFechar} className="grid h-9 w-9 shrink-0 place-items-center rounded-md bg-white/10 text-white"><X className="h-4 w-4" /></button>
       </div>
-      {base === 'frase-inicio' && <CampoDaFrase titulo="Texto" idTeste="edicao-frase" valor={impacto?.textoAbertura ?? ''} sugestao={i.textoAbertura} ajuste={i.ajusteAbertura}
+      {base === 'frase-inicio' && <CampoDaFrase titulo="Texto" idTeste="edicao-frase" valor={impacto?.textoAbertura ?? ''} sugestao={(frases ?? i).textoAbertura} ajuste={i.ajusteAbertura}
         aoTexto={(v) => aoImpacto({ textoAbertura: v })} aoAjuste={(a) => aoImpacto({ ajusteAbertura: a })} />}
-      {base === 'frase-fim' && <CampoDaFrase titulo="Texto" idTeste="edicao-frase" valor={impacto?.textoFechamento ?? ''} sugestao={i.textoFechamento} ajuste={i.ajusteFechamento}
+      {base === 'frase-fim' && <CampoDaFrase titulo="Texto" idTeste="edicao-frase" valor={impacto?.textoFechamento ?? ''} sugestao={(frases ?? i).textoFechamento} ajuste={i.ajusteFechamento}
         aoTexto={(v) => aoImpacto({ textoFechamento: v })} aoAjuste={(a) => aoImpacto({ ajusteFechamento: a })} />}
       {base === 'faixa' && <input value={textoDaFaixa} maxLength={60} placeholder="Alerta de Ofertas" aria-label="Texto da faixa amarela" data-testid="edicao-texto-faixa" onChange={(e) => aoTextoDaFaixa(e.target.value)}
         className="h-10 w-full rounded-lg border border-white/10 bg-black/30 px-2.5 text-base text-white" />}

@@ -1,4 +1,4 @@
-import type { Camada } from '../documento';
+import { type Camada, type Documento } from '../documento';
 import { ESTILOS_DE_BALAO, type CoresDaEtiqueta } from '../palco';
 import type { ProjetoDeVideo } from './linha';
 
@@ -49,4 +49,48 @@ export function comBalaoDaPessoa(p: ProjetoDeVideo, balao: string | undefined | 
       };
     }),
   };
+}
+
+/** as peças soltas que formam o balão da Oferta Relâmpago (ela não usa um selo) */
+const PECAS_DO_PRECO = /^(Cifrão|Preço|Centavos|Base da unidade|Placa da unidade|Unidade|Preço antigo|Risco.*|Placa do preço antigo|Preço de)$/;
+const LADO = { w: 1920, h: 1080, folga: 50 };
+
+/** o pedaço da tela que a peça ocupa de verdade: a caixa do texto é bem maior que as letras */
+function espacoDaPeca(c: Camada): Lugar {
+  if (c.tipo !== 'texto') return { x: c.x, y: c.y, w: c.w, h: c.h };
+  const letras = Math.max(...c.texto.split('\n').map((l) => [...l].reduce((s, x) => s + (/[.,:]/.test(x) ? 0.3 : 0.62), 0)));
+  const w = Math.min(c.w, letras * c.tamanho * ((c as { esticaX?: number }).esticaX ?? 1));
+  const x = c.alinhamento === 'left' ? c.x : c.alinhamento === 'right' ? c.x + c.w - w : c.x + (c.w - w) / 2;
+  return { x, y: c.y, w, h: c.h };
+}
+
+/** a peça maior ou menor, com tudo o que mede em pixels acompanhando */
+function redimensionar(c: Camada, k: number, dx: number, dy: number): Camada {
+  const n = { ...c, x: c.x * k + dx, y: c.y * k + dy, w: c.w * k, h: c.h * k, animacao: undefined } as unknown as Record<string, unknown>;
+  for (const m of ['tamanho', 'raio', 'espacamento']) if (typeof n[m] === 'number') n[m] = (n[m] as number) * k;
+  const s = n.sombra as { desfoque: number; dx: number; dy: number } | null | undefined;
+  if (s && typeof s === 'object') n.sombra = { ...s, desfoque: s.desfoque * k, dx: s.dx * k, dy: s.dy * k };
+  for (const m of ['borda', 'contorno']) {
+    const b = n[m] as { largura?: number } | null | undefined;
+    if (b && typeof b === 'object' && typeof b.largura === 'number') n[m] = { ...b, largura: b.largura * k };
+  }
+  return n as unknown as Camada;
+}
+
+/** F-531 (pedido do dono): só o balão de preço que ESTE vídeo desenha, sem fundo atrás, para o cartão do passo a passo */
+export function docDoBalaoDoProjeto(p: ProjetoDeVideo): Documento | null {
+  for (const clipe of p.clipes) {
+    const camadas = (clipe.documento?.camadas ?? []).filter((c) => c.visivel);
+    const selo = camadas.find((c) => c.tipo === 'selo' && /^Preço( \d+)?$/.test(c.nome));
+    const pecas = selo ? camadas.filter((c) => c === selo || PLACAS_DO_MODELO.has(c.nome))
+      : camadas.some((c) => c.nome === 'Preço') ? camadas.filter((c) => PECAS_DO_PRECO.test(c.nome)) : [];
+    if (!pecas.length) continue;
+    const l = pecas.map(espacoDaPeca);
+    const x = Math.min(...l.map((b) => b.x)), y = Math.min(...l.map((b) => b.y));
+    const w = Math.max(...l.map((b) => b.x + b.w)) - x, h = Math.max(...l.map((b) => b.y + b.h)) - y;
+    const k = Math.min((LADO.w - 2 * LADO.folga) / w, (LADO.h - 2 * LADO.folga) / h);
+    const dx = (LADO.w - w * k) / 2 - x * k, dy = (LADO.h - h * k) / 2 - y * k;
+    return { versao: 2, formato: '16:9', fundo: 'transparent', camadas: pecas.map((c) => redimensionar(c, k, dx, dy)) };
+  }
+  return null;
 }

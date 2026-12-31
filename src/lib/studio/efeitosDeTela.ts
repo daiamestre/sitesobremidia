@@ -159,7 +159,7 @@ function montarMosaico(W: number, H: number) {
 }
 
 /** aplica os efeitos de tela sobre o que já está desenhado em `ctx` (chamar no FIM do quadro) */
-export function aplicarEfeitosDeTela(ctx: CanvasRenderingContext2D, lista: EfeitoDeTela[] | null | undefined, t: number) {
+export function aplicarEfeitosDeTela(ctx: CanvasRenderingContext2D, lista: EfeitoDeTela[] | null | undefined, t: number, leve = false) {
   if (!lista?.length) return;
   const p = poseDaTela(lista, t);
   if (!p) return;
@@ -189,10 +189,10 @@ export function aplicarEfeitosDeTela(ctx: CanvasRenderingContext2D, lista: Efeit
   ctx.clearRect(0, 0, W, H);
   // rastro de movimento: média de cópias ao longo do caminho (a primeira inteira, as outras pesando 1/(i+1))
   // imersão: as cópias maiores vêm primeiro (cobrem a tela inteira, nunca aparece borda) e as menores por cima = túnel de zoom
-  const n = p.giroRastro > 0.01 ? 9 : p.rastroX + p.rastroY > 0.002 || p.zoomRastro > 0.002 ? 6 : 1;
+  const n = p.giroRastro > 0.01 ? (leve ? 5 : 9) : p.rastroX + p.rastroY > 0.002 || p.zoomRastro > 0.002 ? (leve ? 4 : 6) : 1;
   for (let i = 0; i < n; i++) {
     const s = n > 1 ? i / (n - 1) - 0.5 : 0;
-    const z = zoom * (1 + (n - 1 - i) * p.zoomRastro);
+    const z = zoom * (1 + (n > 1 ? ((n - 1 - i) / (n - 1)) * (p.giroRastro > 0.01 ? 8 : 5) : 0) * p.zoomRastro);
     copia(s * p.rastroX * Math.sign(p.dx || 1), s * p.rastroY * Math.sign(p.dy || 1), z, 1 / (i + 1), s * p.giroRastro);
   }
   if (p.fantasma > 0.001) { copia(p.fantasma, p.fantasma * 0.4, zoom * (1 + p.fantasma), 0.45); copia(-p.fantasma, -p.fantasma * 0.3, zoom, 0.3); }
@@ -201,7 +201,7 @@ export function aplicarEfeitosDeTela(ctx: CanvasRenderingContext2D, lista: Efeit
   if (p.ondular > 0.002) {
     r.setTransform(1, 0, 0, 1, 0, 0); r.clearRect(0, 0, W, H); r.drawImage(cv, 0, 0);
     ctx.globalAlpha = 1; ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.clearRect(0, 0, W, H);
-    const fx = Math.max(2, Math.round(H / 240)), a = p.ondular * W, k2 = 1 + (2 * a) / W;
+    const fx = Math.max(2, Math.round(H / (leve ? 96 : 240))), a = p.ondular * W, k2 = 1 + (2 * a) / W;
     for (let y = 0; y < H; y += fx) {
       const o = a * Math.sin((y / H) * Math.PI * 7 + t * 9);
       ctx.drawImage(reserva!, 0, y, W, fx, o - a, y, W * k2, fx);
@@ -211,7 +211,8 @@ export function aplicarEfeitosDeTela(ctx: CanvasRenderingContext2D, lista: Efeit
   if (p.calor > 0.01) {
     r.setTransform(1, 0, 0, 1, 0, 0); r.clearRect(0, 0, W, H); r.drawImage(cv, 0, 0);
     ctx.globalAlpha = 1; ctx.setTransform(1, 0, 0, 1, 0, 0);
-    const fx = Math.max(2, Math.round(H / 480)), a = 0.011 * W * Math.min(1.5, p.calor), cresce = 1 + (4 * a) / W;
+    // F-526: na prévia as faixas são mais largas (240 faixas por quadro travavam o fogo no celular); o vídeo final usa as finas
+    const fx = Math.max(2, Math.round(H / (leve ? 96 : 480))), a = 0.011 * W * Math.min(1.5, p.calor), cresce = 1 + (4 * a) / W;
     for (let y = 0; y < H; y += fx) {
       const v = y / H;
       const o = a * (0.6 * Math.sin(v * 61 - t * 14) + 0.3 * Math.sin(v * 137 + t * 9.3) + 0.25 * Math.sin(v * 23 - t * 5.1));

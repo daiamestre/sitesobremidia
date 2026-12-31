@@ -166,9 +166,13 @@ export function lerLista(texto: string): ProdutoTabloide[] {
 /** Junta a lista nova com a que já existia: quem já tinha foto/observação mantém. */
 export function mesclarListas(antiga: ProdutoTabloide[], nova: ProdutoTabloide[]): ProdutoTabloide[] {
   const porNome = new Map(antiga.map((p) => [chaveDoProduto(p.nome), p]));
+  const usados = new Set<string>();
   return nova.map((p) => {
     const velho = porNome.get(chaveDoProduto(p.nome));
-    return velho ? { ...p, id: velho.id, imagem: velho.imagem, obs: velho.obs, unidade: p.unidade ?? velho.unidade } : p;
+    if (!velho) return p;
+    const id = usados.has(velho.id) ? p.id : velho.id;
+    usados.add(velho.id);
+    return { ...p, id, imagem: velho.imagem, imagensExtras: velho.imagensExtras, codigo: p.codigo ?? velho.codigo, obs: velho.obs, unidade: p.unidade ?? velho.unidade };
   });
 }
 

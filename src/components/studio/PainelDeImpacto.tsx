@@ -139,7 +139,8 @@ export function PainelDeImpacto({ impacto, segmento, loja, aoMudar, compacto = f
               <p className="flex flex-1 items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-[#B04DFF]"><Sparkles className="h-3.5 w-3.5" />Abertura e fechamento</p>
               <Chave ligado={i.vinhetas} aoMudar={(v) => mudar({ vinhetas: v })} rotulo="Abertura e fechamento" testid="impacto-vinhetas" />
             </div>
-            {i.vinhetas && !semCampanha && <ComecoDoVideo impacto={impacto} segmento={segmento} loja={loja} aoMudar={aoMudar} />}
+            {i.vinhetas && !semCampanha && <><ComecoDoVideo impacto={impacto} segmento={segmento} loja={loja} aoMudar={aoMudar} /><FimDoVideo impacto={impacto} segmento={segmento} loja={loja} aoMudar={aoMudar} /></>}
+            <CapsulaDeOferta impacto={impacto} segmento={segmento} loja={loja} aoMudar={aoMudar} />
             {i.vinhetas && <FrasesDoVideo impacto={impacto} segmento={segmento} loja={loja} aoMudar={aoMudar} previa={previaDaFrase} aoEditar={aoEditarFrase} />}
           </section>
         </>
@@ -197,7 +198,7 @@ export function ComecoDoVideo({ impacto, segmento, loja, aoMudar }: { impacto: I
 /** F-368 (pedido do dono): no FIM o vídeo fecha com a logo de OFERTAS (padrão) ou com a MINHA logo (loja); a outra fica no canto */
 export function FimDoVideo({ impacto, segmento, loja, aoMudar }: { impacto: ImpactoDoPalco | undefined; segmento: SegmentoDoStudio; loja: string; aoMudar: (mudou: Partial<ImpactoDoPalco>) => void }) {
   const i = impactoResolvido(impacto, segmento, loja);
-  const opcoes = [['ofertas', 'Logo de ofertas'], ['loja', 'Minha logo']] as const;
+  const opcoes = [['ofertas', 'Logo da promoção'], ['loja', 'Minha logo']] as const;
   return (
     <div className="space-y-1.5" data-testid="impacto-fim">
       <p className="text-[11px] text-slate-300">O vídeo termina com</p>
@@ -210,6 +211,24 @@ export function FimDoVideo({ impacto, segmento, loja, aoMudar }: { impacto: Impa
     </div>
   );
 }
+
+/** F-382/F-528 (pedido do dono): a CÁPSULA DE OFERTA fica logo abaixo da logo do fim; nome livre e a cápsula cresce com ele */
+export function CapsulaDeOferta({ impacto, segmento, loja, aoMudar }: { impacto: ImpactoDoPalco | undefined; segmento: SegmentoDoStudio; loja: string; aoMudar: (mudou: Partial<ImpactoDoPalco>) => void }) {
+  const i = impactoResolvido(impacto, segmento, loja);
+  return (
+    <div className="space-y-1.5" data-testid="cartao-capsula">
+      <label className="flex min-h-10 items-center gap-2 text-[11px] text-slate-300">
+        <input type="checkbox" checked={i.capsula} onChange={(e) => aoMudar({ capsula: e.target.checked })} className="h-4 w-4 accent-[#FFD400]" data-testid="impacto-capsula" />
+        Cápsula de oferta
+      </label>
+      {i.capsula && (
+        <input type="text" aria-label="Texto da cápsula" maxLength={MAXIMO_DA_CAPSULA} value={impacto?.textoCapsula ?? ''} placeholder="OFERTAS" onChange={(e) => aoMudar({ textoCapsula: e.target.value })} data-testid="impacto-texto-capsula"
+          className="h-11 w-full rounded-xl border border-white/10 bg-black/30 px-3 text-base font-bold uppercase text-white placeholder:text-slate-500 focus:border-[#B04DFF] focus:outline-none" />
+      )}
+    </div>
+  );
+}
+const MAXIMO_DA_CAPSULA = 40;
 
 /** F-487 (pedido do dono): os textos ficam recolhidos atrás de dois botões; abre um, ajusta, recolhe */
 function Recolhivel({ titulo, idTeste, children }: { titulo: string; idTeste: string; children: ReactNode }) {
@@ -226,7 +245,7 @@ function Recolhivel({ titulo, idTeste, children }: { titulo: string; idTeste: st
   );
 }
 
-export function FrasesDoVideo({ impacto, segmento, loja, aoMudar, previa, aoEditar, noInicio, noFim, soDoModelo = false, corTema, corBotao }: { /** F-497: cores do fundo escolhido, para a letra da lista sair igual à do vídeo */ corTema?: string; corBotao?: string; /** F-489: o modelo tem os textos dele (Oferta Relâmpago) e não usa a letra 3D: só aparece o que muda o vídeo */ soDoModelo?: boolean; noInicio?: ReactNode; noFim?: ReactNode; impacto: ImpactoDoPalco | undefined; segmento: SegmentoDoStudio; loja: string; aoMudar: (mudou: Partial<ImpactoDoPalco>) => void; previa?: ReactNode; aoEditar?: (q: QualFrase) => void }) {
+export function FrasesDoVideo({ frases, impacto, segmento, loja, aoMudar, previa, aoEditar, noInicio, noFim, soDoModelo = false, corTema, corBotao }: { /** F-529: o que sai no vídeo com o campo vazio */ frases?: { textoAbertura: string; textoFechamento: string }; /** F-497: cores do fundo escolhido, para a letra da lista sair igual à do vídeo */ corTema?: string; corBotao?: string; /** F-489: o modelo tem os textos dele (Oferta Relâmpago) e não usa a letra 3D: só aparece o que muda o vídeo */ soDoModelo?: boolean; noInicio?: ReactNode; noFim?: ReactNode; impacto: ImpactoDoPalco | undefined; segmento: SegmentoDoStudio; loja: string; aoMudar: (mudou: Partial<ImpactoDoPalco>) => void; previa?: ReactNode; aoEditar?: (q: QualFrase) => void }) {
   const i = impactoResolvido(impacto, segmento, loja);
   const [listaAberta, setListaAberta] = useState(false);
   const campo = 'mt-1 w-full resize-none rounded-xl border border-white/10 bg-black/30 px-3 py-2 text-base font-bold uppercase text-white placeholder:text-slate-500 focus:border-[#B04DFF] focus:outline-none';
@@ -269,21 +288,9 @@ export function FrasesDoVideo({ impacto, segmento, loja, aoMudar, previa, aoEdit
         </>)}
       </div>
       {sel && (<>
-        <CampoDaFrase titulo="Texto do início" valor={impacto?.textoAbertura ?? ''} sugestao={i.textoAbertura} ajuste={i.ajusteAbertura} idTeste="assistente-frase-inicio"
+        <CampoDaFrase titulo="Texto do início" valor={impacto?.textoAbertura ?? ''} sugestao={(frases ?? i).textoAbertura} ajuste={i.ajusteAbertura} idTeste="assistente-frase-inicio"
           aoTexto={(v) => aoMudar({ textoAbertura: v })} aoAjuste={(a) => aoMudar({ ajusteAbertura: a })} aoTocar={() => aoEditar?.('abertura')} />
       </>)}
-      {/* F-382 (pedido do dono): CÁPSULA "OFERTAS" — liga/desliga e texto próprio (a cápsula alarga sozinha) */}
-      <div className="space-y-1.5 rounded-xl border border-white/10 bg-black/20 p-2" data-testid="cartao-capsula">
-        <label className="flex min-h-11 items-center gap-2 text-sm font-semibold text-white">
-          <input type="checkbox" checked={i.capsula} onChange={(e) => aoMudar({ capsula: e.target.checked })} className="h-4 w-4 accent-[#FFD400]" data-testid="impacto-capsula" />
-          Mostrar a cápsula de ofertas
-        </label>
-        {i.capsula && (
-          <label className="block text-xs text-slate-300">Texto da cápsula
-            <input type="text" maxLength={24} value={impacto?.textoCapsula ?? ''} placeholder="OFERTAS" onChange={(e) => aoMudar({ textoCapsula: e.target.value })} data-testid="impacto-texto-capsula" className={cn(campo, 'h-11')} />
-          </label>
-        )}
-      </div>
       {sel && (<>
         {/* F-382: cores do texto 1 (nome da loja) e do texto 2 — vêm na cor padrão do segmento */}
         <div className="space-y-1.5 rounded-xl border border-white/10 bg-black/20 p-2" data-testid="cartao-cores-do-texto">
@@ -311,7 +318,7 @@ export function FrasesDoVideo({ impacto, segmento, loja, aoMudar, previa, aoEdit
       <Recolhivel titulo="Texto de finalização" idTeste="textos-de-fim">
       {noFim}
       {sel ? (<>
-        <CampoDaFrase titulo="Texto do fim" valor={impacto?.textoFechamento ?? ''} sugestao={i.textoFechamento} ajuste={i.ajusteFechamento} idTeste="assistente-frase-fim"
+        <CampoDaFrase titulo="Texto do fim" valor={impacto?.textoFechamento ?? ''} sugestao={(frases ?? i).textoFechamento} ajuste={i.ajusteFechamento} idTeste="assistente-frase-fim"
           aoTexto={(v) => aoMudar({ textoFechamento: v })} aoAjuste={(a) => aoMudar({ ajusteFechamento: a })} aoTocar={() => aoEditar?.('fechamento')} />
       </>) : <p className="text-[11px] text-slate-400">Escolha antes um modelo de texto.</p>}
       </Recolhivel>

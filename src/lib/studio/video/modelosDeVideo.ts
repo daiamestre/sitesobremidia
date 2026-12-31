@@ -10,7 +10,7 @@ import { capaDoEncarte, capaDoPalco, capaEmVideo, chaveDaCapaDoModelo, type Capa
 import { documentoDoEncarteOficial, encartesDoSegmento, formatosDoEncarte } from '../encartesOficiais';
 import type { LogoDaPasta } from '../logos';
 import { LOGOS_DE_PROMOCAO } from '../logosDePromocao';
-import { DURACAO_DA_SUBIDA, SONS, type ImpactoDoPalco, type SomNoVideo } from '../impacto';
+import { DURACAO_DA_SUBIDA, SONS, impactoResolvido, type ImpactoDoPalco, type SomNoVideo } from '../impacto';
 import { avisoLegal, EFEITOS_DO_PALCO, fundoServeNoFormato, fundosDoSegmento, projetoDoCarrossel, type EstiloDeBalao, type MovimentoDoPalco, type OpcoesDoPalco, type ProdutoNoPalco, type SegmentoDoStudio } from '../palco';
 import type { EfeitoDeTela } from '../efeitosDeTela';
 import { duracaoDoClipe, inicios, transicaoEntre, type ProjetoDeVideo, type TipoDeTransicao } from './linha';
@@ -514,7 +514,8 @@ function comAberturaDoEstilo(p: ProjetoDeVideo, estilo: TrocaDeImpacto, formato:
     );
     // a frase prata aparece com os carrinhos saindo (por cima deles, nada a cobre)
     // na referência a frase fica um pouco mais alta (centro a ~55% da tela) e à vista até o fogo cobrir aos ~5,9 s
-    if (frase) novaFrase = { ...frase, w: Math.round(frase.w * (naTv ? 1.25 : 0.95)), x: Math.round(naTv ? (W - frase.w * 1.25) / 2 : frase.x + frase.w * 0.025), y: Math.round(H * (naTv ? 0.74 : 0.555) - frase.h / 2), animacao: ani('chegar-gigante', tCarros + 0.06, 0.15, 'pulsar') };
+    if (frase) novaFrase = { ...frase, w: Math.round(frase.w * (naTv ? 1.25 : 0.95)), x: Math.round(naTv ? (W - frase.w * 1.25) / 2 : frase.x + frase.w * 0.025), // F-529: em pé, sem a logo do cliente, a logo da promoção fica na tela até 0,60 da altura: o nome da loja vem abaixo dela
+      y: !naTv && !logoDoCliente ? Math.round(H * 0.605) : Math.round(H * (naTv ? 0.74 : 0.555) - frase.h / 2), animacao: ani('chegar-gigante', tCarros + 0.06, 0.15, 'pulsar') };
     batidaDaFrase = tCarros + 0.21;
     // a abertura cresce até o tempo da referência (a troca para os produtos é aos ~5,8 s)
     if (logoDoCliente) duracaoMinima0 = 6.15;
@@ -1161,7 +1162,7 @@ export function comPadraoDoMotor(p: ProjetoDeVideo, troca: TrocaDeImpacto, forma
         return [{ ...x, texto, acimaDoProduto: false, caber: true, tamanho: Math.round(Math.min(H * 0.034, w / (Math.max(1, texto.length) * 0.58))), ...centro(meio, H * 0.272, w, H * 0.05) }];
       }
       if (x.nome === 'Logo do palco') { const e = Math.min((W * (deitado ? 0.27 : 0.92)) / x.w, (H * (deitado ? (precoNaFrente && troca === 'fogo' ? 0.42 : 0.32) : 0.24)) / x.h); return [{ ...x, ...centro(coluna, H * 0.018, x.w * e, x.h * e) }]; }
-      if (x.nome === 'Botão') return [{ ...x, x: Math.round((precoNaFrente ? meio : coluna) - x.w / 2), y: Math.round(H * (deitado && !precoNaFrente ? 0.83 : 0.875)) }];
+      if (x.nome === 'Botão') return [{ ...x, x: Math.round(Math.max(W * 0.02, Math.min(W * 0.98 - x.w, (precoNaFrente ? meio : coluna) - x.w / 2))), y: Math.round(H * (deitado && !precoNaFrente ? 0.83 : 0.875)) }];
       return [x];
     });
     if (deitado) for (const x of lista) if (x.nome === 'Logo do estabelecimento') Object.assign(x, centro(W * 0.135, H * 0.03, W * 0.22, H * 0.2));
@@ -1282,17 +1283,25 @@ export const amostraDoModelo = (id: string, formato: FormatoDoc = '9:16', segmen
   const h = formato === '16:9' ? '-h' : ''; return { video: `/studio/amostras/${id}${h}.mp4`, poster: `/studio/amostras/${id}${h}.jpg` }; };
 /** os efeitos que cada modelo decide (o resto do impacto — trilha, sons, frases, ajustes — continua o da pessoa) */
 const CHAVES_DO_MODELO = [...new Set(ESTILOS_DOS_CONCORRENTES.flatMap((e) => Object.keys(e.impacto)))] as (keyof ImpactoDoPalco)[];
+/** F-531: balão guardado sem a marca da pessoa é sobra de um modelo: volta a ser o do modelo em uso. `antigo` = rascunho
+ *  salvo antes da marca existir: ali, balão diferente do modelo só pode ter sido escolhido pela pessoa. */
+export function comBalaoCerto(m: MovimentoDoPalco, modelo?: string | null, antigo = false): MovimentoDoPalco {
+  if (!m.balao || m.balaoDaPessoa) return m;
+  const doModelo = estiloDoModelo(modelo)?.balao;
+  if (antigo && m.balao !== doModelo) return { ...m, balaoDaPessoa: true };
+  return { ...m, balao: doModelo };
+}
 /** o movimento no jeito do modelo; `antes` = como estava no Impacto Animado (para voltar a ele) */
 export function movimentoDoModelo(id: string | null, atual: MovimentoDoPalco, antes: MovimentoDoPalco, daPessoa?: EscolhasDaPessoa): MovimentoDoPalco {
   const novo = aplicarModelo(id, atual, antes);
   if (!daPessoa) return novo;
   // F-467: o modelo só troca o que veio de outro modelo; balão e estilo de texto da pessoa ficam
   const anterior = estiloDoModelo(daPessoa.anterior);
-  const balaoDaPessoa = atual.balao && (daPessoa.balao || atual.balao !== anterior?.balao);
+  const balaoDaPessoa = atual.balao && (atual.balaoDaPessoa || daPessoa.balao || atual.balao !== anterior?.balao);
   const textoDaPessoa = (['modeloDeTexto', 'fonteDoTexto'] as const).filter((k) => atual.impacto?.[k] !== undefined && (daPessoa.texto || atual.impacto[k] !== anterior?.impacto[k]));
   const impacto = { ...novo.impacto } as Record<string, unknown>;
   for (const k of textoDaPessoa) impacto[k] = atual.impacto![k];
-  return { ...novo, ...(balaoDaPessoa ? { balao: atual.balao } : {}), impacto: impacto as ImpactoDoPalco };
+  return { ...novo, balao: balaoDaPessoa ? atual.balao : !estiloDoModelo(id) && antes.balaoDaPessoa ? undefined : novo.balao, balaoDaPessoa: balaoDaPessoa ? true : undefined, impacto: impacto as ImpactoDoPalco };
 }
 function aplicarModelo(id: string | null, atual: MovimentoDoPalco, antes: MovimentoDoPalco): MovimentoDoPalco {
   const e = estiloDoModelo(id);
@@ -1329,6 +1338,13 @@ function pecasNoLugar(p: ProjetoDeVideo): ProjetoDeVideo {
     return { ...c, documento: { ...c.documento, camadas: camadas.map((x): Camada => daEstrela.includes(x.nome) ? { ...x, acompanhaProdutoLargo: true } : x) } };
   }) };
 }
+/** F-529 (pedido do dono): o texto que o campo mostra é o que sai no vídeo. Com o nome do estabelecimento, ele é o padrão do
+ *  início e do fim ("LOJA / OFERTAS IMPERDÍVEIS"); sem nome, vale a frase do modelo; o que a pessoa digitar vence sempre. */
+export function frasesPadrao(id: string | null, pasta: SegmentoDoStudio, loja = ''): { textoAbertura: string; textoFechamento: string } {
+  const e = estiloDoModelo(id), daLoja = impactoResolvido(undefined, pasta, loja);
+  if (!e || loja.trim()) return { textoAbertura: daLoja.textoAbertura, textoFechamento: daLoja.textoFechamento };
+  return { textoAbertura: e.frase ?? fraseDoModelo(e.troca, pasta), textoFechamento: fechamentoDoModelo(e.troca, acharSegmento(pasta).chamada) };
+}
 export function projetoNoModelo(id: string | null, produtos: ProdutoNoPalco[], formato: FormatoDoc, opcoes: OpcoesDoPalco, pasta: SegmentoDoStudio): ProjetoDeVideo {
   const e = estiloDoModelo(id);
   if (!e) return comEfeitosDoFundo(projetoDoCarrossel(produtos, formato, opcoes), opcoes.fundo?.id, opcoes.movimento, formato);
@@ -1338,17 +1354,18 @@ export function projetoNoModelo(id: string | null, produtos: ProdutoNoPalco[], f
   // F-449: as trocas de cena são sempre as do modelo (a pessoa não muda o estilo nem as transições)
   // O texto acompanha o modelo e o segmento; o que a pessoa escreveu ou escolheu nunca é trocado.
   const i = opcoes.movimento?.impacto;
+  const padrao = frasesPadrao(id, pasta, opcoes.loja);
   const impacto = i?.modeloDeTexto ? {
     ...i,
     modeloDeTexto: !e.receita && i.modeloDeTexto === e.impacto.modeloDeTexto ? textoDoModelo(e.troca, pasta) : i.modeloDeTexto,
-    textoAbertura: i.textoAbertura?.trim() ? i.textoAbertura : e.frase ?? fraseDoModelo(e.troca, pasta),
-    textoFechamento: i.textoFechamento?.trim() ? i.textoFechamento : fechamentoDoModelo(e.troca, acharSegmento(pasta).chamada),
+    textoAbertura: i.textoAbertura?.trim() ? i.textoAbertura : padrao.textoAbertura,
+    textoFechamento: i.textoFechamento?.trim() ? i.textoFechamento : padrao.textoFechamento,
   } : i;
   const movimento = { ...opcoes.movimento, ...(impacto ? { impacto } : {}), transicao: TROCAS_DE_IMPACTO[e.troca].tipo, transicoes: undefined };
   // F-489: a posição e o tamanho que a pessoa deu a cada elemento valem em cima do arranjo do modelo
   const p = comMedidasDaPessoa({ ...opcoes, movimento, segundos: opcoes.segundos ?? e.segundos }, formato, e.id === ID_OFERTA_RELAMPAGO ? 'relampago' : encarte && opcoes.logoDoPalco && produtos.length ? 'encarte' : 'normal',
     (o) => pecasNoLugar(montarNoEstilo(e, encarte, produtos, formato, o, opcoes.logoDoPalco ?? null, true, pasta)), (o) => projetoDoCarrossel(produtos, formato, o));
-  return { ...comTextosDaPessoa(comBalaoDaPessoa(p, opcoes.movimento?.balao, e.balao), opcoes.textos), estiloTravado: e.nome, ...(e.receita ? { receita: e.receita } : {}) };
+  return { ...comTextosDaPessoa(comBalaoDaPessoa(p, opcoes.movimento?.balao, opcoes.movimento?.balaoDaPessoa ? null : e.balao), opcoes.textos), estiloTravado: e.nome, ...(e.receita ? { receita: e.receita } : {}) };
 }
 /** F-483 (pedido do dono): os textos que a pessoa pode trocar no modelo escolhido, com o texto do modelo de sugestão */
 export function textosDoModelo(id: string | null, produtos: ProdutoNoPalco[], formato: FormatoDoc, opcoes: OpcoesDoPalco, pasta: SegmentoDoStudio): CampoDeTexto[] {

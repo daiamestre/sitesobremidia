@@ -331,6 +331,35 @@ function desenharForma(ctx: CanvasRenderingContext2D, c: CamadaForma) {
   if (c.borda?.largura) { ctx.lineWidth = c.borda.largura; ctx.strokeStyle = c.borda.cor; ctx.stroke(); }
 }
 
+/** F-526: na prévia ao vivo a foto grande (ex.: 1080×1920) é reduzida UMA vez; antes era reduzida de novo a cada quadro e travava. */
+let LEVE = false;
+const REDUZIDAS = new WeakMap<object, Map<number, HTMLCanvasElement>>();
+/** Largura da cópia: degraus de 1,25×, para o zoom não criar uma cópia por quadro; null = a original já serve. */
+export function larguraReduzida(naTela: number, original: number): number | null {
+  if (!(naTela > 0) || !(original > 0)) return null;
+  const l = Math.ceil(64 * 1.25 ** Math.max(0, Math.ceil(Math.log(naTela / 64) / Math.log(1.25) - 1e-6)));
+  return l * 1.3 < original ? l : null;
+}
+function fotoNoTamanho(ctx: CanvasRenderingContext2D, img: HTMLImageElement, dw: number): CanvasImageSource {
+  const m = ctx.getTransform();
+  const l = larguraReduzida(Math.abs(dw) * Math.hypot(m.a, m.b), img.naturalWidth);
+  if (!l) return img;
+  let copias = REDUZIDAS.get(img);
+  if (!copias) REDUZIDAS.set(img, copias = new Map());
+  let tela = copias.get(l);
+  if (!tela) {
+    tela = document.createElement('canvas');
+    tela.width = l; tela.height = Math.max(1, Math.round((l * img.naturalHeight) / img.naturalWidth));
+    const g = tela.getContext('2d');
+    if (!g) return img;
+    g.imageSmoothingQuality = 'high';
+    g.drawImage(img, 0, 0, tela.width, tela.height);
+    copias.set(l, tela);
+    if (copias.size > 6) copias.delete(copias.keys().next().value as number);
+  }
+  return tela;
+}
+
 function desenharImagem(ctx: CanvasRenderingContext2D, c: CamadaImagem, img: HTMLImageElement | undefined, e: number) {
   // F-240: imagem recortada (logo PNG sem fundo, produto) com sombra: a sombra segue o contorno, sem caixa atrás
   const recorte = c.ajuste === 'conter' && !!c.sombra && c.zoom <= 1;
@@ -348,7 +377,8 @@ function desenharImagem(ctx: CanvasRenderingContext2D, c: CamadaImagem, img: HTM
   const dy = gy - c.y - c.h / 2;
   const filtros = [c.brilho !== 100 && `brightness(${c.brilho}%)`, c.contraste !== 100 && `contrast(${c.contraste}%)`, c.saturacao !== 100 && `saturate(${c.saturacao}%)`, !!c.matiz && `hue-rotate(${c.matiz}deg)`, c.desfoque > 0 && `blur(${c.desfoque * e}px)`].filter(Boolean).join(' ');
   if (filtros) ctx.filter = filtros;
-  if (c.espelhar) { ctx.scale(-1, 1); ctx.drawImage(img, -dx - dw, dy, dw, dh); } else ctx.drawImage(img, dx, dy, dw, dh);
+  const foto = LEVE ? fotoNoTamanho(ctx, img, dw) : img;
+  if (c.espelhar) { ctx.scale(-1, 1); ctx.drawImage(foto, -dx - dw, dy, dw, dh); } else ctx.drawImage(foto, dx, dy, dw, dh);
   ctx.filter = 'none';
 }
 
@@ -967,6 +997,7 @@ function realceDoFundo(ctx: CanvasRenderingContext2D, d: Documento, w: number, h
 }
 
 export function desenharDocumento(ctx: CanvasRenderingContext2D, d: Documento, imgs: Imagens, escala = 1, ocultar?: string | null, tempo?: number, rapido = false) {
+  LEVE = rapido;
   const total = duracaoDoVideo(d);
   const { w, h } = TAMANHO_DOC[d.formato];
   ctx.save();
@@ -1015,7 +1046,7 @@ export function desenharDocumento(ctx: CanvasRenderingContext2D, d: Documento, i
   });
   ctx.restore();
   // F-446: efeitos de tela padrão (chacoalhar, puxar, embaçar, zonza, clarão, troca de impacto) sobre o quadro pronto
-  if (tempo !== undefined && d.efeitos?.tela?.length) aplicarEfeitosDeTela(ctx, d.efeitos.tela, tempo);
+  if (tempo !== undefined && d.efeitos?.tela?.length) aplicarEfeitosDeTela(ctx, d.efeitos.tela, tempo, LEVE);
 }
 
 /** PNG em tamanho real (1920×1080 ou 1080×1920). */

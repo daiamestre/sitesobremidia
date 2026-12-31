@@ -55,6 +55,21 @@ describe('traz exatamente o produto descrito', () => {
   });
 });
 
+describe('F-530: a foto é a do produto sozinho, nunca a de um kit', () => {
+  const of = (nome: string): ProdutoOficial => ({ nome, nome_norm: chaveCanonica(nome), imagem_url: `https://x/${encodeURIComponent(nome)}.webp`, credito: 'Imagem oficial Coca-Cola' });
+  const kit = of('Refrigerante Original 2L + Refrigerante Fanta Guaraná 2L Coca-Cola'), coca = of('Refrigerante 2L Coca-Cola'), zero = of('Refrigerante Zero 2L Coca-Cola');
+  it('"Original" acha a Coca comum, não o kit nem a zero', () => {
+    expect(ordenarOficiais('Coca-Cola Original 2L', [kit, zero, coca])[0]?.nome).toBe(coca.nome);
+    expect(produtoExato('Coca-Cola Original 2L', [kit, zero, coca])?.nome).toBe(coca.nome);
+    expect(produtoExato('Coca-Cola Original 2L', [kit])).toBeNull();
+  });
+  it('quem tem a palavra "original" vem antes; quem pede o kit recebe o kit', () => {
+    const orig = of('Refrigerante Original 2L Coca-Cola');
+    expect(ordenarOficiais('Coca-Cola Original 2L', [coca, orig])[0].nome).toBe(orig.nome);
+    expect(ordenarOficiais('Coca-Cola 2L + Fanta Guaraná 2L', [kit])).toHaveLength(1);
+  });
+});
+
 describe('o caminho no sistema', () => {
   const i = fs.readFileSync('src/lib/tabloide/imagens.ts', 'utf8');
   it('a imagem da marca vem antes das fontes externas; só a escolha do anunciante vale mais', () => {

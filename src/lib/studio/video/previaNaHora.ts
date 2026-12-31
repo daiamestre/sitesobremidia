@@ -30,6 +30,7 @@ export async function trocarAoVivo(p: ProjetoDeVideo, chave: string, base: strin
   if (atual?.chave === chave && atual.base === base) return atual;
   const tela = document.createElement('canvas');
   const motor = new MotorDeVideo(tela);
+  motor.leve = true;
   // sem som aqui: o som toca no vídeo gerado
   const tudo = motor.definir({ ...p, audios: [], sons: [] }).then(() => motor.aguardarMidias(6000)).catch(() => undefined);
   // F-524: a prévia abre assim que a cena de entrada está pronta; as outras cenas terminam de chegar enquanto ela toca

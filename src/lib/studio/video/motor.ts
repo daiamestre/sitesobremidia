@@ -120,6 +120,8 @@ export class MotorDeVideo {
   private raf = 0;
   private t0 = 0;
   private exportando = false;
+  /** F-526: prévia ao vivo — cada peça é pintada uma vez e reaproveitada nos quadros seguintes. A exportação nunca usa. */
+  leve = false;
   private ultimoDesenho = 0;
   tempo = 0;
   tocando = false;
@@ -375,7 +377,7 @@ export class MotorDeVideo {
         const k = this.escala;
         if (a.tela.width !== Math.round(t.w * k)) { a.tela.width = Math.round(t.w * k); a.tela.height = Math.round(t.h * k); }
         const actx = a.tela.getContext('2d');
-        if (actx) { desenharDocumento(actx, a.doc, a.imgs, k, null, q.local); fonte = a.tela; mw = t.w; mh = t.h; }
+        if (actx) { desenharDocumento(actx, a.doc, a.imgs, k, null, q.local, this.leve); fonte = a.tela; mw = t.w; mh = t.h; }
       }
     }
     ctx.save();

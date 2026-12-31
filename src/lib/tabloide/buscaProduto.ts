@@ -40,6 +40,10 @@ const VARIANTES = new Set(['po', 'condensado', 'evaporado', 'soluvel', 'capsula'
   'lavanda', 'floral', 'primavera', 'jasmim', 'eucalipto', 'alecrim', 'talco', 'brisa', 'citrus', 'tutti']);
 /** Título de artigo ou de página lido por engano ("Como é feito o leite em pó?", "Leite UHT: segurança…"): nunca é foto de produto. */
 export const naoEhProduto = (nome: string) => /[?:!]/.test(nome) || nome.trim().split(/\s+/).length > 14;
+/** F-530: foto de KIT ("Coca-Cola 2L + Fanta 2L") só vale para quem pediu o kit: a foto tem de ser a do produto pedido, sozinho. */
+export const ehKit = (nome: string) => /\s\+\s|\b(kit|combo|fardo)\b|\bleve\s*\d+\s*(e\s*)?pague\b/i.test(nome);
+/** F-530: "original" escrito pelo cliente é o produto comum; o nome oficial nem sempre traz a palavra ("Coca-Cola 2L"). */
+const COMUM = new Set(['original', 'tradicional']);
 
 export interface Busca { palavras: string[]; medida: number | null; unidade: 'g' | 'ml' | null }
 export interface ProdutoOficial { nome: string; nome_norm: string; imagem_url: string; credito?: string | null }
@@ -59,7 +63,7 @@ export function lerBusca(nome: string): Busca {
 }
 
 /** Palavras que vão à consulta do banco: sem as de tipo, porque o nome oficial nem sempre as tem. */
-export const palavrasFortes = (b: Busca) => b.palavras.filter((p) => p.length >= 3 && /^[a-z0-9]+$/.test(p) && !TIPO.has(p));
+export const palavrasFortes = (b: Busca) => b.palavras.filter((p) => p.length >= 3 && /^[a-z0-9]+$/.test(p) && !TIPO.has(p) && !COMUM.has(p));
 
 const temPalavra = (lista: string[], p: string) => lista.some((t) => t === p || (p.length >= 4 && t.startsWith(p)));
 
@@ -67,7 +71,7 @@ const temPalavra = (lista: string[], p: string) => lista.some((t) => t === p || 
 export function diferenca(b: Busca, chave: string): number | null {
   const c = lerBusca(chave);
   if (b.medida !== null && c.medida !== null && (c.unidade !== b.unidade || Math.abs(c.medida - b.medida) > 0.01)) return null;
-  if (!b.palavras.every((p) => TIPO.has(p) || temPalavra(c.palavras, p))) return null;
+  if (!b.palavras.every((p) => TIPO.has(p) || COMUM.has(p) || temPalavra(c.palavras, p))) return null;
   // F-282: o tipo do produto tem de ser o mesmo (arroz ≠ feijão; leite ≠ leite condensado vem pelas variantes)
   const catPedida = new Set(b.palavras.map((p) => CATEGORIA[p]).filter(Boolean));
   const catOficial = new Set(c.palavras.map((p) => CATEGORIA[p]).filter(Boolean));
@@ -79,7 +83,8 @@ export function diferenca(b: Busca, chave: string): number | null {
   const sobra = c.palavras.filter((t) => !b.palavras.some((p) => t === p || (p.length >= 4 && t.startsWith(p))) && !PADRAO.has(t) && !NEUTRAS.has(t)).length
     - b.palavras.filter((p) => TIPO.has(p) && !NEUTRAS.has(p) && temPalavra(c.palavras, p)).length * 0.25; // a palavra escrita aparece no nome
   // produto sem medida no nome, quando o cliente pediu uma, vem depois do que confirma a medida
-  const nota = sobra + variantes * 3;
+  const semComum = b.palavras.some((p) => COMUM.has(p) && !temPalavra(c.palavras, p)) ? 0.25 : 0; // quem tem a palavra vem antes
+  const nota = sobra + variantes * 3 + semComum;
   return b.medida !== null && c.medida === null ? nota + 0.5 : nota;
 }
 
@@ -88,7 +93,7 @@ export function ordenarOficiais(nome: string, linhas: ProdutoOficial[]): Produto
   const b = lerBusca(nome);
   const vistas = new Set<string>();
   return linhas
-    .filter((l) => !naoEhProduto(l.nome))
+    .filter((l) => !naoEhProduto(l.nome) && (ehKit(nome) || !ehKit(l.nome)))
     .map((l) => ({ l, d: diferenca(b, l.nome_norm) }))
     .filter((x): x is { l: ProdutoOficial; d: number } => x.d !== null)
     .sort((x, y) => x.d - y.d || x.l.nome.localeCompare(y.l.nome))
@@ -140,7 +145,7 @@ export function relacionadosDaMarca(nome: string, linhas: ProdutoOficial[]): Pro
   const pedidas = new Set(b.palavras);
   const catPedida = new Set(b.palavras.map((p) => CATEGORIA[p]).filter(Boolean));
   const outros = linhas
-    .filter((l) => !ja.has(l.imagem_url) && !naoEhProduto(l.nome))
+    .filter((l) => !ja.has(l.imagem_url) && !naoEhProduto(l.nome) && (ehKit(nome) || !ehKit(l.nome)))
     .map((l) => {
       const marca = lerBusca(marcaDoCredito(l.credito)).palavras;
       if (!marca.length || !marca.every((m) => pedidas.has(m))) return null; // outra marca

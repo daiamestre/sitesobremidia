@@ -281,6 +281,12 @@ O dono aprovou os 6 modelos de impacto. Em pé (9x16) e em TV deitada (16x9): On
 - **Rascunho e voltar (F-516, F-520):** ao sair sem terminar, perguntar se quer salvar o rascunho; ao tocar num modelo, oferecer continuar ou criar novo.
 - **Mover elementos (F-521, F-522):** só o elemento escolhido se move, tocar fora desmarca e cada um volta sozinho ao seu lugar.
 - **Efeitos sem travar (F-524):** todo efeito novo é medido com `node scripts/studio/medir-previa.mjs` antes de publicar.
+- **Efeitos leves na prévia (F-526):** toda filmagem de efeito nova ganha a versão leve com `scripts/studio/efeitos-leves.sh`; o vídeo final usa a completa.
+- **Início e fim juntos (F-527):** "o vídeo começa com" e "o vídeo finaliza com" ficam lado a lado na escolha.
+- **Cápsula de oferta (F-528):** fica abaixo do final do vídeo e cresce conforme o texto digitado.
+- **Nome da loja (F-529):** sem logo, o nome digitado é o texto do início e do fim, sempre legível e nunca atrás da logo. Se a pessoa escrever outro texto, vale o dela.
+- **Produtos no vídeo (F-530):** até 10; o botão verde coloca todos; código de barras e QR entram na lista; foto real do produto pedido, nunca de kit; preço exatamente como na lista.
+- **Balão do modelo (F-531):** o passo a passo abre com o balão de preço do próprio modelo; o escolhido pela pessoa tem prioridade.
 - **Textos das telas:** curtos e diretos em todo o sistema, só o necessário.
 
 ## LETRA REAL NA LISTA, PRÉVIA QUE ESCONDE A ROLAGEM E CAMPO SOB MEDIDA (30/12/2026, F-497 e F-498)

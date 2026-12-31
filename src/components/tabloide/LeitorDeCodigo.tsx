@@ -16,11 +16,12 @@ import { toast } from 'sonner';
 import { Input } from '@/components/ui/input';
 import { bipe, bipeDeErro, prepararBipe } from '@/lib/tabloide/bipe';
 import { codigoValido } from '../../../supabase/functions/produto-imagem/regras.ts';
+import { codigoNoTexto } from '@/lib/tabloide/codigoLido';
 
 type Achado = { rawValue: string };
 type Detector = { detect: (fonte: CanvasImageSource) => Promise<Achado[]> };
 type DetectorCtor = { new (o: { formats: string[] }): Detector; getSupportedFormats?: () => Promise<string[]> };
-const FORMATOS = ['ean_13', 'ean_8', 'upc_a', 'upc_e', 'itf', 'code_128'];
+const FORMATOS = ['ean_13', 'ean_8', 'upc_a', 'upc_e', 'itf', 'code_128', 'qr_code'];
 
 /** o leitor que funciona neste aparelho: o nativo (se lê EAN) ou o ZXing (WebAssembly do próprio site) */
 async function criarDetector(): Promise<Detector> {
@@ -66,7 +67,7 @@ export async function lerCodigoDaFoto(arquivo: Blob): Promise<string | null> {
   try {
     for (const t of tentativas) {
       const achados = await detector.detect(t()).catch(() => [] as Achado[]);
-      const c = achados.map((a) => a.rawValue.replace(/\D/g, '')).find((x) => codigoValido(x));
+      const c = achados.map((a) => codigoNoTexto(a.rawValue)).find(Boolean);
       if (c) return c;
     }
     return null;
@@ -102,7 +103,7 @@ export function LeitorDeCodigo({ aoLer }: { aoLer: (codigo: string) => boolean |
   const abrirCameraDoAparelho = () => { prepararBipe(); fotoDoAparelho.current?.click(); };
 
   const ler = (bruto: string): boolean => {
-    const c = bruto.replace(/\D/g, '');
+    const c = codigoNoTexto(bruto) ?? bruto.replace(/\D/g, '');
     if (!c) return false;
     if (!codigoValido(c)) { bipeDeErro(); toast.error('Código de barras inválido. Confira os números (8, 12, 13 ou 14 dígitos).'); return false; }
     const entrou = aoLer(c) !== false;
@@ -193,7 +194,7 @@ function CameraDoCodigo({ aoLer, aoFechar, aoUsarCameraDoAparelho }: { aoLer: (c
           if (!vivo || !video.current) return;
           if (video.current.readyState >= 2) {
             const achados = await detector.detect(video.current).catch(() => [] as Achado[]);
-            const c = achados.map((a) => a.rawValue.replace(/\D/g, '')).find((x) => codigoValido(x));
+            const c = achados.map((a) => codigoNoTexto(a.rawValue)).find(Boolean);
             const agora = performance.now();
             if (c && (c !== ultimo || agora - vistoEm > 2500)) {
               ultimo = c;
@@ -222,7 +223,7 @@ function CameraDoCodigo({ aoLer, aoFechar, aoUsarCameraDoAparelho }: { aoLer: (c
         {flash && <div aria-hidden className="pointer-events-none absolute inset-0 bg-[#25D366]/25" />}
       </div>
       <p className="flex max-w-md items-center gap-2 text-center text-sm text-white" role="status">
-        {erro ?? (pronto ? 'Aponte para o código de barras · cada produto lido faz um bipe e entra na lista' : <><Loader2 className="h-4 w-4 animate-spin" />Abrindo a câmera do aparelho… se aparecer o pedido, toque em Permitir</>)}
+        {erro ?? (pronto ? 'Aponte para o código de barras ou QR · cada produto lido faz um bipe e entra na lista' : <><Loader2 className="h-4 w-4 animate-spin" />Abrindo a câmera do aparelho… se aparecer o pedido, toque em Permitir</>)}
       </p>
       {/* F-313: se a câmera ao vivo não abrir (ou a pessoa preferir), o app de câmera do aparelho tira a foto do código */}
       <button type="button" onClick={aoUsarCameraDoAparelho}

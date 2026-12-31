@@ -590,7 +590,7 @@ export function projetoOfertaRelampago(
     }
 
     // F-487: o balão que a pessoa escolheu entra no lugar do preço solto, com a mesma batida e a mesma saída
-    const balao = balaoEscolhido(opcoes.movimento?.balao, 'placa-vermelha');
+    const balao = balaoEscolhido(opcoes.movimento?.balao, opcoes.movimento?.balaoDaPessoa ? null : 'placa-vermelha');
     const valor = camadas.find((c) => c.nome === 'Preço');
     if (balao && valor) {
       const doPreco = new Set(['Cifrão', 'Preço', 'Centavos', 'Base da unidade', 'Placa da unidade', 'Unidade', 'Por']);
