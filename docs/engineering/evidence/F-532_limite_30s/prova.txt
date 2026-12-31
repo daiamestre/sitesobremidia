@@ -1,0 +1,21 @@
+IDÊNTICA  Tela Homolog A 1789577208868 #a3ee35da
+IDÊNTICA  D'casa útilidades #ba5d490c
+IDÊNTICA  Academia Forró Fit — Tela 3 · Sala de espera #db4d5f42
+resposta de todas as telas idêntica
+     versões de TESTE acima da estável (não vão aos aparelhos): 2
+
+CONTRATO DO PLAYER 5.7.10 ÍNTEGRO
+[
+ {
+  "proname": "trg_fn_cliente_assets_moderacao",
+  "a": false,
+  "b": true,
+  "velho": false
+ },
+ {
+  "proname": "trg_fn_media_limite_gestor",
+  "a": true,
+  "b": false,
+  "velho": false
+ }
+]
