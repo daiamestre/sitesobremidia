@@ -44,7 +44,7 @@
 - **Anunciante:** não vê a Biblioteca. Ganha 1 mídia grátis só na 1ª playlist; depois paga o valor dele (padrão R$ 19,99) por PIX. Dono e ADM mudam o valor e liberam mídias grátis, sempre com motivo.
   - Aviso "excluído" = só dispensado, nunca apagado.
   - Inserções vêm das exibições reais do Player.
-- **Duração de mídia:** anunciante até 20 s; gestor até 30 s; dono e ADM sem limite. A moderação usa análise própria (modelos abertos), sem chave paga.
+- **Duração de mídia:** anunciante até 30 s (F-532, 30/12/2026; antes 20 s); gestor até 30 s; dono e ADM sem limite. A moderação usa análise própria (modelos abertos), sem chave paga.
 - **Prévia de widget = tela do Player, só que menor.** Use só `cqmin`, nunca `clamp` em px.
 - **Escolher uma TELA** = a mídia entra na playlist que essa tela já está passando (F-229).
 

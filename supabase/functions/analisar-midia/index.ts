@@ -18,7 +18,7 @@ const json = (status: number, body: unknown) =>
   new Response(JSON.stringify(body), { status, headers: { ...cors, 'Content-Type': 'application/json' } });
 
 const ANALISADOR = (Deno.env.get('ANALISADOR_URL') || 'https://sobremidias.com.br').replace(/\/$/, '');
-const DURACAO_MAXIMA_ANUNCIANTE = 20;
+const DURACAO_MAXIMA_ANUNCIANTE = 30;
 const VERSAO = 'analisador-proprio-1';
 
 type Asset = {

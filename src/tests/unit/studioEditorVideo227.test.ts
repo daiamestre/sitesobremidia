@@ -90,11 +90,11 @@ describe('ligações do editor de vídeo', () => {
     expect(fs.readFileSync('src/pages/studioai/EditorPage.tsx', 'utf8')).toContain('studio-levar-video');
     expect(fs.readFileSync('src/pages/studioai/CatalogoPage.tsx', 'utf8')).toContain('atalho-editor-video');
   });
-  it('exporta com som (AAC no MP4/Opus no WebM) e salva na galeria na pasta "Vídeos do Studio" (anunciante até 20 s)', () => {
+  it('exporta com som (AAC no MP4/Opus no WebM) e salva na galeria na pasta "Vídeos do Studio" (anunciante até 30 s)', () => {
     expect(fs.readFileSync('src/lib/studio/video.ts', 'utf8')).toContain('avc1.640028,mp4a.40.2');
     const p = fs.readFileSync('src/pages/studioai/VideoEditorPage.tsx', 'utf8');
     expect(p).toContain("chave: 'studio-videos'");
-    expect(p).toContain('clienteId ? 20 : 180');
+    expect(p).toContain('clienteId ? 30 : 180');
     const m = fs.readFileSync('src/lib/studio/video/motor.ts', 'utf8');
     expect(m).toContain('createMediaElementSource');
     expect(m).toContain('sm=cors'); // foto/vídeo já mostrado na galeria sem permissão: busca de novo

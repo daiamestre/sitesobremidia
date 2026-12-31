@@ -5,11 +5,11 @@ import path from 'node:path';
 vi.mock('@/integrations/supabase/client', () => ({ supabase: {} }));
 import { limiteDoPerfil } from '@/components/media/MediaUploadDialog';
 
-// F-114 — anunciante 20 s, gestor 30 s, OWNER/ADMIN sem limite (tela e banco).
+// F-114/F-532 — anunciante 30 s, gestor 30 s, OWNER/ADMIN sem limite (tela e banco).
 describe('Limite de duração por perfil', () => {
   it('tela de envio', () => {
-    expect(limiteDoPerfil('ANUNCIANTE')).toBe(20_500);
-    expect(limiteDoPerfil('cliente')).toBe(20_500);
+    expect(limiteDoPerfil('ANUNCIANTE')).toBe(30_500);
+    expect(limiteDoPerfil('cliente')).toBe(30_500);
     expect(limiteDoPerfil('GESTOR')).toBe(30_500);
     expect(limiteDoPerfil('OWNER')).toBeNull();
     expect(limiteDoPerfil('ADMIN')).toBeNull();
@@ -20,6 +20,16 @@ describe('Limite de duração por perfil', () => {
     expect(sql).toContain("IF v_perfil IN ('ANUNCIANTE', 'CLIENTE') THEN");
     expect(sql).toContain("ELSIF v_perfil = 'GESTOR' AND NEW.duration_ms > 30500 THEN");
     expect(sql).toContain('IF v_owner THEN RETURN NEW; END IF;');
+  });
+  it('F-532: banco, análise e avisos usam 30 s para o anunciante', () => {
+    const ler = (...p: string[]) => readFileSync(path.join(process.cwd(), ...p), 'utf8');
+    const sql = ler('supabase', 'migrations', '20261413_anunciante_video_30s.sql');
+    expect(sql).toContain('IF NEW.duration_ms <= 30500 THEN RETURN NEW; END IF;');
+    expect(sql).toContain('Anunciante pode enviar vídeos de até 30 segundos.');
+    expect(sql).toContain("NEW.tipo = 'video' AND coalesce(NEW.duracao, 0) > 30.5");
+    expect(sql).toContain('v_limite_conta * 1000 + 500');
+    expect(ler('src', 'components', 'portal', 'DiretrizesConteudo.tsx')).toContain('DURACAO_MAXIMA_VIDEO = 30;');
+    expect(ler('src', 'pages', 'studioai', 'EditorPage.tsx')).toContain('const maxVideo = 30;');
   });
   it('F-191: o limite da conta (definido pelo dono/ADM) vale no lugar do limite do perfil', () => {
     expect(limiteDoPerfil('GESTOR', 60)).toBe(60_500);

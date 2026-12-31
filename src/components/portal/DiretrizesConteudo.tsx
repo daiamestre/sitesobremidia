@@ -5,7 +5,7 @@ import { cn } from '@/lib/utils';
  * F-110 — Diretrizes de conteúdo das mídias exibidas nas telas dos pontos parceiros.
  * Texto formal, citando os pontos sem termos fortes (pedido do proprietário).
  */
-export const DURACAO_MAXIMA_VIDEO = 20;
+export const DURACAO_MAXIMA_VIDEO = 30;
 
 export function DiretrizesConteudo({ compacto = false, className }: { compacto?: boolean; className?: string }) {
   return (

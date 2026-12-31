@@ -319,7 +319,7 @@ export default function EditorPage() {
   const abrirPublicar = () => agir('publicar', async () => { await gravar(); setPublicando('arte'); });
 
   // ── F-225: vídeo da arte animada
-  const maxVideo = saldo.data?.cliente ? 20 : 30; // anunciante: até 20 s (regra das mídias dele); equipe: até 30 s
+  const maxVideo = 30; // F-532: anunciante e equipe, até 30 s
   // F-250: o nome do produto é a camada irmã ("Produto 3" → "Nome do produto 3"); a moldura da foto não muda
   const produtoEmTroca = doc.camadas.find((c) => c.id === trocandoProduto) ?? null;
   const nomeDoProduto = (c: Camada) => { const n = c.nome.replace(/^Produto/, 'Nome do produto'); const t = doc.camadas.find((x) => x.nome === n); return t?.tipo === 'texto' ? t : null; };

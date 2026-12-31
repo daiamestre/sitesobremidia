@@ -179,8 +179,8 @@ const calculateFileMD5 = (file: File): Promise<string> => {
 
 /** Limite do gestor de mídia (30 s + meio segundo de tolerância da leitura do arquivo). */
 export const LIMITE_GESTOR_MS = 30_500;
-/** Limite do anunciante (20 s + meio segundo de tolerância). */
-export const LIMITE_ANUNCIANTE_MS = 20_500;
+/** Limite do anunciante (F-532: 30 s + meio segundo de tolerância). */
+export const LIMITE_ANUNCIANTE_MS = 30_500;
 /**
  * Limite de duração de vídeo/áudio; null = sem limite (OWNER/ADMIN e demais).
  * F-191: [limiteDaContaSegundos] (definido pelo dono/ADM na Visão das Contas) vale no lugar do limite do perfil.
@@ -196,7 +196,7 @@ export const limiteDoPerfil = (perfil: string | null | undefined, limiteDaContaS
 
 export function MediaUploadDialog({ open, onOpenChange, onUploadComplete, editMedia, onUploadedIds, semPlaylist, titulo, somenteAudio = false }: MediaUploadDialogProps) {
   const { user, usuario } = useAuth();
-  // F-111/F-114: anunciante até 20 s, gestor de mídia até 30 s, OWNER/ADMIN sem limite (o banco também confere).
+  // F-111/F-114/F-532: anunciante e gestor de mídia até 30 s, OWNER/ADMIN sem limite (o banco também confere).
   const limiteGestorMs = limiteDoPerfil(
     usuario?.perfil?.nome || (usuario?.is_owner ? 'OWNER' : null),
     (usuario as { limite_video_segundos?: number | null } | null)?.limite_video_segundos,

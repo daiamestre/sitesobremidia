@@ -130,7 +130,7 @@ export function EditorDeVideo({ embutido = false, projetoInicial = null, nomeIni
   const { user, isOwner } = useAuth();
   const saldo = useQuery({ queryKey: ['studio-ai-saldo'], queryFn: meuSaldo, staleTime: 30_000 });
   const clienteId = saldo.data?.cliente ?? null;
-  const maxGaleria = clienteId ? 20 : 180; // anunciante: até 20 s (regra das mídias dele)
+  const maxGaleria = clienteId ? 30 : 180; // anunciante: até 30 s (F-532)
 
   const [p, setP] = useState<ProjetoDeVideo>(() => projetoInicial ?? projetoVazio('16:9'));
   const [nome, setNome] = useState(nomeInicial ?? 'Meu vídeo');

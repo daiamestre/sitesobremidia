@@ -27,10 +27,10 @@ describe('Anúncio em ponto parceiro (F-110)', () => {
     expect(robo).toContain("medir<SinaisVisao>('analise-visao'");
     expect(robo).toContain("medir<SinaisAudio>('analise-audio'");
     expect(robo).toContain("const status = r.decisao === 'DUVIDA' ? 'EM_ANALISE_MANUAL' : r.decisao;");
-    expect(robo).toContain('DURACAO_MAXIMA_ANUNCIANTE = 20');
+    expect(robo).toContain('DURACAO_MAXIMA_ANUNCIANTE = 30');
   });
 
-  it('Minhas Mídias: envio usa signedUrl (antes falhava), diretrizes e limite de 20 s', () => {
+  it('Minhas Mídias: envio usa signedUrl (antes falhava), diretrizes e limite de 30 s', () => {
     const pagina = ler('src', 'modules', 'crm', 'pages', 'portal', 'AssetLibraryPage.tsx');
     expect(pagina).toContain('data?.signedUrl');
     expect(pagina).not.toContain('uploadData?.uploadUrl');
