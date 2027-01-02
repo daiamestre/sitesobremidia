@@ -4522,3 +4522,15 @@ Cadeia auditada: `ScreenDetails` (Lista de Reprodução) e `PlaylistItemsDialog`
 - **Prova:** tela conferida no navegador (computador e celular 375 px), sem erro no console.
 - **Limpeza:** 9 vídeos de 20/12 que não abriam foram tirados da aprovação; os arquivos no armazenamento aguardam OK do dono para apagar.
 - **Publicação:** `ec110f95`.
+
+### F-534 — Foto pelo código de barras nas lojas — PARCIAL
+- **Mudança:** só números = código de barras: vale só o item com o mesmo código; foto que já chega sem fundo não é mais recusada.
+- **Falta:** publicar o Worker `cloudflare/tabloide-ia/worker.js` (busca pelo EAN exato); pede ordem do dono.
+
+### F-535 — Farma Ofertas com 7 cores novas, só na farmácia — DONE
+- **Pedido (02/01/2027):** modelo aprovado no Studio, exclusivo da farmácia, mesmo passo a passo dos outros; farmácia só com Impacto Animado, Farma Ofertas e Oferta Relâmpago.
+- **Mudança:** `farmaOfertas.ts` (modelo e cores), cores no passo 1 e no editor direto, `SO_ESTES` em `modelosDeVideo.ts`; vídeo já salvo em outro modelo continua abrindo.
+- **Etiqueta (dono, 02/01/2027):** o balão azul virou etiqueta sem cordão, com triângulo e furo à esquerda, inteira ao lado do produto (forma `etiqueta` em `desenhar.ts`); antes sobrava azul atrás de produto baixo.
+- **Falhas achadas e corrigidas:** nome descia para cima do preço antigo com produto baixo e largo; editor mostrava um carrossel genérico enquanto criava o vídeo; controles de tocar cobriam a fila de produtos; cartão do fundo sumia sem produto; amostras de vídeo acima de 2 MB (20 recomprimidas); teste com o ano 2026 fixo.
+- **Prova:** passo a passo completo no navegador (conta de teste): vídeo 16:9 criado, salvo em Meus Projetos; padaria sem o modelo.
+- **Não conferido:** locução gerada neste modelo (gasta ElevenLabs).

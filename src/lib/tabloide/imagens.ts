@@ -362,7 +362,9 @@ export async function prepararImagem(imagem: ImagemProduto, nome?: string): Prom
       if (!pedeSemFundo(imagem.url)) return imagem;
       const lembrado = recorteLembrado(imagem.url);
       if (lembrado) return { ...imagem, url: lembrado, recortada: true };
-      if (await chegouSemFundo(imagem.url).catch(() => true)) return imagem;
+      // F-534: chegou sem fundo de verdade = recortada (sem isto a foto da loja era recusada); falha de leitura não vira aprovação
+      const semFundo = await chegouSemFundo(imagem.url).catch(() => null);
+      if (semFundo !== false) return semFundo ? { ...imagem, recortada: true } : imagem;
       const png = await recortarNoNavegador(linkSemTransformacao(imagem.url), imagem, nome);
       if (!png) return { ...imagem, recortada: false };
       const pronta = await guardar(png);

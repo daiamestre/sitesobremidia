@@ -299,3 +299,9 @@ O dono aprovou os 6 modelos de impacto. Em pé (9x16) e em TV deitada (16x9): On
 - **Troca imediata:** trocar fundo, logo, balão de preço ou modelo muda na hora, no modelo já selecionado. Nunca gerar o vídeo de novo por causa de uma troca.
 - **Sem tela preta:** a prévia mostra sempre todas as opções escolhidas.
 - **Gerar vídeo:** o vídeo só é criado quando a pessoa toca no botão.
+
+## FARMÁCIA: SÓ 3 MODELOS E O FARMA OFERTAS COM CORES (02/01/2027, F-535)
+- No Palco de Ofertas – Farmácia, por enquanto, só Impacto Animado, Farma Ofertas e Oferta Relâmpago.
+- Farma Ofertas é exclusivo da farmácia: amarelo e azul + 7 cores à escolha; a logo da campanha é igual em todas.
+- Preço do Farma Ofertas: etiqueta azul sem cordão, triângulo com furo à esquerda, nome e preço dentro.
+- Produto sempre na frente do balão; logo da campanha flutua e só pulsa na troca do produto; 3 peças flutuando, discretas; sem cruzes.

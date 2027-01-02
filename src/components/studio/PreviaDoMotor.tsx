@@ -17,12 +17,14 @@ const relogio = (s: number) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60
 type Toque = (ev: React.MouseEvent<HTMLElement>, segundo: number) => void;
 interface Pega { id: number; grupo: string; indice: number; cena: string; tempo: number; tela: Ponto; doc: Ponto; lugar: Ponto; p: Ponto; andou: boolean; escolhido: boolean; sob: string }
 
-export function PreviaDoMotor({ projeto, amostra, base = '', className, quadro, aoTocar, modelo, posicoes, aoMover, aoTocarElemento, aoSoltarElemento, editando, irAo }: {
+export function PreviaDoMotor({ projeto, amostra, base = '', className, quadro, aoTocar, modelo, posicoes, aoMover, aoTocarElemento, aoSoltarElemento, editando, irAo, descansar = false }: {
   projeto: ProjetoDeVideo; amostra?: { poster: string }; base?: string; className?: string; quadro?: string; aoTocar?: Toque;
   /** F-530: leva a prévia a este instante quando `vez` muda (produto que acabou de entrar) */
   irAo?: { segundo: number; vez: number };
   /** a pessoa tocou fora do elemento escolhido */
   aoSoltarElemento?: () => void;
+  /** F-535: fica parada no quadro (o vídeo final está sendo criado e precisa do aparelho) */
+  descansar?: boolean;
   /** com o quadro de edição aberto, o "Retornar ao lugar" já está nele */
   editando?: boolean;
   modelo: string; posicoes?: PosicoesDoVideo; aoMover?: (cena: string, grupo: string | null, p?: Ponto) => void; aoTocarElemento?: (grupo: string, cena: string) => void;
@@ -44,7 +46,8 @@ export function PreviaDoMotor({ projeto, amostra, base = '', className, quadro, 
   }, []);
   const [temQuadro, setTemQuadro] = useState(false);
   const [trocando, setTrocando] = useState(false);
-  const [parado, setParado] = useState(false);
+  const [parado, setParado] = useState(descansar);
+  useEffect(() => setParado(descansar), [descansar]);
   const andar = !parado;
 
   // F-530: se o vídeo vai trocar, o salto espera o novo ficar pronto

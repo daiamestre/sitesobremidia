@@ -141,7 +141,7 @@ describe('MICRO-GATE 05.4 — Motor de Preenchimento Automático, Editor Legíve
       const dados = montarDadosTemplate(mockDoc);
       expect(dados.LOCAL_ASSINATURA).toBe('Caruaru / PE');
       expect(dados.DATA_ASSINATURA).toMatch(/^\d{2} de [a-zç]+ de \d{4}$/);
-      expect(dados.DATA_ASSINATURA).toContain('2026');
+      expect(dados.DATA_ASSINATURA).toContain(String(new Date().getFullYear())); // a data é a de hoje: o ano não pode ser fixo
     });
   });
 

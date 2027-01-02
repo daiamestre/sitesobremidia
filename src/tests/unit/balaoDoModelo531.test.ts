@@ -32,7 +32,8 @@ describe('F-531: balão do modelo no passo a passo', () => {
       }
     });
     it(`${id ?? 'original'} ${f}: o balão da pessoa entra na cena e no cartão`, () => {
-      const nomes = [...new Set([estiloDoModelo(id)?.balao, id === 'video-oferta-relampago' ? 'placa-vermelha' : null, 'oval-vermelho'])].filter(Boolean) as EstiloDeBalao[];
+      const nomes = [...new Set([id === 'video-farma-ofertas' ? null : estiloDoModelo(id)?.balao, // F-534: a placa dele é desenhada na cena, não é um selo
+        id === 'video-oferta-relampago' ? 'placa-vermelha' : null, 'oval-vermelho'])].filter(Boolean) as EstiloDeBalao[];
       for (const balao of nomes) {
         const p = projeto(id, f, movimentoDoModelo(id, { balao, balaoDaPessoa: true }, {}, semEscolha));
         const selo = daCena(p) as S;

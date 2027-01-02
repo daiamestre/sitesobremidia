@@ -33,7 +33,7 @@ describe('F-297: mesa de edição do palco', () => {
     expect(palco).toContain("aoUsar: () => setVista('video')");
   });
   it('a arte se ajusta à altura que sobra (cabe tudo na tela) e a fila fica de lado no computador', () => {
-    expect(palco).toContain("min(100cqw, calc(100cqh * 0.5625))");
+    expect(palco).toContain('min(100cqw, calc((100cqh - ${modeloDeVideo ? 56 : 0}px) * ${formato === \'9:16\' ? 0.5625 : 1.7778}))'); // F-535: 56px dos controles de tocar
     expect(palco).toContain("containerType: 'size'");
     expect(palco).toContain("'lg:flex-row-reverse'");
   });

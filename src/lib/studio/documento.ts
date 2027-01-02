@@ -99,14 +99,16 @@ export interface CamadaTexto extends CamadaBase {
   /** caixa/pílula atrás do texto; F-249: `cheio` = o botão ocupa a caixa toda, com o texto centralizado, e pode ter borda */
   fundo?: { cor: string; raio: number; margem: number; cheio?: boolean; borda?: { cor: string; largura: number } | null } | null;
   /** F-249: faixa com o texto passando em loop infinito (a caixa é a faixa; velocidade em px/s) */
-  letreiro?: { velocidade: number; fundo: string; /** pedido do dono (16/11/2026): para que lado o texto passa (padrão: esquerda) */ sentido?: 'esquerda' | 'direita' } | null;
+  letreiro?: { velocidade: number; fundo: string; /** F-534: segundo do vídeo em que a cena começa, para a faixa seguir sem pulo na troca */ fase?: number; /** pedido do dono (16/11/2026): para que lado o texto passa (padrão: esquerda) */ sentido?: 'esquerda' | 'direita' } | null;
   /** F-288: o texto ENCOLHE sozinho para caber na largura (textos da logo: trocar OFERTAS por PROMOÇÃO não estoura) */
   caber?: boolean;
   /** F-361 (dono, 24–25/11/2026): o NOME do produto fica colado ACIMA do topo real da foto do produto (desenhar.ts, nomeAcimaDoProduto); sai quando o cliente arrasta o nome à mão */
   acimaDoProduto?: boolean;
 }
 export interface CamadaForma extends CamadaBase {
-  tipo: 'forma'; forma: 'retangulo' | 'elipse'; cor: string; degrade?: Degrade | null; raio: number;
+  tipo: 'forma'; forma: 'retangulo' | 'elipse' | 'etiqueta'; cor: string; degrade?: Degrade | null; raio: number;
+  /** F-535: largura do triângulo com furo à esquerda, só na forma 'etiqueta' (px da arte) */
+  ponta?: number;
   /** inclinação horizontal em graus (painel inclinado) */
   inclinacao: number; borda?: { cor: string; largura: number } | null;
 }
@@ -491,7 +493,7 @@ export function adaptarDocumento(d: Documento, alvo: FormatoArte): Documento {
         c.h = alturaDoTexto(c); c.y = cy - c.h / 2;
       } else { c.h = alturaDosItens(c); c.y = cy - c.h / 2; }
     }
-    if (c.tipo === 'forma') { c.raio *= s; if (c.borda) c.borda = { ...c.borda, largura: c.borda.largura * s }; }
+    if (c.tipo === 'forma') { c.raio *= s; if (c.ponta) c.ponta *= s; if (c.borda) c.borda = { ...c.borda, largura: c.borda.largura * s }; }
     if (c.tipo === 'imagem') c.raio *= s;
     c.sombra = sombra(c.sombra);
     return c;

@@ -82,6 +82,6 @@ describe('galeria em pastas', () => {
     expect(api).toContain("file_type: o.video ? 'video' : 'image'");
     const ed = fs.readFileSync('src/pages/studioai/EditorPage.tsx', 'utf8');
     expect(ed).toContain('pasta={pastaGaleria}');
-    expect(ed).toContain("saldo.data?.cliente ? 20 : 30");
+    expect(ed).toContain('const maxVideo = 30;');
   });
 });

@@ -10,12 +10,14 @@ import { capaDoEncarte, capaDoPalco, capaEmVideo, chaveDaCapaDoModelo, type Capa
 import { documentoDoEncarteOficial, encartesDoSegmento, formatosDoEncarte } from '../encartesOficiais';
 import type { LogoDaPasta } from '../logos';
 import { LOGOS_DE_PROMOCAO } from '../logosDePromocao';
+import { LOGO_FARMA_OFERTAS } from '../logos';
 import { DURACAO_DA_SUBIDA, SONS, impactoResolvido, type ImpactoDoPalco, type SomNoVideo } from '../impacto';
 import { avisoLegal, EFEITOS_DO_PALCO, fundoServeNoFormato, fundosDoSegmento, projetoDoCarrossel, type EstiloDeBalao, type MovimentoDoPalco, type OpcoesDoPalco, type ProdutoNoPalco, type SegmentoDoStudio } from '../palco';
 import type { EfeitoDeTela } from '../efeitosDeTela';
 import { duracaoDoClipe, inicios, transicaoEntre, type ProjetoDeVideo, type TipoDeTransicao } from './linha';
 import { comMedidasDaPessoa } from './ajustesNoModelo';
 import { comBalaoDaPessoa } from './balaoDaPessoa';
+import { ID_FARMA_OFERTAS, projetoFarmaOfertas } from './farmaOfertas';
 import { exemploDaRelampago, ID_OFERTA_RELAMPAGO, projetoOfertaRelampago } from './ofertaRelampago';
 import { camposDeTexto, comTextosDaPessoa, TEXTOS_DA_RELAMPAGO, type CampoDeTexto } from './textosDoVideo';
 import { fechamentoDoModelo, fitaDoModelo, fraseDoModelo, textoDoModelo } from './frasesDosModelos';
@@ -75,6 +77,7 @@ export const SEGMENTOS_DE_VIDEO: SegmentoDeVideo[] = [
     id: 'farmacia', nome: 'Farmácia e drogaria', trilha: 'farmacia',
     logos: [l('melhor-preco-da-cidade-53e5ded2.png', 1536, 1024), l('mega-oferta-verde-02cdfc26.png', 1230, 1278)],
     produtos: [
+      r('dorflex-gotas', 504, 905, 'Dorflex Gotas Analgésico 20 ml', 18.90),
       r('hidrat', 228, 600, 'Hidratante Flor de Ypê 400 ml', 19.90),
       r('shampoo', 219, 600, 'Shampoo Fructis 400 ml', 16.90),
       r('dental', 600, 205, 'Creme dental Colgate Total', 5.90),
@@ -224,6 +227,8 @@ export interface EstiloDoConcorrente {
   /** o palco preferido (pelo nome ou id); sem achar, o primeiro do segmento */
   fundo?: RegExp; segundos: number; balao: EstiloDeBalao; troca: TrocaDeImpacto;
   impacto: ImpactoDoPalco; produtos: number; comEncarte?: boolean;
+  /** F-534: modelo que só existe neste segmento */
+  soSegmento?: string;
   /** F-445: a frase da abertura na amostra (a que a pessoa escreve continua a dela) */ frase?: string;
 }
 const ACOUGUE = ['promocao-sexta-da-carne-brasa', 'promocao-ofertao-da-carne', 'promocao-semana-do-acougue', 'promocao-festival-acougue'];
@@ -289,7 +294,19 @@ export const ESTILOS_DOS_CONCORRENTES: EstiloDoConcorrente[] = [
     segundos: SEGUNDOS_PARA_LER, balao: 'placa-vermelha', troca: 'energia', produtos: 4,
     impacto: { modeloDeTexto: 'bold-3d', queda: true, reais: true },
   },
+  // F-534 (dono, 02/01/2027): só na farmácia, recriado da referência 12 escolhida por ele; movimento calmo, sem explosão
+  {
+    id: ID_FARMA_OFERTAS, nome: 'Farma Ofertas', descricao: 'Palco azul na parede amarela, o produto desliza para o lugar, o preço sai de trás dele e a fita corre embaixo',
+    logos: ['oficial-farma-ofertas'], entradaDaLogo: 'zoom', soSegmento: 'farmacia', fundo: /farma-ofertas/, frase: 'SAÚDE COM PREÇO BAIXO',
+    segundos: SEGUNDOS_PARA_LER, balao: 'painel-azul', troca: 'energia', produtos: 10,
+    impacto: { modeloDeTexto: 'bold-3d', queda: false, reais: false, corTexto1: '#ffffff', bordaTexto1: '#06248c', corTexto2: '#ffffff', bordaTexto2: '#06248c' },
+  },
 ];
+/** F-534: os modelos que o segmento pode usar; os próprios dele vêm primeiro */
+/** F-535 (dono, 02/01/2027): por enquanto a farmácia só tem estes, além do Impacto Animado. Vídeo já salvo em outro modelo continua abrindo nele. */
+const SO_ESTES: Record<string, string[]> = { farmacia: ['video-farma-ofertas', 'video-oferta-relampago'] };
+export const estilosDoSegmento = (seg?: string | null) => [...ESTILOS_DOS_CONCORRENTES.filter((e) => e.soSegmento && e.soSegmento === seg), ...ESTILOS_DOS_CONCORRENTES.filter((e) => !e.soSegmento)]
+  .filter((e) => !SO_ESTES[seg ?? ''] || SO_ESTES[seg ?? ''].includes(e.id));
 
 /**
  * O CORTE COM IMPACTO REAL: em cada troca, a filmagem cobre a tela inteira e o seu pico cai bem no meio da troca — metade dela
@@ -575,7 +592,7 @@ function comAberturaDoEstilo(p: ProjetoDeVideo, estilo: TrocaDeImpacto, formato:
   } else if (estilo === 'energia') {
     if (frase) novaFrase = { ...frase, animacao: ani('zoom-de-longe', 0.25, 0.55, 'pulsar') };
     batidaDaFrase = 0.8;
-    novaLogo = { ...logo, animacao: ani('cair-do-ceu', 1.35, 0.55, 'balancar') };
+    novaLogo = { ...logo, animacao: ani(logo.animacao?.tipo ?? 'cair-do-ceu', 1.35, 0.55, 'balancar') }; // F-534: a entrada é a do modelo
     const ti = tLogo(novaLogo);
     atras.push(no('Onda de energia da logo (efeito)', 'onda-de-energia', cx, cy, Math.max(W * 1.5, vw * 2.6), { inicio: ti - 0.1, velocidade: 1.8, mistura: 'lighter' }));
     atrasDaFrase.push(no('Raio da frase (efeito)', 'raio', fx, fy, W * 1.3, { inicio: 0.2, velocidade: 1.6, mistura: 'lighter', opacidade: 0.75, animacao: { ...ani('surgir', 0.2, 0.1), saida: { tipo: 'sumir', duracao: 0.3 } } }));
@@ -610,7 +627,7 @@ function comAberturaDoEstilo(p: ProjetoDeVideo, estilo: TrocaDeImpacto, formato:
       tBatidas.push(ts + 0.32); duracaoMinima0 = ts + 1.8;
     }
   } else if (estilo === 'confete') {
-    novaLogo = { ...logo, animacao: ani('subir', 0.05, 0.5, 'flutuar') };
+    novaLogo = { ...logo, animacao: ani(logo.animacao?.tipo ?? 'subir', 0.05, 0.5, 'flutuar') };
     if (frase) novaFrase = { ...frase, animacao: ani('quicar', 0.65, 0.55, 'pulsar') };
     frente.push(tela('Confete da abertura (efeito)', 'confete', { inicio: 0.1, velocidade: 1.3 }, 1));
   }
@@ -921,7 +938,7 @@ export function comProdutosNoNatal(clipes: ProjetoDeVideo['clipes'], formato: Fo
 }
 
 const logoDaPromocao = (id: string): LogoDaPasta | null => {
-  const l = LOGOS_DE_PROMOCAO.find((x) => x.id === id);
+  const l = id === LOGO_FARMA_OFERTAS.id ? LOGO_FARMA_OFERTAS : LOGOS_DE_PROMOCAO.find((x) => x.id === id);
   return l ? { id: l.id, nome: l.nome, url: l.url, largura: l.largura, altura: l.altura } : null;
 };
 /** a logo de campanha do estilo no segmento (só da pasta do dono); sem nenhuma, a logo do próprio segmento */
@@ -930,7 +947,7 @@ export const logoDoEstilo = (e: EstiloDoConcorrente, s: SegmentoDeVideo): LogoDa
 // Na AMOSTRA deitada só entra fundo com arte 16:9 de verdade (o fundo da pessoa nunca muda)
 export const fundoDoEstilo = (e: EstiloDoConcorrente, pasta: SegmentoDoStudio, formato: FormatoDoc = FORMATO) => {
   const todos = fundosDoSegmento(pasta), deitados = formato === '16:9' ? todos.filter((f) => fundoServeNoFormato(f.id, formato) && (e.troca === 'natal' || !f.id.startsWith('natal'))) : todos, fundos = deitados.length ? deitados : todos;
-  return (e.fundo && fundos.find((f) => e.fundo!.test(`${f.id} ${f.nome}`))) || fundos[0];
+  return (e.fundo && fundos.find((f) => (e.soSegmento || !f.id.startsWith('farma-')) && e.fundo!.test(`${f.id} ${f.nome}`))) || fundos[0];
 };
 const encarteDoEstilo = (pasta: SegmentoDoStudio, formato: FormatoDoc = FORMATO) => encartesDoSegmento(pasta).find((x) => (formatosDoEncarte(x) as string[]).includes(formato));
 
@@ -940,7 +957,7 @@ export function modelosDoSegmento(seg: string): ModeloDeVideo[] {
   const pasta = daPasta(s);
   return [
     // F-442: primeiro os modelos de impacto, montados com os palcos e logos do próprio segmento
-    ...ESTILOS_DOS_CONCORRENTES.map((e): ModeloDeVideo => {
+    ...estilosDoSegmento(s.id).map((e): ModeloDeVideo => {
       const comEncarte = !!e.comEncarte && !!encarteDoEstilo(pasta);
       return { id: e.id, nome: e.nome, descricao: e.descricao, formato: '9:16', tipo: 'estilo', capa: capaDoPalco(fundoDoEstilo(e, pasta), pasta), produtos: comEncarte ? undefined : e.produtos, comEncarte };
     }),
@@ -996,7 +1013,7 @@ export function projetoDoModeloDeVideo(id: string, seg: string, produtos?: Produ
   const fundo = estilo ? fundoDoEstilo(estilo, pasta, formato) : fundos.find((f) => `palco-${f.id}` === id) ?? fundos[0];
   const opcoes: OpcoesDoPalco = estilo ? {
     fundo, textoBotao: ROTULO_DO_SEGMENTO[s.id] ?? fundo.botoes[0], logoDoPalco: logo, segundos: estilo.segundos,
-    movimento: { transicao: TROCAS_DE_IMPACTO[estilo.troca].tipo, balao: estilo.balao, impacto: { ...estilo.impacto, ...(estilo.receita ? {} : { modeloDeTexto: textoDoModelo(estilo.troca, s.id) }), textoAbertura: estilo.frase ?? fraseDoModelo(estilo.troca, s.id), textoFechamento: fechamentoDoModelo(estilo.troca, s.chamada) } },
+    movimento: { transicao: TROCAS_DE_IMPACTO[estilo.troca].tipo, balao: estilo.balao, impacto: { ...estilo.impacto, ...(estilo.receita || estilo.soSegmento ? {} : { modeloDeTexto: textoDoModelo(estilo.troca, s.id) }), textoAbertura: estilo.frase ?? fraseDoModelo(estilo.troca, s.id), textoFechamento: fechamentoDoModelo(estilo.troca, s.chamada) } },
   } : {
     fundo, textoBotao: ROTULO_DO_SEGMENTO[s.id] ?? fundo.botoes[0], logoDoPalco: logo, segundos: SEGUNDOS_PARA_LER,
     movimento: { impacto: { modeloDeTexto: 'oferta-amarela', textoAbertura: s.frase, textoFechamento: s.chamada } },
@@ -1241,6 +1258,7 @@ const MODELOS_NO_PADRAO = new Set(['video-onda-de-choque', 'video-explosao-de-ci
 function montarNoEstilo(estilo: EstiloDoConcorrente | null, encarte: EncarteDoStudio | undefined, lista: ProdutoNoPalco[], formato: FormatoDoc, opcoes: OpcoesDoPalco, logo: LogoDaPasta | null, respeitar = false, segmento?: string): ProjetoDeVideo {
   // F-445: a logo do cliente que cai na abertura do fogo = a logo do estabelecimento; na amostra, a da Sobre Mídia no lugar
   const logoDoCliente = opcoes.logoDaLoja?.url ?? (respeitar ? null : '/logo-3d.png');
+  if (estilo?.id === ID_FARMA_OFERTAS) return projetoFarmaOfertas(lista, formato, { ...opcoes, logoDoPalco: opcoes.logoDoPalco ?? logo }, respeitar ? logoDoCliente : '/marca/logos-sobre-midia/logo-oficial.png');
   if (estilo?.id === ID_OFERTA_RELAMPAGO) return projetoOfertaRelampago(lista, formato, respeitar ? opcoes : { ...opcoes, loja: opcoes.loja ?? 'Sobre Mídia', soLogo: opcoes.soLogo ?? !opcoes.loja, local: opcoes.local ?? 'Vila Nova' }, segmento, (opcoes.logoDoPalco ?? logo)?.url ?? null, logoDoCliente);
   const montado = (p: ProjetoDeVideo) => (estilo ? comTrocasDeImpacto(comAberturaDoEstilo(comEntradaDaLogo(p, estilo.entradaDaLogo), estilo.troca, formato, logoDoCliente, opcoes.logoNaTroca), estilo.troca, formato, respeitar) : p);
   // F-465: os vídeos criados pelo motor ganham o padrão novo; os modelos aprovados em pé ficam como estão.
@@ -1320,7 +1338,7 @@ function comAvisoLivre(p: ProjetoDeVideo): ProjetoDeVideo {
   return { ...p, clipes: p.clipes.map((c) => {
     const { camadas } = c.documento, { w: W, h: H } = TAMANHO_DOC[c.documento.formato], aviso = camadas.find((x) => x.nome === 'Aviso de remédio');
     if (!aviso || aviso.tipo !== 'texto') return c;
-    const pe = Math.min(H * 0.996, ...camadas.filter((x) => x.nome === 'Letreiro' && x.y > H * 0.7).map((x) => x.y - H * 0.004));
+    const pe = Math.min(H * 0.996, ...camadas.filter((x) => x.nome === 'Letreiro' && x.y > H * 0.7 && (x.opacidade ?? 1) > 0.5).map((x) => x.y - H * 0.004));
     const alto = H * (H > W ? 0.03 : 0.028), y = Math.round(pe - alto);
     const novo = avisoLegal(aviso.texto, { x: Math.round(W * 0.03), y, w: Math.round(W * 0.94), h: alto });
     if (novo.tipo !== 'texto') return c;
@@ -1333,7 +1351,8 @@ function pecasNoLugar(p: ProjetoDeVideo): ProjetoDeVideo {
   const q = comAvisoLivre(p);
   return { ...q, clipes: q.clipes.map((c) => {
     const { camadas } = c.documento;
-    if (!camadas.some((x) => x.nome === 'Produto' && x.tipo === 'imagem' && x.larguraVisivelMax)) return c;
+    if (!camadas.some((x) => x.nome === 'Produto' && x.tipo === 'imagem' && x.larguraVisivelMax)
+      || camadas.some((x) => x.tipo === 'imagem' && x.src.includes('/farma-ofertas'))) return c; // F-535: no Farma Ofertas o nome mora DENTRO do balão e não desce para a foto
     const daEstrela = camadas.some((x) => x.nome === 'Selo' && x.tipo === 'imagem') ? ['Selo', 'Texto do desconto', 'Desconto'] : ['Nome do produto'];
     return { ...c, documento: { ...c.documento, camadas: camadas.map((x): Camada => daEstrela.includes(x.nome) ? { ...x, acompanhaProdutoLargo: true } : x) } };
   }) };
@@ -1357,7 +1376,7 @@ export function projetoNoModelo(id: string | null, produtos: ProdutoNoPalco[], f
   const padrao = frasesPadrao(id, pasta, opcoes.loja);
   const impacto = i?.modeloDeTexto ? {
     ...i,
-    modeloDeTexto: !e.receita && i.modeloDeTexto === e.impacto.modeloDeTexto ? textoDoModelo(e.troca, pasta) : i.modeloDeTexto,
+    modeloDeTexto: !e.receita && !e.soSegmento && i.modeloDeTexto === e.impacto.modeloDeTexto ? textoDoModelo(e.troca, pasta) : i.modeloDeTexto,
     textoAbertura: i.textoAbertura?.trim() ? i.textoAbertura : padrao.textoAbertura,
     textoFechamento: i.textoFechamento?.trim() ? i.textoFechamento : padrao.textoFechamento,
   } : i;

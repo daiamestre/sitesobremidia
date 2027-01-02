@@ -174,7 +174,8 @@ export function criarReceita(p: PedidoDeVideo): ReceitaDeVideo {
   const doJeito = jeito ? t.trocas.filter((x) => jeito.trocas.includes(x)) : t.trocas;
   const trocas = p.troca ? [p.troca] : doJeito.length ? doJeito : (jeito?.trocas ?? t.trocas).filter((x) => x !== 'natal');
   const palcosDoTema = t.palcos.filter((x) => palcosDoSeg.includes(x));
-  const palcos = palcosDoTema.length ? palcosDoTema : NEON;
+  // a farmácia só usa os fundos dela (dono, 02/01/2027)
+  const palcos = palcosDoTema.length ? palcosDoTema : p.segmento === 'farmacia' ? palcosDoSeg : NEON;
   const logos = logosDoPedido(tema, seg.id, hoje);
   const aprovados = p.aprovados ?? [];
   // o que já deu certo pesa mais: a mesma data vale 3, o mesmo segmento 2, e um vídeo NOSSO aprovado vale 3 vezes

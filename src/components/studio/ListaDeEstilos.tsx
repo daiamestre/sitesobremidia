@@ -3,8 +3,10 @@ import { useQuery } from '@tanstack/react-query';
 import { Check, ChevronDown, Clapperboard, RefreshCw, Star } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
 import type { FormatoDoc } from '@/lib/studio/documento';
+import { capaDoPalco, type CapaEmVideo } from '@/lib/studio/capasEmVideo';
+import { fundosDoSegmento, srcDoFundo } from '@/lib/studio/palco';
 import { VideoDaCapa } from '@/components/studio/VideoDaCapa';
-import { amostraDoModelo, estiloDoModelo } from '@/lib/studio/video/modelosDeVideo';
+import { amostraDoModelo, estiloDoModelo, estilosDoSegmento, MODELO_ORIGINAL } from '@/lib/studio/video/modelosDeVideo';
 import { assinaturaDaReceita, gruposDeEstilos, modeloBaseDaTroca, modelosDoEstilo, receitaValida, type ReceitaDeVideo } from '@/lib/studio/video/criacao';
 
 /** F-467 (pedido do dono): "Modelos de vídeos" é uma lista de estilos (segmento, datas, mês). Ao tocar num nome,
@@ -19,11 +21,11 @@ const PRONTOS: Record<string, string[]> = {
 };
 
 /** F-487 (pedido do dono): só o vídeo de amostra, inteiro e sem nada por cima; "Usar modelo" escolhe */
-function CartaoDeModelo({ nome, modelo, segmento, formato, marcado, aprovado, aoTocar }: { nome: string; modelo: string; segmento: string; formato: FormatoDoc; marcado: boolean; aprovado?: boolean; aoTocar: () => void }) {
-  const amostra = amostraDoModelo(modelo, formato, segmento);
+function CartaoDeModelo({ nome, modelo, capa, imagem, segmento, formato, marcado, aprovado, aoTocar }: { nome: string; modelo: string; capa?: CapaEmVideo; imagem?: string; segmento: string; formato: FormatoDoc; marcado: boolean; aprovado?: boolean; aoTocar: () => void }) {
+  const amostra = capa ?? amostraDoModelo(modelo, formato, segmento);
   return (
     <div data-testid="modelo-do-estilo" className={`flex flex-col overflow-hidden rounded-xl border-2 bg-black/30 ${marcado ? 'border-[#5D1BFF]' : 'border-white/10'}`}>
-      <div className={formato === '16:9' ? 'aspect-[16/9]' : 'aspect-[9/16]'}>{amostra ? <VideoDaCapa capa={amostra} /> : <span className="flex h-full flex-col items-center justify-center gap-2 p-3 text-center text-xs text-white/70"><Clapperboard className="h-6 w-6" />A prévia sai com os seus produtos</span>}</div>
+      <div className={formato === '16:9' ? 'aspect-[16/9]' : 'aspect-[9/16]'}>{imagem ? <img src={imagem} alt="" className="h-full w-full object-cover" /> : amostra ? <VideoDaCapa capa={amostra} /> : <span className="flex h-full flex-col items-center justify-center gap-2 p-3 text-center text-xs text-white/70"><Clapperboard className="h-6 w-6" />A prévia sai com os seus produtos</span>}</div>
       <div className="flex flex-1 flex-col gap-2 p-2">
         <p className="flex-1 text-xs font-semibold leading-tight text-white">{nome}</p>
         {aprovado && <p className="flex items-center gap-1 text-[11px] font-semibold text-[#FFD400]"><Star className="h-3 w-3" />Aprovado</p>}
@@ -66,6 +68,14 @@ export function ListaDeEstilos({ segmento, formato, ativo, aoEscolher, aoEscolhe
   const abrir = (id: string) => { jaSairam.current = []; setTema(id); setAberta(false); };
   const outros = () => { jaSairam.current = [...jaSairam.current, ...modelos.map(assinaturaDaReceita)]; setSemente((s) => s + 1); };
   const prontos = (tema ? PRONTOS[tema] ?? [] : []).map(estiloDoModelo).filter((e) => !!e);
+
+  // F-535 (dono, 02/01/2027): por enquanto a farmácia só tem 3 modelos; aparecem direto, sem a lista de temas
+  if (segmento === 'farmacia') return (
+    <div className="grid grid-cols-2 gap-2 sm:grid-cols-3" data-testid="modelos-da-farmacia">
+      <CartaoDeModelo nome={MODELO_ORIGINAL.nome} modelo={MODELO_ORIGINAL.id} capa={capaDoPalco(fundosDoSegmento('farmacia')[0], 'farmacia') ?? undefined} imagem={formato === '16:9' ? srcDoFundo(fundosDoSegmento('farmacia')[0], formato) : undefined} segmento={segmento} formato={formato} marcado={!ativo} aoTocar={() => aoEscolherModelo(null)} />
+      {estilosDoSegmento(segmento).map((e) => <CartaoDeModelo key={e.id} nome={e.nome} modelo={e.id} segmento={segmento} formato={formato} marcado={ativo === e.id} aoTocar={() => aoEscolherModelo(e.id)} />)}
+    </div>
+  );
 
   return (
     <div className="space-y-2">

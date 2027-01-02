@@ -21,7 +21,8 @@ describe('F-529: o nome da loja nunca fica atrás da logo do início', () => {
     const cs = (p.clipes[0].documento?.camadas ?? []).filter((k) => k.visivel), H = f === '9:16' ? 1920 : 1080;
     const logo = cs.find((k) => k.nome === 'Logo do início'), frase = cs.find((k) => k.nome === 'Frase da abertura');
     if (!logo || !frase) return;
-    expect(frase.y).toBeGreaterThanOrEqual(logo.y + logo.h - H * 0.03); // 0,03: margem vazia da caixa da logo
+    // F-534: na TV do Farma Ofertas a frase fica AO LADO da logo, não embaixo
+    if (frase.x < logo.x + logo.w) expect(frase.y).toBeGreaterThanOrEqual(logo.y + logo.h - H * 0.03); // 0,03: margem vazia da caixa da logo
     expect(frase.y + frase.h).toBeLessThanOrEqual(H);
   });
 });

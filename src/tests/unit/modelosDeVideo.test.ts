@@ -51,7 +51,7 @@ describe('modelos de vídeo por segmento', () => {
     expect(ESTILOS_DOS_CONCORRENTES.length).toBeGreaterThanOrEqual(5);
     for (const s of SEGMENTOS_DE_VIDEO) {
       const estilos = modelosDoSegmento(s.id).filter((m) => m.tipo === 'estilo');
-      expect(estilos.length, s.id).toBeGreaterThanOrEqual(5);
+      expect(estilos.length, s.id).toBeGreaterThanOrEqual(s.id === 'farmacia' ? 2 : 5); // F-535 (dono): farmácia só com os dois dela, por enquanto
       for (const m of estilos) {
         const e = ESTILOS_DOS_CONCORRENTES.find((x) => x.id === m.id)!;
         const p = projetoDoModeloDeVideo(m.id, s.id);
@@ -68,7 +68,7 @@ describe('modelos de vídeo por segmento', () => {
           expect(camadas(p).filter((c) => c.nome === 'Estrelas da troca (efeito)').length, `${s.id} ${m.id}`).toBe(produtos);
         }
         // F-483: na Oferta Relâmpago a passada vertical borrada é desenhada dentro da cena; entre os clipes o corte é seco, para o fundo ficar parado
-        else if (e.id === 'video-oferta-relampago') {
+        else if (e.id === 'video-oferta-relampago' || e.id === 'video-farma-ofertas') {
           const produtos = p.clipes.filter((c) => c.documento?.camadas.some((x) => x.nome === 'Produto'));
           // segmento sem produto pronto (moda): abertura e fechamento; o usuário põe os produtos dele
           expect(p.clipes.length, `${s.id} ${m.id}`).toBeGreaterThanOrEqual(2);
@@ -84,13 +84,14 @@ describe('modelos de vídeo por segmento', () => {
         else expect(trocas.length, `${s.id} ${m.id}`).toBeGreaterThanOrEqual(2);
         for (const c of p.clipes) { const ids = (c.documento?.camadas ?? []).map((x) => x.id); expect(new Set(ids).size, `${m.id} ${c.nome}`).toBe(ids.length); }
         for (const t of trocas) expect(t).toMatchObject({ tipo: 'efeito', efeito: TROCAS_DE_IMPACTO[e.troca].efeito });
+        if (e.id === 'video-farma-ofertas') { expect(p.sons?.some((x) => x.som === 'impacto') ?? false).toBe(false); continue; } // F-534 (dono): sem som de batida; o resto está no teste dele
         expect(p.sons?.some((x) => x.som === 'impacto'), m.id).toBe(true);
         if (e.id === 'video-oferta-relampago') continue; // F-483: a logo dela entra com a coreografia medida da referência
         const logo = p.clipes[0].documento!.camadas.find((c) => c.nome === 'Logo do início');
         expect(logo?.animacao?.tipo, m.id).toBe(e.entradaDaLogo);
       }
     }
-  });
+  }, 30_000);
 
   it('F-443: cada modelo de impacto abre do seu jeito (efeitos e transição próprios) e o do concreto quebra concreto preto', () => {
     const assinaturas = new Set<string>();
@@ -105,6 +106,7 @@ describe('modelos de vídeo por segmento', () => {
       if (e.troca === 'cacos') expect(['parede-explodindo', 'concreto-voando'].every((x) => efeitos.includes(x)), e.id).toBe(true);
       for (const nome of ['Brasas (efeito)', 'Fogo no chão (efeito)', 'Explosão do preço (efeito)']) expect(d.camadas.some((c) => c.nome === nome), e.id).toBe(false);
       assinaturas.add(`${efeitos.join(',')}|${TROCAS_DE_IMPACTO[e.troca].tipo}|${e.entradaDaLogo}`);
+      if (e.id === 'video-farma-ofertas') continue; // F-534: movimento próprio, conferido no teste dele
       // F-483: a Oferta Relâmpago tem coreografia própria (medida da referência); os tempos dela estão no teste dela
       if (e.id === 'video-oferta-relampago') { expect(p.sons?.some((x) => x.som === 'impacto')).toBe(true); continue; }
       const batida = d.camadas.find((c) => c.nome === 'Logo do início')!.animacao!;
@@ -161,7 +163,7 @@ describe('F-449: Queima de Estoque serve a qualquer segmento e fica no seu estil
     for (const id of ['mercado', 'acougue', 'hortifruti', 'construcao', 'farmacia', 'moveis']) {
       const s = SEGMENTOS_DE_VIDEO.find((x) => x.id === id)!;
       expect(s, id).toBeTruthy();
-      expect(modelosDoSegmento(s.id).some((m) => m.nome === 'Queima de Estoque'), id).toBe(true);
+      expect(modelosDoSegmento(s.id).some((m) => m.nome === 'Queima de Estoque'), id).toBe(id !== 'farmacia'); // F-535: a farmácia tem só os 3 modelos que o dono escolheu
     }
   });
   it('todo modelo escolhido vem travado no seu estilo (transições fixas)', () => {

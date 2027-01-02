@@ -5,7 +5,7 @@
 import { TAMANHO_DOC, efeitoReal, forma, imagem, larguraDoTexto, selo, texto, type Camada, type Documento, type FormatoDoc } from './documento';
 import { idNovo, inicios, novoClipe, projetoVazio, type FaixaDeAudio, type ProjetoDeVideo, type TipoDeTransicao } from './video/linha';
 import type { TipoDeAnimacao } from './animacao';
-import { LOGO_ALERTA_DE_OFERTA, LOGO_OFERTAS_DE_FARMACIA, logoOficialDoSegmento, type LogoDaPasta } from './logos';
+import { LOGO_ALERTA_DE_OFERTA, LOGO_OFERTAS_DE_FARMACIA, LOGO_FARMA_OFERTAS, logoOficialDoSegmento, type LogoDaPasta } from './logos';
 import { LOGOS_DE_PROMOCAO } from './logosDePromocao';
 import { SEGMENTOS_DE_OFERTA, pastaDoPalcoDe, type SegmentoNovo } from './segmentosDeOferta';
 import type { SeloDoPalco } from './composicoesDosSegmentos';
@@ -66,7 +66,9 @@ export interface MovimentoDoPalco { produto?: TipoDeAnimacao; nome?: TipoDeAnima
   /** F-353: o estilo do balão de preço (catálogo ESTILOS_DE_BALAO; sem ele, o balão redondo do palco) */
   balao?: EstiloDeBalao;
   /** F-531: o balão foi escolhido pela pessoa (sem isto, é o do próprio modelo de vídeo) */
-  balaoDaPessoa?: boolean }
+  balaoDaPessoa?: boolean;
+  /** F-534: em qual canto da direita a logo do estabelecimento fica no modelo Farma Ofertas (padrão: embaixo) */
+  lugarDaLoja?: 'baixo' | 'cima' }
 export type EstiloDeBalao = keyof typeof ESTILOS_DE_BALAO;
 /** F-353: o balão escolhido no lugar do redondo: um objeto só, centralizado (regra do dono), no centro do balão redondo */
 export function balaoEscolhido(p: Pick<ProdutoTabloide, 'preco' | 'precoDe' | 'unidade'>, cx: number, cy: number, d: number, estilo: EstiloDeBalao): Camada | null {
@@ -165,6 +167,10 @@ export interface FundoDoPalco {
   estilo?: string;
   /** F-360 (dono, 25/11/2026): fundo "nítido" (foto) → vinheta sutil ao redor do produto para destacar produto e nome */
   nitido?: boolean;
+  /** F-534: contorno do nome do produto, para o branco ler sobre o círculo claro do fundo */
+  contornoDoNome?: string;
+  /** F-534: cor das frases neste fundo (borda branca); a cor que a pessoa escolher vale primeiro */
+  corDaFrase?: string;
   /** F-360: a ARTE deste fundo NÃO tem logo pintada (fundos do dono) → a camada "Logo do palco" fica VISÍVEL (não some com opacidade 0) */
   semLogoNaArte?: boolean;
   /** F-259: aviso obrigatório no rodapé (remédios: Lei 9.294/1996, art. 7º) */
@@ -239,6 +245,17 @@ export const FUNDOS_DO_PALCO: FundoDoPalco[] = [
     botao: { '9:16': { x: 0.272, y: 0.862, w: 0.456, h: 0.068 }, '16:9': { x: 0.366, y: 0.84, w: 0.268, h: 0.09 } },
     corBotao: '#0a9a50', bordaBotao: '#ffd21f', corTema: '#0a9a50',
     botoes: ['FARMÁCIA', 'OFERTAS', 'SAÚDE'],
+    aviso: { texto: AVISO_DE_REMEDIO, caixa: { '9:16': { x: 0.04, y: 0.95, w: 0.92, h: 0.04 }, '16:9': { x: 0.04, y: 0.945, w: 0.92, h: 0.045 } } },
+  },
+  // F-534 (dono, 02/01/2027): fundo Farma Ofertas (parede amarela e palco azul), recriado da referência 12 escolhida por ele
+  {
+    id: 'farma-ofertas', nome: 'Farma Ofertas (amarelo e azul)', segmento: 'farmacia', semLogoNaArte: true,
+    titulo: { '9:16': { x: 0.08, y: 0.135, w: 0.84, h: 0.262 }, '16:9': { ...DEITADO.titulo } }, logoPadrao: LOGO_FARMA_OFERTAS,
+    produto: { '9:16': { x: 0.14, y: 0.49, w: 0.56, h: 0.315 }, '16:9': { ...DEITADO.produto } },
+    nome_: { '9:16': { x: 0.07, y: 0.405, w: 0.86, h: 0.075, alinhamento: 'center' }, '16:9': { ...DEITADO.nome } },
+    preco: { '9:16': { cx: 0.8, cy: 0.6, d: 0.24 }, '16:9': { ...DEITADO.preco } },
+    botao: { '9:16': { x: 0.272, y: 0.862, w: 0.456, h: 0.06 }, '16:9': { x: 0.366, y: 0.84, w: 0.268, h: 0.09 } },
+    corBotao: '#062a8c', bordaBotao: '#ffe000', corTema: '#062a8c', botoes: ['FARMÁCIA', 'OFERTAS', 'SAÚDE'],
     aviso: { texto: AVISO_DE_REMEDIO, caixa: { '9:16': { x: 0.04, y: 0.95, w: 0.92, h: 0.04 }, '16:9': { x: 0.04, y: 0.945, w: 0.92, h: 0.045 } } },
   },
   // F-378 (dono, 02/12/2026): os palcos de teste F-277 (pedestal por segmento) e F-296 (modelo 2) foram APAGADOS. Os segmentos
@@ -349,7 +366,9 @@ export function fundoNoSegmento(f: FundoDoPalco, s: SegmentoDoStudio): FundoDoPa
  *  novo só com a arte em pé entra aqui até a deitada ficar pronta. */
 const SO_EM_PE = new Set<string>();
 export const fundoServeNoFormato = (id: string, formato: FormatoDoc) => formato !== '16:9' || !SO_EM_PE.has(id);
-export const fundosDoSegmento = (s: SegmentoDoStudio) => FUNDOS_DO_PALCO.filter((f) => f.todosSegmentos || (f.segmento ?? 'mercado') === s).map((f) => fundoNoSegmento(f, s));
+/** Dono (02/01/2027): os fundos de farmácia são EXCLUSIVOS. A farmácia só usa os dela (nem os de "todos os segmentos"), e nenhum outro segmento vê os dela. */
+export const fundoEhDoSegmento = (f: FundoDoPalco, s: SegmentoDoStudio) => (s === 'farmacia' ? f.segmento === 'farmacia' : !!f.todosSegmentos || (f.segmento ?? 'mercado') === s);
+export const fundosDoSegmento = (s: SegmentoDoStudio) => FUNDOS_DO_PALCO.filter((f) => fundoEhDoSegmento(f, s)).map((f) => fundoNoSegmento(f, s));
 
 /** F-259: o aviso obrigatório numa linha (ou duas), no maior tamanho que cabe na caixa, em branco com sombra. */
 export function avisoLegal(t: string, b: Caixa): Camada {
@@ -415,6 +434,7 @@ export const ESTILOS_DE_BALAO = {
   'placa-amarela': ETIQUETA_AMARELA, // Mega Oferta, lado vermelho
   'oval-vermelho': BALAO_OVAL_VERMELHO, // Semana do Frango
   // F-296: cada encarte de segmento com o SEU balão (composicoesDosSegmentos.ts)
+  'painel-azul': { de: '#06248c', para: '#06248c', borda: '#06248c', valor: '#ffe000', moeda: '#ffe000', detalhe: '#ffffff' }, // F-534: Farma Ofertas
   'placa-verde': { de: '#2fd17f', para: '#0a7a3e', borda: '#ffffff', valor: '#ffffff', moeda: '#ffe45c', detalhe: '#d9ffe9' }, // farmácia
   'placa-caramelo': { de: '#f6c56a', para: '#c97a1e', borda: '#fff3d6', valor: '#5a2c06', moeda: '#7a3e0b', detalhe: '#5a2c06' }, // padaria
   'placa-dourada': { de: '#fff0b0', para: '#c9962e', borda: '#5a0820', valor: '#5a0820', moeda: '#7a0a2a', detalhe: '#3a0414' }, // adega
@@ -492,7 +512,7 @@ function palcoOficial(p: ProdutoNoPalco, formato: FormatoDoc, f: FundoDoPalco, o
   const pr = px(f.produto[formato]);
   const mov = o.movimento ?? {};
   c.push(...camadasDoProduto(p, pr, { ajuste: 'conter', focoX: 50, focoY: 100, sombra: null }, ani(mov.produto ?? 'subir', 0.25, 0.7, 'flutuar')));
-  c.push({ ...nomeDoProduto(formato === '16:9' ? p.nome.replace(/(\d) (?=[a-zA-Z]{1,3}\b)/g, '$1\u00a0') : p.nome, px(f.nome_[formato])), animacao: ani(mov.nome ?? (formato === '9:16' ? 'descer' : 'esquerda'), 0.55, 0.55) });
+  c.push({ ...nomeDoProduto(formato === '16:9' ? p.nome.replace(/(\d) (?=[a-zA-Z]{1,3}\b)/g, '$1\u00a0') : p.nome, px(f.nome_[formato])), ...(f.contornoDoNome ? { contorno: { cor: f.contornoDoNome, largura: 12 } } : {}), animacao: ani(mov.nome ?? (formato === '9:16' ? 'descer' : 'esquerda'), 0.55, 0.55) });
   // F-239: balão AMARELO realista na lateral, pulsando — "POR"/"DE" em cima, R$ + valor + centavos no centro, unidade embaixo
   const s = f.preco[formato];
   const d = s.d * Math.min(W, H);
@@ -747,7 +767,7 @@ export function vinhetaDoPalco(tipo: 'abertura' | 'fechamento', base: ProdutoNoP
   const caixaFrase: Caixa = srcDaLogo || logoDaLoja ? { x: (W - fraseLarga) / 2, y: fraseTopo, w: fraseLarga, h: fraseAlta } : area;
   const nomeDaFrase = tipo === 'abertura' ? 'Frase da abertura' : 'Frase do fechamento';
   const textoDaFrase = tipo === 'abertura' ? i.textoAbertura : i.textoFechamento;
-  const frase = fraseDeLetras(nomeDaFrase, textoDaFrase, caixaFrase, { w: W, h: H }, cor, i, tipo === 'abertura' ? i.ajusteAbertura : i.ajusteFechamento, o.loja ?? '', f?.corBotao);
+  const frase = fraseDeLetras(nomeDaFrase, textoDaFrase, caixaFrase, { w: W, h: H }, cor, f?.corDaFrase ? { ...i, corTexto1: i.corTexto1 ?? f.corDaFrase, bordaTexto1: i.bordaTexto1 ?? '#ffffff', corTexto2: i.corTexto2 ?? f.corDaFrase, bordaTexto2: i.bordaTexto2 ?? '#ffffff' } : i, tipo === 'abertura' ? i.ajusteAbertura : i.ajusteFechamento, o.loja ?? '', f?.corBotao);
   const fora = new Set<string>(['Produto', 'Produto 2', 'Produto 3', 'Nome do produto', 'Preço', EF.preco, 'Logo do estabelecimento', ...(logoDoInicio || fechar ? ['Logo do palco'] : [])]);
   const camadas: Camada[] = d.camadas.filter((c) => !fora.has(c.nome)).map((c) => {
     // a logo gravada no fundo vira camada (para chegar gigante): o fundo passa a ser o sem logo

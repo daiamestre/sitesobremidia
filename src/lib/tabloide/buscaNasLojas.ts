@@ -102,6 +102,9 @@ export function itensDaResposta(resposta: unknown): ItemDaLoja[] {
 
 /** os itens das lojas que são o produto EXATO que o cliente escreveu (regras dos agentes, F-282/F-284), do melhor ao pior, sem foto repetida */
 export function opcoesDaLoja(nome: string, itens: ItemDaLoja[]): ItemDaLoja[] {
+  // F-534: a pessoa pôs o código de barras: vale só o item com o MESMO código
+  const codigo = nome.trim();
+  if (/^[0-9]{8,14}$/.test(codigo)) return itens.filter((it) => (it.codigo ?? '').replace(/^0+/, '') === codigo.replace(/^0+/, ''));
   const limpo = nomeParaBusca(nome);
   const b = lerBusca(limpo);
   if (!b.palavras.length) return [];

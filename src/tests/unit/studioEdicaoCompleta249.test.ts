@@ -30,7 +30,7 @@ describe('faixas com letreiro em loop', () => {
   it('o desenho repete o texto de acordo com o tempo', () => {
     const d = fs.readFileSync('src/lib/studio/desenhar.ts', 'utf8');
     expect(d).toMatch(/c\.letreiro\) desenharLetreiro\(ctx, c, tempo \?\? 0\)/);
-    expect(d).toMatch(/\(tempo \* l\.velocidade\) % periodo/);
+    expect(d).toMatch(/\(\(tempo \+ \(l\.fase \?\? 0\)\) \* l\.velocidade\) % periodo/);
   });
 });
 

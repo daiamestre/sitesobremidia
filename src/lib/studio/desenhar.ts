@@ -323,11 +323,23 @@ function caminho(ctx: CanvasRenderingContext2D, x: number, y: number, w: number,
   else ctx.rect(x, y, w, h);
 }
 
+/** F-535 (dono): etiqueta sem cordão — triângulo à esquerda com um furo que deixa ver o fundo; o resto é o retângulo arredondado */
+function caminhoDaEtiqueta(ctx: CanvasRenderingContext2D, w: number, h: number, r: number, ponta: number) {
+  const x = -w / 2, y = -h / 2, p = Math.min(ponta, w / 2), k = Math.min(r, p / 2, h / 4);
+  ctx.beginPath();
+  ctx.moveTo(x + p / 2, y + h / 4);
+  ctx.arcTo(x + p, y, x + w, y, k); ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x + p, y + h, r);
+  ctx.arcTo(x + p, y + h, x, 0, k); ctx.arcTo(x, 0, x + p, y, k * 0.6); ctx.closePath();
+  const f = p * 0.13, fx = x + p * 0.62;
+  ctx.moveTo(fx + f, 0); ctx.arc(fx, 0, f, 0, Math.PI * 2);
+}
+
 function desenharForma(ctx: CanvasRenderingContext2D, c: CamadaForma) {
   if (c.inclinacao) ctx.transform(1, 0, Math.tan((c.inclinacao * Math.PI) / 180), 1, 0, 0);
   ctx.fillStyle = preenchimento(ctx, c.cor, c.degrade, c.w, c.h);
-  if (c.forma === 'elipse') { ctx.beginPath(); ctx.ellipse(0, 0, c.w / 2, c.h / 2, 0, 0, Math.PI * 2); } else caminho(ctx, -c.w / 2, -c.h / 2, c.w, c.h, c.raio);
-  ctx.fill();
+  if (c.forma === 'etiqueta') caminhoDaEtiqueta(ctx, c.w, c.h, c.raio, c.ponta ?? c.h * 0.35);
+  else if (c.forma === 'elipse') { ctx.beginPath(); ctx.ellipse(0, 0, c.w / 2, c.h / 2, 0, 0, Math.PI * 2); } else caminho(ctx, -c.w / 2, -c.h / 2, c.w, c.h, c.raio);
+  ctx.fill(c.forma === 'etiqueta' ? 'evenodd' : 'nonzero');
   if (c.borda?.largura) { ctx.lineWidth = c.borda.largura; ctx.strokeStyle = c.borda.cor; ctx.stroke(); }
 }
 
@@ -746,7 +758,7 @@ function desenharLetreiro(ctx: CanvasRenderingContext2D, c: CamadaTexto, tempo: 
   const periodo = ctx.measureText(txt).width + c.tamanho * 2;
   const alto = ctx.measureText('H').actualBoundingBoxAscent || c.tamanho * 0.7;
   ctx.fillStyle = c.cor; ctx.textBaseline = 'alphabetic'; ctx.textAlign = 'left';
-  const passo = ((tempo * l.velocidade) % periodo + periodo) % periodo;
+  const passo = (((tempo + (l.fase ?? 0)) * l.velocidade) % periodo + periodo) % periodo;
   // pedido do dono: o texto pode passar para a DIREITA (o olho lê melhor a faixa do Alerta de Oferta)
   const inicio = l.sentido === 'direita' ? -c.w / 2 - periodo + passo : -c.w / 2 - passo;
   for (let x = inicio; x < c.w / 2; x += periodo) ctx.fillText(txt, x, alto / 2);

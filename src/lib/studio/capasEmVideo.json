@@ -4134,5 +4134,38 @@
   "nome": "Concreto quebrando",
   "segmento": "suplementos",
   "tipo": "modelo"
+ },
+ "modelo-video-farma-ofertas--farmacia": {
+  "video": "/studio/capas/modelo-video-farma-ofertas--farmacia.mp4",
+  "poster": "/studio/capas/modelo-video-farma-ofertas--farmacia.jpg",
+  "largura": 360,
+  "altura": 640,
+  "segundos": 26.4,
+  "kb": 639,
+  "nome": "Farma Ofertas",
+  "segmento": "farmacia",
+  "tipo": "modelo"
+ },
+ "modelo-video-farma-ofertas--farmacia-h": {
+  "video": "/studio/capas/modelo-video-farma-ofertas--farmacia-h.mp4",
+  "poster": "/studio/capas/modelo-video-farma-ofertas--farmacia-h.jpg",
+  "largura": 480,
+  "altura": 270,
+  "segundos": 26.4,
+  "kb": 406,
+  "nome": "Farma Ofertas (TV)",
+  "segmento": "farmacia",
+  "tipo": "modelo"
+ },
+ "palco-farma-ofertas": {
+  "video": "/studio/capas/palco-farma-ofertas.mp4",
+  "poster": "/studio/capas/palco-farma-ofertas.jpg",
+  "largura": 540,
+  "altura": 960,
+  "segundos": 7.8,
+  "kb": 786,
+  "nome": "Farma Ofertas (amarelo e azul)",
+  "segmento": "farmacia",
+  "tipo": "palco"
  }
 }
